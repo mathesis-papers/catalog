@@ -1,0 +1,60 @@
+{
+  "schema": "mathesis.proof-targets.v1",
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "targets": {
+    "request-97": {
+      "request": 97,
+      "title": "A proper factor of a proposed Pell-prime candidate",
+      "source_url": "https://github.com/mathesis-papers/a320043-square-values-refutation/blob/21752c11f028c2b5e224b10ee9406c9286b48fe9/books/a320043-square-values-refutation/en/statements.md#candidate-factor",
+      "state": "ready",
+      "target_digest": "4e39f1c6167a2175ab3f6697e0e1204e02bd761d0557ee48940cd0e51a9ecfb9",
+      "lean": "import Mathlib.Data.Nat.Prime.Basic\n\ndef pellCandidate : ℕ → ℕ\n  | 0 => 1\n  | 1 => 2\n  | n + 2 => 4 * pellCandidate (n + 1) - pellCandidate n\n\ndef wishpool_target_prop : Prop :=\n  1310719 ∣ pellCandidate 65536 ∧\n  (1 : ℕ) < 1310719 ∧\n  1310719 < pellCandidate 65536 ∧\n  ¬ Nat.Prime (pellCandidate 65536)\n",
+      "review": {
+        "reviewer": "Mathesis",
+        "source_statement": "Let $r_0=1$, $r_1=2$, and $r_{j+2}=4r_{j+1}-r_j$. Prove $1310719\\mid r_{65536}$ and $1<1310719<r_{65536}$, and hence that $r_{65536}$ is composite.",
+        "definitions": "The index and sequence values are natural numbers. pellCandidate is the exact recurrence with initial values 1 and 2. Nat.Prime is the ordinary primality predicate; divisibility and inequalities are over the natural numbers. The index starts at zero. Every sequence value is positive and the sequence is strictly increasing: from r[j+1]>r[j]>0, the next difference is 3r[j+1]-r[j]>0, so no natural subtraction truncates.",
+        "hypotheses": "There are no additional hypotheses. The index 65536 and the candidate factor 1310719 are fixed. Natural-number subtraction in the recurrence agrees with integer subtraction: positivity and strict increase follow by induction; no positivity assumption is added to the target. The statement is a closed proposition at one fixed index, rather than a family with an implicit index. Neither an empty index range nor an assumed primality/certificate premise is introduced.",
+        "conclusion": "The proposed factor divides the sequence value, is greater than one, is strictly smaller than that value, and that value is not prime. All four clauses are required.",
+        "correspondence": "Compared with shared request #97 and Corollary 5 and its proof at the pinned source. The recurrence, indices, constants, proper-factor inequalities and compositeness match. The conclusion does not merely prove a residue of a separately defined doubling sequence: a proof must connect its certificate to the original recurrence. Rechecked version 2, Section 2, Corollaries 4–5, PDF pp. 3–4, including the proper-factor bound and prior attributions on p. 4. Independent direct recurrence and doubling computations agree at all 17 powers-of-two indices and give residue zero modulo 1310719. The concrete bound 1 < 1310719 < r[16] = 708158977 < r[65536] confirms the strict inequalities. These finite checks support the source reading; the requested Lean proof still must establish all four clauses.",
+        "scope": "Formalize the written proof of Corollary 5. This excludes one proposed Pell-prime candidate; it does not settle whether the sequence has infinitely many prime terms. Preserve the paper's attribution to Greathouse (2016) for the stronger prior exclusion and Andrews (2019) for the explicit factor, as well as Haobo Ma and Wenlin Zhang for the note."
+      }
+    },
+    "request-735": {
+      "request": 735,
+      "title": "An Euler-form counterexample to prime-factor inclusion",
+      "source_url": "https://math.colgate.edu/~integers/v76/v76.pdf#page=47",
+      "state": "ready",
+      "target_digest": "bed6401e96e5d344fe2647dec524bb356c52733e686037844f69835baf1c2bc3",
+      "lean": "import Mathlib.NumberTheory.ArithmeticFunction.Misc\n\n/-- Euler's form from Zelinsky (2021), §7, page 47. -/\ndef eulerForm (n : ℕ) : Prop :=\n  ∃ p a m : ℕ, Nat.Prime p ∧ p % 4 = 1 ∧ a % 4 = 1 ∧\n    0 < m ∧ Nat.Coprime p m ∧ n = p ^ a * m ^ 2\n\n/-- The complete finite counterexample to the universal inclusion clause. -/\ndef wishpool_target_prop : Prop :=\n  eulerForm 5 ∧\n  4 * (ArithmeticFunction.cardDistinctFactors 5 : ℤ) - 3 ≤\n    (ArithmeticFunction.cardFactors 5 : ℤ) ∧\n  ¬ (3 * (ArithmeticFunction.cardDistinctFactors 5 : ℤ) ≤\n    (ArithmeticFunction.cardFactors 5 : ℤ))\n",
+      "review": {
+        "reviewer": "Mathesis",
+        "source_statement": "The integer $5$ is of Euler form and satisfies $\\Omega(5)\\ge 4\\omega(5)-3$ but not $\\Omega(5)\\ge 3\\omega(5)$, where $\\Omega$ counts prime factors with multiplicity and $\\omega$ counts distinct prime factors.",
+        "definitions": "Euler form means $n=p^a m^2$ with $p$ prime, $p\\equiv a\\equiv1\\pmod4$, positive $m$ and $\\gcd(p,m)=1$, as defined in Zelinsky (2021), section 7, page 47. Mathlib ArithmeticFunction.cardFactors and cardDistinctFactors supply the standard counts. Integer casts express the displayed fixed integral bounds with ordinary subtraction. This follows the displayed positive-integer set E in Section 7; its displayed definition does not add an odd-m requirement. In the classical odd-perfect-number setting, oddness of n would imply odd m. The fixed witness m=1 satisfies both readings.",
+        "hypotheses": "There are no additional hypotheses on the fixed integer 5. The witness has p=5 and a=m=1. No odd-perfect-number assumption is introduced: the source inclusion clause quantifies over Euler-form integers, not only odd perfect numbers. The congruences force a>0 and an odd prime p. For this concrete target, p=5 and a=m=1 give an explicit admissible witness; the membership condition is not assumed.",
+        "conclusion": "All three clauses are required: Euler-form membership of 5, the first weak inequality with slope 4 and intercept -3, and failure of the second weak inequality with slope 3 and intercept 0.",
+        "correspondence": "Compared against canonical shared request #735. Zelinsky, On the Total Number of Prime Factors of an Odd Perfect Number, Integers 21 (2021), A76, defines Euler form on page 47 and the universal inclusion clause on page 48. Inspected both complete pages; PDF SHA-256 367a6af0956c4e69564d506c306dddc837f97bfd6effa02934e5c89d6b090e03. The explicit counterexample comes from the registered request, not a theorem attributed to Zelinsky. The fixed integer comparisons are equivalent to the real comparisons for these integral parameters. Reuses the pinned Mathlib prime-factor-count lemmas; a scoped read of related available Euler-density modules did not identify this exact explicit witness theorem. Boundary audit: both prime-factor counts at 5 are exactly 1. The first weak inequality is equality, 1=4·1−3, while the second fails strictly, 1<3·1. The slopes 4>3>2 satisfy the source Conjecture 1 condition and the intercepts −3,0 are allowed. This addresses the universal-inclusion clause only; it does not assert a density counterexample.",
+        "scope": "Formalize this explicit counterexample to universal inclusion with arbitrary intercepts. Preserve Joshua Zelinsky’s attribution for the original formulation and Mathlib’s authorship for the reused arithmetic functions. This finite witness does not assert that 5 is perfect or settle an asymptotic-density statement."
+      }
+    },
+    "request-737": {
+      "request": 737,
+      "title": "Neither 15 nor 30 admits a complementary divisor sum",
+      "source_url": "https://arxiv.org/html/2312.11661v4",
+      "state": "ready",
+      "target_digest": "9fb6cfd2d7a1f940fa84df361bebb6bb39e05587845a255a99d66f71afea3a72",
+      "lean": "import Mathlib.NumberTheory.Divisors\nimport Mathlib.Data.Finset.Powerset\n\nopen scoped BigOperators\n\n/-- A set of distinct positive divisors, invariant under d ↦ n / d,\nwhose sum is twice n. No endpoint membership is imposed. -/\ndef complementaryDivisorWitness (n : ℕ) : Prop :=\n  ∃ s ∈ n.divisors.powerset,\n    (∀ d ∈ n.divisors, d ∈ s ↔ n / d ∈ s) ∧\n    ∑ d ∈ s, d = 2 * n\n\ndef wishpool_target_prop : Prop :=\n  ¬ complementaryDivisorWitness 15 ∧ ¬ complementaryDivisorWitness 30\n",
+      "review": {
+        "reviewer": "Mathesis",
+        "source_statement": "Neither $15$ nor $30$ has a set of distinct positive divisors invariant under $d\\mapsto n/d$ whose sum is $2n$. Both exclusions are required, without an endpoint-membership assumption.",
+        "definitions": "For each fixed positive natural n, n.divisors is Mathlib’s finset of its positive divisors. Membership in its powerset expresses an arbitrary set of distinct such divisors. The biconditional for every divisor expresses invariance under complementation, and the finite sum is over the selected set. The source definitions are on pp. 5 and 15; pp. 17–18 give Question 38 and the stronger endpoint-containing variant. The reusable helper is interpreted on positive n. At n=0, Mathlib defines n.divisors as empty, so this helper alone is true via the empty set; it is not a general positive-integer predicate at zero.",
+        "hypotheses": "There are no additional hypotheses. The two natural numbers are fixed as 15 and 30, so positivity is automatic. The empty set is permitted by the definition but cannot have sum 2n. Neither 1 nor n is required to belong to the set. Both fixed inputs are positive and nonzero, so the zero convention cannot make either exclusion vacuous. No witness-existence, endpoint-membership or extra pseudoperfectness premise is assumed.",
+        "conclusion": "The conjunction rules out such a divisor set for 15 and separately for 30. It does not merely test one selected subset or prove failure of the stronger endpoint-containing property.",
+        "correspondence": "Compared with canonical request #737 and the strongly pseudoperfect definition and Question 38 in McCormack and Zelinsky, arXiv:2312.11661v4, pp. 17–18. The source explicitly distinguishes the ordinary property from the stronger property requiring n in the set. Inspected the versioned HTML definition and question. The registered request supplies the finite exclusions, rather than a theorem asserted in that source. Independent finite enumeration inspected all 16 subsets of the divisors of 15 and all 256 subsets of the divisors of 30, with no witness. A scoped read of the available StrongPseudoperfectDensity and StrongPseudoperfectEulerDensity Lean modules found the general definition and density results, without either explicit finite exclusion. Boundary and non-vacuity audit: the full divisor sum for 15 is 24<30. For 30, the four complement-pair sums are 31,17,13,11, totaling 72; a sum-60 witness would require omitted pairs totaling 12, which is impossible. The empty subset sums to zero, not 2n. Both endpoint-free exclusions were independently checked and already have a kernel/NanoDa-accepted proof.",
+        "scope": "Formalize only the two sharp-start exclusions in shared request #737. This does not prove the positive 60·2^j family or classify all strongly pseudoperfect numbers. Preserve Tim McCormack and Joshua Zelinsky’s credit for the source definition and question, and Mathlib’s authorship for the finite-set and divisor foundations."
+      }
+    }
+  }
+}

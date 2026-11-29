@@ -63,7 +63,18 @@ On Mathesis layer 0.6.2 or later, retain an uncovered result's registered
 row, including for unbadged remarks without a DOI. The written-proof request,
 when present, must agree. An exactly covered row needs no duplicate proof task.
 Follow the installed request contract, preserving paper/version/source location,
-original authors, earlier literature and historical registration markers.
+original authors, earlier literature and historical registration markers. Read `docs/REQUEST_CURATION.md`
+and `contracts/formalization-request-v1.schema.json` in the pinned catalog controls
+before preparing a new request. Use `request_curation.py request` to emit the
+versioned issue body or reuse the existing canonical ID. Include all definitions,
+domains, quantifiers, hypotheses, conclusion clauses and boundary cases, the
+specific mathematical use, proof contribution, exact source hashes and credit.
+Registration feeds the existing periodic source-bound target-preparation path;
+it does not admit a target. Preserve named source/definition/coverage gaps for
+requests that cannot yet support a complete proposition. Target preparation needs
+a separate source-correspondence/nonvacuity audit and pinned elaboration before
+protected maintenance admission. Do not reserve extra CMA slots, create another
+queue, or treat a Lean link or model approval as complete formal coverage.
 
 Community work uses the same canonical request. Link contribution instructions
 and focused contributor-fork PRs to upstream's existing route. This task does

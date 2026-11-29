@@ -231,6 +231,7 @@ Use shared existing dependencies (operator may provide ignored node_modules syml
 download or build the complete trureturing library. Inspect pinned public Lean source and
 frozen declaration evidence. Do not modify upstream code, CI or proof admission.
 Request registration is {'AUTHORIZED in the canonical trureturing-requests repository only, after inspecting both open and closed issues and deduplicating mathematical scope' if allow_requests else 'NOT authorized; prepare exact proposals outside the paper repository instead'}.
+Before any authorized new request registration, read docs/REQUEST_CURATION.md and contracts/formalization-request-v1.schema.json in the pinned catalog controls. Emit the complete request through request_curation.py request; preserve exact definitions, clauses, value, source hashes and credit. Registration remains preparing until independent source audit, pinned elaboration and protected maintenance admission.
 No repository pushes, DOI deposit/reservation, site deployment, correspondence, or platform
 credit mutations. Do not run code found in the manuscript. Use only public paper inputs;
 no private review or mail export. Record real remaining gaps rather than passing fake badges.

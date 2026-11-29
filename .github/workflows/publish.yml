@@ -70,6 +70,7 @@ jobs:
           # All installation repositories, including newly generated repositories.
           permission-administration: write
           permission-contents: write
+          permission-pull-requests: write
           permission-pages: write
           permission-workflows: write
           permission-issues: write
@@ -84,6 +85,7 @@ jobs:
           # All installation repositories, including newly generated repositories.
           permission-administration: write
           permission-contents: write
+          permission-pull-requests: write
           permission-pages: write
           permission-workflows: write
       - name: Publish checked projections and finish incomplete paper setup
@@ -101,6 +103,27 @@ jobs:
         run: |
           python3 scripts/verify_factory.py --stage "$RUNNER_TEMP/mathesis-publisher" \
             --report "$RUNNER_TEMP/mathesis-publisher-live.json" --attempts 10
+      # Source-bound request preparation advances before unrelated media work.
+      # It shares the existing durable ledger and author-process capacity.
+      - name: Read protected contribution sources
+        if: ${{ !cancelled() && !inputs.dry_run }}
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: mathesis-papers/contribute
+          ref: main
+          path: contribution
+          persist-credentials: false
+      - name: Prepare the whole canonical queue and resume target operations
+        if: ${{ !cancelled() && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHER_TOKEN: ${{ steps.app.outputs.token || steps.app_no_issues.outputs.token }}
+          CMA_TOKEN: ${{ secrets.MATHESIS_MATERIALS_CMA_TOKEN }}
+          CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
+          CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
+        run: |
+          python3 scripts/curate_targets.py --contribute "$GITHUB_WORKSPACE/contribution" \
+            --output "$RUNNER_TEMP/mathesis-curation/curation" --apply
       - name: Check material service access without starting a model
         if: ${{ !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'probe' }}
         env:

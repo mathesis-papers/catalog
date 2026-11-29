@@ -216,7 +216,7 @@ def isolation_workspace(config, workspaces, lane):
 def cleanup(cma, ledger, state):
     if not state.get('agent_id') or state.get('cleanup_complete'):
         return
-    require(state.get('source_archive_sha256'), 'never delete the only copy of authored work')
+    require(state.get('source_archive_sha256') or (state.get('kind') == 'mathesis.target-preparation.v1' and state.get('output_saved') and state.get('output_digest')), 'never delete the only copy of authored work')
     if isinstance(cma, cma_content.CMA):
         cma = cma.for_job(state)
     agent = cma.call('GET','/api/v1/agents/'+state['agent_id'],missing=True)
@@ -291,9 +291,10 @@ def resume_saved_build(state, config, ledger):
 
 
 def reconcile(root, workspace, config, ledger, cma, workspaces, factory_stage):
-    jobs = ledger.jobs()
+    all_jobs = ledger.jobs()
+    jobs = [s for s in all_jobs if s.get("kind") != "mathesis.target-preparation.v1"]
     capacity = config.get('authoring_concurrency', 1)
-    material_policy.admission(jobs, capacity)  # Validate before any provider side effect.
+    material_policy.admission(all_jobs, capacity)  # Validate shared capacity before any provider side effect.
     ready = None
     def outcome(result):
         attention = [s['key'] for s in jobs if s['phase'] == 'needs_attention']
@@ -380,7 +381,7 @@ def reconcile(root, workspace, config, ledger, cma, workspaces, factory_stage):
             ready = {'state':'ready_for_host_qa', 'run':str(run), 'repository':str(repo)}
     # Keep remote Codex tasks busy while one finished paper renders, without
     # allowing an unbounded pile of source packages to await the host.
-    slots = material_policy.admission(jobs, capacity)['slots']
+    slots = material_policy.admission(all_jobs, capacity)['slots']
     if not slots:
         return outcome(ready or {'state':'waiting_for_original_job'})
     known = {(s['identity']['paper']['id'], s['identity']['paper']['version'])
@@ -403,6 +404,7 @@ def reconcile(root, workspace, config, ledger, cma, workspaces, factory_stage):
             continue
         ledger.put(state)
         jobs.append(state)
+        all_jobs.append(state)
         known.add((work['work'],work['current_version']))
         try:
             cma_content.reconcile(cma, state, ledger.put, isolation_workspace(config, workspaces, lane))

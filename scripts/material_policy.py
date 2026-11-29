@@ -34,5 +34,11 @@ def transition(action, state, **fields):
     return result['changed']
 
 
+def capacity_phase(job):
+    if job.get('kind') == 'mathesis.target-preparation.v1' and job['phase'] in ('awaiting_review', 'awaiting_maintenance', 'stale', 'needs_attention'):
+        return 'authoring' if job.get('agent_id') and not job.get('cleanup_complete') else 'published'
+    return job['phase']
+
+
 def admission(jobs, capacity):
-    return decide('admission', jobs=[{'phase': job['phase']} for job in jobs], capacity=capacity)
+    return decide('admission', jobs=[{'phase': capacity_phase(job)} for job in jobs], capacity=capacity)

@@ -316,6 +316,28 @@ class PublisherTests(unittest.TestCase):
     def apply(self):
         publisher.apply(self.api, self.source, self.stage)
 
+    def test_derived_curation_publishes_over_real_adapter_without_proof_base_churn(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).parents[1] / 'scripts'))
+        import curate_targets
+        import request_curation
+        self.fake.add_repo('contribute', {'targets.json': b'immutable accepted targets', 'proofs/request-97/Solution.lean': b'immutable accepted proof'})
+        original = copy.deepcopy(self.fake.repos['contribute'])
+        output = self.source / 'curation'
+        rows = request_curation.inventory([{'number':563,'title':'Coprime exponents','body':'Definitions still need review.','state':'open'}], {'targets':{}})
+        request_curation.write_inventory(rows, output)
+        curate_targets.publish_inventory(self.api, output)
+        self.assertEqual(self.fake.repos['contribute'], original)
+        self.assertEqual(self.fake.files('contribute')['targets.json'], b'immutable accepted targets')
+        self.assertIn('curation/index.json', self.fake.files('formalization'))
+        count = len(self.fake.writes)
+        curate_targets.publish_inventory(self.api, output)
+        self.assertEqual(len(self.fake.writes), count)
+        self.apply()  # The ordinary projection refresh preserves independent discovery.
+        self.assertEqual(self.fake.repos['contribute'], original)
+        self.assertEqual(self.fake.files('formalization')['curation/index.json'], (output/'index.json').read_bytes())
+        self.assertFalse(any('/contribute/' in path for _,path in self.fake.writes))
+
     def test_create_publish_repeat_and_preserve_unmanaged_files(self):
         self.apply()
         self.assertEqual(self.fake.creations, 1)
