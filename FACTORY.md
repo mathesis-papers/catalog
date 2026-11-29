@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T14:32:19.345291469Z`.
+Snapshot: `2026-11-29T15:42:39.693252901Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -148,6 +148,7 @@ Snapshot: `2026-11-29T14:32:19.345291469Z`.
 | [Equal-block extensions of Colbrook's refutation of the Mourad–Abbas spectral conjecture](https://github.com/mathesis-papers/ma2013-dsspectral-equal-blocks) | 3 | [DOI](https://doi.org/10.5281/zenodo.24446056) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
 | [MathOverflow 512579, revision 1: The elementary symmetric inequality for a Hermitian Jordan product](https://github.com/mathesis-papers/10.5281-zenodo.23920582) | 1 | [DOI](https://doi.org/10.5281/zenodo.23920583) | en, zh | 2 / 1 / 0 | 5 no target yet |
 | [Manju–Sharma's outer-derivation conjecture: a correction from Noferini–Williams Smith forms](https://github.com/mathesis-papers/manju-sharma-outer-twisted-derivations) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487348) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
+| [The cograph distance gap and multiplicity questions of Manna, Mandal and Tura: an extension of Dong’s answer](https://github.com/mathesis-papers/manna-mandal-tura-2026-cograph-distance-left-gap) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Proof of Markey's five-site growth identity and Shannon's region formulas](https://github.com/mathesis-papers/markey-five-site-growth-identity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24483900) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Mathar's half-factorial recurrence conjectures: extensions of Jovovic's formulas and Barry's array sums](https://github.com/mathesis-papers/mathar-2012-a081124-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24412942) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Weighted extensions of Jovovic's 2003 formula: resolving Mathar's conjecture (OEIS A084261, FORMULA, 30 November 2012)](https://github.com/mathesis-papers/mathar-2012-a084261-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24408321) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
@@ -160,7 +161,7 @@ Snapshot: `2026-11-29T14:32:19.345291469Z`.
 | [A negative answer to mathex's cutoff-series question beyond Ghafari's masks](https://github.com/mathesis-papers/mathex-2026-mo511715-cutoff-bound) | 2 | [DOI](https://doi.org/10.5281/zenodo.24446063) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
 | [Proof of the weighted-minor inequality in MathOverflow 469781](https://github.com/mathesis-papers/10.5281-zenodo.23931737) | 2 | [DOI](https://doi.org/10.5281/zenodo.23931738) | en, zh | 2 / 1 / 0 | 7 no target yet |
 | [MathOverflow 513954, revision 2: singular signed downdates, fixed coordinates, and a sharp polynomial sphere bound](https://github.com/mathesis-papers/10.5281-zenodo.23920597) | 2 | [DOI](https://doi.org/10.5281/zenodo.23920598) | en, zh | 2 / 1 / 0 | 11 no target yet |
-| [The weighted Böttcher–Wenzel conjecture of Mayumi, Kimura, Ohno and Chruściński: the mixed-norm case](https://github.com/mathesis-papers/mayumi-kimura-ohno-chruscinski-2024-weighted-bottcher-wenzel-ii) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
+| [The weighted Böttcher–Wenzel conjecture of Mayumi, Kimura, Ohno and Chruściński: the mixed-norm case](https://github.com/mathesis-papers/mayumi-kimura-ohno-chruscinski-2024-weighted-bottcher-wenzel-ii) | 2 | [DOI](https://doi.org/10.5281/zenodo.24646972) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [McCormack and Zelinsky's Question 38 and a carry graph for strongly pseudoperfect families](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38) | 2 | [DOI](https://doi.org/10.5281/zenodo.24579322) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Neighborhood two-shadowing for progression subshifts: an extension of Moothathu (2010) answering Meddaugh–Stephens, arXiv:2509.04312v1, Section 5, Question 5.6](https://github.com/mathesis-papers/meddaugh-stephens-2025-mixing-small-periodic-sets) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404947) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Extending Meddaugh and Stephens' examples to every finite neighborhood-shadowing separation](https://github.com/mathesis-papers/meddaugh-stephens-2025-neighborhood-shadowing-hierarchy) | 2 | [DOI](https://doi.org/10.5281/zenodo.24498082) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
@@ -217,6 +218,7 @@ Snapshot: `2026-11-29T14:32:19.345291469Z`.
 | [Proving Werner Schulte's coefficient and lattice-path conjectures by integer-parameter extensions of Kruchinin's formula](https://github.com/mathesis-papers/schulte-implicit-power-coefficients) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484082) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [A general-deficit extension of Shao and Zhao's Italian cycle-domination formulas](https://github.com/mathesis-papers/shao-zhao-italian-cycle-closed-form) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485552) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
+| [Shevelev's conjecture on gaps between Ramanujan and Labos primes](https://github.com/mathesis-papers/shevelev-2012-conjecture-40) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 1 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Sloane's honeycomb-cylinder conjectures: a direct proof after Diudea and Zhang et al.](https://github.com/mathesis-papers/sloane329512) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636724) | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
