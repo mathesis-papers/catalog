@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T16:32:34.564953682Z`.
+Snapshot: `2026-11-29T17:32:37.814495003Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -83,6 +83,7 @@ Snapshot: `2026-11-29T16:32:34.564953682Z`.
 | [Gy's triple-product inequalities: nonnegativity and counterexamples to coefficient log-concavity](https://github.com/mathesis-papers/gy26c51-affine-coefficient-log-concavity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24583055) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Hanna's OEIS A389474 FORMULA (3): a modulo-nine proof and companion congruences](https://github.com/mathesis-papers/h3894-composition-congruences) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409052) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Hägele’s (3,3) refined BMV lower bound in all dimensions](https://github.com/mathesis-papers/hagele-2026-refined-bmv-33-all-dimensions) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
+| [The (8,4) case of Hägele’s refined BMV lower bound](https://github.com/mathesis-papers/hagele-2026-refined-bmv-84-all-dimensions) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Extending Han–Pedon (2026): proof of Conjecture C for metallic Hankel determinants (arXiv:2610.36132v1, p. 6)](https://github.com/mathesis-papers/han-pedon-metallic-hankel-quasipolynomial) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404938) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Proving Hanna's conjecture in OEIS A181074, Comments (2 October 2010): extensions of Moree (2003) and Gossow (2024)](https://github.com/mathesis-papers/10.5281-zenodo.24408310) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408311) | en, zh | 1 / 1 / 0 | 12 no target yet |
 | [Proof of Hanna's conjecture in OEIS A181080, COMMENTS, first line: integrality and binomial-power companions](https://github.com/mathesis-papers/10.5281-zenodo.24407817) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407818) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
@@ -165,6 +166,7 @@ Snapshot: `2026-11-29T16:32:34.564953682Z`.
 | [McCormack and Zelinsky's Question 38 and a carry graph for strongly pseudoperfect families](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38) | 2 | [DOI](https://doi.org/10.5281/zenodo.24579322) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Neighborhood two-shadowing for progression subshifts: an extension of Moothathu (2010) answering Meddaugh–Stephens, arXiv:2509.04312v1, Section 5, Question 5.6](https://github.com/mathesis-papers/meddaugh-stephens-2025-mixing-small-periodic-sets) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404947) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Extending Meddaugh and Stephens' examples to every finite neighborhood-shadowing separation](https://github.com/mathesis-papers/meddaugh-stephens-2025-neighborhood-shadowing-hierarchy) | 2 | [DOI](https://doi.org/10.5281/zenodo.24498082) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
+| [Distinct products of orthogonality factors in Mehat's Euler magic matrix problems](https://github.com/mathesis-papers/mehat-2026-problem-92-orthogonality-products) | 1 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Boundary bounds for Mertens's grid–cylinder conjecture: an alternative proof and extensions](https://github.com/mathesis-papers/mertens-2024-grid-cylinder-joint-growth) | 3 | [DOI](https://doi.org/10.5281/zenodo.24409065) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Mertens's range-two stable-matching conjecture and fully supported preference laws](https://github.com/mathesis-papers/mertens-range-two-stable-matching) | 3 | [DOI](https://doi.org/10.5281/zenodo.24486341) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Zero-mode corrections and closed bubble counts in Mukherjee et al. (2021, Sec. III, p. 7, third paragraph): extending Hoshino (2007) and Brown–Hoshino (2008)](https://github.com/mathesis-papers/mukherjee-banerjee-sengupta-sen-2021-bubble-eigenstate-degeneracy) | 3 | [DOI](https://doi.org/10.5281/zenodo.24210281) | en, zh | 2 / 1 / 0 | 9 no target yet |
@@ -188,7 +190,7 @@ Snapshot: `2026-11-29T16:32:34.564953682Z`.
 | [Proof of Kimberling's replacement-iterate length and position conjectures](https://github.com/mathesis-papers/oeis-a288476-replacement-iterate-length) | 2 | [DOI](https://doi.org/10.5281/zenodo.24486346) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Multiplier classifications resolving Sequence Machine's conjecture in OEIS A322026, revision 41, final Formula (8 September 2024): extensions of halasz_resonator's inverse calculation (2026)](https://github.com/mathesis-papers/oeis-a322026-sequence-machine-dirichlet-inverse-identity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407275) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Positive expansions for Bala's trinomial coefficient conjecture and alternative proofs of the Bajaj–Burns obstructions](https://github.com/mathesis-papers/oeis-a351858-bala-coefficient-identity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24413798) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
-| [Wu's unordered tree-height conjectures and the Hyatt–Remmel count](https://github.com/mathesis-papers/oeis-a358588-ordered-rooted-trees) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
+| [Wu's unordered tree-height conjectures and the Hyatt–Remmel count](https://github.com/mathesis-papers/oeis-a358588-ordered-rooted-trees) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636936) | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Proof of the modulo-six and parity conjectures in OEIS A378258, Comments](https://github.com/mathesis-papers/oeis-a378258-hanna-mod-six) | 2 | [DOI](https://doi.org/10.5281/zenodo.23965149) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [OEIS A378495, FORMULA (revision #70): refutation and correction](https://github.com/mathesis-papers/10.5281-zenodo.23903308) | 3 | [DOI](https://doi.org/10.5281/zenodo.23903309) | en, zh | 0 / 0 / 0 | 2 no target yet |
 | [Resolving the Hermite coefficient conjectures in OEIS A381423, Comments (revision 8)](https://github.com/mathesis-papers/10.5281-zenodo.23957585) | 3 | [DOI](https://doi.org/10.5281/zenodo.23957586) | en, zh | 0 / 0 / 0 | 5 no target yet |
