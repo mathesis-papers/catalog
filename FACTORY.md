@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T10:32:13.017838106Z`.
+Snapshot: `2026-11-29T11:32:03.154393892Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -74,7 +74,7 @@ Snapshot: `2026-11-29T10:32:13.017838106Z`.
 | [Extending Towse–Campbell's rank-one constructions: a counterexample to Finch's balanced order-six conjecture](https://github.com/mathesis-papers/finch-unimodular-zerofree-six) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484819) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Extending Finch's zero-run analysis: nonattainment and a corrected capture theorem](https://github.com/mathesis-papers/finch-zero-runs) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408308) | en, zh | 1 / 1 / 0 | 3 no target yet |
 | [Gangloff, Guillon and Oprocha's circle expansivity question: extending their interval obstruction](https://github.com/mathesis-papers/gangloff-guillon-oprocha-circle-finite-positive-expansivity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24485946) | Awaiting reading | 0 / 0 / 0 | 10 no target yet |
-| [The Tamari order on maximum Boolean antichains: Garber et al.'s question](https://github.com/mathesis-papers/garber-et-al-2026-tamari-boolean-antichains) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
+| [The Tamari order on maximum Boolean antichains: Garber et al.'s question](https://github.com/mathesis-papers/garber-et-al-2026-tamari-boolean-antichains) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637598) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Counterexamples to Conjecture 25 and Remark 6 of Garrappa–Gerhold–Popolizio–Simon: Global modulus lower bounds in arXiv:2410.11852v4](https://github.com/mathesis-papers/10.5281-zenodo.23920556) | 1 | [DOI](https://doi.org/10.5281/zenodo.23920557) | en, zh | 2 / 1 / 0 | 4 no target yet |
 | [Graffeo–Gubbiotti, Remark 7.7 (arXiv:2301.09129v2, pp. 35–37): Nambu conjugacy and the twelve-plane configuration](https://github.com/mathesis-papers/graffeo-gubbiotti-remark77-generic-nambu-cremona) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
 | [Proof of Granvik's real-part conjecture in OEIS A292273 (revision 24, FORMULA, 6 July 2024)](https://github.com/mathesis-papers/granvik-2024-a292273-real-part) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
@@ -100,6 +100,7 @@ Snapshot: `2026-11-29T10:32:13.017838106Z`.
 | [Hardin–Barker's trace-array formulas: five states and Flajolet–Sedgewick's word enumeration](https://github.com/mathesis-papers/hardin-barker-trace-array-formulas) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487246) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Hardin's trace-avoiding array recurrences and Barker's formulas: alternative proofs extending Riedel's and Howroyd's enumerations](https://github.com/mathesis-papers/hardin1857-traceavoid) | 3 | [DOI](https://doi.org/10.5281/zenodo.24411970) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Hardin's six-column trace recurrence and Barker's generating functions](https://github.com/mathesis-papers/10.5281-zenodo.24410608) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410609) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
+| [Hardin and Barker's corner-occupied king strips: extending Heubach and Calkin et al.](https://github.com/mathesis-papers/hardin228502) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Proof of Hardin's width-six three-colour one-defect recurrence](https://github.com/mathesis-papers/hardin229532-one-defect-recurrence) | 4 | [DOI](https://doi.org/10.5281/zenodo.24546755) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Extensions of Shrock's and Yurishchev's formulas to Hardin's defective-colouring recurrences](https://github.com/mathesis-papers/hardin229634-defective-colourings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24497440) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Proof of Hardin's recurrence for two-defect strips](https://github.com/mathesis-papers/hardin229697) | 4 | [DOI](https://doi.org/10.5281/zenodo.24577686) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
@@ -211,7 +212,7 @@ Snapshot: `2026-11-29T10:32:13.017838106Z`.
 | [A cubic counterexample at Schnell–Ketzmerick–Eckardt (2018, Sec. V, p. 11, Eq. (55)), and an extension of their Ohmic bound](https://github.com/mathesis-papers/schnell-ketzmerick-eckardt-2018-bose-selection-cubic-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24211823) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Proving Werner Schulte's coefficient and lattice-path conjectures by integer-parameter extensions of Kruchinin's formula](https://github.com/mathesis-papers/schulte-implicit-power-coefficients) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484082) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [A general-deficit extension of Shao and Zhao's Italian cycle-domination formulas](https://github.com/mathesis-papers/shao-zhao-italian-cycle-closed-form) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485552) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
-| [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
+| [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Rank-two extensions of Spezia's 2018 determinant result: the two conjectures in OEIS A322844, Comments (revision 68)](https://github.com/mathesis-papers/sp322844-serpentine-higher) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404952) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
