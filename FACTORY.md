@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T07:32:23.281170031Z`.
+Snapshot: `2026-11-29T08:33:47.709656988Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -11,7 +11,7 @@ Snapshot: `2026-11-29T07:32:23.281170031Z`.
 | [Extending Sun–Luo–Ye bounds to refute Abbott et al.'s pointer-product conjecture](https://github.com/mathesis-papers/abbott-2019-sequential-weak-pointer-bound) | 2 | [DOI](https://doi.org/10.5281/zenodo.24212412) | en, zh | 2 / 1 / 0 | 4 no target yet |
 | [Sharp accretive modulus bounds from Hayashi's (2001) pinching inequality: extending Abed–Nikolaeva–Novikov (2026), arXiv:2610.34388v1, Section 11.2(5) and Remark 5.45](https://github.com/mathesis-papers/abed-nikolaeva-novikov-2026-af-density-bound) | 3 | [DOI](https://doi.org/10.5281/zenodo.24407266) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Twin-free families and arithmetic criteria for Alfuraidan–Khan–Sauras-Altuzarra’s theta-graph problems: a spectral extension of Knor–Sedlar–Škrekovski](https://github.com/mathesis-papers/aks2610-twin-free-theta-separation) | 3 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 15 no target yet |
-| [Proof of Alekseyev's zero-diagonal Zarankiewicz conjecture](https://github.com/mathesis-papers/alekseyev-a191873) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
+| [Proof of Alekseyev's zero-diagonal Zarankiewicz conjecture](https://github.com/mathesis-papers/alekseyev-a191873) | 2 | [DOI](https://doi.org/10.5281/zenodo.24644816) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Halving-partition nonregularity and dyadic extensions of Alekseyev (2026): arXiv:2611.01243v1, Section 6, paragraph 2, p. 18](https://github.com/mathesis-papers/alekseyev-halving-partitions-nonregularity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409462) | Awaiting reading | 0 / 0 / 0 | 9 no target yet |
 | [Aliabadi's Problems 7.4 and 7.6: Two-letter and subgroup extensions of Korea Superintelligence Labs (2026) (arXiv:2605.16478v2, Section 7, page 17)](https://github.com/mathesis-papers/aliabadi-2605-16478v2-problem-7-6) | 3 | [DOI](https://doi.org/10.5281/zenodo.24407816) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Alikhani–Griswold, Section 4(3): connected graphs with domination root −4](https://github.com/mathesis-papers/10.5281-zenodo.23919065) | 1 | [DOI](https://doi.org/10.5281/zenodo.23919066) | en, zh | 2 / 1 / 0 | 3 no target yet |
@@ -37,7 +37,7 @@ Snapshot: `2026-11-29T07:32:23.281170031Z`.
 | [Extending Banica–Özteke–Pittau's Fourier defect theory: a correction to their truncation conjecture](https://github.com/mathesis-papers/banica-ozteke-pittau-2018-truncation-isolation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24411966) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
 | [Prism-stack shell bounds and proofs of Barker's and Spezia's conjectures](https://github.com/mathesis-papers/barker-2018-oeis-a299289-tsi-coordination-sequence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24482895) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Proof of Barker's tea-tiling conjectures: OEIS A299285–A299286, FORMULA (February 11, 2018)](https://github.com/mathesis-papers/barker-tea-coordination-sequence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409050) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
-| [A proof of the Bengtsson–Grassl conjecture on almost-flat SIC fiducials](https://github.com/mathesis-papers/bengtsson-grassl-2025-almost-flat-sic-conjecture) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
+| [A proof of the Bengtsson–Grassl conjecture on almost-flat SIC fiducials](https://github.com/mathesis-papers/bengtsson-grassl-2025-almost-flat-sic-conjecture) | 2 | [DOI](https://doi.org/10.5281/zenodo.24645677) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Examples answering Bergman's Question 15 by extending a partition of von zur Gathen and Roche](https://github.com/mathesis-papers/bergman-question15) | 5 | [DOI](https://doi.org/10.5281/zenodo.24375698) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Bounded-error asymptotics for Bernáth's conjecture: OEIS A400645, revision 21, COMMENTS, and its rounded-norm siblings](https://github.com/mathesis-papers/bernath-a400645-consecutive-ratio) | 2 | [DOI](https://doi.org/10.5281/zenodo.24369110) | en, zh | 0 / 0 / 0 | 9 no target yet |
 | [Resolving the double-root conjecture in Ballot–Kimberling–Moses (2017), Section 5, Table 5, p. 23](https://github.com/mathesis-papers/bkm-double-root) | 2 | [DOI](https://doi.org/10.5281/zenodo.23964155) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
@@ -119,7 +119,7 @@ Snapshot: `2026-11-29T07:32:23.281170031Z`.
 | [Earliest swapping for every chain length: Kamin et al. (2023), Section IV D 1, Eq. (41)](https://github.com/mathesis-papers/10.5281-zenodo.23904475) | 1 | [DOI](https://doi.org/10.5281/zenodo.23904476) | en, zh | 2 / 1 / 0 | 3 no target yet |
 | [A negative answer to Kang–Jäger's Question 1.10 on permutative lifts](https://github.com/mathesis-papers/10.5281-zenodo.23885964) | 2 | [DOI](https://doi.org/10.5281/zenodo.23885965) | en, zh | 2 / 1 / 0 | 6 no target yet |
 | [A rational counterexample to Karp's fractional-degree Legendre Turán conjecture](https://github.com/mathesis-papers/karp-sf21-legendre-turan) | 2 | [DOI](https://doi.org/10.5281/zenodo.24413788) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
-| [Fixed-ratio stability after Principia's counterexample to Karp's Conjecture 2](https://github.com/mathesis-papers/karp1203) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
+| [Fixed-ratio stability after Principia's counterexample to Karp's Conjecture 2](https://github.com/mathesis-papers/karp1203) | 2 | [DOI](https://doi.org/10.5281/zenodo.24645462) | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Extending Keshari–Mayassi–Prabhakar–Nasser's unfaithfulness theorem: a negative answer to their zeta8 faithfulness question](https://github.com/mathesis-papers/keshari-mayassi-prabhakar-nasser-2026-zeta8-faithfulness) | 2 | [DOI](https://doi.org/10.5281/zenodo.24484448) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Khesin–Li (2024), Section 8, Conjecture 8.3: An elementary proof and a sharp correction to Proposition 8.2](https://github.com/mathesis-papers/khesin-li-2024-bipartite-encoder-equivalence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404944) | en, zh | 1 / 1 / 0 | 9 no target yet |
 | [Correction of Kim–Stolarsky's eventual three-prefix conjecture](https://github.com/mathesis-papers/kim-stolarsky-eventual-three-prefix-conjecture) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485545) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
