@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T11:32:03.154393892Z`.
+Snapshot: `2026-11-29T12:36:22.723097457Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -100,7 +100,7 @@ Snapshot: `2026-11-29T11:32:03.154393892Z`.
 | [Hardin–Barker's trace-array formulas: five states and Flajolet–Sedgewick's word enumeration](https://github.com/mathesis-papers/hardin-barker-trace-array-formulas) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487246) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Hardin's trace-avoiding array recurrences and Barker's formulas: alternative proofs extending Riedel's and Howroyd's enumerations](https://github.com/mathesis-papers/hardin1857-traceavoid) | 3 | [DOI](https://doi.org/10.5281/zenodo.24411970) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Hardin's six-column trace recurrence and Barker's generating functions](https://github.com/mathesis-papers/10.5281-zenodo.24410608) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410609) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
-| [Hardin and Barker's corner-occupied king strips: extending Heubach and Calkin et al.](https://github.com/mathesis-papers/hardin228502) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
+| [Hardin and Barker's corner-occupied king strips: extending Heubach and Calkin et al.](https://github.com/mathesis-papers/hardin228502) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637828) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Proof of Hardin's width-six three-colour one-defect recurrence](https://github.com/mathesis-papers/hardin229532-one-defect-recurrence) | 4 | [DOI](https://doi.org/10.5281/zenodo.24546755) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Extensions of Shrock's and Yurishchev's formulas to Hardin's defective-colouring recurrences](https://github.com/mathesis-papers/hardin229634-defective-colourings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24497440) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Proof of Hardin's recurrence for two-defect strips](https://github.com/mathesis-papers/hardin229697) | 4 | [DOI](https://doi.org/10.5281/zenodo.24577686) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
@@ -139,6 +139,7 @@ Snapshot: `2026-11-29T11:32:03.154393892Z`.
 | [Kurkov's binary Stirling row edge and extensions of Ehrenborg–Steingrímsson and Erlbacher](https://github.com/mathesis-papers/kurkov-binary-stirling-row-edge) | 2 | [DOI](https://doi.org/10.5281/zenodo.24446052) | Awaiting reading | 0 / 0 / 0 | 12 no target yet |
 | [The Lagarias–Sun size and perimeter conjectures for reciprocal supernorms](https://github.com/mathesis-papers/lagarias-sun-2024-supernorm-size-asymptotic) | 2 | [DOI](https://doi.org/10.5281/zenodo.24578337) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Trace-coupled counterexamples to Larotonda's principal-log distance conjecture: beyond the Antezana-Larotonda-Varela theorem](https://github.com/mathesis-papers/larotonda-principal-log-distance) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414711) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
+| [A spectral answer to Li and Ganesh's row-bound question for perfectly balanced Latin rectangles](https://github.com/mathesis-papers/li-ganesh-perfect-latin-dimension) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Extending Li–Poon–Sze's elementary-symmetric realignment comparison to unequal dimensions](https://github.com/mathesis-papers/li-poon-sze-2011-p2-realignment-gap) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484270) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Quantitative extensions of Araújo et al.'s phase obstruction for Liu, Wesołowski, Thompson, Gu and Pira's uncontrolled fractional-evolution question](https://github.com/mathesis-papers/liu-wesolowski-2026-ordinary-fractional-evolution) | 3 | [DOI](https://doi.org/10.5281/zenodo.24414717) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [A three-point negative answer to Luo–McCullough–Tsikalas's pseudo-Pick quotient question](https://github.com/mathesis-papers/luo-mccullough-tsikalas-pseudo-pick-quotient) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488320) | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
@@ -214,6 +215,7 @@ Snapshot: `2026-11-29T11:32:03.154393892Z`.
 | [A general-deficit extension of Shao and Zhao's Italian cycle-domination formulas](https://github.com/mathesis-papers/shao-zhao-italian-cycle-closed-form) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485552) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
+| [Sloane's honeycomb-cylinder conjectures: a direct proof after Diudea and Zhang et al.](https://github.com/mathesis-papers/sloane329512) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Rank-two extensions of Spezia's 2018 determinant result: the two conjectures in OEIS A322844, Comments (revision 68)](https://github.com/mathesis-papers/sp322844-serpentine-higher) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404952) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Answering the finite-outcome question of Aloy et al. (2024), arXiv:2312.09278v2, end of §IV.B.3, p. 17: an extension of their binary spin-one theorem](https://github.com/mathesis-papers/spin-one-rotation-boxes) | 2 | [DOI](https://doi.org/10.5281/zenodo.24369131) | en, zh | 0 / 0 / 0 | 9 no target yet |
