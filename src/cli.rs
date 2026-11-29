@@ -448,7 +448,14 @@ fn curate_cli(a: &Args) -> Result<()> {
         preparation("reading", json!({"proposal":p}))?;
         curation::source_bytes(&p, &http)?;
         let fresh = ledger.jobs()?;
-        let mut state = curation::intent(r, &commit, &workspace, "audit", Some(&p))?;
+        let mut state = curation::intent(
+            r,
+            &commit,
+            &workspace,
+            "audit",
+            Some(&p),
+            cma.new_operation_origin(),
+        )?;
         let key = s(&state["key"]).to_owned();
         let exists = ledger.get(&key)?.is_some()
             || fresh.iter().any(|j| {
@@ -559,28 +566,29 @@ fn hosted_cli(a: &Args) -> Result<()> {
             action == "probe" || config["enabled"] == true,
             "hosted producer disabled",
         )?;
+        if action == "probe" {
+            let mut cma = Cma::environment()?;
+            let origin = cma.new_operation_origin().to_owned();
+            let workspaces = hosted::workspaces()?;
+            for lane in arr(&config["lanes"]) {
+                let sandbox = cma.facts(&origin, &workspaces[s(lane)])?;
+                if config["execution_mode"] == "isolated" {
+                    let other = if lane == "collection" {
+                        "external"
+                    } else {
+                        "collection"
+                    };
+                    ensure(
+                        sandbox != cma.facts(&origin, &workspaces[other])?,
+                        "lanes resolve to same sandbox",
+                    )?;
+                }
+            }
+            return print(&json!({"state":"setup_ready","cma_origin":origin}));
+        }
         let mut api = Github::environment()?;
         let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
         match action {
-            "probe" => {
-                let mut cma = Cma::environment()?;
-                let workspaces = hosted::workspaces()?;
-                for lane in arr(&config["lanes"]) {
-                    let sandbox = cma.facts(provider::ORIGIN, &workspaces[s(lane)])?;
-                    if config["execution_mode"] == "isolated" {
-                        let other = if lane == "collection" {
-                            "external"
-                        } else {
-                            "collection"
-                        };
-                        ensure(
-                            sandbox != cma.facts(provider::ORIGIN, &workspaces[other])?,
-                            "lanes resolve to same sandbox",
-                        )?;
-                    }
-                }
-                json!({"state":"setup_ready"})
-            }
             "attention" => {
                 let ready = read(&workspace.join("ready.json"))?;
                 let mut state = ledger
