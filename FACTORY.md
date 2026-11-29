@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T17:32:37.814495003Z`.
+Snapshot: `2026-11-29T18:34:40.111745797Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -166,7 +166,7 @@ Snapshot: `2026-11-29T17:32:37.814495003Z`.
 | [McCormack and Zelinsky's Question 38 and a carry graph for strongly pseudoperfect families](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38) | 2 | [DOI](https://doi.org/10.5281/zenodo.24579322) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Neighborhood two-shadowing for progression subshifts: an extension of Moothathu (2010) answering Meddaugh–Stephens, arXiv:2509.04312v1, Section 5, Question 5.6](https://github.com/mathesis-papers/meddaugh-stephens-2025-mixing-small-periodic-sets) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404947) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Extending Meddaugh and Stephens' examples to every finite neighborhood-shadowing separation](https://github.com/mathesis-papers/meddaugh-stephens-2025-neighborhood-shadowing-hierarchy) | 2 | [DOI](https://doi.org/10.5281/zenodo.24498082) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
-| [Distinct products of orthogonality factors in Mehat's Euler magic matrix problems](https://github.com/mathesis-papers/mehat-2026-problem-92-orthogonality-products) | 1 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
+| [Distinct products of orthogonality factors in Mehat's Euler magic matrix problems](https://github.com/mathesis-papers/mehat-2026-problem-92-orthogonality-products) | 1 | [DOI](https://doi.org/10.5281/zenodo.24637127) | Awaiting reading | 0 / 0 / 0 | 3 no target yet |
 | [Boundary bounds for Mertens's grid–cylinder conjecture: an alternative proof and extensions](https://github.com/mathesis-papers/mertens-2024-grid-cylinder-joint-growth) | 3 | [DOI](https://doi.org/10.5281/zenodo.24409065) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [Mertens's range-two stable-matching conjecture and fully supported preference laws](https://github.com/mathesis-papers/mertens-range-two-stable-matching) | 3 | [DOI](https://doi.org/10.5281/zenodo.24486341) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Zero-mode corrections and closed bubble counts in Mukherjee et al. (2021, Sec. III, p. 7, third paragraph): extending Hoshino (2007) and Brown–Hoshino (2008)](https://github.com/mathesis-papers/mukherjee-banerjee-sengupta-sen-2021-bubble-eigenstate-degeneracy) | 3 | [DOI](https://doi.org/10.5281/zenodo.24210281) | en, zh | 2 / 1 / 0 | 9 no target yet |
