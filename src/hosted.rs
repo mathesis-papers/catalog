@@ -1,0 +1,956 @@
+use crate::{
+    common::*,
+    content, curation,
+    github::{Api, Http, Ledger, APP, ORG, SITE},
+    provider::{self, Provider},
+};
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
+pub fn workspaces() -> Result<BTreeMap<String, String>> {
+    let shared = std::env::var("CMA_COLLECTION_WORKSPACE")
+        .or_else(|_| std::env::var("CMA_EXTERNAL_WORKSPACE"))
+        .map_err(|_| Error::Invalid("configure existing Mathesis CMA workspace".into()))?;
+    let external = std::env::var("CMA_EXTERNAL_WORKSPACE").unwrap_or_else(|_| shared.clone());
+    Ok(BTreeMap::from([
+        ("collection".into(), shared),
+        ("external".into(), external),
+    ]))
+}
+pub fn candidate_works(root: &Path) -> Result<Vec<Value>> {
+    let mapping = read(&root.join("repositories.json"))?;
+    let config = read(&root.join("production.json"))?;
+    let works = read(&root.join("works.json"))?;
+    let mut rows = Vec::new();
+    for w in arr(&works["works"]) {
+        let id = s(&w["work"]);
+        if w["publication"] != "public"
+            || mapping[id].is_null()
+            || config["manual_reservations"][id] == w["current_version"]
+        {
+            continue;
+        }
+        let mut w = w.clone();
+        w["repository_name"] = mapping[id].clone();
+        rows.push(w);
+    }
+    rows.sort_by_key(|w| (s(&w["published_on"]).to_owned(), s(&w["work"]).to_owned()));
+    Ok(rows)
+}
+pub fn public_detail(base: &str, w: &Value, http: &Http) -> Result<(String, Value)> {
+    ensure(
+        base == APP && w["publication"] == "public" && w["license"] == "CC-BY-4.0",
+        "work outside public scope",
+    )?;
+    let id = urlpart(s(&w["work"]));
+    match http.json(
+        &format!(
+            "{base}/api/v1/collected-papers/{id}?version={}",
+            w["current_version"]
+        ),
+        8 * 1024 * 1024,
+    ) {
+        Ok(d) => {
+            ensure(
+                d["id"] == w["work"]
+                    && same_version(&d["revision"], &w["current_version"])
+                    && d["license"] == w["license"],
+                "collected version differs",
+            )?;
+            Ok(("collection".into(), d))
+        }
+        Err(Error::Http { status: 404, .. }) => {
+            let d = http.json(
+                &format!("{base}/api/v1/papers/{}", urlpart(s(&w["record"]))),
+                8 * 1024 * 1024,
+            )?;
+            ensure(
+                d["summary"]["archive_consent"] == true
+                    && !d["archive"].is_null()
+                    && d["publication"]["version"] == w["current_version"],
+                "external paper not archive eligible at version",
+            )?;
+            Ok(("external".into(), d))
+        }
+        Err(e) => Err(e),
+    }
+}
+fn prepare(
+    root: &Path,
+    workspace: &Path,
+    w: &Value,
+    config: &Value,
+    state: Option<&Value>,
+    factory_stage: Option<&Path>,
+) -> Result<(PathBuf, PathBuf, Value, String)> {
+    let p = json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))});
+    // A saved source pack keeps its authoring identity, but renders with the
+    // currently admitted template. Published jobs already reach this through
+    // adapt_template; first-publication recoveries must take the same import
+    // path after resume_build, without another provider operation.
+    let pin = state
+        .filter(|s| s["phase"] != "sources_saved")
+        .and_then(|s| {
+            s["template_adaptation"]["template_commit"]
+                .as_str()
+                .or_else(|| s["identity"]["template_commit"].as_str())
+        })
+        .unwrap_or_else(|| s(&config["template_commit"]));
+    let template = workspace.join("templates").join(pin);
+    content::checkout("mathesis-papers/paper-template", &template, Some(pin))?;
+    let folder = workspace.join(format!(
+        "job-{}",
+        digest(&json!({"work":p["id"],"version":p["version"]}))
+    ));
+    fs::create_dir_all(&folder)?;
+    write(
+        &folder.join("cohort.json"),
+        &json!({"schema":"mathesis.serial-cohort.v1","papers":[p]}),
+    )?;
+    let source = folder.join("papers").join(s(&p["id"]));
+    let paper_pin = state.and_then(|s| {
+        s["publication_base"]
+            .as_str()
+            .or_else(|| s["paper_commit"].as_str())
+    });
+    let head = content::checkout(s(&p["repository"]), &source, paper_pin)?;
+    let projection = folder.join("frozen-input");
+    let projection = if let Some(state) = state {
+        if state["input_packet"].is_null() {
+            None
+        } else {
+            provider::restore_projection(&state["input_packet"], &projection)?;
+            Some(projection)
+        }
+    } else {
+        let stage = factory_stage.ok_or_else(|| {
+            Error::Invalid("material admission requires checked publisher projection".into())
+        })?;
+        let packet = provider::projection_packet(
+            &stage.join("output/papers").join(s(&w["repository_name"])),
+            s(&config["api_base"]),
+        )?;
+        provider::restore_projection(&packet, &projection)?;
+        Some(projection)
+    };
+    let current_skill = root.join("skills/mathesis-paper-production/SKILL.md");
+    let mut skill = current_skill.clone();
+    if let Some(state) = state {
+        if state["identity"]["skill_sha256"] != sha(&fs::read(&current_skill)?) {
+            let commit = s(&state["catalog_commit"]);
+            full_sha(commit)?;
+            let bytes=Http::new()?.get(&format!("https://raw.githubusercontent.com/mathesis-papers/catalog/{commit}/skills/mathesis-paper-production/SKILL.md"),256*1024)?;
+            ensure(
+                state["identity"]["skill_sha256"] == sha(&bytes),
+                "original skill bytes differ",
+            )?;
+            skill = folder.join("original-production-skill.md");
+            atomic(&skill, &bytes)?;
+        }
+    }
+    let allow = state
+        .map(|s| s["identity"]["allow_request_registration"] == true)
+        .unwrap_or(config["allow_request_registration"] == true);
+    let (repo, run, env) = content::prepare(
+        &folder,
+        &p,
+        &template,
+        allow,
+        None,
+        projection.as_deref(),
+        Some(&skill),
+    )?;
+    if let Some(state) = state {
+        let mut expected = state["identity"].clone();
+        expected["template_commit"] = json!(pin);
+        ensure(
+            env["identity"] == expected,
+            "saved production input changed",
+        )?;
+    }
+    Ok((repo, run, env, head))
+}
+pub fn recover_publication(ledger: &mut Ledger<'_>, state: &mut Value) -> Result<bool> {
+    if state["publication_intent"].is_null() {
+        return Ok(false);
+    }
+    let repository = s(&state["identity"]["paper"]["repository"])
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid paper repository".into()))?;
+    let remote = ledger.api.state(repository)?;
+    let actual: Value = remote
+        .entries
+        .iter()
+        .map(|(n, r)| (n.clone(), json!({"sha":r["sha"],"mode":r["mode"]})))
+        .collect();
+    if actual == state["publication_intent"]["source_tree"] {
+        state["phase"] = json!("publication_pending");
+        state["published_commit"] = json!(remote.parent);
+        state["expected_manifest"] = state["publication_intent"]["manifest"].clone();
+        ledger.save(state)?;
+        return Ok(true);
+    }
+    let base = state["publication_base"]
+        .as_str()
+        .or_else(|| state["paper_commit"].as_str())
+        .unwrap_or("");
+    if remote.parent != base {
+        return Err(Error::Conflict(
+            "paper advanced; inspect original saved output without new authoring".into(),
+        ));
+    }
+    Ok(false)
+}
+fn wait(ledger: &mut Ledger<'_>, state: &mut Value, stage: &str, e: &Error) -> Result<()> {
+    state["waiting_stage"] = json!(stage);
+    state["last_error"] =
+        json!({"reason":e.to_string().chars().take(1000).collect::<String>(),"observed_at":now()});
+    if let Error::Http {
+        status,
+        code,
+        field,
+        ..
+    } = e
+    {
+        state["last_error"]["status"] = json!(status);
+        state["last_error"]["code"] = json!(code);
+        state["last_error"]["field"] = json!(field);
+    }
+    ledger.save(state)
+}
+fn save_sources(
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    state: &mut Value,
+) -> Result<()> {
+    let prefix = provider::artifact_prefix(state)?;
+    let handoff = provider.file(state, &format!("{prefix}handoff.json"))?;
+    let pack = provider.file(state, &format!("{prefix}sources.tar.gz"))?;
+    let receipt: Value = serde_json::from_slice(&handoff)?;
+    ensure(
+        receipt["identity"] == state["identity"] && receipt["archive_sha256"] == sha(&pack),
+        "source receipt differs",
+    )?;
+    state["phase"] = json!("sources_saved");
+    state["source_archive_sha256"] = receipt["archive_sha256"].clone();
+    state["visualization"] = receipt["result"]["visualization"].clone();
+    ledger.put(
+        state,
+        BTreeMap::from([
+            (
+                format!("sources/{}/handoff.json", s(&state["key"])),
+                handoff,
+            ),
+            (format!("sources/{}/sources.tar.gz", s(&state["key"])), pack),
+        ]),
+    )
+}
+fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Path) -> Result<()> {
+    let approved = &state["validated_handoff"];
+    let prefix = if approved.is_object() {
+        let prefix = s(&approved["prefix"]);
+        ensure(
+            prefix.starts_with(&format!("validated/{}/", s(&state["key"]))),
+            "validated handoff belongs to another job",
+        )?;
+        prefix.to_owned()
+    } else {
+        format!("sources/{}/", s(&state["key"]))
+    };
+    let manifest = if approved.is_object() {
+        let bytes = ledger
+            .get_bytes(&format!("{prefix}archive-manifest.json"))?
+            .ok_or_else(|| Error::Retryable("missing saved manifest".into()))?;
+        ensure(
+            approved["manifest_sha256"] == sha(&bytes),
+            "validated manifest differs",
+        )?;
+        let v: Value = serde_json::from_slice(&bytes)?;
+        ensure(v["key"] == state["key"], "validated handoff key differs")?;
+        v
+    } else {
+        Value::Null
+    };
+    let mut get = |name: &str| -> Result<Vec<u8>> {
+        let data = ledger
+            .get_bytes(&format!("{prefix}{name}"))?
+            .ok_or_else(|| {
+                Error::Retryable("durable source pack missing; never restart authoring".into())
+            })?;
+        if approved.is_object() {
+            ensure(
+                manifest["files"][name]["sha256"] == sha(&data)
+                    && manifest["files"][name]["bytes"].as_u64() == Some(data.len() as u64),
+                "validated handoff artifact differs",
+            )?;
+        }
+        Ok(data)
+    };
+    let handoff: Value = serde_json::from_slice(&get("handoff.json")?)?;
+    let pack = get("sources.tar.gz")?;
+    let env = read(&run.join("envelope.json"))?;
+    let mut expected = state["identity"].clone();
+    expected["template_commit"] = env["identity"]["template_commit"].clone();
+    ensure(
+        env["identity"] == expected,
+        "saved recovery identity changed",
+    )?;
+    let adapted = env["identity"]["template_commit"] != state["identity"]["template_commit"];
+    if adapted {
+        full_sha(s(&env["identity"]["template_commit"]))?;
+        ensure(
+            repo.join("docs/layer-mathesis/mathesis").is_file(),
+            "saved recovery requires an admitted native template",
+        )?;
+    }
+    provider::import_sources(
+        &handoff,
+        &pack,
+        state,
+        repo,
+        run,
+        adapted,
+        approved.is_object(),
+        manifest.get("formalization_pin"),
+    )?;
+    let source = PathBuf::from(s(&env["source_repository_path"]));
+    content::attach_history(
+        &source,
+        repo,
+        s(&state["identity"]["paper"]["id"]),
+        &state["identity"]["paper"]["version"],
+        s(&state["paper_commit"]),
+    )?;
+    if adapted {
+        write(
+            &run.join("source-template-adaptation.json"),
+            &json!({"schema":"mathesis.saved-source-template-adaptation.v1",
+                "key":state["key"],"identity":state["identity"],
+                "original_source_archive_sha256":state["source_archive_sha256"],
+                "consumed_source_archive_sha256":sha(&pack),"handoff_prefix":prefix,
+                "validated_handoff":state["validated_handoff"],
+                "template_commit":env["identity"]["template_commit"],
+                "template_manifest_sha256":sha(&fs::read(repo.join("template.d/mathesis.manifest.json"))?),
+                "source_inventory_sha256":digest(&content::source_inventory(repo)?)}),
+        )?;
+    }
+    Ok(())
+}
+pub fn reconcile(
+    root: &Path,
+    workspace: &Path,
+    config: &Value,
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    workspaces: &BTreeMap<String, String>,
+    factory_stage: Option<&Path>,
+) -> Result<Value> {
+    let all = ledger.jobs()?;
+    let capacity = config["authoring_concurrency"].as_u64().unwrap_or(1);
+    admission(&all, capacity)?;
+    let mut jobs: Vec<_> = all
+        .into_iter()
+        .filter(|j| j["kind"] != curation::KIND)
+        .collect();
+    let mut ready = None;
+    let works = read(&root.join("works.json"))?;
+    let http = Http::new()?;
+    for state in &mut jobs {
+        let recovery = config["saved_build_recovery"]
+            .get(s(&state["key"]))
+            .cloned()
+            .unwrap_or(Value::Null);
+        match transition(
+            "resume_build",
+            state,
+            json!({"recovery":recovery,"toolchain_image":config["toolchain_image"],"observed_at":now()}),
+        ) {
+            Ok(true) => ledger.save(state)?,
+            Ok(false) => {}
+            Err(e) => {
+                wait(ledger, state, "saved_build_recovery", &e)?;
+                continue;
+            }
+        }
+        if state["waiting_stage"] == "saved_build_recovery" {
+            state.as_object_mut().unwrap().remove("waiting_stage");
+            state.as_object_mut().unwrap().remove("last_error");
+            ledger.save(state)?;
+        }
+        if state["phase"] == "published" {
+            let _ = provider::cleanup(provider, state, &mut |s| ledger.save(s));
+            let current = arr(&works["works"])
+                .iter()
+                .find(|w| w["work"] == state["identity"]["paper"]["id"]);
+            if current
+                .map(|w| w["current_version"] == state["identity"]["paper"]["version"])
+                .unwrap_or(false)
+                && transition(
+                    "adapt_template",
+                    state,
+                    json!({"template_commit":config["template_commit"]}),
+                )?
+            {
+                ledger.save(state)?;
+            } else {
+                continue;
+            }
+        }
+        if state["phase"] == "needs_attention" {
+            continue;
+        }
+        if state["phase"] == "sources_saved" {
+            match recover_publication(ledger, state) {
+                Ok(true) => continue,
+                Ok(false) => {}
+                Err(e) => {
+                    state["phase"] = json!("needs_attention");
+                    state["blocked_stage"] = json!("publication_fence");
+                    wait(ledger, state, "publication_fence", &e)?;
+                    continue;
+                }
+            }
+        }
+        if state["phase"] == "publication_pending" {
+            match readback(ledger, state, &http) {
+                Ok(_) => {}
+                Err(e) => wait(ledger, state, "public_readback", &e)?,
+            }
+            continue;
+        }
+        if matches!(s(&state["phase"]), "intent" | "provisioning" | "authoring") {
+            let other = if config["execution_mode"] == "isolated" {
+                workspaces
+                    .get(if state["lane"] == "collection" {
+                        "external"
+                    } else {
+                        "collection"
+                    })
+                    .map(String::as_str)
+            } else {
+                None
+            };
+            if let Err(e) = provider::reconcile(provider, state, &mut |s| ledger.save(s), other) {
+                wait(ledger, state, "provider", &e)?;
+                continue;
+            }
+            state.as_object_mut().unwrap().remove("waiting_stage");
+            state.as_object_mut().unwrap().remove("last_error");
+            ledger.save(state)?;
+        }
+        if state["phase"] == "sources_ready" {
+            if let Err(e) = save_sources(ledger, provider, state) {
+                wait(ledger, state, "source_retrieval", &e)?;
+                continue;
+            }
+        }
+        if state["phase"] == "sources_saved" {
+            let _ = provider::cleanup(provider, state, &mut |s| ledger.save(s));
+            if ready.is_some() {
+                continue;
+            }
+            let work = arr(&works["works"])
+                .iter()
+                .find(|w| w["work"] == state["identity"]["paper"]["id"]);
+            let result = (|| {
+                let w = work.ok_or_else(|| {
+                    Error::Invalid("saved work absent from current public inventory".into())
+                })?;
+                ensure(
+                    w["current_version"] == state["identity"]["paper"]["version"],
+                    "public paper version changed",
+                )?;
+                public_detail(s(&config["api_base"]), w, &http)?;
+                let (repo, run, _, _) =
+                    prepare(root, workspace, w, config, Some(state), factory_stage)?;
+                restore_sources(ledger, state, &repo, &run)?;
+                Ok((repo, run))
+            })();
+            match result {
+                Ok((repo, run)) => {
+                    if run.join("source-template-adaptation.json").is_file() {
+                        state["source_template_adaptation"] =
+                            read(&run.join("source-template-adaptation.json"))?;
+                        ledger.save(state)?;
+                    }
+                    write(
+                        &workspace.join("ready.json"),
+                        &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
+                    )?;
+                    ready = Some(json!({"state":"ready_for_host_qa","run":run,"repository":repo}));
+                }
+                Err(e) => {
+                    let transient = matches!(
+                        e,
+                        Error::Retryable(_)
+                            | Error::Dependency(_)
+                            | Error::Io(_)
+                            | Error::Http { .. }
+                    );
+                    if !transient {
+                        state["phase"] = json!("needs_attention");
+                        state["blocked_stage"] = json!("source_restore");
+                    }
+                    wait(ledger, state, "source_restore", &e)?;
+                }
+            }
+        }
+    }
+    let fresh = ledger.jobs()?;
+    let slots = admission(&fresh, capacity)?;
+    let known: BTreeSet<_> = fresh
+        .iter()
+        .filter(|j| j["kind"] != curation::KIND)
+        .map(|j| {
+            (
+                s(&j["identity"]["paper"]["id"]).to_owned(),
+                j["identity"]["paper"]["version"].as_u64(),
+            )
+        })
+        .collect();
+    let mut admitted = Vec::new();
+    if slots > 0 {
+        for w in candidate_works(root)? {
+            if admitted.len() as u64 >= slots {
+                break;
+            }
+            if known.contains(&(s(&w["work"]).to_owned(), w["current_version"].as_u64())) {
+                continue;
+            }
+            let (lane, _) = public_detail(s(&config["api_base"]), &w, &http)?;
+            if !arr(&config["lanes"]).iter().any(|v| v == &lane) {
+                continue;
+            }
+            let (_repo, _run, env, head) =
+                prepare(root, workspace, &w, config, None, factory_stage)?;
+            let packet = provider::projection_packet(
+                Path::new(s(&env["input_projection_path"])),
+                s(&config["api_base"]),
+            )?;
+            let mut state = provider::intent(
+                &env,
+                &head,
+                &cmd(&["git", "rev-parse", "HEAD"], Some(root))?,
+                &workspaces[&lane],
+                &lane,
+                Some(&packet),
+            )?;
+            let key = s(&state["key"]).to_owned();
+            if ledger.get(&key)?.is_some() {
+                continue;
+            }
+            ledger.save(&state)?;
+            if let Err(e) = provider::reconcile(provider, &mut state, &mut |s| ledger.save(s), None)
+            {
+                wait(ledger, &mut state, "provider", &e)?;
+            }
+            admitted.push(w["work"].clone());
+            jobs.push(state);
+        }
+    }
+    let mut result=ready.unwrap_or_else(||json!({"state":if slots==0{"waiting_for_original_job"}else if !admitted.is_empty(){"authoring_started"}else{"waiting_or_up_to_date"},"admitted":admitted}));
+    let mut phases = json!({});
+    for state in &jobs {
+        let p = s(&state["phase"]);
+        phases[p] = json!(phases[p].as_u64().unwrap_or(0) + 1);
+    }
+    result["phases"] = phases;
+    result["needs_attention"] = json!(jobs
+        .iter()
+        .filter(|j| j["phase"] == "needs_attention")
+        .map(|j| j["key"].clone())
+        .collect::<Vec<_>>());
+    result["waiting"] = json!(jobs
+        .iter()
+        .filter(|j| j["waiting_stage"].is_string() && j["phase"] != "published")
+        .map(|j| json!({"key":j["key"],"stage":j["waiting_stage"],"error":j["last_error"]}))
+        .collect::<Vec<_>>());
+    Ok(result)
+}
+pub fn record_build_failure(ledger: &mut Ledger<'_>, state: &mut Value, run: &Path) -> Result<()> {
+    let mut logs: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    for name in ["operator-checks.log", "checkpoint.json", "qa/browser.json"] {
+        let path = run.join(name);
+        if path.is_file() {
+            logs.insert(name.into(), tail(&path, 2 * 1024 * 1024)?);
+        }
+    }
+    let inventory: Value = logs
+        .iter()
+        .map(|(n, d)| (n.clone(), json!(sha(d))))
+        .collect();
+    let prefix = format!("checks/{}/{}/", s(&state["key"]), digest(&inventory));
+    state["phase"] = json!("needs_attention");
+    state["blocked_stage"] = json!("host_build_or_publication");
+    state["latest_checks"] = json!({"prefix":prefix,"sha256":inventory});
+    if let Some(bytes) = logs.get("checkpoint.json") {
+        let c: Value = serde_json::from_slice(bytes)?;
+        if c["last_failure"].is_object() {
+            state["last_failure"] = c["last_failure"].clone()
+        } else if c["active_check"].is_object() {
+            state["last_failure"] = json!({"stage":c["active_check"]["name"],"type":"InterruptedCheck","started_at":c["active_check"]["started_at"]});
+        }
+    }
+    ledger.put(
+        state,
+        logs.into_iter()
+            .map(|(n, d)| (format!("{prefix}{n}"), d))
+            .collect(),
+    )
+}
+/// Admit a rebase only when every changed path is exact current publisher
+/// deployment code/metadata, and every mathematical/frozen/history byte agrees.
+pub fn checked_control_rebase(
+    original: &content::Tree,
+    remote: &crate::github::State,
+    p: &Value,
+    api: &mut dyn Api,
+    projection: Option<&Path>,
+) -> Result<BTreeSet<String>> {
+    let repo = s(&p["repository"])
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let mut controls = crate::collection::deployment_files();
+    let names: BTreeSet<_> = original
+        .keys()
+        .chain(remote.entries.keys())
+        .cloned()
+        .collect();
+    let changed: BTreeSet<_> = names
+        .into_iter()
+        .filter(|n| {
+            original.get(n).map(|(d, m)| (blob_sha(d), m.as_str()))
+                != remote
+                    .entries
+                    .get(n)
+                    .map(|r| (s(&r["sha"]).to_owned(), s(&r["mode"])))
+        })
+        .collect();
+    let metadata = ["formalization/nodes.json", ".mathesis/generated.json"];
+    if metadata.iter().any(|n| changed.contains(*n)) {
+        let projection = projection.ok_or_else(|| {
+            Error::Conflict("metadata rebase needs exact checked projection".into())
+        })?;
+        for n in metadata {
+            let data = fs::read(confined(projection, n)?)?;
+            ensure(
+                remote.entries.get(n).map(|e| &e["sha"]) == Some(&json!(blob_sha(&data))),
+                "current metadata differs from checked projection",
+            )?;
+            controls.insert(n.into(), data);
+        }
+        let mut old: Value = serde_json::from_slice(&original["formalization/nodes.json"].0)?;
+        let mut new: Value = serde_json::from_slice(&controls["formalization/nodes.json"])?;
+        for v in [&mut old, &mut new] {
+            for n in v["nodes"]
+                .as_array_mut()
+                .ok_or_else(|| Error::Invalid("invalid nodes".into()))?
+            {
+                ensure(n["next_step"].is_string(), "unexpected display copy")?;
+                n.as_object_mut().unwrap().remove("next_step");
+            }
+        }
+        ensure(
+            old == new,
+            "formalization statements or verification changed",
+        )?;
+        let mut old: Value = serde_json::from_slice(&original[".mathesis/generated.json"].0)?;
+        let mut new: Value = serde_json::from_slice(&controls[".mathesis/generated.json"])?;
+        ensure(
+            new["sha256"]["formalization/nodes.json"] == sha(&controls["formalization/nodes.json"]),
+            "new node hash differs",
+        )?;
+        for v in [&mut old, &mut new] {
+            v.as_object_mut().unwrap().remove("snapshot_identity");
+            v["sha256"]
+                .as_object_mut()
+                .unwrap()
+                .remove("formalization/nodes.json");
+        }
+        ensure(old == new, "frozen paper inputs changed")?;
+    }
+    const RETIRED: &str = ".mathesis/deploy-pages.py";
+    if changed.contains(RETIRED) {
+        let original_legacy = original.get(RETIRED).ok_or_else(|| {
+            Error::Conflict("retired control was not part of the saved input".into())
+        })?;
+        ensure(
+            original_legacy.1 == "100644"
+                && sha(&original_legacy.0)
+                    == "db515d5270f13f406460d5b7a781f9d6e4541b449507e91e393ac921c5c2b99c"
+                && !remote.entries.contains_key(RETIRED),
+            "retired deployment control differs or remains active",
+        )?;
+    }
+    ensure(
+        changed
+            .iter()
+            .all(|n| controls.contains_key(n) || n == crate::collection::MARKER || n == RETIRED)
+            && original.contains_key(crate::collection::MARKER)
+            && remote.entries.contains_key(crate::collection::MARKER)
+            && !original.contains_key(".mathesis/book.json")
+            && !remote.entries.contains_key(".mathesis/book.json"),
+        "paper advanced outside exact publisher deployment controls",
+    )?;
+    let old = content::owned_collection(original, s(&p["id"]), &p["version"])?;
+    let new: Value =
+        serde_json::from_slice(&api.blob(repo, &remote.entries[crate::collection::MARKER])?)?;
+    let stable = |mut m: Value| {
+        for f in ["sha256", "git_blobs"] {
+            if let Some(obj) = m[f].as_object_mut() {
+                for n in controls.keys() {
+                    obj.remove(n);
+                }
+                obj.remove(RETIRED);
+            }
+        }
+        m
+    };
+    ensure(
+        stable(old) == stable(new.clone()),
+        "collection ownership/frozen identity changed",
+    )?;
+    ensure(
+        object(&new["sha256"])?.keys().collect::<BTreeSet<_>>()
+            == object(&new["git_blobs"])?.keys().collect(),
+        "collection inventory differs",
+    )?;
+    for (n, h) in object(&new["git_blobs"])? {
+        ensure(
+            remote.entries.get(n).map(|e| &e["sha"]) == Some(h)
+                && remote.entries[n]["mode"] == "100644",
+            "current ownership differs",
+        )?;
+    }
+    for (n, d) in &controls {
+        ensure(
+            remote.entries.get(n).map(|e| &e["sha"]) == Some(&json!(blob_sha(d)))
+                && new["sha256"][n] == sha(d),
+            "deployment controls differ from checked publisher",
+        )?;
+    }
+    Ok(changed)
+}
+pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -> Result<Value> {
+    let ready = read(&workspace.join("ready.json"))?;
+    let run = Path::new(s(&ready["run"]));
+    let mut state = ledger
+        .get(s(&ready["key"]))?
+        .ok_or_else(|| Error::Invalid("missing job".into()))?;
+    if recover_publication(ledger, &mut state)? {
+        return Ok(state);
+    }
+    ensure(
+        state["phase"] == "sources_saved",
+        "job not awaiting publication",
+    )?;
+    let env = read(&run.join("envelope.json"))?;
+    let repo = Path::new(s(&env["repository_path"]));
+    let source = Path::new(s(&env["source_repository_path"]));
+    content::checked_run(repo, run)?;
+    let p = state["identity"]["paper"].clone();
+    let repository = s(&p["repository"])
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let remote = ledger.api.state(repository)?;
+    let original = content::tracked_tree(source)?;
+    let mut rebased = BTreeSet::new();
+    let base = state["publication_base"]
+        .as_str()
+        .or_else(|| state["paper_commit"].as_str())
+        .unwrap_or("")
+        .to_owned();
+    if remote.parent != base {
+        ensure(
+            state["publication_intent"].is_null(),
+            "reconcile original uncertain publication before rebasing",
+        )?;
+        let projection = ready["factory_stage"]
+            .as_str()
+            .map(|p| Path::new(p).join("output/papers").join(repository));
+        rebased =
+            checked_control_rebase(&original, &remote, &p, ledger.api, projection.as_deref())?;
+        if !state["publication_rebase_history"].is_array() {
+            state["publication_rebase_history"] = json!([])
+        }
+        let archive_hash = state["source_archive_sha256"].clone();
+        state["publication_rebase_history"].as_array_mut().unwrap().push(json!({"from_commit":base,"to_commit":remote.parent,"paths":rebased,"source_archive_sha256":archive_hash,"observed_at":now()}));
+        state["publication_base"] = json!(remote.parent);
+        ledger.save(&state)?;
+    }
+    let works = read(&root.join("works.json"))?;
+    let w = arr(&works["works"])
+        .iter()
+        .find(|w| w["work"] == p["id"])
+        .ok_or_else(|| Error::Invalid("missing current work".into()))?;
+    public_detail(
+        s(&read(&root.join("publisher.json"))?["api_base"]),
+        w,
+        &Http::new()?,
+    )?;
+    run_git(repo, &["add", "."])?;
+    run_git(
+        repo,
+        &[
+            "-c",
+            "user.name=Mathesis materials",
+            "-c",
+            "user.email=contact@chrono-ai.fun",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "Prepare checked exact-version paper materials",
+        ],
+    )?;
+    let tree = content::tracked_tree(repo)?;
+    let control_state = ledger.api.state("catalog")?;
+    let mut control: Value = serde_json::from_slice(
+        &ledger
+            .api
+            .blob("catalog", &control_state.entries["publisher.json"])?,
+    )?;
+    let mut books: BTreeSet<_> = arr(&control["book_works"])
+        .iter()
+        .map(|v| s(v).to_owned())
+        .collect();
+    books.insert(s(&p["id"]).into());
+    control["book_works"] = json!(books);
+    let controls = BTreeMap::from([("publisher.json".into(), packed(&control))]);
+    ledger.api.sync(
+        "catalog",
+        &controls,
+        &|p| p == "publisher.json",
+        "Reserve checked authored paper from collection refresh",
+        Some(control_state),
+        &BTreeMap::new(),
+    )?;
+    let files: BTreeMap<_, _> = tree
+        .iter()
+        .map(|(n, (d, _))| (n.clone(), d.clone()))
+        .collect();
+    let modes: BTreeMap<_, _> = tree
+        .iter()
+        .map(|(n, (_, m))| (n.clone(), m.clone()))
+        .collect();
+    state["build_receipt"] = json!({"checkpoint":read(&run.join("checkpoint.json"))?,"source_inventory_sha256":digest(&content::source_inventory(repo)?),"toolchain_image":read(&root.join("production.json"))?["toolchain_image"]});
+    if run.join("source-template-adaptation.json").is_file() {
+        state["build_receipt"]["source_template_adaptation"] =
+            read(&run.join("source-template-adaptation.json"))?;
+    }
+    state["publication_intent"] = json!({"source_tree":files.iter().map(|(n,d)|(n.clone(),json!({"sha":blob_sha(d),"mode":modes[n]}))).collect::<serde_json::Map<_,_>>(),"manifest":read(&repo.join("_site/mathesis-materials.json"))?});
+    ledger.save(&state)?;
+    let receipt = ledger.api.sync(
+        repository,
+        &files,
+        &|p| original.contains_key(p) || tree.contains_key(p) || rebased.contains(p),
+        "Publish checked bilingual paper materials",
+        Some(remote),
+        &modes,
+    )?;
+    state["phase"] = json!("publication_pending");
+    state["published_commit"] = receipt["after"].clone();
+    state["expected_manifest"] = state["publication_intent"]["manifest"].clone();
+    ledger.save(&state)?;
+    Ok(state)
+}
+fn run_git(repo: &Path, args: &[&str]) -> Result<()> {
+    let mut a = vec!["git".into()];
+    a.extend(args.iter().map(|s| s.to_string()));
+    run(&a, Some(repo))
+}
+pub fn readback(
+    ledger: &mut Ledger<'_>,
+    state: &mut Value,
+    http: &dyn crate::doi::Fetch,
+) -> Result<bool> {
+    let manifest = state["expected_manifest"].clone();
+    let base = s(&manifest["site_url"]);
+    let repository = s(&state["identity"]["paper"]["repository"]);
+    let slug = repository
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    ensure(
+        base == format!("{SITE}/{slug}/"),
+        "unexpected material site",
+    )?;
+    let runs: Value = serde_json::from_slice(&http.fetch(
+        &format!(
+            "https://api.github.com/repos/{repository}/actions/runs?head_sha={}&per_page=100",
+            s(&state["published_commit"])
+        ),
+        4 * 1024 * 1024,
+    )?)?;
+    let Some(deployed) = arr(&runs["workflow_runs"]).iter().find(|r| {
+        r["path"] == ".github/workflows/pages.yml"
+            && r["head_sha"] == state["published_commit"]
+            && r["status"] == "completed"
+            && r["conclusion"] == "success"
+    }) else {
+        return Ok(false);
+    };
+    let current: Value = serde_json::from_slice(
+        &http.fetch(&format!("{base}mathesis-materials.json"), 1024 * 1024)?,
+    )?;
+    if current != manifest {
+        return Ok(false);
+    }
+    content::check_material_products(&current, &state["visualization"])?;
+    if let Some(reading) = current["reading"].as_object() {
+        for url in reading.values() {
+            crate::publisher::media_url(base, s(url))?;
+            ensure(
+                String::from_utf8_lossy(&http.fetch(s(url), 8 * 1024 * 1024)?)
+                    .to_lowercase()
+                    .contains("<html"),
+                "reading readback failed",
+            )?;
+        }
+    }
+    for slide in arr(&current["slides"]) {
+        for field in ["pdf_url", "notes_url"] {
+            crate::publisher::media_url(base, s(&slide[field]))?;
+            ensure(
+                http.fetch(s(&slide[field]), 128 * 1024 * 1024)?
+                    .starts_with(b"%PDF-"),
+                "slide readback failed",
+            )?;
+        }
+    }
+    for video in arr(&current["videos"]) {
+        crate::publisher::media_url(base, s(&video["mp4_url"]))?;
+        ensure(
+            http.fetch(s(&video["mp4_url"]), 256 * 1024 * 1024)?
+                .get(4..8)
+                == Some(b"ftyp"),
+            "film readback failed",
+        )?;
+    }
+    for visual in arr(&current["visualizations"]) {
+        crate::publisher::media_url(base, s(&visual["url"]))?;
+        ensure(
+            String::from_utf8_lossy(&http.fetch(s(&visual["url"]), 8 * 1024 * 1024)?)
+                .to_lowercase()
+                .contains("<html"),
+            "visual readback failed",
+        )?;
+    }
+    state["pages_receipt"] =
+        json!({"run_id":deployed["id"],"head_sha":deployed["head_sha"],"conclusion":"success"});
+    state["phase"] = json!("published");
+    state["last_published_template"] = state["template_adaptation"]["template_commit"]
+        .as_str()
+        .or_else(|| state["identity"]["template_commit"].as_str())
+        .map(|s| json!(s))
+        .unwrap_or(Value::Null);
+    state["published_at"] = json!(now());
+    state["products"] = json!({"story":"published","slides":"published","video":if arr(&current["videos"]).is_empty(){"pending"}else{"published"},"visualization":state["visualization"]["decision"]});
+    ledger.save(state)?;
+    Ok(true)
+}

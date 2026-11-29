@@ -41,10 +41,10 @@ binary and tests the publisher against a local fake API. `prepare` then:
    non-migration HTTP failures abort.
 4. Renders and checks again with the proposed mapping and local manifests.
 5. Checks out the exact combined template commit, imports its checked-in
-   preparation checklist, and fills every new paper offline with `paper.py fill`.
+   preparation checklist, and fills every new paper offline with `docs/layer-mathesis/mathesis fill`.
    The recorded title is explicitly reused for both edition headings, pending a
    reviewed translation; no translation or reading text is generated. Runs
-   `paper.py check` and `./tbook check --offline` on each skeleton. The downstream
+   `docs/layer-mathesis/mathesis check` and `./tbook check --offline` on each skeleton. The downstream
    legacy-book adapter retains original source bytes inside `manuscript/` and
    writes the required empty visualization registry; the pinned template is unchanged.
 6. Writes `factory.json` and `FACTORY.md` beside the checked SDK output, then seals
@@ -88,7 +88,7 @@ Material output follows the fields documented in the pinned SDK and layer.
 
 ```sh
 MATHESIS_CATALOG_BINARY=/absolute/path/to/pinned/mathesis-catalog \
-  python3 -m unittest discover -s tests
+  cargo test --locked
 ruby scripts/validate-workflow.rb
 bash -n scripts/build-catalog.sh
 ```
@@ -111,7 +111,7 @@ loopback public-API fixture, using a real local paper and template:
 MATHESIS_CATALOG_BINARY=/absolute/path/to/mathesis-catalog \
 MATHESIS_TEST_TEMPLATE=/absolute/path/to/combined-template \
 MATHESIS_TEST_PAPER=/absolute/path/to/selected-paper \
-  python3 -m unittest discover -s tests
+  cargo test --locked
 ```
 
 The fixture contains no statement/proof rows and is explicitly a publisher
@@ -142,7 +142,7 @@ managed file requires review rather than being overwritten.
 ## Formalization content projection
 
 The updated SDK also emits `output/formalization/`. Prepare runs the SDK's
-complete output check and the generated `formalization/scripts/check.py`,
+complete native output check (including formalization),
 requires schema `mathesis.formalization-repository.v1`, and seals its files with
 the same stage. The profile and org index link `mathesis-papers/formalization`.
 A paper mapping cannot use that reserved name.
@@ -203,7 +203,7 @@ collections use the same stage seal and non-forced commit/ref transactions.
 Collection creates no review, proof receipt or leaderboard credit, and needs
 no Issues permission. The original book publication mode remains available.
 
-The local `scripts/plan_content.py` planner reuses these collected English and
+The local `scripts/catalog-control plan-content` planner reuses these collected English and
 Chinese readings without requiring a second authored book. Reuse requires
 the same paper version, collection ownership hashes and matching built pages;
 edited, unowned or stale files fail validation. A missing language still needs

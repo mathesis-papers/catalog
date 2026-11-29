@@ -65,7 +65,7 @@ when present, must agree. An exactly covered row needs no duplicate proof task.
 Follow the installed request contract, preserving paper/version/source location,
 original authors, earlier literature and historical registration markers. Read `docs/REQUEST_CURATION.md`
 and `contracts/formalization-request-v1.schema.json` in the pinned catalog controls
-before preparing a new request. Use `request_curation.py request` to emit the
+before preparing a new request. Use `scripts/catalog-control request-curation request` to emit the
 versioned issue body or reuse the existing canonical ID. Include all definitions,
 domains, quantifiers, hypotheses, conclusion clauses and boundary cases, the
 specific mathematical use, proof contribution, exact source hashes and credit.

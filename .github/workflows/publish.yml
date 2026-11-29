@@ -29,6 +29,11 @@ jobs:
         working-directory: publisher
         shell: bash
     steps:
+      - name: Set native template control path
+        # runner is unavailable in jobs.<job_id>.env. This step has no checkout
+        # dependency; subsequent steps inherit the same runner-local path.
+        working-directory: ${{ runner.temp }}
+        run: printf 'MATHESIS_LAYER_CONTROL=%s/mathesis-publisher/template/docs/layer-mathesis/mathesis\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Check out publisher controls
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -38,9 +43,11 @@ jobs:
           # when execution starts; the later optimistic write fences still apply.
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - name: Build native catalog controls
+        run: cargo build --locked --release
       - name: Read and validate the Mathesis source pin
         id: pin
-        run: python3 scripts/pins.py
+        run: scripts/catalog-control pins
       - name: Check out pinned Mathesis
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -50,12 +57,12 @@ jobs:
           persist-credentials: false
       - name: Test and build mathesis-catalog
         run: bash scripts/build-catalog.sh "$GITHUB_WORKSPACE/mathesis/sdk/catalog"
-      - name: Test publisher against the local fake GitHub API
-        run: python3 -m unittest discover -s tests
+      - name: Test native publisher, provider recovery and source curation
+        run: cargo test --locked
       - name: Stage snapshot, frozen files, materials, site and paper skeletons
         run: |
           set -euo pipefail
-          python3 scripts/publish.py prepare \
+          scripts/catalog-control publish prepare \
             --catalog-binary "$GITHUB_WORKSPACE/mathesis/sdk/catalog/target/release/mathesis-catalog" \
             --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Mint a short-lived organization App token
@@ -93,7 +100,7 @@ jobs:
         env:
           PUBLISHER_TOKEN: ${{ steps.app.outputs.token || steps.app_no_issues.outputs.token }}
           PUBLISHER_ISSUES: ${{ steps.app.outcome == 'success' && '1' || '0' }}
-        run: python3 scripts/publish.py apply --stage "$RUNNER_TEMP/mathesis-publisher"
+        run: scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Check deployed pages and frozen files
         id: public_readback
         if: ${{ !inputs.dry_run }}
@@ -101,7 +108,7 @@ jobs:
         # the original failure after the independent work and receipts finish.
         continue-on-error: true
         run: |
-          python3 scripts/verify_factory.py --stage "$RUNNER_TEMP/mathesis-publisher" \
+          scripts/catalog-control verify-factory --stage "$RUNNER_TEMP/mathesis-publisher" \
             --report "$RUNNER_TEMP/mathesis-publisher-live.json" --attempts 10
       # Source-bound request preparation advances before unrelated media work.
       # It shares the existing durable ledger and author-process capacity.
@@ -122,7 +129,7 @@ jobs:
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
           CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
         run: |
-          python3 scripts/curate_targets.py --contribute "$GITHUB_WORKSPACE/contribution" \
+          scripts/catalog-control curate-targets --contribute "$GITHUB_WORKSPACE/contribution" \
             --output "$RUNNER_TEMP/mathesis-curation/curation" --apply
       - name: Check material service access without starting a model
         if: ${{ !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'probe' }}
@@ -131,7 +138,7 @@ jobs:
           CMA_TOKEN: ${{ secrets.MATHESIS_MATERIALS_CMA_TOKEN }}
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
           CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
-        run: python3 scripts/hosted_materials.py probe --workspace "$RUNNER_TEMP/mathesis-materials"
+        run: scripts/catalog-control hosted-materials probe --workspace "$RUNNER_TEMP/mathesis-materials"
       # Scope: default-branch hourly/manual publisher only. Existing PR/CI,
       # proof verification, review policy and release gates are unchanged.
       - name: Reconcile one exact-version material job
@@ -143,7 +150,7 @@ jobs:
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
           CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
         run: |
-          python3 scripts/hosted_materials.py reconcile \
+          scripts/catalog-control hosted-materials reconcile \
             --workspace "$RUNNER_TEMP/mathesis-materials" \
             --factory-stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Build and inspect the authored sources with the pinned toolchain
@@ -158,7 +165,7 @@ jobs:
           # The pinned renderer Chromium lacks H.264/AAC. Use the existing runner
           # Chrome for mandatory playback QA; browser version is retained in its receipt.
           test -x /opt/google/chrome/chrome
-          material_image=$(python3 -c 'import json; print(json.load(open("production.json"))["toolchain_image"])')
+          material_image=$(jq -er .toolchain_image production.json)
           docker run --rm --init --ipc=host \
             --mount "type=bind,src=$GITHUB_WORKSPACE/publisher,dst=$GITHUB_WORKSPACE/publisher,readonly" \
             --mount "type=bind,src=/opt/google/chrome,dst=/opt/mathesis-qa-chrome,readonly" \
@@ -169,6 +176,9 @@ jobs:
             --env MATERIAL_RUNNER_UID="$(id -u)" --env MATERIAL_RUNNER_GID="$(id -g)" \
             --env MATERIAL_WORKSPACE="$RUNNER_TEMP/mathesis-materials" \
             --env MATERIAL_CONTROLS="$GITHUB_WORKSPACE/publisher" \
+            --env MATHESIS_LAYER_CONTROL \
+            --mount "type=bind,src=$RUNNER_TEMP/mathesis-publisher/template,dst=$RUNNER_TEMP/mathesis-publisher/template,readonly" \
+            --env MATHESIS_CATALOG_CONTROL_BINARY="$GITHUB_WORKSPACE/publisher/target/release/mathesis-catalog-control" \
             "$material_image" bash -euo pipefail -c '
               # The renderer prepares system dependencies as root. Hand only
               # this task workspace back to the runner, including on failure.
@@ -181,7 +191,7 @@ jobs:
               git config --global --add safe.directory "$MATERIAL_REPOSITORY"
               python /opt/tbook/container/prepare.py
               bash "$MATERIAL_CONTROLS/scripts/prepare_material_qa.sh"
-              python "$MATERIAL_CONTROLS/scripts/hosted_materials.py" build \
+              "$MATERIAL_CONTROLS/target/release/mathesis-catalog-control" hosted-materials build \
                 --workspace "$(dirname "$MATERIAL_RUN")" --run "$MATERIAL_RUN"
             '
       - name: Mint a fresh App token after material rendering
@@ -199,12 +209,12 @@ jobs:
         id: material_publish
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
-        run: python3 scripts/hosted_materials.py publish --workspace "$RUNNER_TEMP/mathesis-materials"
+        run: scripts/catalog-control hosted-materials publish --workspace "$RUNNER_TEMP/mathesis-materials"
       - name: Preserve a build or publication failure without restarting authoring
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || steps.material_publish.outcome == 'failure') }}
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
-        run: python3 scripts/hosted_materials.py attention --workspace "$RUNNER_TEMP/mathesis-materials"
+        run: scripts/catalog-control hosted-materials attention --workspace "$RUNNER_TEMP/mathesis-materials"
       - name: Keep the checked inventory and publication receipts
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

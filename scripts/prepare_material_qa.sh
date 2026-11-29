@@ -19,5 +19,6 @@ for tool in pdftotext pdffonts pdftoppm ffmpeg ffprobe node python java; do
     exit 1
   }
 done
-python -c 'import pikepdf; from PIL import Image'
+test -x "${MATHESIS_CATALOG_CONTROL_BINARY:?native catalog control binary required}"
+"$MATHESIS_CATALOG_CONTROL_BINARY" --help >/dev/null
 pdftotext -v

@@ -1,0 +1,437 @@
+use crate::common::*;
+use reqwest::{blocking::Client, redirect::Policy, Method};
+use serde_json::{json, Value};
+use std::{collections::BTreeMap, io::Read, time::Duration};
+pub const ORG: &str = "mathesis-papers";
+pub const SITE: &str = "https://papers.trureturing.org";
+pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
+#[derive(Clone)]
+pub struct Http {
+    client: Client,
+}
+impl Http {
+    pub fn new() -> Result<Self> {
+        Ok(Self {
+            client: Client::builder()
+                .redirect(Policy::none())
+                .timeout(Duration::from_secs(60))
+                .user_agent("mathesis-catalog-control")
+                .build()
+                .map_err(|_| Error::Invalid("HTTP setup failed".into()))?,
+        })
+    }
+    pub fn request(
+        &self,
+        service: &str,
+        method: &str,
+        url: &str,
+        token: Option<&str>,
+        body: Option<&[u8]>,
+        key: Option<&str>,
+        cap: usize,
+        missing: bool,
+    ) -> Result<Option<Vec<u8>>> {
+        let attempts = if method == "GET" { 3 } else { 1 };
+        for attempt in 0..attempts {
+            let mut req = self
+                .client
+                .request(
+                    Method::from_bytes(method.as_bytes())
+                        .map_err(|_| Error::Invalid("invalid HTTP method".into()))?,
+                    url,
+                )
+                .header("Accept", "application/vnd.github+json");
+            if let Some(t) = token {
+                req = req.bearer_auth(t)
+            }
+            if let Some(k) = key {
+                req = req.header("Idempotency-Key", k)
+            }
+            if let Some(b) = body {
+                req = req
+                    .header("Content-Type", "application/json")
+                    .body(b.to_vec())
+            }
+            let response = req.send();
+            match response {
+                Ok(response) => {
+                    let status = response.status().as_u16();
+                    if missing && status == 404 {
+                        return Ok(None);
+                    }
+                    if (200..300).contains(&status) {
+                        let mut bytes = Vec::new();
+                        response
+                            .take(cap as u64 + 1)
+                            .read_to_end(&mut bytes)
+                            .map_err(|_| {
+                                if method == "GET" {
+                                    Error::Retryable(format!("{service} response interrupted"))
+                                } else {
+                                    Error::Uncertain(format!(
+                                        "{service} {method} response interrupted"
+                                    ))
+                                }
+                            })?;
+                        ensure(bytes.len() <= cap, "HTTP response exceeds limit")?;
+                        return Ok(Some(bytes));
+                    }
+                    if method == "GET"
+                        && matches!(status, 502 | 503 | 504)
+                        && attempt + 1 < attempts
+                    {
+                        std::thread::sleep(Duration::from_secs(attempt + 1));
+                        continue;
+                    }
+                    let mut b = Vec::new();
+                    let _ = response.take(64 * 1024).read_to_end(&mut b);
+                    let p: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
+                    let code = p["code"]
+                        .as_str()
+                        .filter(|s| matches(r"^[A-Za-z0-9_-]{1,100}$", s))
+                        .map(str::to_owned);
+                    let field =
+                        if s(&p["detail"]).contains("name must contain 1-80 non-control bytes") {
+                            Some("name".into())
+                        } else {
+                            None
+                        };
+                    return Err(Error::Http {
+                        service: service.into(),
+                        method: method.into(),
+                        path: url::Url::parse(url)
+                            .map(|u| u.path().to_owned())
+                            .unwrap_or_default(),
+                        status,
+                        code,
+                        field,
+                    });
+                }
+                Err(_) => {
+                    if method == "GET" && attempt + 1 < attempts {
+                        std::thread::sleep(Duration::from_secs(attempt + 1));
+                        continue;
+                    }
+                    return Err(if method == "GET" {
+                        Error::Retryable(format!("{service} read failed"))
+                    } else {
+                        Error::Uncertain(format!("{service} {method} transport failed"))
+                    });
+                }
+            }
+        }
+        unreachable!()
+    }
+    pub fn get(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+        self.request("public", "GET", url, None, None, None, cap, false)?
+            .ok_or_else(|| Error::Retryable("missing public response".into()))
+    }
+    pub fn json(&self, url: &str, cap: usize) -> Result<Value> {
+        Ok(serde_json::from_slice(&self.get(url, cap)?)?)
+    }
+}
+pub trait Api {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        missing: bool,
+    ) -> Result<Option<Value>>;
+    fn repo(&mut self, name: &str, missing: bool) -> Result<Option<Value>> {
+        self.call("GET", &format!("/repos/{ORG}/{name}"), None, missing)
+    }
+    fn state(&mut self, name: &str) -> Result<State> {
+        let info = self
+            .repo(name, false)?
+            .ok_or_else(|| Error::Invalid("missing repository".into()))?;
+        let branch = s(&info["default_branch"]).to_owned();
+        let prefix = format!("/repos/{ORG}/{name}/git");
+        let r = self
+            .call(
+                "GET",
+                &format!("{prefix}/ref/heads/{}", urlpart(&branch)),
+                None,
+                false,
+            )?
+            .unwrap();
+        let parent = s(&r["object"]["sha"]).to_owned();
+        let commit = self
+            .call("GET", &format!("{prefix}/commits/{parent}"), None, false)?
+            .unwrap();
+        let tree = s(&commit["tree"]["sha"]).to_owned();
+        let data = self
+            .call(
+                "GET",
+                &format!("{prefix}/trees/{tree}?recursive=1"),
+                None,
+                false,
+            )?
+            .unwrap();
+        ensure(
+            data["truncated"] != true,
+            "Git tree truncated; refusing partial synchronization",
+        )?;
+        let entries = arr(&data["tree"])
+            .iter()
+            .filter(|r| r["type"] != "tree")
+            .map(|r| (s(&r["path"]).into(), r.clone()))
+            .collect();
+        Ok(State {
+            branch,
+            parent,
+            tree,
+            entries,
+        })
+    }
+    fn blob(&mut self, name: &str, entry: &Value) -> Result<Vec<u8>> {
+        let b = self
+            .call(
+                "GET",
+                &format!("/repos/{ORG}/{name}/git/blobs/{}", s(&entry["sha"])),
+                None,
+                false,
+            )?
+            .unwrap();
+        ensure(b["encoding"] == "base64", "unexpected blob encoding")?;
+        let data = unb64(s(&b["content"]))?;
+        ensure(
+            blob_sha(&data) == s(&entry["sha"]),
+            "Git blob receipt differs",
+        )?;
+        Ok(data)
+    }
+    fn sync(
+        &mut self,
+        name: &str,
+        files: &BTreeMap<String, Vec<u8>>,
+        managed: &dyn Fn(&str) -> bool,
+        message: &str,
+        state: Option<State>,
+        modes: &BTreeMap<String, String>,
+    ) -> Result<Value> {
+        let state = if let Some(s) = state {
+            s
+        } else {
+            self.state(name)?
+        };
+        let prefix = format!("/repos/{ORG}/{name}/git");
+        let mut changes = Vec::new();
+        for (path, data) in files {
+            safe_path(path)?;
+            ensure(managed(path), format!("unmanaged destination {path}"))?;
+            let old = state.entries.get(path).unwrap_or(&Value::Null);
+            let mode = modes.get(path).map(String::as_str).unwrap_or("100644");
+            if old["sha"] == blob_sha(data) && old["mode"] == mode {
+                continue;
+            }
+            let blob = self
+                .call(
+                    "POST",
+                    &format!("{prefix}/blobs"),
+                    Some(&json!({"content":b64(data),"encoding":"base64"})),
+                    false,
+                )?
+                .unwrap();
+            changes.push(json!({"path":path,"mode":mode,"type":"blob","sha":blob["sha"]}));
+        }
+        for (path, row) in &state.entries {
+            if managed(path) && !files.contains_key(path) {
+                ensure(path != "CNAME", "refusing to remove CNAME")?;
+                changes.push(json!({"path":path,"mode":row["mode"],"type":row["type"],"sha":null}));
+            }
+        }
+        if changes.is_empty() {
+            return Ok(json!({"before":state.parent,"after":state.parent,"changed_paths":0}));
+        }
+        let tree = self
+            .call(
+                "POST",
+                &format!("{prefix}/trees"),
+                Some(&json!({"base_tree":state.tree,"tree":changes})),
+                false,
+            )?
+            .unwrap();
+        let commit = self
+            .call(
+                "POST",
+                &format!("{prefix}/commits"),
+                Some(&json!({"message":message,"tree":tree["sha"],"parents":[state.parent]})),
+                false,
+            )?
+            .unwrap();
+        self.call(
+            "PATCH",
+            &format!("{prefix}/refs/heads/{}", urlpart(&state.branch)),
+            Some(&json!({"sha":commit["sha"],"force":false})),
+            false,
+        )?;
+        Ok(json!({"before":state.parent,"after":commit["sha"],"changed_paths":changes.len()}))
+    }
+}
+#[derive(Clone, Debug)]
+pub struct State {
+    pub branch: String,
+    pub parent: String,
+    pub tree: String,
+    pub entries: BTreeMap<String, Value>,
+}
+pub struct Github {
+    pub http: Http,
+    token: String,
+    base: String,
+}
+impl Github {
+    pub fn new(token: String, base: &str) -> Result<Self> {
+        let parsed = url::Url::parse(base)
+            .map_err(|_| Error::Invalid("invalid GitHub API origin".into()))?;
+        let loopback = parsed.scheme() == "http"
+            && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1"))
+            && (parsed.path().is_empty() || parsed.path() == "/");
+        ensure(
+            (base == "https://api.github.com" || loopback)
+                && parsed.username().is_empty()
+                && parsed.password().is_none()
+                && parsed.query().is_none()
+                && parsed.fragment().is_none(),
+            "API override must be loopback",
+        )?;
+        ensure(
+            !token.is_empty() && !token.contains(['\r', '\n']),
+            "missing GitHub credential",
+        )?;
+        Ok(Self {
+            http: Http::new()?,
+            token,
+            base: base.trim_end_matches('/').into(),
+        })
+    }
+    pub fn environment() -> Result<Self> {
+        Self::new(
+            std::env::var("PUBLISHER_TOKEN")
+                .map_err(|_| Error::Invalid("missing publisher credential".into()))?,
+            "https://api.github.com",
+        )
+    }
+}
+impl Api for Github {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        missing: bool,
+    ) -> Result<Option<Value>> {
+        ensure(
+            path.starts_with('/') && !path.starts_with("//"),
+            "invalid API path",
+        )?;
+        let bytes = body.map(|b| legacy_json(b, false, true).into_bytes());
+        self.http
+            .request(
+                "GitHub",
+                method,
+                &format!("{}{path}", self.base),
+                Some(&self.token),
+                bytes.as_deref(),
+                None,
+                128 * 1024 * 1024,
+                missing,
+            )?
+            .map(|d| {
+                if d.is_empty() {
+                    Ok(json!({}))
+                } else {
+                    Ok(serde_json::from_slice(&d)?)
+                }
+            })
+            .transpose()
+    }
+}
+/// Exactly one optimistic Git ledger. Unknown checkpoint fields survive because
+/// records remain JSON Values; sources are immutable and keyed by original IDs.
+pub struct Ledger<'a> {
+    pub api: &'a mut dyn Api,
+    expected: BTreeMap<String, Option<String>>,
+}
+impl<'a> Ledger<'a> {
+    pub fn new(api: &'a mut dyn Api, repository: &str) -> Result<Self> {
+        ensure(
+            repository == "production-state",
+            "unexpected state repository",
+        )?;
+        ensure(
+            api.repo(repository, false)?.unwrap()["private"] == true,
+            "production state must remain private",
+        )?;
+        Ok(Self {
+            api,
+            expected: BTreeMap::new(),
+        })
+    }
+    pub fn get_bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
+        safe_path(path)?;
+        let state = self.api.state("production-state")?;
+        let row = state.entries.get(path);
+        self.expected
+            .insert(path.into(), row.map(|r| s(&r["sha"]).into()));
+        row.map(|r| self.api.blob("production-state", r))
+            .transpose()
+    }
+    pub fn get(&mut self, key: &str) -> Result<Option<Value>> {
+        safe_path(key)?;
+        self.get_bytes(&format!("jobs/{key}.json"))?
+            .map(|d| Ok(serde_json::from_slice(&d)?))
+            .transpose()
+    }
+    pub fn jobs(&mut self) -> Result<Vec<Value>> {
+        let state = self.api.state("production-state")?;
+        let mut jobs = Vec::new();
+        for (name, row) in state.entries {
+            if name.starts_with("jobs/") && name.ends_with(".json") {
+                self.expected.insert(name, Some(s(&row["sha"]).into()));
+                jobs.push(serde_json::from_slice(
+                    &self.api.blob("production-state", &row)?,
+                )?);
+            }
+        }
+        Ok(jobs)
+    }
+    pub fn put(&mut self, state: &Value, mut files: BTreeMap<String, Vec<u8>>) -> Result<()> {
+        let key = s(&state["key"]);
+        safe_path(key)?;
+        let path = format!("jobs/{key}.json");
+        files.insert(path.clone(), packed(state));
+        let current = self.api.state("production-state")?;
+        let actual = current.entries.get(&path).map(|r| s(&r["sha"]).to_owned());
+        ensure(
+            self.expected.get(&path) == Some(&actual),
+            "production checkpoint advanced under another operator",
+        )?;
+        for (n, d) in &files {
+            safe_path(n)?;
+            if n != &path {
+                if let Some(r) = current.entries.get(n) {
+                    ensure(
+                        r["sha"] == blob_sha(d),
+                        "refusing to replace immutable source artifact",
+                    )?;
+                }
+            }
+        }
+        self.api.sync(
+            "production-state",
+            &files,
+            &|p| files.contains_key(p),
+            "Checkpoint exact-version material production",
+            Some(current),
+            &BTreeMap::new(),
+        )?;
+        self.expected
+            .insert(path.clone(), Some(blob_sha(&files[&path])));
+        Ok(())
+    }
+    pub fn save(&mut self, state: &Value) -> Result<()> {
+        self.put(state, BTreeMap::new())
+    }
+}

@@ -1,0 +1,231 @@
+use crate::{common::*, github::Http};
+use serde_json::{json, Value};
+use std::{collections::BTreeSet, fs, path::Path};
+use unicode_casefold::UnicodeCaseFold;
+use unicode_normalization::UnicodeNormalization;
+pub trait Fetch {
+    fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>>;
+}
+impl Fetch for Http {
+    fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+        self.get(url, cap)
+    }
+}
+fn normalized(t: &str) -> String {
+    t.nfkc()
+        .case_fold()
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn person(t: &str) -> String {
+    let parts: Vec<_> = t.splitn(2, ',').collect();
+    normalized(&if parts.len() == 2 {
+        format!("{} {}", parts[1], parts[0])
+    } else {
+        t.into()
+    })
+}
+fn authors(v: &Value) -> Vec<(String, String)> {
+    arr(v)
+        .iter()
+        .map(|a| (person(s(&a["name"])), normalized(s(&a["affiliation"]))))
+        .collect()
+}
+fn licence(t: &str) -> String {
+    t.to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect()
+}
+pub fn discover(repo: &Path, fetch: &dyn Fetch) -> Result<Value> {
+    let p = read(&repo.join("paper.json"))?;
+    let w = &p["work"];
+    let mut report = json!({"schema":"mathesis.paper-doi-discovery.v1","work":w["work"],"version":w["current_version"],"catalog_doi":w["doi"],"status":"unconfirmed","candidates":[],"publication":"not_performed"});
+    if let Err(e) = resolve(repo, &p, &mut report, fetch) {
+        report["limitation"] = json!(e.to_string());
+    }
+    Ok(report)
+}
+fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Result<()> {
+    let w = &p["work"];
+    let mut expected = json!({});
+    for kind in ["pdf", "source"] {
+        let info = &p["files"][kind];
+        let path = info["original_path"]
+            .as_str()
+            .or_else(|| info["path"].as_str())
+            .unwrap_or(if kind == "pdf" {
+                "paper.pdf"
+            } else {
+                "source.archive"
+            });
+        let bytes = fs::read(confined(repo, path)?)?;
+        ensure(
+            info["sha256"] == sha(&bytes),
+            format!("frozen {kind} hash differs"),
+        )?;
+        expected[kind] = json!({"bytes":bytes.len(),"sha256":info["sha256"]});
+    }
+    let mut candidates: Vec<String> = Vec::new();
+    if let Some(d) = w["doi"].as_str() {
+        candidates.push(d.into());
+    }
+    let escaped = s(&w["title"]).replace('\\', "\\\\").replace('"', "\\\"");
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("query", &format!("titles.title:\"{escaped}\""))
+        .append_pair("page[size]", "10")
+        .finish();
+    let search = format!("https://api.datacite.org/dois?{query}");
+    report["search_url"] = json!(search);
+    match fetch
+        .fetch(&search, 2 * 1024 * 1024)
+        .and_then(|d| Ok(serde_json::from_slice::<Value>(&d)?))
+    {
+        Ok(hits) => {
+            for hit in arr(&hits["data"]) {
+                let a = &hit["attributes"];
+                if arr(&a["titles"])
+                    .iter()
+                    .any(|r| normalized(s(&r["title"])) == normalized(s(&w["title"])))
+                    && !arr(&a["relatedIdentifiers"])
+                        .iter()
+                        .any(|r| r["relationType"] == "HasVersion")
+                {
+                    candidates.push(s(&a["doi"]).into())
+                }
+            }
+        }
+        Err(e) => report["search_limitation"] = json!(e.to_string()),
+    };
+    let mut seen = BTreeSet::new();
+    let mut rows = Vec::new();
+    let mut verified = Vec::new();
+    let pattern = regex::Regex::new(r"(?i)^10\.5281/zenodo\.([1-9][0-9]*)$").unwrap();
+    for doi in candidates {
+        if !seen.insert(doi.clone()) {
+            continue;
+        }
+        let mut row = json!({"doi":doi,"status":"unconfirmed"});
+        if let Some(c) = pattern.captures(&doi) {
+            let id = c.get(1).unwrap().as_str();
+            let result = (|| {
+                let record: Value = serde_json::from_slice(&fetch.fetch(
+                    &format!("https://zenodo.org/api/records/{id}"),
+                    2 * 1024 * 1024,
+                )?)?;
+                ensure(
+                    record["id"].as_u64().map(|n| n.to_string()).as_deref() == Some(id),
+                    "registry record identity differs",
+                )?;
+                verify_record(&record, w, &expected, fetch)
+            })();
+            match result {
+                Ok(v) => {
+                    row = v;
+                    verified.push(row.clone())
+                }
+                Err(e) => row["reason"] = json!(e.to_string()),
+            }
+        } else {
+            row["reason"] = json!("Registry adapter currently verifies Zenodo artifacts only")
+        }
+        rows.push(row)
+    }
+    report["candidates"] = json!(rows);
+    if verified.len() == 1 {
+        for field in ["status", "files", "concept_doi"] {
+            report[field] = verified[0][field].clone()
+        }
+        report["version_doi"] = verified[0]["doi"].clone();
+    } else {
+        report["limitation"] = json!(if verified.len() > 1 {
+            "Multiple matching public deposits require operator reconciliation"
+        } else {
+            "No exact-version DOI confirmed; absence is not established"
+        })
+    }
+    Ok(())
+}
+pub fn verify_record(
+    record: &Value,
+    w: &Value,
+    expected: &Value,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    let m = &record["metadata"];
+    let id = record["id"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("invalid Zenodo ID".into()))?;
+    let doi = format!("10.5281/zenodo.{id}");
+    ensure(
+        s(&m["doi"]).to_lowercase() == doi,
+        "record DOI identity differs",
+    )?;
+    ensure(
+        normalized(s(&m["title"])) == normalized(s(&w["title"])),
+        "title differs",
+    )?;
+    ensure(
+        m["version"]
+            .as_str()
+            .map(str::to_owned)
+            .unwrap_or_else(|| m["version"].to_string())
+            == w["current_version"].to_string(),
+        "paper version differs",
+    )?;
+    ensure(
+        authors(&w["authors"]) == authors(&m["creators"]),
+        "authors or affiliations differ",
+    )?;
+    ensure(
+        licence(s(&m["license"]["id"])) == licence(s(&w["license"])),
+        "licence differs",
+    )?;
+    let parents: BTreeSet<_> = arr(&m["relations"]["version"])
+        .iter()
+        .map(|v| s(&v["parent"]["pid_value"]))
+        .collect();
+    ensure(parents.len() == 1, "concept relation ambiguous")?;
+    let parent = *parents.first().unwrap();
+    ensure(matches(r"^[1-9][0-9]*$", parent), "invalid concept ID")?;
+    let concept = format!("10.5281/zenodo.{parent}");
+    ensure(
+        concept != doi,
+        "concept record cannot identify paper version",
+    )?;
+    let mut found = json!({});
+    for file in arr(&record["files"]) {
+        let key = s(&file["key"]);
+        if key.is_empty() || key.contains(['/', '\\']) {
+            continue;
+        }
+        for kind in ["pdf", "source"] {
+            if !found[kind].is_null() || file["size"] != expected[kind]["bytes"] {
+                continue;
+            }
+            let url = format!(
+                "https://zenodo.org/api/records/{id}/files/{}/content",
+                urlpart(key)
+            );
+            let bytes =
+                fetch.fetch(&url, expected[kind]["bytes"].as_u64().unwrap_or(0) as usize)?;
+            if expected[kind]["bytes"].as_u64() == Some(bytes.len() as u64)
+                && expected[kind]["sha256"] == sha(&bytes)
+            {
+                let mut row = expected[kind].clone();
+                row["key"] = json!(key);
+                row["url"] = json!(url);
+                found[kind] = row;
+            }
+        }
+    }
+    ensure(
+        found["pdf"].is_object() && found["source"].is_object(),
+        "both frozen PDF and source hashes must match",
+    )?;
+    Ok(
+        json!({"status":"verified","doi":doi,"concept_doi":concept,"files":found,"metadata_checked":["title","version","authors","affiliations","licence"]}),
+    )
+}

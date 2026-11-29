@@ -1,0 +1,1196 @@
+use crate::{
+    collection,
+    common::*,
+    doi,
+    github::{Api, Http, ORG, SITE},
+};
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+    time::Duration,
+};
+pub fn formalization_managed(p: &str) -> bool {
+    [
+        "README.md",
+        "LEADERBOARD.md",
+        "leaderboard.json",
+        "snapshot.json",
+        "lean-toolchain",
+        "lakefile.toml",
+        "lake-manifest.json",
+        "mathesis-libraries.json",
+        ".gitignore",
+        ".mathesis/generated.json",
+        ".github/workflows/check.yml",
+        "Cargo.toml",
+        "Cargo.lock",
+        "mathesis-control.lock.json",
+    ]
+    .contains(&p)
+        || [
+            "targets/",
+            "curated/",
+            "proofs/",
+            "disproofs/",
+            "index/",
+            "environment/",
+            "ci/mathlib/",
+            "src/",
+            "scripts/",
+        ]
+        .iter()
+        .any(|x| p.starts_with(x))
+}
+pub fn catalog_managed(p: &str) -> bool {
+    [
+        "README.md",
+        "works.json",
+        "nodes.json",
+        "stats.json",
+        "snapshot.json",
+        "repositories.json",
+        "archive-index.json",
+        "archive-discovery-index.json",
+        "factory.json",
+        "FACTORY.md",
+    ]
+    .contains(&p)
+        || p.starts_with("materials/")
+}
+pub fn select_works(
+    config: &Value,
+    allowed: &Value,
+    works: &Value,
+) -> Result<(BTreeMap<String, Value>, Vec<String>)> {
+    let selected: BTreeMap<_, _> = arr(works)
+        .iter()
+        .filter(|w| w["publication"] == "public")
+        .map(|w| (s(&w["work"]).to_owned(), w.clone()))
+        .collect();
+    let mode = config["publication_selection"]
+        .as_str()
+        .unwrap_or("allow_list");
+    ensure(
+        matches!(mode, "allow_list" | "all_eligible"),
+        "unknown publication selection",
+    )?;
+    let mut seen = BTreeSet::new();
+    let mut eligible = Vec::new();
+    for w in allowed
+        .as_array()
+        .ok_or_else(|| Error::Invalid("publish.json must be unique list".into()))?
+    {
+        let id = w
+            .as_str()
+            .ok_or_else(|| Error::Invalid("invalid allow list".into()))?;
+        ensure(
+            selected.contains_key(id) && seen.insert(id),
+            format!("allow-listed work absent, duplicate or out of scope: {id}"),
+        )?;
+        eligible.push(id.into())
+    }
+    if mode == "all_eligible" {
+        eligible = selected.keys().cloned().collect()
+    }
+    Ok((selected, eligible))
+}
+pub fn plan_repositories(
+    mapping: &Value,
+    allowed: &[String],
+    selected: &BTreeMap<String, Value>,
+    naming: &str,
+) -> Result<Value> {
+    ensure(
+        matches!(naming, "slug" | "objectid-v1" | "doi-v1"),
+        "unknown repository naming",
+    )?;
+    let mut planned = mapping.clone();
+    for work in allowed {
+        if !planned[work].is_null() {
+            continue;
+        }
+        let row = &selected[work];
+        let name = if naming == "slug" {
+            s(&row["repository_name"]).into()
+        } else if naming == "doi-v1" {
+            if let Some(doi) = row["concept_doi"].as_str().or_else(|| row["doi"].as_str()) {
+                ensure(matches(r"^10\.\d{4,9}/\S+$", doi), "invalid DOI")?;
+                let n = regex::Regex::new(r"[^a-z0-9._-]+")
+                    .unwrap()
+                    .replace_all(&doi.to_lowercase(), "-")
+                    .into_owned();
+                ensure(n.len() <= 100, "DOI repository too long")?;
+                n
+            } else {
+                ensure(
+                    matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", work),
+                    "invalid fallback repository",
+                )?;
+                work.to_lowercase()
+            }
+        } else {
+            let mut dates = arr(&row["versions"])
+                .iter()
+                .filter_map(|v| v["published_on"].as_str())
+                .collect::<Vec<_>>();
+            if let Some(d) = row["published_on"].as_str() {
+                dates.push(d)
+            }
+            let ts = dates
+                .iter()
+                .map(|d| {
+                    chrono::DateTime::parse_from_rfc3339(d)
+                        .map(|d| d.timestamp())
+                        .map_err(|_| Error::Invalid("invalid timezone publication date".into()))
+                })
+                .collect::<Result<Vec<_>>>()?
+                .into_iter()
+                .min()
+                .ok_or_else(|| Error::Invalid("missing publication date".into()))?;
+            ensure(
+                (0..=u32::MAX as i64).contains(&ts),
+                "date outside ObjectId range",
+            )?;
+            format!(
+                "{ts:08x}{}",
+                &sha(format!("mathesis-paper-repository:v1:{work}").as_bytes())[..16]
+            )
+        };
+        planned[work] = json!(name);
+    }
+    let mut seen = BTreeSet::new();
+    for name in object(&planned)?.values() {
+        let n = s(name).to_lowercase();
+        ensure(
+            matches(r"^[a-z0-9][a-z0-9._-]{0,99}$", &n) && seen.insert(n.clone()),
+            "repository collision or invalid name",
+        )?;
+        ensure(
+            ![
+                "catalog",
+                ".github",
+                "paper-template",
+                "mathesis-papers.github.io",
+                "formalization",
+                "production-state",
+                ".",
+                "..",
+            ]
+            .contains(&n.as_str()),
+            "reserved repository",
+        )?;
+    }
+    Ok(planned)
+}
+pub fn seal_files(stage: &Path) -> Result<Value> {
+    Ok(files(stage, &["template", "snapshot"])?
+        .iter()
+        .filter(|(n, _)| n.as_str() != "seal.json")
+        .map(|(n, d)| {
+            Ok((
+                n.clone(),
+                json!({"sha256":sha(d),"mode":mode(&stage.join(n))?}),
+            ))
+        })
+        .collect::<Result<serde_json::Map<String, Value>>>()?
+        .into())
+}
+fn sdk_run(binary: &Path, args: &[&str]) -> Result<()> {
+    let mut a = vec![binary.to_string_lossy().into_owned()];
+    a.extend(args.iter().map(|x| x.to_string()));
+    run(&a, None)
+}
+pub fn material_downloads(
+    mapping: &Value,
+    selected: &BTreeMap<String, Value>,
+    dest: &Path,
+    aliases: &Value,
+    previous: &Path,
+    http: &Http,
+) -> Result<()> {
+    for (work, repo) in object(mapping)? {
+        if !selected.contains_key(work) {
+            continue;
+        }
+        let mut candidates = arr(&aliases[work])
+            .iter()
+            .map(|v| s(v).to_owned())
+            .collect::<Vec<_>>();
+        candidates.push(s(repo).into());
+        let mut found = None;
+        let mut unavailable = None;
+        for candidate in candidates {
+            let url = format!("{SITE}/{candidate}/mathesis-materials.json");
+            match http.json(&url, 1024 * 1024) {
+                Ok(v) => {
+                    found = Some(v);
+                    break;
+                }
+                Err(Error::Http { status: 404, .. }) => {}
+                Err(
+                    e @ Error::Http {
+                        status: 502 | 503 | 504,
+                        ..
+                    },
+                ) if !aliases[work].is_null() => unavailable = Some(e),
+                Err(e) => return Err(e),
+            }
+        }
+        if found.is_none()
+            && !aliases[work].is_null()
+            && previous.join(work).join("materials.json").is_file()
+        {
+            let p = read(&previous.join(work).join("materials.json"))?;
+            ensure(
+                p["schema"] == "mathesis.catalog-materials.v1" && p["work"] == work.as_str(),
+                "previous material identity differs",
+            )?;
+            if p["manifest_available"] == true {
+                let mut p = p;
+                p["schema"] = json!("mathesis.materials.v1");
+                found = Some(p)
+            }
+        }
+        let mut v = match found {
+            Some(v) => v,
+            None => {
+                if let Some(e) = unavailable {
+                    return Err(e);
+                }
+                continue;
+            }
+        };
+        ensure(v["work"] == work.as_str(), "material work differs")?;
+        if v["version"] != selected[work]["current_version"] {
+            ensure(
+                v["version"]
+                    .as_u64()
+                    .zip(selected[work]["current_version"].as_u64())
+                    .map(|(a, b)| a < b)
+                    .unwrap_or(false),
+                "material version ahead of snapshot",
+            )?;
+            continue;
+        }
+        if v["repository_url"] != format!("https://github.com/{ORG}/{}", s(repo)) {
+            let old = arr(&aliases[work])
+                .iter()
+                .find(|n| v["repository_url"] == format!("https://github.com/{ORG}/{}", s(n)))
+                .ok_or_else(|| Error::Invalid("material repository differs".into()))?;
+            v = collection::relocate_materials(&v, s(old), s(repo))?
+        }
+        write(&dest.join(format!("{}.json", s(repo))), &v)?;
+    }
+    Ok(())
+}
+pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
+    ensure(!stage.exists(), "stage exists; use fresh directory")?;
+    fs::create_dir_all(stage)?;
+    let config = read(&source.join("publisher.json"))?;
+    let publication = config["paper_publication"].as_str().unwrap_or("book");
+    ensure(
+        matches!(publication, "book" | "collection"),
+        "unknown publication mode",
+    )?;
+    let mapping = read(&source.join("repositories.json"))?;
+    let allowed = read(&source.join("publish.json"))?;
+    let snapshot = stage.join("snapshot");
+    let output = stage.join("output");
+    sdk_run(
+        binary,
+        &[
+            "snapshot",
+            "--api-base",
+            s(&config["api_base"]),
+            "--output",
+            &snapshot.to_string_lossy(),
+        ],
+    )?;
+    sdk_run(
+        binary,
+        &["fetch", "--snapshot", &snapshot.to_string_lossy()],
+    )?;
+    let render = |map: &Path, materials: bool| -> Result<()> {
+        let mut args = vec![
+            "render".into(),
+            "--snapshot".into(),
+            snapshot.to_string_lossy().into_owned(),
+            "--output".into(),
+            output.to_string_lossy().into_owned(),
+            "--organization".into(),
+            ORG.into(),
+            "--site-base".into(),
+            s(&config["api_base"]).into(),
+            "--mapping".into(),
+            map.to_string_lossy().into_owned(),
+        ];
+        if materials {
+            args.extend([
+                "--materials".into(),
+                stage.join("materials").to_string_lossy().into_owned(),
+            ]);
+        }
+        let mut a = vec![binary.to_string_lossy().into_owned()];
+        a.extend(args);
+        run(&a, None)?;
+        sdk_run(binary, &["check", "--output", &output.to_string_lossy()])
+    };
+    render(&source.join("repositories.json"), false)?;
+    let works = read(&output.join("catalog/works.json"))?;
+    let (selected, eligible) = select_works(&config, &allowed, &works["works"])?;
+    let planned = plan_repositories(
+        &mapping,
+        &eligible,
+        &selected,
+        config["repository_naming"].as_str().unwrap_or("slug"),
+    )?;
+    write(&stage.join("planned-repositories.json"), &planned)?;
+    collection::validate_aliases(&planned, &config["repository_aliases"])?;
+    let http = Http::new()?;
+    material_downloads(
+        &planned,
+        &selected,
+        &stage.join("materials"),
+        &config["repository_aliases"],
+        &source.join("materials"),
+        &http,
+    )?;
+    render(&stage.join("planned-repositories.json"), true)?;
+    ensure(
+        read(&output.join("formalization/snapshot.json"))?["schema"]
+            == "mathesis.formalization-repository.v1",
+        "formalization projection missing",
+    )?;
+    ensure(
+        files(&output.join("formalization"), &[])?
+            .keys()
+            .all(|p| formalization_managed(p) && !p.ends_with(".py")),
+        "unmanaged formalization output",
+    )?;
+    let books: BTreeSet<_> = arr(&config["book_works"])
+        .iter()
+        .map(|v| s(v).to_owned())
+        .collect();
+    let collected: Vec<_> = if publication == "collection" {
+        object(&planned)?
+            .keys()
+            .filter(|w| selected.contains_key(*w) && !books.contains(*w))
+            .cloned()
+            .collect()
+    } else {
+        vec![]
+    };
+    let new: Vec<_> = object(&planned)?
+        .keys()
+        .filter(|w| mapping[*w].is_null())
+        .cloned()
+        .collect();
+    write(
+        &stage.join("plan.json"),
+        &json!({"original_mapping":mapping,"mapping":planned,"new_works":new,"collection_works":collected,"allow_list":allowed,"config":config}),
+    )?;
+    let accepted = read(&snapshot.join("raw/papers.json"))?;
+    let mut details = BTreeMap::new();
+    for p in arr(&accepted) {
+        if p["archive_consent"] == true && !p["archive"].is_null() {
+            details.insert(s(&p["record"]).to_owned(), p.clone());
+        }
+    }
+    for work in &collected {
+        let row = &selected[work];
+        let detail = if let Some(d) = details.get(work) {
+            d.clone()
+        } else {
+            http.json(
+                &format!(
+                    "{}/api/v1/collected-papers/{}?version={}",
+                    s(&config["api_base"]).trim_end_matches('/'),
+                    urlpart(work),
+                    row["current_version"]
+                ),
+                8 * 1024 * 1024,
+            )?
+        };
+        details.insert(work.clone(), detail.clone());
+        collection::prepare(
+            &output.join("papers").join(s(&planned[work])),
+            &detail,
+            &stage.join("papers").join(s(&planned[work])),
+            s(&config["api_base"]),
+        )?;
+    }
+    collection::redirects(
+        &output.join("site"),
+        &planned,
+        &config["repository_aliases"],
+        &output.join("papers"),
+    )?;
+    let template = stage.join("template");
+    crate::content::checkout(
+        "mathesis-papers/paper-template",
+        &template,
+        Some(s(&config["template_commit"])),
+    )?;
+    atomic(
+        &stage.join("checklist.md"),
+        &fs::read(template.join("docs/layer-mathesis/PREPARATION_CHECKLIST.md"))?,
+    )?;
+    for work in &new {
+        if collected.contains(work) {
+            continue;
+        }
+        let repo = s(&planned[work]);
+        let dest = stage.join("papers").join(repo);
+        crate::content::archive_checkout(&template, &dest)?;
+        let legacy = stage.join("book-input").join(repo);
+        collection::legacy_projection(&output.join("papers").join(repo), &legacy)?;
+        let row = &selected[work];
+        crate::content::paper(
+            &dest,
+            &[
+                "fill",
+                "--input",
+                &legacy.to_string_lossy(),
+                "--slug",
+                work,
+                "--title-zh",
+                s(&row["title"]),
+                "--title-en",
+                s(&row["title"]),
+                "--repository",
+                &format!("{ORG}/{repo}"),
+            ],
+        )?;
+        write(
+            &dest.join(format!("books/{work}/viz/visualizations.json")),
+            &json!({"version":1,"visualizations":[]}),
+        )?;
+        crate::content::paper(&dest, &["check"])?;
+        run(
+            &["./tbook".into(), "check".into(), "--offline".into()],
+            Some(&dest),
+        )?;
+    }
+    factory(
+        &output,
+        &planned,
+        &details,
+        &object(&planned)?
+            .keys()
+            .filter(|w| selected.contains_key(*w) && !collected.contains(*w))
+            .cloned()
+            .collect(),
+    )?;
+    discover_archives(&output, &planned, &selected, &http)?;
+    write(&stage.join("seal.json"), &seal_files(stage)?)?;
+    Ok(())
+}
+pub fn factory(
+    output: &Path,
+    planned: &Value,
+    details: &BTreeMap<String, Value>,
+    books: &BTreeSet<String>,
+) -> Result<Value> {
+    let works = read(&output.join("catalog/works.json"))?;
+    let snapshot = read(&output.join("catalog/snapshot.json"))?;
+    let mut formal = BTreeMap::new();
+    for p in glob::glob(&format!(
+        "{}/formalization/index/papers/*.json",
+        output.display()
+    ))
+    .map_err(|e| Error::Invalid(e.to_string()))?
+    {
+        let p = p.map_err(|e| Error::Invalid(e.to_string()))?;
+        let v = read(&p)?;
+        formal.insert(s(&v["work"]).to_owned(), v);
+    }
+    let mut rows = Vec::new();
+    for w in arr(&works["works"]) {
+        let id = s(&w["work"]);
+        if w["publication"] != "public" || planned[id].is_null() {
+            continue;
+        }
+        let repo = s(&planned[id]);
+        let paper = read(&output.join("papers").join(repo).join("paper.json"))?;
+        let material = read(
+            &output
+                .join("catalog/materials")
+                .join(id)
+                .join("materials.json"),
+        )?;
+        let detail = details.get(id).unwrap_or(&Value::Null);
+        let mut langs = BTreeSet::new();
+        for lang in ["en", "zh"] {
+            if !s(&detail["plain_language"][lang]).trim().is_empty()
+                || !material["reading"][lang].is_null()
+            {
+                langs.insert(lang.to_owned());
+            }
+        }
+        let mut counts = json!({});
+        if let Some(f) = formal.get(id) {
+            if let Some(split) = f["split"].as_object() {
+                for (k, v) in split {
+                    counts[k] = json!(arr(v).len())
+                }
+            }
+        }
+        let mut media = json!({});
+        for key in [
+            "slides",
+            "visualizations",
+            "videos",
+            "formalization_requests",
+        ] {
+            media[key] = json!(arr(&material[key]).len());
+        }
+        let mut next = Vec::new();
+        if w["doi"].is_null() {
+            next.push("attach_verified_doi")
+        }
+        if langs.len() < 2 {
+            next.push("prepare_bilingual_reading")
+        }
+        if media["slides"] == 0 {
+            next.push("prepare_slides")
+        }
+        if media["videos"] == 0 {
+            next.push("prepare_video")
+        }
+        if counts["no_target_yet"].as_u64().unwrap_or(0) > 0 {
+            next.push("prepare_exact_targets")
+        }
+        if counts["open_target"].as_u64().unwrap_or(0) > 0 {
+            next.push("submit_proofs_for_open_targets")
+        }
+        rows.push(json!({"work":id,"kind":if detail["record"].is_string()&&detail["id"].is_null(){"record"}else{"collected"},"version":w["current_version"],"title":w["title"],"repository_url":format!("https://github.com/{ORG}/{repo}"),"site_url":format!("{SITE}/{repo}/"),"mode":if books.contains(id){"authored_book"}else{"paper"},"doi":w["doi"],"concept_doi":w["concept_doi"],"files":paper["files"],"reading_languages":langs,"materials":media,"lean_source":w["lean_source"],"formalization":counts,"trureturing_write_back":formal.get(id).map(|f|f["trureturing_write_back"].clone()),"next_steps":next}));
+    }
+    rows.sort_by(|a, b| s(&a["work"]).cmp(s(&b["work"])));
+    let value = json!({"schema":"mathesis.paper-factory.v1","snapshot_time":snapshot["time"],"scope":"Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.","papers":rows.len(),"entries":rows});
+    let destination = output.parent().unwrap().join("factory");
+    write(&destination.join("factory.json"), &value)?;
+    let mut md=format!("# Paper factory\n\n{}\n\nSnapshot: `{}`.\n\n| Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |\n|---|---:|---|---|---|---|\n",s(&value["scope"]),s(&snapshot["time"]));
+    for row in arr(&value["entries"]) {
+        let counts = object(&row["formalization"])?;
+        let progress = counts
+            .iter()
+            .filter(|(_, n)| n.as_u64().unwrap_or(0) > 0)
+            .map(|(k, n)| format!("{n} {}", k.replace('_', " ")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let doi = if let Some(d) = row["doi"].as_str() {
+            format!("[DOI](https://doi.org/{d})")
+        } else {
+            "Awaiting DOI".into()
+        };
+        md.push_str(&format!(
+            "| [{}]({}) | {} | {doi} | {} | {} / {} / {} | {} |\n",
+            s(&row["title"]).replace('|', "&#124;").replace('\n', " "),
+            s(&row["repository_url"]),
+            row["version"],
+            arr(&row["reading_languages"])
+                .iter()
+                .map(s)
+                .collect::<Vec<_>>()
+                .join(", "),
+            row["materials"]["slides"],
+            row["materials"]["videos"],
+            row["materials"]["visualizations"],
+            if progress.is_empty() {
+                "No indexed statements"
+            } else {
+                &progress
+            }
+        ));
+    }
+    md.push_str("\nPublication proceeds independently of exposition and proof work. A pinned Lean source is not statement-level verification. Exact targets, verified bundles and original attribution remain in [formalization](https://github.com/mathesis-papers/formalization). Public Mathesis receipts and leaderboards are authoritative.\n");
+    atomic(&destination.join("FACTORY.md"), md.as_bytes())?;
+    Ok(value)
+}
+fn discover_archives(
+    output: &Path,
+    mapping: &Value,
+    selected: &BTreeMap<String, Value>,
+    http: &Http,
+) -> Result<()> {
+    let mut index = read(&output.join("catalog/archive-index.json"))?;
+    for (id, w) in selected {
+        if mapping[id].is_null()
+            || arr(&index["entries"]).iter().any(|r| {
+                r["kind"] == "collected"
+                    && r["id"] == id.as_str()
+                    && r["version"] == w["current_version"]
+            })
+        {
+            continue;
+        }
+        let repo = output.join("papers").join(s(&mapping[id]));
+        let paper = read(&repo.join("paper.json"))?;
+        let expected = format!("/api/v1/collected-papers/{}/files/pdf", urlpart(id));
+        if s(&paper["work"]["pdf"]["url"]).split('?').next() != Some(expected.as_str()) {
+            continue;
+        }
+        let r = doi::discover(&repo, http)?;
+        if r["status"] == "verified"
+            && r["work"] == id.as_str()
+            && r["version"] == w["current_version"]
+        {
+            index["entries"].as_array_mut().ok_or_else(||Error::Invalid("invalid archive index".into()))?.push(json!({"kind":"collected","id":id,"version":w["current_version"],"doi":r["version_doi"]}));
+        }
+    }
+    index["entries"].as_array_mut().unwrap().sort_by_key(|r| {
+        (
+            s(&r["kind"]).to_owned(),
+            s(&r["id"]).to_owned(),
+            r["version"].as_u64(),
+        )
+    });
+    write(&output.join("catalog/archive-discovery-index.json"), &index)
+}
+fn pages(api: &mut dyn Api, repo: &str) -> Result<()> {
+    let p = format!("/repos/{ORG}/{repo}/pages");
+    match api.call("GET", &p, None, true)? {
+        None => {
+            api.call("POST", &p, Some(&json!({"build_type":"workflow"})), false)?;
+        }
+        Some(r) if r["build_type"] != "workflow" => {
+            api.call("PUT", &p, Some(&json!({"build_type":"workflow"})), false)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
+    if std::env::var("PUBLISHER_ISSUES").as_deref() == Ok("0") {
+        return Ok(());
+    }
+    const MARKER: &str = "<!-- mathesis-publisher:prepare-materials:v1 -->";
+    const TITLE: &str = "Prepare the reading, visualizations and slides";
+    for page in 1..=100 {
+        let rows = api
+            .call(
+                "GET",
+                &format!("/repos/{ORG}/{repo}/issues?state=all&per_page=100&page={page}"),
+                None,
+                false,
+            )?
+            .unwrap();
+        if arr(&rows).iter().any(|r| {
+            r["pull_request"].is_null() && (s(&r["body"]).contains(MARKER) || r["title"] == TITLE)
+        }) {
+            return Ok(());
+        }
+        if arr(&rows).len() < 100 {
+            api.call(
+                "POST",
+                &format!("/repos/{ORG}/{repo}/issues"),
+                Some(&json!({"title":TITLE,"body":format!("{MARKER}\n\n{checklist}")})),
+                false,
+            )?;
+            return Ok(());
+        }
+    }
+    Err(Error::Invalid("issue enumeration exceeds bound".into()))
+}
+pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
+    ensure(
+        read(&stage.join("seal.json"))? == seal_files(stage)?,
+        "staged bytes changed after validation",
+    )?;
+    let plan = read(&stage.join("plan.json"))?;
+    ensure(
+        plan["original_mapping"] == read(&source.join("repositories.json"))?
+            && plan["allow_list"] == read(&source.join("publish.json"))?
+            && plan["config"] == read(&source.join("publisher.json"))?,
+        "publisher controls or pins changed since prepare",
+    )?;
+    let output = stage.join("output");
+    ensure(
+        fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
+        "generated CNAME differs",
+    )?;
+    let mut states = BTreeMap::new();
+    for repo in [
+        "catalog",
+        ".github",
+        "mathesis-papers.github.io",
+        "formalization",
+    ] {
+        states.insert(repo, api.state(repo)?);
+    }
+    let formal_info = api.repo("formalization", false)?.unwrap();
+    ensure(
+        formal_info["private"] != true && formal_info["archived"] != true,
+        "formalization must exist public and active",
+    )?;
+    let formal = files(&output.join("formalization"), &[])?;
+    ensure(
+        formal.contains_key(".mathesis/generated.json")
+            && formal
+                .keys()
+                .all(|p| formalization_managed(p) && !p.ends_with(".py")),
+        "invalid formalization tree",
+    )?;
+    for name in ["repositories.json", "publish.json", "publisher.json"] {
+        let row = states["catalog"]
+            .entries
+            .get(name)
+            .ok_or_else(|| Error::Conflict("missing remote publisher controls".into()))?;
+        let remote: Value = serde_json::from_slice(&api.blob("catalog", row)?)?;
+        ensure(
+            remote == read(&source.join(name))?
+                || (name == "repositories.json" && remote == plan["mapping"]),
+            "remote controls changed since checkout",
+        )?;
+    }
+    if let Some(c) = states["mathesis-papers.github.io"].entries.get("CNAME") {
+        ensure(
+            String::from_utf8_lossy(&api.blob("mathesis-papers.github.io", c)?).trim()
+                == "papers.trureturing.org",
+            "remote CNAME differs",
+        )?;
+    }
+    let aliases = &plan["config"]["repository_aliases"];
+    let mut works: BTreeSet<_> = arr(&plan["new_works"])
+        .iter()
+        .chain(arr(&plan["collection_works"]))
+        .map(|v| s(v).to_owned())
+        .collect();
+    if let Some(a) = aliases.as_object() {
+        works.extend(a.keys().cloned())
+    }
+    for work in works {
+        let repo = s(&plan["mapping"][&work]);
+        let info = api.repo(repo, true)?;
+        let created = info.is_none();
+        let info = match info {
+            Some(i) => i,
+            None => {
+                ensure(
+                    aliases[&work].is_null(),
+                    "rename incomplete; refusing duplicate repository",
+                )?;
+                let paper = read(&output.join("papers").join(repo).join("paper.json"))?;
+                api.call("POST",&format!("/repos/{ORG}/paper-template/generate"),Some(&json!({"owner":ORG,"name":repo,"description":s(&paper["work"]["title"]).chars().take(350).collect::<String>(),"private":false,"include_all_branches":false})),false)?.unwrap()
+            }
+        };
+        ensure(
+            info["private"] != true && info["archived"] != true,
+            "paper must be public and active",
+        )?;
+        let mut remote = None;
+        for attempt in 0..6 {
+            match api.state(repo) {
+                Ok(r) => {
+                    remote = Some(r);
+                    break;
+                }
+                Err(Error::Http {
+                    status: 404 | 409, ..
+                }) if attempt < 5 => std::thread::sleep(Duration::from_secs((1 << attempt).min(8))),
+                Err(e) => return Err(e),
+            }
+        }
+        let remote = remote.ok_or_else(|| Error::Retryable("repository setup pending".into()))?;
+        let entries = &remote.entries;
+        let migrated = entries.contains_key(".mathesis/book.json")
+            && entries.contains_key(".mathesis/collection-history.json");
+        if migrated {
+            let h: Value = serde_json::from_slice(
+                &api.blob(repo, &entries[".mathesis/collection-history.json"])?,
+            )?;
+            ensure(
+                h["schema"] == "mathesis.collection-history.v1" && h["work"] == work.as_str(),
+                "migration identity differs",
+            )?;
+        }
+        let is_collection = arr(&plan["collection_works"]).iter().any(|w| w == &work) && !migrated;
+        let pending = !is_collection
+            && !migrated
+            && entries.contains_key(collection::MARKER)
+            && !entries.contains_key(".mathesis/book.json");
+        receipts[repo] = json!({"before":remote.parent,"after":remote.parent,"changed_paths":0});
+        let mut previous = Value::Null;
+        if let Some(p) = entries.get("paper.json") {
+            let w: Value = serde_json::from_slice(&api.blob(repo, p)?)?;
+            ensure(
+                w["work"]["work"] == work.as_str()
+                    && (w["work"]["repository_name"] == repo
+                        || arr(&aliases[&work]).contains(&w["work"]["repository_name"])),
+                "existing paper belongs to different work",
+            )?;
+            ensure(
+                entries.contains_key(".mathesis/generated.json"),
+                "incomplete existing import",
+            )?;
+            if is_collection || pending {
+                let m = entries.get(collection::MARKER).ok_or_else(|| {
+                    Error::Conflict("existing book cannot be replaced by collection".into())
+                })?;
+                previous = serde_json::from_slice(&api.blob(repo, m)?)?;
+                ensure(
+                    previous["schema"] == collection::SCHEMA && previous["work"] == work.as_str(),
+                    "collection ownership differs",
+                )?;
+                ensure(
+                    object(&previous["sha256"])?.keys().collect::<BTreeSet<_>>()
+                        == object(&previous["git_blobs"])?.keys().collect(),
+                    "collection inventory differs",
+                )?;
+                for (n, _) in object(&previous["sha256"])? {
+                    ensure(
+                        entries.get(n).map(|e| &e["sha"]) == Some(&previous["git_blobs"][n]),
+                        format!("collection edited outside publisher: {repo}/{n}"),
+                    )?;
+                }
+            } else {
+                ensure(
+                    entries.contains_key(".mathesis/book.json"),
+                    "incomplete book import",
+                )?
+            }
+        } else {
+            ensure(
+                created
+                    || info["template_repository"]["full_name"] == format!("{ORG}/paper-template"),
+                "unpopulated repository not from template",
+            )?
+        }
+        let projection = read(&output.join("papers").join(repo).join("paper.json"))?;
+        let metadata = json!({"description":s(&projection["work"]["title"]).chars().take(350).collect::<String>(),"homepage":format!("{SITE}/{repo}/")});
+        if info["description"] != metadata["description"]
+            || info["homepage"] != metadata["homepage"]
+        {
+            api.call(
+                "PATCH",
+                &format!("/repos/{ORG}/{repo}"),
+                Some(&metadata),
+                false,
+            )?;
+        }
+        pages(api, repo)?;
+        if !is_collection
+            && !pending
+            && entries.contains_key("paper.json")
+            && !aliases[&work].is_null()
+        {
+            let mut saved = BTreeMap::new();
+            for p in [
+                "paper.json",
+                ".mathesis/generated.json",
+                "site.toml",
+                "README.md",
+            ] {
+                saved.insert(p.into(), api.blob(repo, &entries[p])?);
+            }
+            let relocated = collection::relocate_book(&saved, s(&aliases[&work][0]), repo)?;
+            receipts[repo] = api.sync(
+                repo,
+                &relocated,
+                &|p| relocated.contains_key(p),
+                "Update paper repository DOI address",
+                Some(remote.clone()),
+                &BTreeMap::new(),
+            )?;
+        }
+        if !entries.contains_key("paper.json") || is_collection {
+            let root = stage.join("papers").join(repo);
+            let mut local = files(&root, &[])?;
+            let mut modes = BTreeMap::new();
+            for p in local.keys() {
+                modes.insert(p.clone(), mode(&root.join(p))?);
+            }
+            if entries.contains_key("paper.json") {
+                for (p, b) in &mut local {
+                    if p.starts_with("versions/") {
+                        if let Some(e) = entries.get(p) {
+                            if e["sha"] != blob_sha(b) {
+                                *b = api.blob(repo, e)?;
+                            }
+                        }
+                    }
+                }
+                carry_collection_history(api, repo, entries, &previous, &mut local, &mut modes)?;
+                let version = serde_json::from_slice::<Value>(&local["paper.json"])?["work"]
+                    ["current_version"]
+                    .clone();
+                local.insert(
+                    collection::MARKER.into(),
+                    collection::ownership(&local, &work, &version),
+                );
+            }
+            let prior: BTreeSet<String> = previous["sha256"]
+                .as_object()
+                .map(|m| m.keys().cloned().collect())
+                .unwrap_or_default();
+            let managed = |p: &str| {
+                !entries.contains_key("paper.json")
+                    || local.contains_key(p)
+                    || ((prior.contains(p) || p == collection::MARKER)
+                        && !p.starts_with("versions/"))
+            };
+            receipts[repo] = api.sync(
+                repo,
+                &local,
+                &managed,
+                &format!("Publish Mathesis paper {work}"),
+                Some(remote.clone()),
+                &modes,
+            )?;
+        }
+        if !is_collection && !pending {
+            issue(api, repo, &fs::read_to_string(stage.join("checklist.md"))?)?;
+        }
+    }
+    receipts["formalization"] = api.sync(
+        "formalization",
+        &formal,
+        &formalization_managed,
+        "Refresh Mathesis formalization projection",
+        states.remove("formalization"),
+        &BTreeMap::new(),
+    )?;
+    let profile = BTreeMap::from([(
+        "profile/README.md".into(),
+        fs::read(output.join("profile/README.md"))?,
+    )]);
+    receipts[".github"] = api.sync(
+        ".github",
+        &profile,
+        &|p| p == "profile/README.md",
+        "Refresh Mathesis organization profile",
+        states.remove(".github"),
+        &BTreeMap::new(),
+    )?;
+    let site = files(&output.join("site"), &[])?;
+    let alias_names: BTreeSet<_> = aliases
+        .as_object()
+        .map(|m| {
+            m.values()
+                .flat_map(|v| arr(v).iter().map(|v| s(v).to_owned()))
+                .collect()
+        })
+        .unwrap_or_default();
+    receipts["mathesis-papers.github.io"] = api.sync(
+        "mathesis-papers.github.io",
+        &site,
+        &|p| {
+            [
+                "index.html",
+                "404.html",
+                "CNAME",
+                ".nojekyll",
+                "materials-index.json",
+            ]
+            .contains(&p)
+                || p.starts_with("doi/")
+                || alias_names.contains(p.split('/').next().unwrap_or(""))
+        },
+        "Refresh Mathesis paper site",
+        states.remove("mathesis-papers.github.io"),
+        &BTreeMap::new(),
+    )?;
+    let mut catalog = files(&output.join("catalog"), &[])?;
+    catalog.extend(files(&stage.join("factory"), &[])?);
+    receipts["catalog"] = api.sync(
+        "catalog",
+        &catalog,
+        &catalog_managed,
+        "Refresh Mathesis catalog and repository mapping",
+        states.remove("catalog"),
+        &BTreeMap::new(),
+    )?;
+    Ok(())
+}
+/// Preserve existing publisher-owned version files in both bytes and ownership.
+/// An unrelated human path is preserved remotely but never adopted here.
+pub fn carry_collection_history(
+    api: &mut dyn Api,
+    repo: &str,
+    entries: &BTreeMap<String, Value>,
+    previous: &Value,
+    local: &mut BTreeMap<String, Vec<u8>>,
+    modes: &mut BTreeMap<String, String>,
+) -> Result<()> {
+    for (path, entry) in entries {
+        if path.starts_with("versions/")
+            && !local.contains_key(path)
+            && !previous["sha256"][path].is_null()
+        {
+            ensure(
+                entry["sha"] == previous["git_blobs"][path],
+                "historical collection Git identity changed",
+            )?;
+            let bytes = api.blob(repo, entry)?;
+            ensure(
+                previous["sha256"][path] == sha(&bytes),
+                "historical collection source hash changed",
+            )?;
+            modes.insert(path.clone(), s(&entry["mode"]).into());
+            local.insert(path.clone(), bytes);
+        }
+    }
+    Ok(())
+}
+
+pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
+    let plan = read(&stage.join("plan.json"))?;
+    let inventory = read(&stage.join("factory/factory.json"))?;
+    let mut rows = Vec::new();
+    for row in arr(&inventory["entries"]) {
+        let result = verify_row(stage, &plan, row, fetch);
+        let mut r = json!({"work":row["work"],"version":row["version"],"ok":result.is_ok()});
+        match result {
+            Ok(l) => r["reading_languages"] = l,
+            Err(e) => r["error"] = json!(e.to_string()),
+        }
+        rows.push(r)
+    }
+    Ok(
+        json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"entries":rows}),
+    )
+}
+fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
+    let work = s(&row["work"]);
+    let repo = s(&plan["mapping"][work]);
+    let site = s(&row["site_url"]);
+    ensure(site == format!("{SITE}/{repo}/"), "unexpected paper site")?;
+    let root = fetch.fetch(site, 8 * 1024 * 1024)?;
+    ensure(
+        String::from_utf8_lossy(&root)
+            .to_lowercase()
+            .contains("<html"),
+        "missing paper landing",
+    )?;
+    if row["mode"] == "paper" {
+        ensure(
+            root == fs::read(stage.join("papers").join(repo).join("site/index.html"))?,
+            "landing differs from prepared paper",
+        )?
+    }
+    let mut manifest: Value = serde_json::from_slice(
+        &fetch.fetch(&format!("{site}mathesis-materials.json"), 1024 * 1024)?,
+    )?;
+    if manifest["repository_url"] != row["repository_url"] {
+        let old = arr(&plan["config"]["repository_aliases"][work])
+            .iter()
+            .find(|n| manifest["repository_url"] == format!("https://github.com/{ORG}/{}", s(n)))
+            .ok_or_else(|| Error::Invalid("material repository differs".into()))?;
+        manifest = collection::relocate_materials(&manifest, s(old), repo)?;
+    }
+    ensure(
+        manifest["work"] == row["work"]
+            && manifest["version"] == row["version"]
+            && manifest["site_url"] == site,
+        "published version or identity differs",
+    )?;
+    if let Some(reading) = manifest["reading"].as_object() {
+        for (lang, url) in reading {
+            ensure(s(url).starts_with(site), "reading leaves site")?;
+            let body = fetch.fetch(s(url), 8 * 1024 * 1024)?;
+            let expected = stage
+                .join("papers")
+                .join(repo)
+                .join("site")
+                .join(lang)
+                .join("index.html");
+            if row["mode"] == "paper" && expected.is_file() {
+                ensure(
+                    body == fs::read(expected)?,
+                    "reading differs from prepared text",
+                )?;
+            }
+        }
+    }
+    for field in ["slides", "visualizations", "videos"] {
+        for media in arr(&manifest[field]) {
+            for key in if field == "slides" {
+                vec!["pdf_url", "notes_url"]
+            } else if field == "videos" {
+                vec!["url", "mp4_url", "poster_url"]
+            } else {
+                vec!["url"]
+            } {
+                let url = s(&media[key]);
+                if url.is_empty() {
+                    continue;
+                }
+                media_url(site, url)?;
+                let cap = if key.ends_with("pdf_url") || key == "notes_url" {
+                    128 * 1024 * 1024
+                } else if key == "mp4_url" {
+                    128 * 1024 * 1024
+                } else {
+                    8 * 1024 * 1024
+                };
+                let body = fetch.fetch(url, cap)?;
+                ensure(
+                    if key == "mp4_url" {
+                        body.get(4..8) == Some(b"ftyp")
+                    } else if key.ends_with("pdf_url") || key == "notes_url" {
+                        body.starts_with(b"%PDF-")
+                    } else if key == "poster_url" {
+                        !body.is_empty()
+                    } else {
+                        String::from_utf8_lossy(&body)
+                            .to_lowercase()
+                            .contains("<html")
+                    },
+                    "published media unreadable",
+                )?;
+            }
+        }
+    }
+    if row["mode"] == "paper" {
+        ensure(
+            manifest
+                == read(
+                    &stage
+                        .join("papers")
+                        .join(repo)
+                        .join("site/mathesis-materials.json"),
+                )?,
+            "manifest not yet published",
+        )?
+    }
+    for (kind, name) in [("pdf", "paper.pdf"), ("source", "source.archive")] {
+        if kind == "source" && row["mode"] == "authored_book" {
+            continue;
+        }
+        if let Some(hash) = row["files"][kind]["sha256"].as_str() {
+            if stage.join("output/papers").join(repo).join(name).is_file() {
+                let url = if kind == "pdf" && row["mode"] == "paper" {
+                    format!("{site}{name}")
+                } else {
+                    format!("https://raw.githubusercontent.com/{ORG}/{repo}/main/{name}")
+                };
+                ensure(
+                    sha(&fetch.fetch(&url, 128 * 1024 * 1024)?) == hash,
+                    format!("published {kind} hash differs"),
+                )?;
+            }
+        }
+    }
+    Ok(json!(manifest["reading"]
+        .as_object()
+        .map(|m| m.keys().collect::<Vec<_>>())
+        .unwrap_or_default()))
+}
+pub fn media_url(site: &str, url: &str) -> Result<()> {
+    ensure(
+        url.starts_with(site)
+            && !url.contains(['%', '\\'])
+            && !url
+                .split('#')
+                .next()
+                .unwrap_or("")
+                .split('/')
+                .any(|p| p == "." || p == "..")
+            && url::Url::parse(url)
+                .map(|u| u.query().is_none())
+                .unwrap_or(false),
+        "media leaves paper site",
+    )
+}

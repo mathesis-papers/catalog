@@ -92,7 +92,7 @@ an unresolved stage; no request URL is invented.
    agent without creating another job.
    The statement-comparison record is authored data alongside the book mapping.
    The host regenerates the README guide and cited-declaration index using the
-   installed `paper.py front` and `tbook pin --refresh` interfaces, requiring
+   installed `docs/layer-mathesis/mathesis front` and `tbook pin --refresh` interfaces, requiring
    their bytes to match the handoff. The frozen README prefix, library repository
    and admitted library revision cannot change through this route. A worker's
    proposed declaration metadata is never copied over the independently resolved
@@ -132,7 +132,7 @@ No PR validation, required check, verifier environment or upstream workflow is
 changed. Its job budget permits one serial film render; a fresh organization
 App token is minted after rendering because the earlier token may have expired.
 
-Run `python3 scripts/hosted_materials.py plan --workspace /tmp/material-plan`
+Run `scripts/catalog-control hosted-materials plan --workspace /tmp/material-plan`
 for an anonymous, zero-model plan. `reconcile`, `build`, `publish` and `attention`
 are workflow steps. A model's `prepared` output means source prepared; it does
 not assert QA, publication or formal verification. Use the saved job and source
