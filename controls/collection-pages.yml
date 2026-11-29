@@ -1,0 +1,57 @@
+name: Publish paper
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Stage the existing paper
+        run: |
+          mkdir -p _site
+          cp -R site/. _site/
+          cp paper.pdf _site/paper.pdf
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        id: upload
+        with:
+          path: _site
+          name: paper-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Read admitted native control pin
+        id: control
+        run: |
+          set -euo pipefail
+          revision=$(jq -er '.revision' .mathesis/catalog-control.lock.json)
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: mathesis-papers/catalog
+          ref: ${{ steps.control.outputs.revision }}
+          path: .catalog-control
+          persist-credentials: false
+      - name: Build admitted native Pages client
+        run: cargo build --locked --release --no-default-features --manifest-path .catalog-control/Cargo.toml
+      - name: Deploy this exact artifact through Pages REST
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+          ARTIFACT_NAME: paper-${{ github.run_id }}-${{ github.run_attempt }}
+        run: .catalog-control/target/release/mathesis-catalog-control deploy-pages

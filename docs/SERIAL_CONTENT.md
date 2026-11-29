@@ -1,6 +1,6 @@
 # Local accepted-paper production
 
-`scripts/serial_content.py` consumes a frozen cohort and runs one local Codex
+`scripts/catalog-control serial-content` consumes a frozen cohort and runs one local Codex
 paper worker at a time. The envelope, prompt, result schema and pinned template
 are the executor contract; a CMA adapter should consume those same inputs.
 This command does not call CMA, deposit DOIs, publish repositories or deploy.
@@ -23,13 +23,13 @@ may be included. Freeze the selection once instead of expanding an active
 batch whenever upstream delivers another article.
 
 ```sh
-python3 scripts/serial_content.py prepare --workspace /path/to/run \
+scripts/catalog-control serial-content prepare --workspace /path/to/run \
   --template /path/to/published-paper-template \
   --toolchain /path/to/existing-compatible-toolchain --paper <work-id>
-python3 scripts/serial_content.py run --workspace /path/to/run \
+scripts/catalog-control serial-content run --workspace /path/to/run \
   --template /path/to/published-paper-template \
   --toolchain /path/to/existing-compatible-toolchain
-python3 scripts/serial_content.py status --workspace /path/to/run
+scripts/catalog-control serial-content status --workspace /path/to/run
 ```
 
 Omit `--paper` to process the frozen cohort in order. Shared-request registration
@@ -73,7 +73,7 @@ does not rebuild Lean libraries. It refuses to start below 8 GiB free disk.
 
 Collection checkouts remain untouched. For an unconverted collection the
 runner copies only publisher-owned projection files, uses the existing catalog
-`legacy_book_projection`, and invokes the published template's `paper.py fill`
+`legacy_book_projection`, and invokes the published template's `docs/layer-mathesis/mathesis fill`
 in a separate local authored preview. This is not an in-place migration of the
 published repository. Prior-version URLs remain unchanged. Publishing those
 authored sources later requires a reviewed collection-to-book migration that
@@ -115,7 +115,7 @@ inspection of its existing thread and artifacts; the runner never blindly
 restarts it. After repairing a report or output, recheck without a model:
 
 ```sh
-python3 scripts/serial_content.py check --workspace /path/to/run --run /path/to/existing-attempt
+scripts/catalog-control serial-content check --workspace /path/to/run --run /path/to/existing-attempt
 ```
 
 Add `--rebuild` after a source/template repair, or to bind an earlier checkpoint
@@ -128,7 +128,7 @@ refreshes the preview, so an earlier success cannot mask a broken rebuild.
 To produce only a missing video after the story/slides have passed checks:
 
 ```sh
-python3 scripts/serial_content.py video --workspace /path/to/run \
+scripts/catalog-control serial-content video --workspace /path/to/run \
   --template /path/to/published-paper-template \
   --toolchain /path/to/existing-compatible-toolchain --paper <work-id>
 ```
@@ -152,7 +152,7 @@ canonical request links preserve coordination but do not implement that bridge.
 After inspecting and committing one paper's sources, prepare its migration with:
 
 ```sh
-python3 scripts/promote_content.py --run /path/to/checked-attempt \
+scripts/catalog-control promote-content --run /path/to/checked-attempt \
   --output /outside/paper-repos/promotion
 ```
 
@@ -173,20 +173,20 @@ migrated checkout and preserved version URLs before publication.
 ## Rust queue policy
 
 The publisher's pinned `mathesis-catalog` owns authoring admission, one-shot
-saved-build recovery and template-adaptation transitions. Python only transports
-the JSON request and persists an accepted state with the existing ledger fence;
+saved-build recovery and template-adaptation transitions. The native catalog control transports
+the versioned JSON request and persists the accepted state with the existing ledger fence;
 there is no fallback implementation. The build step exports
 `MATHESIS_CATALOG_BINARY` for subsequent publisher and test steps. For local
 validation, build that source pin and export the absolute binary path before
-running `python3 -m unittest discover -s tests`.
+running `cargo test --locked`.
 
-Rendering and media inspection continue to call the pinned Python/Node tools.
+Rendering continues through the pinned external tbook/media tools. PDF/image inspection is native Rust and browser inspection uses the existing Node/Playwright engine.
 Changing the implementation language does not replace their checks or change
 source identities, publication permission, DOI rules or proof credit.
 
 Hosted rendering first runs `scripts/prepare_material_qa.sh` in its disposable
 container. It supplies the downstream PDF inspector's Poppler commands when the
-published renderer lacks them, checks Python imaging/PDF imports and the media
+published renderer lacks them, checks the native catalog binary and the media
 executables, and logs the installed PDF tool version before rendering films.
 The existing runner Chrome supplies H.264/AAC playback through a read-only mount.
 No inspection executable or package is installed on the host or in a paper's

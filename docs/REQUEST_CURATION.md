@@ -13,7 +13,7 @@ No new service or upstream `trureturing` output is required.
 Use `contracts/formalization-request-v1.schema.json` and run:
 
 ```sh
-python3 scripts/request_curation.py request --proposal request.json > issue.json
+scripts/catalog-control request-curation request --proposal request.json > issue.json
 ```
 
 The result supplies exact Markdown, title and a prefilled canonical issue URL.
@@ -29,7 +29,7 @@ to an original open problem must distinguish a later note's derived result.
 ## Whole queue, including non-proof requests
 
 ```sh
-python3 scripts/curate_targets.py --contribute ../contribute --output /tmp/curation
+scripts/catalog-control curate-targets --contribute ../contribute --output /tmp/curation
 ```
 
 This performs anonymous bounded paginated reads of all canonical issues, including
@@ -89,7 +89,7 @@ inventory uses separate digest-checked pages and contains no duplicate proofs.
 The bounded request contract, bilingual-reading checks and complete preparation
 source/audit fences are authoritative Rust in the existing
 `mathesis-proof-harness::preparation` module. Protected maintenance calls the same
-validator as producer preflight. `request_curation.py` retains source adaptation,
+validator as producer preflight. The native catalog control retains source adaptation,
 pagination, transport and staging; it delegates `request`, `reading` and `validate`
 to `mathesis-proof-harness preparation-check`, with no Python policy fallback.
 Build the existing pinned binary and set `MATHESIS_PROOF_HARNESS_BINARY`; the
@@ -99,7 +99,7 @@ Neither transport nor string/excerpt validation establishes semantic truth.
 
 ## Automatic preparation and independent review
 
-The hourly publisher invokes `curate_targets.py --apply` before media admission.
+The hourly publisher invokes `scripts/catalog-control curate-targets --apply` before media admission.
 The same `production-state` ledger and existing collection workspace are reused.
 Target and material operations share the configured author-process capacity;
 there is no additional sandbox or allocation pool. Each run resumes existing
@@ -153,21 +153,15 @@ does not change these operator-owned configuration pins.
 
 ## Real next request and remote validation
 
-`contribute/preparation/request-563/proposal.json` contains the actual next
-candidate, its complete Lean proposition, source-byte SHA-256 and full source
-at a pinned public revision. It covers all coprime positive exponents, including
-composites and one; it is not admitted and has no Lean receipt. A separately dispatched implementation source reviewer has now written
-`preparation/request-563/audit.json` against the unchanged proposal and exact source.
-It supports the full Lemma 1 correspondence, including the ideal/coefficient
-equivalence, composite m, m=1, j=N and realizable hypotheses. It is a source
-judgment, not a hosted provider or Lean receipt. For a hosted independent audit,
-use the existing operation path or an
-operator-authorized independent source reviewer. The caller can seed this already
-prepared input without repeating paid authoring:
+Request #563 is an admitted fixed target, not an unadmitted next candidate and not a proved result. Its accepted `Target.lean`, proposition/proposal, source audit and source binding remain immutable. A future contribution must prove that exact target through the protected contribution harness; a target elaboration record is not a proof receipt. The reviewed Chinese statement is an editorial reading of that same admitted proposition.
+
+The current source-preparation cohort contains twenty separately audited proposals (requests #565, #570, #827, #841, #839, #581, #622, #590, #552, #78, #843, #844, #845, #846, #848, #849, #554, #274, #275 and #251). At this implementation boundary they are **unelaborated and unadmitted**. I5 must re-read their current canonical bindings, run the actual pinned elaborator, assess the independent whole-source audits and obtain protected owner admission before offering them for proof contributions. A supported source audit alone does not open a target.
+
+For an actual preparing candidate, the caller can seed its existing complete source proposal into a separate hosted audit without another authoring operation:
 
 ```sh
-python3 scripts/curate_targets.py --contribute ../contribute \
-  --output /tmp/curation --audit-proposal ../contribute/preparation/request-563/proposal.json --apply
+scripts/catalog-control curate-targets --contribute ../contribute \
+  --output /tmp/curation --audit-proposal /path/to/preparing/proposal.json --apply
 ```
 
 This checks the live canonical digest and actual source bytes, shares existing
@@ -177,8 +171,8 @@ slots are occupied it reports that normal wait without allocating another slot. 
 Stage and elaborate in the existing prepared Linux proof environment:
 
 ```sh
-python3 scripts/request_curation.py stage \
-  --proposal ../contribute/preparation/request-563/proposal.json --output /scratch/targets
+scripts/catalog-control request-curation stage \
+  --proposal /path/to/preparing/proposal.json --output /scratch/targets
 mathesis-proof-harness elaborate /scratch/targets /opt/lean-workspace /scratch/elaboration.json
 ```
 

@@ -1,0 +1,784 @@
+use crate::{
+    common::*,
+    content, curation,
+    github::{Api, Github, Http, Ledger},
+    hosted,
+    provider::{self, Cma, Provider},
+    publisher,
+};
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+struct Args {
+    values: BTreeMap<String, String>,
+    positionals: Vec<String>,
+}
+impl Args {
+    fn parse(raw: Vec<String>) -> Result<Self> {
+        let mut values = BTreeMap::new();
+        let mut positionals = Vec::new();
+        let flags = [
+            "apply",
+            "rebuild",
+            "source-only",
+            "allow-request-registration",
+        ];
+        let mut i = 0;
+        while i < raw.len() {
+            let a = &raw[i];
+            if let Some(k) = a.strip_prefix("--") {
+                if flags.contains(&k) {
+                    ensure(
+                        values.insert(k.into(), "true".into()).is_none(),
+                        "duplicate flag",
+                    )?;
+                } else {
+                    let value = raw
+                        .get(i + 1)
+                        .ok_or_else(|| Error::Invalid(format!("missing {a} value")))?;
+                    ensure(!value.starts_with("--"), format!("missing {a} value"))?;
+                    ensure(
+                        values.insert(k.into(), value.clone()).is_none(),
+                        "duplicate option",
+                    )?;
+                    i += 1
+                }
+            } else {
+                positionals.push(a.clone());
+            }
+            i += 1;
+        }
+        Ok(Self {
+            values,
+            positionals,
+        })
+    }
+    fn get(&self, k: &str) -> Result<&str> {
+        self.values
+            .get(k)
+            .map(String::as_str)
+            .ok_or_else(|| Error::Invalid(format!("--{k} required")))
+    }
+    fn path(&self, k: &str) -> Result<PathBuf> {
+        absolute(Path::new(self.get(k)?))
+    }
+    fn optional(&self, k: &str) -> Option<&str> {
+        self.values.get(k).map(String::as_str)
+    }
+    fn flag(&self, k: &str) -> bool {
+        self.optional(k) == Some("true")
+    }
+    fn action(&self) -> Result<&str> {
+        self.positionals
+            .first()
+            .map(String::as_str)
+            .ok_or_else(|| Error::Invalid("action required".into()))
+    }
+    fn root(&self) -> Result<PathBuf> {
+        absolute(Path::new(
+            self.optional("root")
+                .or_else(|| self.optional("source"))
+                .unwrap_or("."),
+        ))
+    }
+}
+fn absolute(p: &Path) -> Result<PathBuf> {
+    Ok(if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir()?.join(p)
+    })
+}
+fn print(v: &Value) -> Result<()> {
+    println!("{}", serde_json::to_string(v)?);
+    Ok(())
+}
+fn stdin_json() -> Result<Value> {
+    let mut bytes = Vec::new();
+    std::io::stdin()
+        .take(40 * 1024 * 1024 + 1)
+        .read_to_end(&mut bytes)?;
+    ensure(bytes.len() <= 40 * 1024 * 1024, "stdin exceeds bound")?;
+    Ok(serde_json::from_slice(&bytes)?)
+}
+pub fn execute(mut raw: Vec<String>) -> Result<()> {
+    if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
+        println!("mathesis-catalog-control <publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. Policy: existing pinned SDK JSON interfaces. prepare/plan are read-only; --apply, hosted reconcile/publish, and serial run explicitly authorize their existing effects.");
+        return Ok(());
+    }
+    let command = raw.remove(0);
+    let args = Args::parse(raw)?;
+    match command.as_str() {
+        "pins" => {
+            let root = args.root()?;
+            let config = read(&root.join("publisher.json"))?;
+            let repo = s(&config["mathesis_repository"]);
+            let commit = s(&config["mathesis_commit"]);
+            ensure(
+                matches(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", repo),
+                "invalid Mathesis repository",
+            )?;
+            full_sha(commit)?;
+            append_env(
+                "GITHUB_OUTPUT",
+                &format!("repository={repo}\ncommit={commit}\n"),
+            )?;
+            print(&json!({"repository":repo,"commit":commit}))
+        }
+        "publish" => {
+            let source = args.root()?;
+            let stage = args.path("stage")?;
+            match args.action()? {
+                "prepare" => publisher::prepare(&args.path("catalog-binary")?, &source, &stage),
+                "apply" => {
+                    let report = args
+                        .optional("report")
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| {
+                            stage.with_file_name(format!(
+                                "{}-apply.json",
+                                stage.file_name().unwrap().to_string_lossy()
+                            ))
+                        });
+                    let report = absolute(&report)?;
+                    ensure(
+                        !report.starts_with(&stage),
+                        "report must be outside sealed stage",
+                    )?;
+                    let mut api = Github::environment()?;
+                    let mut receipts = json!({});
+                    let result = publisher::apply(&mut api, &source, &stage, &mut receipts);
+                    write(
+                        &report,
+                        &json!({"schema":"mathesis.paper-factory-publication.v1","completed":result.is_ok(),"repositories":receipts}),
+                    )?;
+                    result
+                }
+                _ => Err(Error::Invalid(
+                    "publish action must be prepare/apply".into(),
+                )),
+            }
+        }
+        "factory" => {
+            let output = args.path("output")?;
+            let map = read(&args.path("mapping")?)?;
+            let details = read(&args.path("details")?)?;
+            let books = read(&args.path("book-works")?)?;
+            let result = publisher::factory(
+                &output,
+                &map,
+                &object(&details)?
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect(),
+                &arr(&books).iter().map(|v| s(v).into()).collect(),
+            )?;
+            print(&result)
+        }
+        "collection" => match args.action()? {
+            "prepare" => crate::collection::prepare(
+                &args.path("projection")?,
+                &read(&args.path("detail")?)?,
+                &args.path("output")?,
+                args.get("api-base")?,
+            ),
+            "legacy-projection" => crate::collection::legacy_projection(
+                &args.path("projection")?,
+                &args.path("output")?,
+            ),
+            "deployment-files" => {
+                for (n, b) in crate::collection::deployment_files() {
+                    atomic(&args.path("output")?.join(n), &b)?;
+                }
+                Ok(())
+            }
+            _ => Err(Error::Invalid("unknown collection action".into())),
+        },
+        "verify-factory" => {
+            let stage = args.path("stage")?;
+            let report = args.path("report")?;
+            ensure(
+                !report.starts_with(&stage),
+                "report must be outside sealed stage",
+            )?;
+            let attempts = args
+                .optional("attempts")
+                .unwrap_or("1")
+                .parse::<u64>()
+                .map_err(|_| Error::Invalid("invalid attempts".into()))?;
+            ensure((1..=10).contains(&attempts), "attempts must be 1..10")?;
+            let http = Http::new()?;
+            for n in 0..attempts {
+                let r = publisher::verify(&stage, &http)?;
+                write(&report, &r)?;
+                if r["passed"] == r["papers"] {
+                    return print(&r);
+                }
+                if n + 1 < attempts {
+                    std::thread::sleep(std::time::Duration::from_secs(20))
+                }
+            }
+            Err(Error::Retryable(
+                "public paper readback incomplete; inspect report".into(),
+            ))
+        }
+        "discover-paper-doi" => {
+            let repo = args
+                .optional("repository")
+                .map(PathBuf::from)
+                .or_else(|| args.positionals.first().map(PathBuf::from))
+                .ok_or_else(|| Error::Invalid("repository required".into()))?;
+            let r = crate::doi::discover(&repo, &Http::new()?)?;
+            if let Some(out) = args.optional("output") {
+                let out = absolute(Path::new(out))?;
+                ensure(
+                    !out.starts_with(repo.canonicalize()?),
+                    "DOI report must be outside paper",
+                )?;
+                write(&out, &r)?;
+            }
+            print(&r)
+        }
+        "deploy-pages" => {
+            let result =
+                crate::pages::deploy(&std::env::vars().collect(), &mut crate::pages::GhPages)?;
+            append_env(
+                "GITHUB_OUTPUT",
+                &format!("page_url={}\n", s(&result["page_url"])),
+            )?;
+            print(&result)
+        }
+        "check-monitor-repair" => {
+            let root = args.root()?;
+            run(
+                &[
+                    "bash".into(),
+                    root.join("scripts/check-monitor-repair.sh")
+                        .to_string_lossy()
+                        .into_owned(),
+                ],
+                Some(&root),
+            )
+        }
+        "material-policy" => {
+            let request = stdin_json()?;
+            print(&sdk(
+                "MATHESIS_CATALOG_BINARY",
+                "mathesis-catalog",
+                "material-plan",
+                &request,
+            )?)
+        }
+        "request-curation" => request_cli(&args),
+        "curate-targets" => curate_cli(&args),
+        "hosted-materials" => hosted_cli(&args),
+        "plan-content" => {
+            let repo = args.path("repository")?;
+            let output = args.path("output")?;
+            ensure(!output.starts_with(&repo), "plan must be outside paper")?;
+            let site = args.optional("site").map(PathBuf::from);
+            let r = content::plan(&repo, site.as_deref())?;
+            write(&output, &r)?;
+            print(&r)
+        }
+        "serial-content" => serial_cli(&args),
+        "produce-video" => {
+            let mut args = args;
+            args.positionals = vec!["video".into()];
+            serial_cli(&args)
+        }
+        "promote-content" => print(&content::promote(
+            &args.path("run")?,
+            &args
+                .optional("catalog")
+                .map(PathBuf::from)
+                .unwrap_or(args.root()?),
+            &args.path("output")?,
+        )?),
+        "paper-products" => {
+            let repo = args
+                .positionals
+                .first()
+                .ok_or_else(|| Error::Invalid("paper-products <repository> <output>".into()))?;
+            let output = args
+                .positionals
+                .get(1)
+                .ok_or_else(|| Error::Invalid("paper-products output required".into()))?;
+            print(&crate::products::inspect(
+                Path::new(repo),
+                Path::new(output),
+            )?)
+        }
+        "cma-content" => match args.action()? {
+            "export" => provider::export_sources(&args.path("run")?, &args.path("output")?),
+            "bootstrap" => bootstrap(&read(&args.path("spec")?)?),
+            "import" => {
+                let state = read(&args.path("state")?)?;
+                let handoff = read(&args.path("handoff")?)?;
+                provider::import_sources(
+                    &handoff,
+                    &fs::read(args.path("archive")?)?,
+                    &state,
+                    &args.path("repository")?,
+                    &args.path("run")?,
+                    false,
+                    false,
+                    None,
+                )
+            }
+            _ => Err(Error::Invalid(
+                "cma-content action must be export/import/bootstrap".into(),
+            )),
+        },
+        "bootstrap" => bootstrap(&read(&args.path("spec")?)?),
+        _ => Err(Error::Invalid(format!("unknown control {command}"))),
+    }
+}
+fn request_cli(a: &Args) -> Result<()> {
+    match a.action()? {
+        "request" => {
+            let v = read(&a.path("proposal")?)?;
+            let body = preparation("request", json!({"value":v}))?["body"]
+                .as_str()
+                .ok_or_else(|| Error::Invalid("missing request Markdown".into()))?
+                .to_owned();
+            let title = format!("[Formalization] {}", s(&v["title"]));
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .append_pair("title", &title)
+                .append_pair("body", &body)
+                .finish();
+            print(
+                &json!({"title":title,"body":body,"prefilled_url":format!("https://github.com/{}/issues/new?{query}",curation::QUEUE)}),
+            )
+        }
+        "stage" => curation::stage(&read(&a.path("proposal")?)?, &a.path("output")?),
+        "inventory" => {
+            let (issues, observation) = if let Some(path) = a.optional("issues") {
+                (
+                    arr(&read(Path::new(path))?).to_vec(),
+                    json!({"consistency":"operator-supplied exact fixture"}),
+                )
+            } else {
+                curation::fetch()?
+            };
+            let (rows, _) = curation::prepare_records(&issues, &a.path("contribute")?)?;
+            let out = a.path("output")?;
+            let r = curation::write_inventory(&rows, &out)?;
+            write(&out.with_extension("observation.json"), &observation)?;
+            print(&r)
+        }
+        "check" => {
+            let p = read(&a.path("proposal")?)?;
+            let audit = read(&a.path("audit")?)?;
+            let issues = if let Some(path) = a.optional("issues") {
+                arr(&read(Path::new(path))?).to_vec()
+            } else {
+                curation::fetch()?.0
+            };
+            let rows =
+                curation::inventory(&issues, &json!({"targets":{}}), &Default::default(), None)?;
+            let r = rows
+                .iter()
+                .find(|r| r["request"] == p["request"])
+                .ok_or_else(|| Error::Invalid("canonical request absent".into()))?;
+            let sources = a.path("sources")?;
+            let data = curation::local_sources(&sources, &sources, &p)?;
+            print(&curation::validate(r, &p, &audit, &data)?)
+        }
+        "priority" => {
+            let root = a.path("contribute")?;
+            let sidecar = read(&a.path("sidecar")?)?;
+            let registry = read(&root.join("targets.json"))?;
+            let bindings = read(&root.join("source-bindings.json"))?;
+            print(&preparation(
+                "priority",
+                json!({"registry":registry,"evidence":bindings,"priority":sidecar}),
+            )?)
+        }
+        _ => Err(Error::Invalid("unknown request-curation action".into())),
+    }
+}
+fn curate_cli(a: &Args) -> Result<()> {
+    let root = a.root()?;
+    let contribute = a.path("contribute")?;
+    let out = a.path("output")?;
+    let (issues, observation) = if let Some(path) = a.optional("issues") {
+        (
+            arr(&read(Path::new(path))?).to_vec(),
+            json!({"consistency":"operator-supplied fixture"}),
+        )
+    } else {
+        curation::fetch()?
+    };
+    let (mut records, mut registry) = curation::prepare_records(&issues, &contribute)?;
+    curation::write_inventory(&records, &out)?;
+    write(&out.with_extension("observation.json"), &observation)?;
+    if !a.flag("apply") {
+        return print(
+            &json!({"records":records.len(),"provider_calls":0,"admission":false,"observation":observation}),
+        );
+    }
+    let config = read(&root.join("production.json"))?;
+    ensure(config["enabled"] == true, "producer disabled")?;
+    let mut api = Github::environment()?;
+    let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
+    let publication = curation::publish_inventory(ledger.api, &out)?;
+    let mut cma = Cma::environment()?;
+    let workspace = hosted::workspaces()?["collection"].clone();
+    let commit = cmd(&["git", "rev-parse", "HEAD"], Some(&root))?;
+    let http = Http::new()?;
+    if let Some(path) = a.optional("audit-proposal") {
+        let p = read(Path::new(path))?;
+        let r = records
+            .iter()
+            .find(|r| r["request"] == p["request"])
+            .ok_or_else(|| Error::Invalid("candidate request absent".into()))?;
+        ensure(
+            r["state"] == "preparing"
+                && r["request_kind"] == "formalization"
+                && p["source_digest"] == r["source_digest"]
+                && p["environment"] == registry["environment"]
+                && p["target"]["target_digest"] == sha(s(&p["target"]["lean"]).as_bytes()),
+            "stale/incompatible audit candidate",
+        )?;
+        preparation("reading", json!({"proposal":p}))?;
+        curation::source_bytes(&p, &http)?;
+        let fresh = ledger.jobs()?;
+        let mut state = curation::intent(r, &commit, &workspace, "audit", Some(&p))?;
+        let key = s(&state["key"]).to_owned();
+        let exists = ledger.get(&key)?.is_some()
+            || fresh.iter().any(|j| {
+                j["kind"] == curation::KIND
+                    && j["identity"]["stage"] == "audit"
+                    && j["identity"]["input"]["request"] == r["request"]
+                    && j["identity"]["input"]["source_digest"] == r["source_digest"]
+                    && j["identity"]["proposal_digest"] == sha(&packed(&p))
+            });
+        if !exists {
+            if admission(
+                &fresh,
+                config["authoring_concurrency"].as_u64().unwrap_or(1),
+            )? == 0
+            {
+                return print(
+                    &json!({"state":"waiting_for_existing_capacity","request":r["request"],"provider_calls":0,"inventory_publication":publication}),
+                );
+            }
+            ledger.save(&state)?;
+            provider::reconcile(&mut cma, &mut state, &mut |s| ledger.save(s), None)?;
+        }
+    }
+    let mut result = curation::reconcile(
+        &records,
+        &mut ledger,
+        &mut cma,
+        &workspace,
+        config["authoring_concurrency"].as_u64().unwrap_or(1),
+        &commit,
+        config["api_base"].as_str(),
+        &http,
+    )?;
+    let mut files = BTreeMap::new();
+    for state in ledger.jobs()? {
+        if state["kind"] != curation::KIND {
+            continue;
+        }
+        let Some(r) = records.iter_mut().find(|r| {
+            r["request"] == state["identity"]["input"]["request"]
+                && r["source_digest"] == state["identity"]["input"]["source_digest"]
+        }) else {
+            continue;
+        };
+        if state["phase"] == "needs_attention" && state["output"]["disposition"] == "revise" {
+            let mut reasons = arr(&state["output"]["clauses"])
+                .iter()
+                .filter(|c| c["verdict"] == "gap")
+                .map(|c| {
+                    format!(
+                        "{} {} {}",
+                        s(&c["conclusion"]),
+                        s(&c["boundary_cases"]),
+                        s(&c["nonvacuity"])
+                    )
+                })
+                .collect::<Vec<_>>();
+            reasons.extend(
+                arr(&state["output"]["omitted_source_clauses"])
+                    .iter()
+                    .map(Value::to_string),
+            );
+            if !reasons.is_empty() {
+                r["gaps"].as_array_mut().unwrap().push(json!({"code":"review_revision","detail":format!("Source reviewer requests revision: {}",reasons.join(" ").chars().take(12000).collect::<String>())}));
+            }
+        }
+        if state["phase"] != "awaiting_maintenance" || r["state"] != "preparing" {
+            continue;
+        }
+        let p = &state["proposal"];
+        let sources = curation::source_bytes(p, &http)?;
+        let mut locks = json!({});
+        for e in fs::read_dir(contribute.join("environment"))? {
+            let e = e?;
+            if e.file_type()?.is_file() {
+                locks[&e.file_name().to_string_lossy()] = json!(sha(&fs::read(e.path())?));
+            }
+        }
+        ensure(p["environment_files"] == locks, "dependency lock changed")?;
+        let proposed = curation::maintenance_files(r, p, &state["output"], &sources, &registry)?;
+        registry = serde_json::from_slice(&proposed["targets.json"])?;
+        files.extend(proposed);
+        curation::apply_reading(r, p)?;
+        r["basis"] = json!("separately_audited_proposal_pending_admission");
+    }
+    curation::write_inventory(&records, &out)?;
+    result["inventory_publication"] = curation::publish_inventory(ledger.api, &out)?;
+    result["maintenance_pr"] = curation::propose_maintenance(ledger.api, &files)?;
+    print(&result)
+}
+fn hosted_cli(a: &Args) -> Result<()> {
+    let root = a.root()?;
+    let workspace = a.path("workspace")?;
+    fs::create_dir_all(&workspace)?;
+    let action = a.action()?;
+    if action == "plan" {
+        return print(
+            &json!({"schema":"mathesis.hosted-material-plan.v1","candidates":hosted::candidate_works(&root)?.iter().map(|w|json!({"work":w["work"],"version":w["current_version"]})).collect::<Vec<_>>(),"provider_calls":0}),
+        );
+    }
+    let result = if action == "build" {
+        let run = a.path("run")?;
+        let env = read(&run.join("envelope.json"))?;
+        content::validate_run(Path::new(s(&env["repository_path"])), &run, true)?
+    } else {
+        let config = read(&root.join("production.json"))?;
+        ensure(
+            action == "probe" || config["enabled"] == true,
+            "hosted producer disabled",
+        )?;
+        let mut api = Github::environment()?;
+        let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
+        match action {
+            "probe" => {
+                let mut cma = Cma::environment()?;
+                let workspaces = hosted::workspaces()?;
+                for lane in arr(&config["lanes"]) {
+                    let sandbox = cma.facts(provider::ORIGIN, &workspaces[s(lane)])?;
+                    if config["execution_mode"] == "isolated" {
+                        let other = if lane == "collection" {
+                            "external"
+                        } else {
+                            "collection"
+                        };
+                        ensure(
+                            sandbox != cma.facts(provider::ORIGIN, &workspaces[other])?,
+                            "lanes resolve to same sandbox",
+                        )?;
+                    }
+                }
+                json!({"state":"setup_ready"})
+            }
+            "attention" => {
+                let ready = read(&workspace.join("ready.json"))?;
+                let mut state = ledger
+                    .get(s(&ready["key"]))?
+                    .ok_or_else(|| Error::Invalid("missing job".into()))?;
+                hosted::record_build_failure(&mut ledger, &mut state, Path::new(s(&ready["run"])))?;
+                state
+            }
+            "publish" => match hosted::publish_checked(&root, &workspace, &mut ledger) {
+                Ok(r) => r,
+                Err(e) => {
+                    let ready = read(&workspace.join("ready.json"))?;
+                    content::record_failure(Path::new(s(&ready["run"])), "publication", &e)?;
+                    return Err(e);
+                }
+            },
+            "reconcile" => {
+                let mut cma = Cma::environment()?;
+                let stage = a.optional("factory-stage").map(PathBuf::from);
+                let r = hosted::reconcile(
+                    &root,
+                    &workspace,
+                    &config,
+                    &mut ledger,
+                    &mut cma,
+                    &hosted::workspaces()?,
+                    stage.as_deref(),
+                )?;
+                if r["state"] == "ready_for_host_qa" {
+                    append_env(
+                        "GITHUB_OUTPUT",
+                        &format!(
+                            "ready=true\nrun={}\nrepository={}\n",
+                            s(&r["run"]),
+                            s(&r["repository"])
+                        ),
+                    )?;
+                }
+                r
+            }
+            _ => return Err(Error::Invalid("unknown hosted-materials action".into())),
+        }
+    };
+    let mut status: Value = ["state", "phases", "needs_attention", "waiting", "admitted"]
+        .iter()
+        .filter_map(|k| result.get(*k).map(|v| ((*k).into(), v.clone())))
+        .collect();
+    if status["state"].is_null() {
+        status["state"] = result["phase"].clone();
+    }
+    write(&workspace.join("status.json"), &status)?;
+    if action == "reconcile" {
+        append_env(
+            "GITHUB_STEP_SUMMARY",
+            &format!(
+                "\n### Paper material processing\n\n```json\n{}\n```\n",
+                serde_json::to_string_pretty(&status)?
+            ),
+        )?;
+    }
+    print(&status)
+}
+fn serial_cli(a: &Args) -> Result<()> {
+    use fs2::FileExt;
+    let workspace = a.path("workspace")?;
+    let cohort = read(&workspace.join("cohort.json"))?;
+    content::validate_cohort(&cohort)?;
+    let action = a.action()?;
+    if action == "preview" {
+        return print(&json!({"preview":content::preview(&workspace,&cohort)?}));
+    }
+    if action == "check" {
+        let run = a.path("run")?;
+        let env = read(&run.join("envelope.json"))?;
+        let lock = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(workspace.join("serial.lock"))?;
+        lock.try_lock_exclusive()
+            .map_err(|_| Error::Conflict("another serial worker owns workspace".into()))?;
+        if run.join("checkpoint.json").exists() {
+            let mut history = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(run.join("check-history.jsonl"))?;
+            writeln!(
+                history,
+                "{}",
+                json!({"at":now(),"checkpoint":read(&run.join("checkpoint.json"))?})
+            )?;
+        }
+        let r = content::validate_run(
+            Path::new(s(&env["repository_path"])),
+            &run,
+            a.flag("rebuild"),
+        );
+        content::preview(&workspace, &cohort)?;
+        return print(&r?);
+    }
+    let selected: Vec<_> = arr(&cohort["papers"])
+        .iter()
+        .filter(|p| a.optional("paper").map(|id| p["id"] == id).unwrap_or(true))
+        .collect();
+    ensure(!selected.is_empty(), "paper absent from cohort")?;
+    if action == "status" {
+        let rows=selected.iter().map(|p|{let run=content::previous_attempt(&workspace,p)?;Ok(json!({"work":p["id"],"checkpoint":run.map(|r|read(&r.join("checkpoint.json"))).transpose()?}))}).collect::<Result<Vec<_>>>()?;
+        return print(&json!(rows));
+    }
+    ensure(
+        !a.flag("source-only") || (action == "run" && a.optional("paper").is_some()),
+        "source-only requires run --paper",
+    )?;
+    let template = a.path("template")?;
+    let toolchain = a.optional("toolchain").map(PathBuf::from);
+    let lock = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(workspace.join("serial.lock"))?;
+    lock.try_lock_exclusive()
+        .map_err(|_| Error::Conflict("another serial worker owns workspace".into()))?;
+    for p in selected {
+        let result = match action {
+            "prepare" => {
+                let (_, run, env) = content::prepare(
+                    &workspace,
+                    p,
+                    &template,
+                    a.flag("allow-request-registration"),
+                    toolchain.as_deref(),
+                    None,
+                    None,
+                )?;
+                json!({"run":run,"identity":env["identity"]})
+            }
+            "run" => content::run_paper(
+                &workspace,
+                p,
+                &template,
+                a.flag("allow-request-registration"),
+                a.optional("model"),
+                toolchain.as_deref(),
+                a.flag("source-only"),
+            )?,
+            "video" => content::video(
+                &workspace,
+                p,
+                &template,
+                toolchain.as_deref(),
+                a.optional("model"),
+            )?,
+            _ => return Err(Error::Invalid("unknown serial-content action".into())),
+        };
+        print(&result)?;
+    }
+    content::preview(&workspace, &cohort)?;
+    Ok(())
+}
+fn bootstrap(spec: &Value) -> Result<()> {
+    let key = s(&spec["key"]);
+    ensure(matches(r"^[a-f0-9]{64}$", key), "invalid bootstrap key")?;
+    let identity = &spec["identity"];
+    let root = std::env::current_dir()?.join("mathesis-content").join(key);
+    fs::create_dir_all(&root)?;
+    let template = root.join("template");
+    content::checkout(
+        "mathesis-papers/paper-template",
+        &template,
+        Some(s(&identity["template_commit"])),
+    )?;
+    let workspace = root.join("workspace");
+    fs::create_dir_all(&workspace)?;
+    let p = &identity["paper"];
+    content::checkout(
+        s(&p["repository"]),
+        &workspace.join("papers").join(s(&p["id"])),
+        Some(s(&spec["paper_commit"])),
+    )?;
+    let projection = if spec["projection"].is_object() {
+        let path = root.join("frozen-input");
+        provider::restore_projection(&spec["projection"], &path)?;
+        Some(path)
+    } else {
+        None
+    };
+    let (repo, run, env) = content::prepare(
+        &workspace,
+        p,
+        &template,
+        identity["allow_request_registration"] == true,
+        None,
+        projection.as_deref(),
+        None,
+    )?;
+    ensure(
+        env["identity"] == *identity,
+        "frozen source/template/skill differs",
+    )?;
+    print(
+        &json!({"repository":repo,"run":run,"prompt":run.join("prompt.txt"),"export_command":[std::env::current_exe()?.to_string_lossy(),"cma-content".into(),"export".into(),"--run".into(),run.to_string_lossy(),"--output".into(),root.to_string_lossy()]}),
+    )
+}

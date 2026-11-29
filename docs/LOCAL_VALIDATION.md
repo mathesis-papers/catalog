@@ -1,4 +1,6 @@
-# Local work-package validation
+# Historical initial work-package validation
+
+The results below belong to the original implementation and are retained as historical evidence. They do not validate the Rust migration. Current worker checks and remaining remote gates are recorded in [RUST_CONTROLS.md](RUST_CONTROLS.md).
 
 All work is local. No external authenticated request, push, PR, repository
 creation or App installation occurred. Fake GitHub API requests use a dummy

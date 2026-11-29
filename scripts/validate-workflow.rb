@@ -8,7 +8,8 @@ triggers = workflow['on'] || workflow[true] # YAML 1.1 treats "on" as a boolean.
 raise 'hourly + manual triggers required' unless triggers['schedule'] == [{'cron' => '23 * * * *'}] && triggers.key?('workflow_dispatch')
 raise 'excess workflow permissions' unless workflow['permissions'] == {'contents' => 'read'}
 raise 'overlapping runs allowed' unless workflow['concurrency']['cancel-in-progress'] == false
-steps = workflow['jobs']['publish']['steps']
+workflows = [workflow, YAML.load_file('.github/workflows/native-controls.yml'), YAML.load_file('controls/collection-pages.yml')]
+steps = workflows.flat_map { |w| w['jobs'].values.flat_map { |job| job.fetch('steps', []) } }
 steps.each do |step|
   if step['uses']
     raise "action is not pinned: #{step['uses']}" unless step['uses'].match?(/@[0-9a-f]{40}$/)

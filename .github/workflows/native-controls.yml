@@ -1,0 +1,51 @@
+name: Native catalog controls
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'controls/**'
+      - 'scripts/**'
+      - 'publisher.json'
+      - '.github/workflows/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Read admitted SDK source pin
+        id: pin
+        run: |
+          set -euo pipefail
+          repository=$(jq -er .mathesis_repository publisher.json)
+          commit=$(jq -er .mathesis_commit publisher.json)
+          [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: ${{ steps.pin.outputs.commit }}
+          path: .sdk-source
+          persist-credentials: false
+      - name: Build and validate the existing pinned SDK policy
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/sdk
+        run: bash scripts/build-catalog.sh "$GITHUB_WORKSPACE/.sdk-source/sdk/catalog"
+      - name: Check native formatting and complete/failure flows
+        run: |
+          cargo fmt --all --check
+          cargo test --locked
+          cargo check --locked --no-default-features
+      - name: Check workflow and shell contracts
+        run: ruby scripts/validate-workflow.rb
