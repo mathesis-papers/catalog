@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -39,6 +40,124 @@ def candidate(record):
 
 
 class InventoryTests(unittest.TestCase):
+    def note_issue(self, locator, number=1):
+        return issue(number, body=(
+            '## Exact mathematical statement\n\nThe derived result.\n\n'
+            '## Why formalize it\n\nCertify the derived extension.\n\n'
+            '## Source and exact location\n\n'
+            '- Public source: https://example.invalid/posing-article.pdf\n'
+            '- Note location: Theorem 1, sharp start\n'
+            '- Written proof: '+locator+'\n'))
+
+    def assert_unreviewed_source(self, original, record):
+        self.assertEqual(record['source_digest'], c.binding(original))
+        self.assertEqual(record['state'], 'preparing')
+        self.assertIsNone(record['target'])
+        self.assertEqual(record['basis'], 'canonical_issue_text')
+        codes = {gap['code'] for gap in record['gaps']}
+        self.assertTrue({'source_audit', 'coverage', 'target', 'independent_review'} <= codes)
+        self.assertFalse({'source', 'result_source'} & codes)
+        detail = next(gap['detail'] for gap in record['gaps'] if gap['code'] == 'source_audit')
+        self.assertIn('exact-version source bytes', detail)
+        self.assertIn('Theorem 1, sharp start', detail)
+        self.assertIn('separately from the posing literature', detail)
+        self.assertIn('do not attribute the derived result to the posing article', detail)
+        # References and credit are presentation data in the existing producer
+        # packet; neither a link nor its absence is a source-review receipt.
+        packet = producer.input_packet(record)
+        self.assertEqual(packet['gaps'], record['gaps'])
+        self.assertEqual(packet['credit'], record['credit'])
+        self.assertIn(c.extract(original['body'], r'^source and exact location$'), packet['credit'])
+
+    def test_source_verification_is_independent_of_all_navigation_hint_values(self):
+        original = self.note_issue('A supplied locator, not yet independently opened.')
+        before = copy.deepcopy(original)
+        baseline = c.inventory([original], {'targets':{}})[0]
+        # This checks the data-flow boundary for the whole hint class: even an
+        # extractor omission, false positive or arbitrary candidate cannot alter
+        # any non-reference output, including source guidance and readiness.
+        for hints in ([], ['unparseable locator'], ['https://zenodo.org/records/24406600'],
+                      ['https://example.invalid/?source=(https://zenodo.org/records/24406600)']):
+            with self.subTest(hints=hints), patch.object(c, 'source_references', return_value=hints):
+                actual = c.inventory([original], {'targets':{}})[0]
+                self.assert_unreviewed_source(original, actual)
+                self.assertEqual(actual, dict(baseline, references=hints))
+        self.assertEqual(original, before)
+
+    def test_inventory_cli_preserves_locators_and_source_review_for_every_record(self):
+        # Falsifiable examples exercise real extraction, CLI, page serialization,
+        # digests and the producer consumer, rather than defining a host policy.
+        locators = (
+            '', 'doi:10.1234/a-genuine-note', 'arXiv:2611.12345v2, Theorem 1',
+            'https://library.example.edu/derived_(sharp_start).pdf#theorem-1',
+            'https://zenodo.org/records/24406600',
+            'http://example.invalid/?source=(https://zenodo.org/records/24406600)',
+            'https://example.invalid/?source=(https://zenodo.org/records/24406600)',
+            'custom+source:opaque(https://zenodo.org/records/24406600)',
+            '[https://zenodo.org/records/24406600](https://example.invalid/unrelated)',
+            '[note](https://example.invalid/unrelated "https://zenodo.org/records/24406600")',
+            'https://[malformed/source',
+        )
+        issues = [self.note_issue(locator, n) for n, locator in enumerate(locators, 1)]
+        issues[-1]['state'] = 'closed'
+        original = copy.deepcopy(issues)
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); contribute = root/'contribute'; contribute.mkdir()
+            (contribute/'targets.json').write_bytes(c.packed({'targets':{}}))
+            source = root/'issues.json'; source.write_bytes(c.packed(issues))
+            raw = source.read_bytes()
+            result = subprocess.run([sys.executable, str(Path(c.__file__)), 'inventory',
+                                     '--issues', str(source), '--contribute', str(contribute),
+                                     '--output', str(root/'curation')], text=True, capture_output=True, check=True)
+            self.assertEqual(json.loads(result.stdout)['records'], len(issues))
+            manifest = json.loads((root/'curation'/'index.json').read_bytes())
+            records = []
+            for page in manifest['pages']:
+                data = (root/page['path']).read_bytes()
+                self.assertEqual(len(data), page['bytes'])
+                self.assertEqual(c.digest(data), page['sha256'])
+                rows = json.loads(data); self.assertEqual(len(rows), page['records']); records.extend(rows)
+            self.assertEqual([r['request'] for r in records], [i['number'] for i in issues])
+            self.assertEqual(manifest['source_digest'], c.digest(c.packed([
+                {'request':i['number'], 'source_digest':c.binding(i)} for i in issues])))
+            for original_issue, locator, record in zip(issues, locators, records):
+                with self.subTest(locator=locator):
+                    if original_issue['state'] == 'closed':
+                        self.assertEqual(record['state'], 'historical')
+                        record = dict(record, state='preparing')
+                    self.assert_unreviewed_source(original_issue, record)
+                    self.assertIn(('- Written proof: '+locator).rstrip(), record['credit'])
+                    self.assertEqual(record['gaps'], records[0]['gaps'])
+            self.assertEqual(source.read_bytes(), raw)
+        self.assertEqual(issues, original)
+
+    def test_navigation_hints_preserve_destination_identity_without_source_judgment(self):
+        destination = 'http://example.invalid/?source=(https://zenodo.org/records/24406600)'
+        for presentation in (destination, '['+destination+']('+destination+')',
+                             '[proof](<'+destination+'> "Exact locator")',
+                             '\n[source]: '+destination+' "Exact locator"'):
+            with self.subTest(presentation=presentation):
+                original = self.note_issue(presentation)
+                record = c.inventory([original], {'targets':{}})[0]
+                self.assert_unreviewed_source(original, record)
+                self.assertIn(destination, record['references'])
+                self.assertNotIn('https://zenodo.org/records/24406600', record['references'])
+        # Opaque outer URI syntax is consumed too; HTTP(S) links are only hints.
+        original = self.note_issue('custom+source:opaque('+destination+')')
+        record = c.inventory([original], {'targets':{}})[0]
+        self.assert_unreviewed_source(original, record)
+        self.assertEqual(record['references'], ['https://example.invalid/posing-article.pdf'])
+
+    def test_no_locator_still_requires_verification_without_claiming_one_is_missing(self):
+        original = issue(body='## Exact statement\nA result.\n\n## Why formalize it\nIts use.')
+        record = c.inventory([original], {'targets':{}})[0]
+        self.assertEqual(record['references'], [])
+        codes = {g['code'] for g in record['gaps']}
+        self.assertIn('source_audit', codes)
+        self.assertFalse({'source', 'result_source'} & codes)
+        detail = next(g['detail'] for g in record['gaps'] if g['code'] == 'source_audit')
+        self.assertIn('obtain an accessible version and exact statement locator if needed', detail)
+
     def test_full_pagination_including_nonproof_and_historical_ids(self):
         rows = [issue(n) for n in range(1, 743)]
         rows[-1]['state'] = 'closed'

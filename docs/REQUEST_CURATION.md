@@ -44,6 +44,17 @@ preparation audits remain distinct from admitted Lean targets. Missing
 mathematical definitions and specific value remain named gaps. A Lean source URL
 never discharges coverage. Exact issue edits invalidate their reading immediately.
 
+Extracted reference links are best-effort navigation hints only. For every
+unreviewed formalization request, source verification remains required regardless
+of the presence, host, scheme, spelling, nesting or parseability of any locator.
+A locator alone establishes neither retrievability nor complete written-source
+coverage, and a lexical miss does not establish that a source is absent. The exact
+canonical title/body and its digest remain authoritative input; source/credit
+text retains supplied locators. A named derived-note location adds instructions
+to verify that note separately from the posing article, without inferring which
+source is missing. Only the existing host-read bytes, separate correspondence
+audit and protected admission path can advance source review.
+
 Every association with an admitted target, including a target whose proof has
 already been submitted, also needs its reviewed canonical-input identity.
 New targets carry `request_source_digest` from their protected preparation audit.

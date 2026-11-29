@@ -88,6 +88,75 @@ def source_bindings(contribute):
     return json.loads(preparation_bytes(contribute, file, 8*1024*1024)) if file.exists() else None
 
 
+def source_references(body):
+    """Best-effort navigation hints, with no source-evidence authority.
+
+    Retain destinations as written, not decoded or host-normalized. Consume
+    outer URI tokens before looking for another hint. This is not a complete
+    Markdown/URI parser: exact locators remain in the canonical issue body and
+    source/credit text. No preparation gap or verification state depends on hints.
+    """
+    label = r'\[(?:\\.|[^\]\\])*\]'
+    starts = re.compile(r'(?P<definition>^[ ]{0,3}'+label+r':[ \t]*)|(?P<link>'+label+r'\([ \t]*)|[A-Za-z][A-Za-z0-9+.-]*:', re.M)
+    title = r'''(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))'''
+    link_end = re.compile(r'\s*(?:'+title+r')?\s*\)')
+    definition_end = re.compile(r'[ \t]*(?:'+title+r')?[ \t]*(?:\n|$)')
+    token = re.compile(r'\S*')
+    refs, position = [], 0
+    while match := starts.search(body, position):
+        markdown = bool(match['link'] or match['definition'])
+        start = match.end() if markdown else match.start()
+        end = start
+        if markdown:
+            # The opening Markdown delimiter supplies the destination boundary.
+            suffix = definition_end if match['definition'] else link_end
+            angle = body[start:start+1] == '<'
+            if angle:
+                start += 1
+                end = re.compile(r'[^>\s]*').match(body, start).end()
+                tail = suffix.match(body, end+1) if body[end:end+1] == '>' else None
+            else:
+                depth = 0
+                while end < len(body) and not body[end].isspace():
+                    ch = body[end]
+                    if ch == ')' and depth == 0:
+                        break
+                    if ch == '(':
+                        depth += 1
+                    elif ch == ')':
+                        depth -= 1
+                    end += 1
+                tail = suffix.match(body, end)
+            if tail:
+                url = body[start:end]
+                if url.lower().startswith(('https://', 'http://')):
+                    refs.append(url)
+                position = tail.end()
+            else:
+                # Skip a broken destination without salvaging nested hints;
+                # its exact source text remains in the canonical issue.
+                position = token.match(body, match.end()).end()
+            continue
+        end = token.match(body, start).end()
+        url = body[start:end].rstrip('.,;')
+        # Strip paired outer prose/autolink/code wrappers only when the source
+        # text actually opened them before the candidate. Preserve URI brackets.
+        before = start-1
+        closers = {'(':')', '<':'>', '`':'`', '"':'"', "'":"'"}
+        while before >= 0 and body[before] in closers:
+            opener = body[before]
+            if not url.endswith(closers[opener]):
+                break
+            if opener == '(' and url.count(')') <= url.count('('):
+                break
+            url = url[:-1]
+            before -= 1
+        if url.lower().startswith(('https://', 'http://')):
+            refs.append(url)
+        position = end
+    return sorted(set(refs))
+
+
 def inventory(issues, registry, solutions=(), source_bindings=None):
     require(len(issues) == len({r['number'] for r in issues}), 'duplicate canonical ID')
     fixed = {v['request']: (key, v) for key, v in registry['targets'].items() if v['state'] == 'ready'}
@@ -117,8 +186,7 @@ def inventory(issues, registry, solutions=(), source_bindings=None):
         if not credit:
             match = re.search(r'^Request Lean formalization[^\n]+', body, re.M)
             credit = match[0] if match else ''
-        refs = sorted(set(re.findall(r'https://[^\s<>\[\]()`]+', body)))
-        refs = [r.rstrip('.,;') for r in refs]
+        refs = source_references(body)
         gaps = []
         if kind in ('proof_improvement', 'verification_maintenance'):
             statement = clean(body)
@@ -129,8 +197,7 @@ def inventory(issues, registry, solutions=(), source_bindings=None):
             for ok, code, detail in [
                 (statement, 'statement', 'Extract the complete source statement, including referenced definitions and every conclusion; the registration does not supply a self-contained statement.'),
                 (motivation, 'value', 'Explain the specific mathematical use and what an exact formal proof adds; no checked target-specific motivation is recorded.'),
-                (refs, 'source', 'Supply an accessible exact-version mathematical source and statement locator.'),
-                (False, 'source_audit', 'Read the exact-version source; resolve all symbols, dependencies, quantifiers, hypotheses and boundary cases against it. Issue text is unreviewed source evidence.'),
+                (False, 'source_audit', 'Verify the supplied source locators against exact-version source bytes; obtain an accessible version and exact statement locator if needed. Resolve all symbols, dependencies, quantifiers, hypotheses and boundary cases against that source. Issue text and links are unreviewed source evidence.'),
                 (False, 'coverage', 'Compare all clauses with exact pinned declarations and their joint hypotheses. A linked Lean file does not establish complete coverage.'),
                 (False, 'target', 'Prepare a closed complete Lean proposition in the public Mathlib profile; preserve all clauses and exhibit consistent hypotheses.'),
                 (False, 'independent_review', 'Obtain a separate source-correspondence and nonvacuity audit with clause-level evidence, then pinned elaboration and maintainer admission.')]:
@@ -141,11 +208,11 @@ def inventory(issues, registry, solutions=(), source_bindings=None):
                 gaps.append({'code':'credit', 'detail':'Extract and verify the original source authors and earlier attribution from the cited work. The issue registrant is not automatically the mathematical author.'})
             locations = extract(body, r'^source and exact location$')
             note = re.search(r'^- Note location:\s*(.+)$', locations, re.M)
-            # Outreach registrations often cite the posing article and a note
-            # section but no retrievable note. The posing source is not evidence
-            # for a new extension proved only in that note.
-            if note and not any('mathesis-papers/' in u or 'projectdiderot.com/' in u or 'zenodo.' in u for u in refs):
-                gaps.insert(0, {'code':'result_source', 'detail':'Supply the exact written-proof note and version for '+note[1]+'. The registration links the posing literature but does not identify retrievable bytes for this note; do not attribute the derived result to the posing article.'})
+            # A note locator adds source-specific reading instructions, never a
+            # lexical assertion that the note is present, absent or retrievable.
+            if note:
+                source_gap = next(g for g in gaps if g['code'] == 'source_audit')
+                source_gap['detail'] += " For "+note[1]+", verify the exact written-proof note and version separately from the posing literature; preserve each source's authorship and do not attribute the derived result to the posing article."
             if not evidence and not number in fixed:
                 gaps.append({'code':'dependency_search', 'detail':'No reusable declaration comparison is recorded for “'+issue['title'].removeprefix('[Formalization] ').split(' | ')[0]+'”. Locate its definitions and prerequisite lemmas at exact revisions before selecting a library profile.'})
         if stale_target:
