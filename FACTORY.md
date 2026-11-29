@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T15:42:39.693252901Z`.
+Snapshot: `2026-11-29T16:32:34.564953682Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -188,6 +188,7 @@ Snapshot: `2026-11-29T15:42:39.693252901Z`.
 | [Proof of Kimberling's replacement-iterate length and position conjectures](https://github.com/mathesis-papers/oeis-a288476-replacement-iterate-length) | 2 | [DOI](https://doi.org/10.5281/zenodo.24486346) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Multiplier classifications resolving Sequence Machine's conjecture in OEIS A322026, revision 41, final Formula (8 September 2024): extensions of halasz_resonator's inverse calculation (2026)](https://github.com/mathesis-papers/oeis-a322026-sequence-machine-dirichlet-inverse-identity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407275) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Positive expansions for Bala's trinomial coefficient conjecture and alternative proofs of the Bajaj–Burns obstructions](https://github.com/mathesis-papers/oeis-a351858-bala-coefficient-identity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24413798) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
+| [Wu's unordered tree-height conjectures and the Hyatt–Remmel count](https://github.com/mathesis-papers/oeis-a358588-ordered-rooted-trees) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Proof of the modulo-six and parity conjectures in OEIS A378258, Comments](https://github.com/mathesis-papers/oeis-a378258-hanna-mod-six) | 2 | [DOI](https://doi.org/10.5281/zenodo.23965149) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [OEIS A378495, FORMULA (revision #70): refutation and correction](https://github.com/mathesis-papers/10.5281-zenodo.23903308) | 3 | [DOI](https://doi.org/10.5281/zenodo.23903309) | en, zh | 0 / 0 / 0 | 2 no target yet |
 | [Resolving the Hermite coefficient conjectures in OEIS A381423, Comments (revision 8)](https://github.com/mathesis-papers/10.5281-zenodo.23957585) | 3 | [DOI](https://doi.org/10.5281/zenodo.23957586) | en, zh | 0 / 0 / 0 | 5 no target yet |
@@ -218,7 +219,7 @@ Snapshot: `2026-11-29T15:42:39.693252901Z`.
 | [Proving Werner Schulte's coefficient and lattice-path conjectures by integer-parameter extensions of Kruchinin's formula](https://github.com/mathesis-papers/schulte-implicit-power-coefficients) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484082) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [A general-deficit extension of Shao and Zhao's Italian cycle-domination formulas](https://github.com/mathesis-papers/shao-zhao-italian-cycle-closed-form) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485552) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
-| [Shevelev's conjecture on gaps between Ramanujan and Labos primes](https://github.com/mathesis-papers/shevelev-2012-conjecture-40) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 1 no target yet |
+| [Shevelev's conjecture on gaps between Ramanujan and Labos primes](https://github.com/mathesis-papers/shevelev-2012-conjecture-40) | 2 | [DOI](https://doi.org/10.5281/zenodo.24638000) | Awaiting reading | 0 / 0 / 0 | 1 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Sloane's honeycomb-cylinder conjectures: a direct proof after Diudea and Zhang et al.](https://github.com/mathesis-papers/sloane329512) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636724) | Awaiting reading | 0 / 0 / 0 | 2 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
