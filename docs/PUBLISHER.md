@@ -153,8 +153,12 @@ does not create it. The existing sync mechanism uses a single non-forced ref
 update per changed repository and makes no commit for an unchanged tree. It
 manages the generated root JSON/Markdown/Lake files, `.gitignore`,
 `.mathesis/generated.json`, `.github/workflows/check.yml`, the two generated
-scripts, and `targets/`, `curated/`, `proofs/`, `disproofs/`, `index/`,
+scripts, the SDK's exact `tools/projection/{Cargo.toml,Cargo.lock,src/lib.rs,src/main.rs}`
+sources, and `targets/`, `curated/`, `proofs/`, `disproofs/`, `index/`,
 `environment/` and `ci/mathlib/`. Other files and workflows remain intact.
+The projection crate's build cache and other `tools/` paths are unowned.
+Prepare and sealed apply share the generated-output guard: new Python files
+are refused, while old owned Python paths remain eligible for retirement.
 Stale generated files in those namespaces are removed. An apply failure resumes
 on retry, under the existing organization-wide workflow concurrency.
 

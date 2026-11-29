@@ -27,6 +27,11 @@ pub fn formalization_managed(p: &str) -> bool {
         "Cargo.toml",
         "Cargo.lock",
         "mathesis-control.lock.json",
+        // The SDK owns this crate's sources, not arbitrary tools or build output.
+        "tools/projection/Cargo.toml",
+        "tools/projection/Cargo.lock",
+        "tools/projection/src/lib.rs",
+        "tools/projection/src/main.rs",
     ]
     .contains(&p)
         || [
@@ -42,6 +47,23 @@ pub fn formalization_managed(p: &str) -> bool {
         ]
         .iter()
         .any(|x| p.starts_with(x))
+}
+/// The generated side of the ownership boundary is shared by prepare and apply.
+/// Legacy owned Python paths remain managed for deletion, never new production.
+pub fn formalization_files(root: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
+    ensure(
+        read(&root.join("snapshot.json"))?["schema"] == "mathesis.formalization-repository.v1",
+        "formalization projection missing",
+    )?;
+    let generated = files(root, &[])?;
+    ensure(
+        generated.contains_key(".mathesis/generated.json")
+            && generated
+                .keys()
+                .all(|p| formalization_managed(p) && !p.ends_with(".py")),
+        "unmanaged formalization output",
+    )?;
+    Ok(generated)
 }
 pub fn catalog_managed(p: &str) -> bool {
     [
@@ -358,17 +380,7 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
         &http,
     )?;
     render(&stage.join("planned-repositories.json"), true)?;
-    ensure(
-        read(&output.join("formalization/snapshot.json"))?["schema"]
-            == "mathesis.formalization-repository.v1",
-        "formalization projection missing",
-    )?;
-    ensure(
-        files(&output.join("formalization"), &[])?
-            .keys()
-            .all(|p| formalization_managed(p) && !p.ends_with(".py")),
-        "unmanaged formalization output",
-    )?;
+    formalization_files(&output.join("formalization"))?;
     let books: BTreeSet<_> = arr(&config["book_works"])
         .iter()
         .map(|v| s(v).to_owned())
@@ -725,14 +737,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         formal_info["private"] != true && formal_info["archived"] != true,
         "formalization must exist public and active",
     )?;
-    let formal = files(&output.join("formalization"), &[])?;
-    ensure(
-        formal.contains_key(".mathesis/generated.json")
-            && formal
-                .keys()
-                .all(|p| formalization_managed(p) && !p.ends_with(".py")),
-        "invalid formalization tree",
-    )?;
+    let formal = formalization_files(&output.join("formalization"))?;
     for name in ["repositories.json", "publish.json", "publisher.json"] {
         let row = states["catalog"]
             .entries
