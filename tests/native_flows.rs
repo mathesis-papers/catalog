@@ -557,6 +557,7 @@ fn five_unknown_legacy_intents_never_infer_nonadmission_or_allocate_new_identity
                         status: 404,
                         code: None,
                         field: None,
+                        diagnostic: String::new(),
                     })
                 }
             }

@@ -154,7 +154,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     let result = publisher::apply(&mut api, &source, &stage, &mut receipts);
                     write(
                         &report,
-                        &json!({"schema":"mathesis.paper-factory-publication.v1","completed":result.is_ok(),"repositories":receipts}),
+                        &json!({"schema":"mathesis.paper-factory-publication.v1","completed":result.is_ok(),"repositories":receipts,"error":result.as_ref().err().map(ToString::to_string)}),
                     )?;
                     result
                 }

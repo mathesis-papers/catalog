@@ -133,6 +133,44 @@ also published in this repository for maintenance: they distinguish missing DOI,
 bilingual reading, missing exact targets, open proof targets and actual public
 receipts. Repository publication itself confers no mathematical proof or credit.
 
+Failed native apply reports also retain an additive `error` string beside the
+original per-repository receipts (`null` on success). GitHub HTTP failures include
+the request-body digest, bounded response-prefix digest, request ID, numeric
+rate-limit/retry headers and up to four validation errors from fixed
+resource/field/code vocabularies. Only recognized fixed messages are printed;
+other messages are represented by digests. Raw response bodies, custom messages,
+arbitrary fields and credential headers are excluded. A 422 still stops apply
+without retrying the tree request or advancing that repository's commit/ref.
+
+Production run `46306578131` at catalog `c68ec495339b23373accaba9b3a4c8d9f17c37bc`
+lost the response details for a tree POST to `palindromic-density`. Its preserved
+artifact SHA-256 is
+`8fc13ec6cfee8f5cb86d9d79ece4ef4748d2f10b024a04084b2184c9d126968d`.
+All 39 staged paper files were subsequently reconstructed and checked against
+that artifact's seal. Applying the existing frozen-file preservation produced
+five ordinary blob updates and one owned legacy-file deletion, against tree
+`212d7d2f43e4ee8d2c4d2549f129a63626c097f4`. All five blobs already existed.
+One authorized OAuth tree POST accepted the exact reconstructed request
+(SHA-256 `2305fefa15faa18cfb4bef7665746f93d028a137b220a2065e95d1a510db8322`)
+with HTTP 201, producing unreferenced tree
+`21c60a27668eee7601d8c666d736c288adfa3776`. All intended entries and all 17
+existing frozen entries matched; `main` remained
+`ba900549f99e34fb42ce44bb24e8a4b0116952e5` before and after. The public request
+fixture in `tests/fixtures/publication-tree-request.json` records that payload.
+The fixture error responses exercise diagnostic retention and privacy; they do
+not establish why the installation-token request originally returned 422.
+
+Recovery remains owned by the ordinary serialized publisher. Preserve the
+original failed artifact and partial receipts; after review and the existing
+gates, resume through the existing workflow and fresh optimistic heads. Check
+that previously completed receipts remain recoverable, the failed paper's
+frozen hashes and unowned files survive, and the resumed apply completes.
+Then require the previously skipped hosted-material reconciliation, rendering,
+publication and anonymous readback evidence. If the installation returns 422
+again, retain its new sanitized error and matching sealed inputs for diagnosis;
+neither the OAuth tree acceptance nor a local diagnostic test establishes
+successful production recovery.
+
 An unchanged paper has the same content-based generation identity even when the
 overall snapshot time changes, so it produces no paper commit or Pages rebuild.
 Catalog/profile snapshot dates still advance. Recover failed runs using the same
