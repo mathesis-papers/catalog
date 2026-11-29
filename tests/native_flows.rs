@@ -153,6 +153,316 @@ impl Provider for Cma {
 fn legacy_state() -> Value {
     json!({"schema":"mathesis.cma-content.v1","key":"a".repeat(64),"phase":"intent","idempotency_key":"original-opaque-key","identity":{"paper":{"id":"original-work"}},"request":{"name":"original name","workspace_id":"original-workspace","initial_message":"original bootstrap Python remains opaque saved data"},"unknown_future_field":{"receipt":"retained"}})
 }
+
+// This is an opt-in replay of private, immutable production-state artifacts,
+// not a fabricated renderer/publication acceptance test. See RUST_CONTROLS.md.
+#[test]
+#[ignore = "requires the actual saved Morken ledger/source artifacts and admitted native template"]
+fn actual_saved_legacy_handoff_reaches_native_reconcile_without_authoring() {
+    actual_saved_replay(
+        "morken-failed-job.json",
+        "d1c947fd0799424cdda6c2a5eb55f1cb5cd10db2",
+        "e92fff68a59ba15ec1f8b994a4739084f39205de2df717a809e76d31895d0ee4",
+        "129947afa12f5b3e0d2243c09f90a92f673bc58ff236472015a0f0bcca1ae47c",
+    );
+}
+#[test]
+#[ignore = "requires the actual operator-validated Delgado production artifacts and admitted native template"]
+fn actual_validated_legacy_handoff_keeps_native_controls_and_original_pin_receipt() {
+    actual_saved_replay(
+        "delgado-failed-job.json",
+        "0473bd91a3b9f22067ce351422a9d63198b63709",
+        "096f242a0f3b1985efa83b5adebb9622ab0a9380dd5f7f42bb28290a0d80afd4",
+        "a1c14f212cb80e41f6f9a68b5f047252a087aa462d01d9231ad0f5ed46868763",
+    );
+}
+#[test]
+#[ignore = "reads the real previously published Morken products and GitHub Pages receipt anonymously"]
+fn actual_existing_issue60_publication_passes_native_anonymous_readback() {
+    let artifacts = std::path::PathBuf::from(
+        std::env::var("MATHESIS_SAVED_RECOVERY_DIR").expect("saved production artifacts"),
+    );
+    let key = "e92fff68a59ba15ec1f8b994a4739084f39205de2df717a809e76d31895d0ee4";
+    let bytes = std::fs::read(artifacts.join(format!("jobs/{key}.json"))).unwrap();
+    assert_eq!(blob_sha(&bytes), "20ee6a12d33a2921bc295c32706e89a9c630e29e");
+    let original: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        original["published_commit"],
+        "e7fdf0bd02e7b124a738fbe9b4d925804b81b308"
+    );
+    let mut git = Git::default();
+    git.files
+        .insert(format!("production-state/jobs/{key}.json"), bytes);
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    let mut state = ledger.get(key).unwrap().unwrap();
+    // The production HTTP client reads the actual Pages run, complete manifest,
+    // bilingual HTML, audience/notes PDFs and MP4. Only the ledger is local.
+    assert!(hosted::readback(
+        &mut ledger,
+        &mut state,
+        &mathesis_catalog_control::github::Http::new().unwrap()
+    )
+    .unwrap());
+    assert_eq!(state["pages_receipt"]["run_id"], 45957916647u64);
+    for name in [
+        "identity",
+        "request",
+        "idempotency_key",
+        "lifecycle_id",
+        "agent_id",
+        "source_archive_sha256",
+        "expected_manifest",
+        "publication_intent",
+        "build_receipt",
+    ] {
+        assert_eq!(
+            state[name], original[name],
+            "readback changed original {name}"
+        );
+    }
+    println!("actual historical issue60 readback: published_commit={}; Pages run={}; real bilingual HTML, two PDFs and MP4 passed; no external state written", s(&state["published_commit"]), state["pages_receipt"]["run_id"]);
+}
+fn actual_saved_replay(job_file: &str, job_blob: &str, expected_key: &str, archive_sha: &str) {
+    let artifacts = std::path::PathBuf::from(
+        std::env::var("MATHESIS_SAVED_RECOVERY_DIR").expect("saved production artifacts"),
+    );
+    let template = std::path::PathBuf::from(
+        std::env::var("MATHESIS_RECOVERY_TEMPLATE").expect("exact native template checkout"),
+    );
+    let pin = cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap();
+    let original = read(&artifacts.join(job_file)).unwrap();
+    let key = s(&original["key"]);
+    assert_eq!(key, expected_key);
+    assert_eq!(
+        blob_sha(&std::fs::read(artifacts.join(job_file)).unwrap()),
+        job_blob
+    );
+    let handoff_path = format!("sources/{key}/handoff.json");
+    let pack_path = format!("sources/{key}/sources.tar.gz");
+    let pack = std::fs::read(artifacts.join(&pack_path)).unwrap();
+    assert_eq!(sha(&pack), archive_sha);
+    let saved = provider::unpack(&pack).unwrap();
+    assert!(String::from_utf8_lossy(&saved["site.toml"].0).contains("scripts/site.py"));
+    let body = provider::request_bytes(&original).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("controls");
+    let workspace = temp.path().join("workspace");
+    let catalog = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut config = read(&catalog.join("production.json")).unwrap();
+    config["template_commit"] = json!(pin);
+    // Replay the inventory version actually admitted with this saved job.
+    // In particular, Delgado v2 must not become today's different v5 paper.
+    let frozen_projection = temp.path().join("original-projection");
+    provider::restore_projection(&original["input_packet"], &frozen_projection).unwrap();
+    let work = read(&frozen_projection.join("paper.json")).unwrap()["work"].clone();
+    let work_id = s(&work["work"]);
+    write(&root.join("works.json"), &json!({"works":[work]})).unwrap();
+    write(
+        &root.join("repositories.json"),
+        &json!({work_id:work["repository_name"]}),
+    )
+    .unwrap();
+    write(&root.join("production.json"), &config).unwrap();
+    atomic(
+        &root.join("skills/mathesis-paper-production/SKILL.md"),
+        &std::fs::read(catalog.join("skills/mathesis-paper-production/SKILL.md")).unwrap(),
+    )
+    .unwrap();
+    let mut git = Git::default();
+    git.files.insert(
+        format!("production-state/jobs/{key}.json"),
+        std::fs::read(artifacts.join(job_file)).unwrap(),
+    );
+    git.files.insert(
+        format!("production-state/{handoff_path}"),
+        std::fs::read(artifacts.join(&handoff_path)).unwrap(),
+    );
+    git.files
+        .insert(format!("production-state/{pack_path}"), pack.clone());
+    if let Some(prefix) = original["validated_handoff"]["prefix"].as_str() {
+        for name in ["archive-manifest.json", "handoff.json", "sources.tar.gz"] {
+            git.files.insert(
+                format!("production-state/{prefix}{name}"),
+                std::fs::read(artifacts.join(format!("{prefix}{name}"))).unwrap(),
+            );
+        }
+    }
+    // Reuse the exact source snapshot; cloning only the template's local object
+    // store avoids another remote template checkout/cache during the rehearsal.
+    let template_dest = workspace.join("templates").join(&pin);
+    std::fs::create_dir_all(template_dest.parent().unwrap()).unwrap();
+    run(
+        &[
+            "git".into(),
+            "clone".into(),
+            "--shared".into(),
+            template.to_string_lossy().into_owned(),
+            template_dest.to_string_lossy().into_owned(),
+        ],
+        None,
+    )
+    .unwrap();
+    run(
+        &[
+            "git".into(),
+            "remote".into(),
+            "set-url".into(),
+            "origin".into(),
+            "https://github.com/mathesis-papers/paper-template.git".into(),
+        ],
+        Some(&template_dest),
+    )
+    .unwrap();
+    let mut cma = Cma::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    let result = hosted::reconcile(
+        &root,
+        &workspace,
+        &config,
+        &mut ledger,
+        &mut cma,
+        &BTreeMap::new(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(result["state"], "ready_for_host_qa", "{result}");
+    let state = ledger.get(key).unwrap().unwrap();
+    assert_eq!(state["phase"], "sources_saved");
+    for (name, value) in original.as_object().unwrap() {
+        if !["phase", "blocked_stage", "build_recovery_history"].contains(&name.as_str()) {
+            assert_eq!(&state[name], value, "original field changed: {name}");
+        }
+    }
+    assert!(
+        arr(&state["build_recovery_history"]).starts_with(arr(&original["build_recovery_history"]))
+    );
+    assert_eq!(provider::request_bytes(&state).unwrap(), body);
+    assert!(cma.requests.is_empty());
+    assert_eq!(ledger.get_bytes(&pack_path).unwrap().unwrap(), pack);
+    let repo = Path::new(s(&result["repository"]));
+    let run_dir = Path::new(s(&result["run"]));
+    let env = read(&run_dir.join("envelope.json")).unwrap();
+    assert_eq!(env["identity"]["template_commit"], pin);
+    assert_eq!(state["identity"], original["identity"]);
+    assert_eq!(state["source_template_adaptation"]["template_commit"], pin);
+    assert_eq!(
+        state["source_template_adaptation"]["consumed_source_archive_sha256"],
+        sha(&pack)
+    );
+    for (name, (bytes, _)) in &saved {
+        if name.starts_with("books/")
+            || name.starts_with("manuscript/")
+            || [
+                "paper.pdf",
+                "paper.json",
+                "formalization/nodes.json",
+                ".mathesis/generated.json",
+            ]
+            .contains(&name.as_str())
+        {
+            assert_eq!(
+                &std::fs::read(repo.join(name)).unwrap(),
+                bytes,
+                "saved bytes changed: {name}"
+            );
+        }
+    }
+    let source = Path::new(s(&env["source_repository_path"]));
+    let history = content::tracked_tree(source).unwrap();
+    let mut history_count = 0;
+    for (name, (bytes, mode)) in history {
+        if name.starts_with("versions/") {
+            history_count += 1;
+            assert_eq!(
+                std::fs::read(repo.join(&name)).unwrap(),
+                bytes,
+                "history changed: {name}"
+            );
+            assert_eq!(
+                mathesis_catalog_control::common::mode(&repo.join(&name)).unwrap(),
+                mode
+            );
+        }
+    }
+    assert!(history_count > 0);
+    let site: toml::Value =
+        toml::from_str(&std::fs::read_to_string(repo.join("site.toml")).unwrap()).unwrap();
+    assert_eq!(
+        serde_json::to_value(&site["site"]["post_build"]).unwrap(),
+        read(&template.join("docs/layer-mathesis/site-hook.json")).unwrap()
+    );
+    assert!(repo.join("docs/layer-mathesis/mathesis").is_file());
+    assert!(!repo.join("docs/layer-mathesis/scripts/paper.py").exists());
+    let managed = read(&template.join("template.d/mathesis.manifest.json")).unwrap();
+    for (name, row) in object(&managed["files"]).unwrap() {
+        assert_eq!(
+            sha(&std::fs::read(repo.join(name)).unwrap()),
+            row["sha256"],
+            "native control changed: {name}"
+        );
+        assert_eq!(
+            mode(&repo.join(name)).unwrap(),
+            row["mode"],
+            "native mode changed: {name}"
+        );
+    }
+    content::paper(repo, &["check", "--layout-only"]).unwrap();
+    // A fully rehashed alteration must still fail against the original frozen
+    // paper, including when the real operator-approved import path is used.
+    let before_negative = content::source_inventory(repo).unwrap();
+    let mut altered = saved.clone();
+    altered.get_mut("paper.pdf").unwrap().0.push(0);
+    let mut tar = tar::Builder::new(flate2::write::GzEncoder::new(
+        Vec::new(),
+        flate2::Compression::default(),
+    ));
+    for (name, (bytes, mode)) in &altered {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(bytes.len() as u64);
+        header.set_mode(if mode == "100755" { 0o755 } else { 0o644 });
+        if mode == "120000" {
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            header
+                .set_link_name(std::str::from_utf8(bytes).unwrap())
+                .unwrap();
+        }
+        header.set_cksum();
+        tar.append_data(
+            &mut header,
+            name,
+            if mode == "120000" {
+                &[][..]
+            } else {
+                bytes.as_slice()
+            },
+        )
+        .unwrap();
+    }
+    let bad_pack = tar.into_inner().unwrap().finish().unwrap();
+    let mut bad_handoff = read(&artifacts.join(&handoff_path)).unwrap();
+    bad_handoff["archive_sha256"] = json!(sha(&bad_pack));
+    bad_handoff["inventory"]["paper.pdf"]["sha256"] = json!(sha(&altered["paper.pdf"].0));
+    let error = provider::import_sources(
+        &bad_handoff,
+        &bad_pack,
+        &state,
+        repo,
+        run_dir,
+        true,
+        original["validated_handoff"].is_object(),
+        None,
+    )
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("frozen source or managed template changed: paper.pdf"),
+        "{error}"
+    );
+    assert_eq!(content::source_inventory(repo).unwrap(), before_negative);
+    println!("actual saved recovery: key={key}; native_template={pin}; frozen/book bytes and {history_count} history files preserved; provider creates=0; rendering/publication not attempted");
+}
 #[test]
 fn historical_serial_compact_pretty_and_request_wire_remain_distinct() {
     let f: Value = serde_json::from_str(include_str!("fixtures/legacy-wire.json")).unwrap();

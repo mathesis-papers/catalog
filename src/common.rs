@@ -50,6 +50,18 @@ pub fn ensure(ok: bool, reason: impl Into<String>) -> Result<()> {
 pub fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
+/// The public collected-paper API transports revisions as decimal strings;
+/// frozen catalog records store the same positive version as an integer.
+pub fn same_version(left: &Value, right: &Value) -> bool {
+    let number = |v: &Value| {
+        v.as_u64().filter(|n| *n > 0).or_else(|| {
+            let text = v.as_str()?;
+            let n = text.parse::<u64>().ok()?;
+            (n > 0 && n.to_string() == text).then_some(n)
+        })
+    };
+    number(left).is_some_and(|n| number(right) == Some(n))
+}
 pub fn arr(v: &Value) -> &[Value] {
     v.as_array().map(Vec::as_slice).unwrap_or(&[])
 }

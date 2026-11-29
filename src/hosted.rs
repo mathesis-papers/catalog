@@ -56,7 +56,7 @@ pub fn public_detail(base: &str, w: &Value, http: &Http) -> Result<(String, Valu
         Ok(d) => {
             ensure(
                 d["id"] == w["work"]
-                    && d["revision"] == w["current_version"]
+                    && same_version(&d["revision"], &w["current_version"])
                     && d["license"] == w["license"],
                 "collected version differs",
             )?;
@@ -87,7 +87,12 @@ fn prepare(
     factory_stage: Option<&Path>,
 ) -> Result<(PathBuf, PathBuf, Value, String)> {
     let p = json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))});
+    // A saved source pack keeps its authoring identity, but renders with the
+    // currently admitted template. Published jobs already reach this through
+    // adapt_template; first-publication recoveries must take the same import
+    // path after resume_build, without another provider operation.
     let pin = state
+        .filter(|s| s["phase"] != "sources_saved")
         .and_then(|s| {
             s["template_adaptation"]["template_commit"]
                 .as_str()
@@ -287,26 +292,53 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
     };
     let handoff: Value = serde_json::from_slice(&get("handoff.json")?)?;
     let pack = get("sources.tar.gz")?;
+    let env = read(&run.join("envelope.json"))?;
+    let mut expected = state["identity"].clone();
+    expected["template_commit"] = env["identity"]["template_commit"].clone();
+    ensure(
+        env["identity"] == expected,
+        "saved recovery identity changed",
+    )?;
+    let adapted = env["identity"]["template_commit"] != state["identity"]["template_commit"];
+    if adapted {
+        full_sha(s(&env["identity"]["template_commit"]))?;
+        ensure(
+            repo.join("docs/layer-mathesis/mathesis").is_file(),
+            "saved recovery requires an admitted native template",
+        )?;
+    }
     provider::import_sources(
         &handoff,
         &pack,
         state,
         repo,
         run,
-        state["template_adaptation"].is_object(),
+        adapted,
         approved.is_object(),
         manifest.get("formalization_pin"),
     )?;
-    let source = PathBuf::from(s(
-        &read(&run.join("envelope.json"))?["source_repository_path"]
-    ));
+    let source = PathBuf::from(s(&env["source_repository_path"]));
     content::attach_history(
         &source,
         repo,
         s(&state["identity"]["paper"]["id"]),
         &state["identity"]["paper"]["version"],
         s(&state["paper_commit"]),
-    )
+    )?;
+    if adapted {
+        write(
+            &run.join("source-template-adaptation.json"),
+            &json!({"schema":"mathesis.saved-source-template-adaptation.v1",
+                "key":state["key"],"identity":state["identity"],
+                "original_source_archive_sha256":state["source_archive_sha256"],
+                "consumed_source_archive_sha256":sha(&pack),"handoff_prefix":prefix,
+                "validated_handoff":state["validated_handoff"],
+                "template_commit":env["identity"]["template_commit"],
+                "template_manifest_sha256":sha(&fs::read(repo.join("template.d/mathesis.manifest.json"))?),
+                "source_inventory_sha256":digest(&content::source_inventory(repo)?)}),
+        )?;
+    }
+    Ok(())
 }
 pub fn reconcile(
     root: &Path,
@@ -440,6 +472,11 @@ pub fn reconcile(
             })();
             match result {
                 Ok((repo, run)) => {
+                    if run.join("source-template-adaptation.json").is_file() {
+                        state["source_template_adaptation"] =
+                            read(&run.join("source-template-adaptation.json"))?;
+                        ledger.save(state)?;
+                    }
                     write(
                         &workspace.join("ready.json"),
                         &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
@@ -802,6 +839,10 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         .map(|(n, (_, m))| (n.clone(), m.clone()))
         .collect();
     state["build_receipt"] = json!({"checkpoint":read(&run.join("checkpoint.json"))?,"source_inventory_sha256":digest(&content::source_inventory(repo)?),"toolchain_image":read(&root.join("production.json"))?["toolchain_image"]});
+    if run.join("source-template-adaptation.json").is_file() {
+        state["build_receipt"]["source_template_adaptation"] =
+            read(&run.join("source-template-adaptation.json"))?;
+    }
     state["publication_intent"] = json!({"source_tree":files.iter().map(|(n,d)|(n.clone(),json!({"sha":blob_sha(d),"mode":modes[n]}))).collect::<serde_json::Map<_,_>>(),"manifest":read(&repo.join("_site/mathesis-materials.json"))?});
     ledger.save(&state)?;
     let receipt = ledger.api.sync(

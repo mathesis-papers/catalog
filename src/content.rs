@@ -124,6 +124,11 @@ pub fn archive_checkout(source: &Path, dest: &Path) -> Result<()> {
     let mut tar = tar::Archive::new(o.stdout.as_slice());
     for item in tar.entries()? {
         let mut item = item?;
+        // git archive emits a global PAX header carrying the commit id. It is
+        // archive metadata, not a source path to install.
+        if item.header().entry_type().is_pax_global_extensions() {
+            continue;
+        }
         let path = item.path()?.to_string_lossy().into_owned();
         let path = path.trim_end_matches('/');
         safe_path(path)?;
@@ -214,7 +219,9 @@ pub fn tracked_tree(repo: &Path) -> Result<Tree> {
     let mut out = BTreeMap::new();
     for item in tar.entries()? {
         let mut item = item?;
-        if item.header().entry_type().is_dir() {
+        if item.header().entry_type().is_dir()
+            || item.header().entry_type().is_pax_global_extensions()
+        {
             continue;
         }
         let n = item.path()?.to_string_lossy().into_owned();
@@ -1073,7 +1080,10 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
         .map_err(|e| Error::Invalid(format!("invalid site config: {e}")))?;
     if let Some(hook) = site_config.get("site").and_then(|v| v.get("post_build")) {
         let hook_text = hook.to_string();
-        ensure(!(hook_text.contains("docs/layer-mathesis/scripts/")&&hook_text.contains(".py")),"saved template still has a Mathesis Python site hook; preserve the original pack and use the existing source-bound validated-handoff/native-layer migration route before host rendering")?;
+        ensure(
+            !(hook_text.contains("docs/layer-mathesis/scripts/") && hook_text.contains(".py")),
+            "saved template still has a Mathesis Python site hook; reconcile its original sources with the admitted native production template before host rendering",
+        )?;
     }
     for (name, args) in [
         ("paper front", paper_args(repo, &["front"])?),

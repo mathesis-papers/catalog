@@ -187,7 +187,7 @@ pub fn prepare(projection: &Path, detail: &Value, dest: &Path, api_base: &str) -
         .or_else(|| detail.get("version"))
         .unwrap_or(&Value::Null);
     ensure(
-        identity == s(&w["work"]) && version == &w["current_version"],
+        identity == s(&w["work"]) && same_version(version, &w["current_version"]),
         "detail differs from frozen version",
     )?;
     copy_tree(projection, dest)?;

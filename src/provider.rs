@@ -1,7 +1,7 @@
 use crate::{common::*, github::Http};
 use serde_json::{json, Value};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{Read, Write},
     path::Path,
@@ -669,18 +669,49 @@ pub fn import_sources(
     )?;
     let before = crate::content::source_inventory(repo)?;
     let frozen = read(&repo.join(".mathesis/generated.json"))?;
+    // During source recovery the admitted template owns its machinery. An
+    // older operator-approved pack can repair content, but cannot put retired
+    // controls back or delete native files that did not exist when authored.
+    let mut template_paths = BTreeSet::new();
+    if approved_template {
+        for n in object(&before)?.keys().chain(files.keys()) {
+            if n == "template.toml" || n.starts_with("template.d/") {
+                template_paths.insert(n.clone());
+            }
+            if n == "template-manifest.json"
+                || (n.starts_with("template.d/") && n.ends_with(".manifest.json"))
+            {
+                template_paths.insert(n.clone());
+                let mut manifests = Vec::new();
+                if !before[n].is_null() {
+                    manifests.push(fs::read(confined(repo, n)?)?);
+                }
+                if let Some((data, _)) = files.get(n) {
+                    manifests.push(data.clone());
+                }
+                for data in manifests {
+                    let manifest: Value = serde_json::from_slice(&data)?;
+                    for path in object(&manifest["files"])?.keys() {
+                        safe_path(path)?;
+                        template_paths.insert(path.clone());
+                    }
+                }
+            }
+        }
+    }
     let book = s(&state["identity"]["paper"]["id"]);
     let editable = |n: &str| {
-        (approved_operator
-            && !object(&frozen["sha256"])
-                .map(|m| m.contains_key(n))
-                .unwrap_or(false)
-            && n != ".mathesis/generated.json")
-            || n.starts_with(&format!("books/{book}/"))
-            || matches!(
-                n,
-                ".mathesis/book.json" | ".mathesis/review.json" | ".mathesis/REVIEW.md"
-            )
+        !template_paths.contains(n)
+            && ((approved_operator
+                && !object(&frozen["sha256"])
+                    .map(|m| m.contains_key(n))
+                    .unwrap_or(false)
+                && n != ".mathesis/generated.json")
+                || n.starts_with(&format!("books/{book}/"))
+                || matches!(
+                    n,
+                    ".mathesis/book.json" | ".mathesis/review.json" | ".mathesis/REVIEW.md"
+                ))
     };
     let mut generated = Vec::new();
     let names: std::collections::BTreeSet<_> = object(&before)?
@@ -743,7 +774,7 @@ pub fn import_sources(
             )?
         } else if actual[n]["mode"] == "120000" {
             ensure(
-                approved_operator && actual[n] == before[n],
+                template_paths.contains(n) || actual[n] == before[n],
                 "authored content introduced symlink",
             )?
         }
@@ -754,6 +785,9 @@ pub fn import_sources(
     )?;
     for n in object(&before)?.keys() {
         if !files.contains_key(n) {
+            if template_paths.contains(n) {
+                continue;
+            }
             ensure(editable(n), "refusing managed deletion")?;
             fs::remove_file(confined(repo, n)?)?;
         }
@@ -762,6 +796,9 @@ pub fn import_sources(
         if editable(n) && before[n] != actual[n] {
             put_file(&confined(repo, n)?, d, m)?
         }
+    }
+    if approved_template {
+        crate::content::paper(repo, &["migrate", "--version", "0.8.0"])?;
     }
     for n in generated {
         if n == "trureturing.lock.json" {
