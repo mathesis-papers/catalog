@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T09:31:47.254399883Z`.
+Snapshot: `2026-11-29T10:32:13.017838106Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -74,6 +74,7 @@ Snapshot: `2026-11-29T09:31:47.254399883Z`.
 | [Extending Towse–Campbell's rank-one constructions: a counterexample to Finch's balanced order-six conjecture](https://github.com/mathesis-papers/finch-unimodular-zerofree-six) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484819) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [Extending Finch's zero-run analysis: nonattainment and a corrected capture theorem](https://github.com/mathesis-papers/finch-zero-runs) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408308) | en, zh | 1 / 1 / 0 | 3 no target yet |
 | [Gangloff, Guillon and Oprocha's circle expansivity question: extending their interval obstruction](https://github.com/mathesis-papers/gangloff-guillon-oprocha-circle-finite-positive-expansivity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24485946) | Awaiting reading | 0 / 0 / 0 | 10 no target yet |
+| [The Tamari order on maximum Boolean antichains: Garber et al.'s question](https://github.com/mathesis-papers/garber-et-al-2026-tamari-boolean-antichains) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Counterexamples to Conjecture 25 and Remark 6 of Garrappa–Gerhold–Popolizio–Simon: Global modulus lower bounds in arXiv:2410.11852v4](https://github.com/mathesis-papers/10.5281-zenodo.23920556) | 1 | [DOI](https://doi.org/10.5281/zenodo.23920557) | en, zh | 2 / 1 / 0 | 4 no target yet |
 | [Graffeo–Gubbiotti, Remark 7.7 (arXiv:2301.09129v2, pp. 35–37): Nambu conjugacy and the twelve-plane configuration](https://github.com/mathesis-papers/graffeo-gubbiotti-remark77-generic-nambu-cremona) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 6 no target yet |
 | [Proof of Granvik's real-part conjecture in OEIS A292273 (revision 24, FORMULA, 6 July 2024)](https://github.com/mathesis-papers/granvik-2024-a292273-real-part) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
@@ -210,6 +211,7 @@ Snapshot: `2026-11-29T09:31:47.254399883Z`.
 | [A cubic counterexample at Schnell–Ketzmerick–Eckardt (2018, Sec. V, p. 11, Eq. (55)), and an extension of their Ohmic bound](https://github.com/mathesis-papers/schnell-ketzmerick-eckardt-2018-bose-selection-cubic-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24211823) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Proving Werner Schulte's coefficient and lattice-path conjectures by integer-parameter extensions of Kruchinin's formula](https://github.com/mathesis-papers/schulte-implicit-power-coefficients) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484082) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [A general-deficit extension of Shao and Zhao's Italian cycle-domination formulas](https://github.com/mathesis-papers/shao-zhao-italian-cycle-closed-form) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485552) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
+| [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) | Awaiting reading | 0 / 0 / 0 | 11 no target yet |
 | [Rank-two extensions of Spezia's 2018 determinant result: the two conjectures in OEIS A322844, Comments (revision 68)](https://github.com/mathesis-papers/sp322844-serpentine-higher) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404952) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
@@ -223,7 +225,7 @@ Snapshot: `2026-11-29T09:31:47.254399883Z`.
 | [Negative answers to Ta's Problems 11.6–11.7 (arXiv:2505.08090v5, Section 11, page 27) and a proof of Conjecture 5.13 (arXiv:2508.16772v1, Section 5.2.2, page 17): central-twist counting extending Kamada–Oshiro (2009), Ta (2025), and Nakajima–Yamaguchi (2026)](https://github.com/mathesis-papers/ta-2025-problem-11-6-three-invariant-refutation) | 3 | [DOI](https://doi.org/10.5281/zenodo.24409476) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [An orbitwise equality criterion for Ta's Problem 11.7 (arXiv:2505.08090v5, p. 27): extensions of the Kamada–Oshiro (2009/2010) examples](https://github.com/mathesis-papers/ta-2025-problem-11-7-good-involution-bound-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24212427) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [A counterexample to the Shannon conjecture following Eq. (69) in Tarabunga et al., Section V.C](https://github.com/mathesis-papers/10.5281-zenodo.23903315) | 1 | [DOI](https://doi.org/10.5281/zenodo.23903316) | en, zh | 0 / 0 / 0 | 7 no target yet |
-| [Coprime realizations for Tărnăuceanu's normality-degree conjecture: extending Ahearn, Huber and Sherman](https://github.com/mathesis-papers/tarnauceanu-2017-normality-degree-rational-attainment) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
+| [Coprime realizations for Tărnăuceanu's normality-degree conjecture: extending Ahearn, Huber and Sherman](https://github.com/mathesis-papers/tarnauceanu-2017-normality-degree-rational-attainment) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637318) | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Sharp quotients and column polynomials: alternative proofs for OEIS A355257, revision 37, Comments, after Benyattou-Mihoubi (2017) and Fried (2025)](https://github.com/mathesis-papers/tebni355257-logcoef) | 2 | [DOI](https://doi.org/10.5281/zenodo.24406609) | en, zh | 1 / 1 / 0 | 9 no target yet |
 | [Resolving User3's orthogonal absolute-product question: minimum and minimizers](https://github.com/mathesis-papers/10.5281-zenodo.23885983) | 2 | [DOI](https://doi.org/10.5281/zenodo.23885984) | en, zh | 0 / 0 / 0 | 4 no target yet |
 | [Nonuniqueness in Vega Coso's question on accidental neutrality](https://github.com/mathesis-papers/vega-coso-spectral-duality-uniqueness) | 3 | [DOI](https://doi.org/10.5281/zenodo.24582002) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
