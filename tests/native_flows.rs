@@ -743,8 +743,54 @@ fn generated_controls_and_new_bootstrap_have_no_python_runtime() {
     )
     .unwrap();
     assert!(bootstrap.contains("cargo run --locked"));
+    assert!(bootstrap.contains("export MATHESIS_LAYER_CONTROL=\"$PWD/mathesis-content/"));
     assert!(!bootstrap.contains("bootstrap Python"));
     assert!(!bootstrap.contains("import serial_content"));
+}
+
+#[test]
+fn prepared_legacy_book_uses_pinned_native_control_without_rewriting_sources() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("saved legacy paper");
+    let template = tmp.path().join("admitted template");
+    let legacy = repo.join("docs/layer-mathesis");
+    atomic(&legacy.join("paper.py"), b"legacy bytes, never executed").unwrap();
+    atomic(
+        &repo.join(".mathesis/book.json"),
+        b"{\"book\":\"original\"}",
+    )
+    .unwrap();
+    let control = template.join("docs/layer-mathesis/mathesis");
+    atomic(&control, b"native control supplied by pinned template").unwrap();
+    let before = files(&repo, &[]).unwrap();
+    let selected = content::authored_workspace(
+        tmp.path(),
+        &json!({"id":"original"}),
+        &template,
+        &repo,
+        &tmp.path().join("run"),
+        None,
+    )
+    .unwrap();
+    assert_eq!(selected, repo);
+    let args = content::paper_args_at(&selected, &["check"], Some(&template)).unwrap();
+    assert_eq!(
+        args,
+        vec![
+            control.to_string_lossy(),
+            "--root".into(),
+            repo.to_string_lossy(),
+            "--layer-assets".into(),
+            legacy.to_string_lossy(),
+            "check".into()
+        ]
+    );
+    assert_eq!(files(&repo, &[]).unwrap(), before);
+    // A native paper keeps its own reviewed controls; the adapter is for legacy assets.
+    atomic(&legacy.join("mathesis"), b"installed native control").unwrap();
+    let args = content::paper_args_at(&repo, &["help"], Some(&template)).unwrap();
+    assert_eq!(args.len(), 4);
+    assert_eq!(Path::new(&args[0]), legacy.join("mathesis"));
 }
 #[test]
 fn sealed_stage_rejects_tampering_before_any_authenticated_effect() {

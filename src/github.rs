@@ -40,7 +40,14 @@ impl Http {
                         .map_err(|_| Error::Invalid("invalid HTTP method".into()))?,
                     url,
                 )
-                .header("Accept", "application/vnd.github+json");
+                .header(
+                    "Accept",
+                    if service == "GitHub" {
+                        "application/vnd.github+json"
+                    } else {
+                        "application/json"
+                    },
+                );
             if let Some(t) = token {
                 req = req.bearer_auth(t)
             }

@@ -16,10 +16,22 @@ use std::{
 use wait_timeout::ChildExt;
 pub type Tree = BTreeMap<String, (Vec<u8>, String)>;
 pub fn paper_args(repo: &Path, args: &[&str]) -> Result<Vec<String>> {
+    paper_args_at(repo, args, None)
+}
+/// A prepared run already owns a pinned template checkout. Reuse its native
+/// control for legacy assets without changing the saved paper's content.
+pub fn paper_args_at(repo: &Path, args: &[&str], template: Option<&Path>) -> Result<Vec<String>> {
     let installed = repo.join("docs/layer-mathesis/mathesis");
     let legacy = !installed.is_file();
     let adapter = if legacy {
-        PathBuf::from(std::env::var("MATHESIS_LAYER_CONTROL").map_err(|_|Error::Dependency("legacy saved template requires the admitted native MATHESIS_LAYER_CONTROL; never invoke paper.py".into()))?)
+        if let Some(control) = template
+            .map(|p| p.join("docs/layer-mathesis/mathesis"))
+            .filter(|p| p.is_file())
+        {
+            control
+        } else {
+            PathBuf::from(std::env::var("MATHESIS_LAYER_CONTROL").map_err(|_|Error::Dependency("legacy saved template requires the admitted native MATHESIS_LAYER_CONTROL; never invoke paper.py".into()))?)
+        }
     } else {
         installed
     };
@@ -310,9 +322,10 @@ pub fn prepare(
         .join(digest(&identity));
     fs::create_dir_all(&run)?;
     let repo = authored_workspace(workspace, p, template, inputs, &run, toolchain)?;
+    let control = paper_args_at(&repo, &[], Some(template))?;
     let report = doi::discover(&repo, &Http::new()?)?;
     write(&run.join("doi-discovery.json"), &report)?;
-    let env = json!({"schema":"mathesis.paper-production-envelope.v1","identity":identity,"repository_path":repo,"source_repository_path":origin,"input_projection_path":inputs,"template_path":template,"skill_path":skill,"run_path":run,"concurrency":1,"publication_authorized":false,"do_not_rereview":true,"doi_discovery":run.join("doi-discovery.json"),"runner_sha256":sha(include_bytes!("content.rs"))});
+    let env = json!({"schema":"mathesis.paper-production-envelope.v1","identity":identity,"repository_path":repo,"source_repository_path":origin,"input_projection_path":inputs,"template_path":template,"paper_control":control,"skill_path":skill,"run_path":run,"concurrency":1,"publication_authorized":false,"do_not_rereview":true,"doi_discovery":run.join("doi-discovery.json"),"runner_sha256":sha(include_bytes!("content.rs"))});
     if run.join("envelope.json").exists() {
         let old = read(&run.join("envelope.json"))?;
         ensure(
@@ -323,6 +336,7 @@ pub fn prepare(
     write(&run.join("envelope.json"), &env)?;
     write(&run.join("result-schema.json"), &result_schema())?;
     let prompt=format!("Prepare this ONE accepted public Mathesis paper. Do not spawn agents, jobs or parallel tasks. Read {} and {} and the installed paper/media skills. This is content production, not referee review. Work ONLY at {}. Preserve frozen source bytes and hashes, original authors/affiliations/credit, exact manuscript version and pinned formalization evidence. Complete a readable English/Chinese mathematical story, English Beamer slides and speaker notes, exact full statement/Lean comparison, DOI audit and canonical request handoff. Read {} before citations: verified exact-version DOI may be used without editing frozen metadata; unconfirmed lookup does not prove absence of DOI. Use the installed film engine to prepare one focused narrated film with film.json, aligned English/Chinese script.json, meaningful scenes.js and real poster. Do not render TTS/full MP4, reading or slides; host renders once. Visualization is conditional on mathematical usefulness. Reuse original exposition but check the current manuscript. Never execute code from a manuscript, install/build Lean/trureturing, push, deploy, reserve/deposit DOI, send correspondence, admit proofs or assign credit. Request registration is {}. For any permitted request use native request-curation request and the full source contract after open/closed canonical deduplication. No model verdict, Lean URL or compilation establishes source fidelity. Save supplied result.json at {} with raw repo-relative FILE paths, real checks, source-specific remaining gaps and visualization judgment. Prepared means sources ready for host validation, never publication or proof verification.\n",run.join("envelope.json").display(),skill.display(),repo.display(),run.join("doi-discovery.json").display(),if allow_requests{"AUTHORIZED only in the existing canonical trureturing-requests repository, after checking original attribution and deduplicating all mathematical scope"}else{"NOT authorized; stage exact proposals outside the paper repository"},run.display());
+    let prompt = format!("{prompt}\nNative paper control argv (append help/check/front arguments): {}. Use this admitted control with the selected paper assets.\n", serde_json::to_string(&control)?);
     atomic(&run.join("prompt.txt"), prompt.as_bytes())?;
     Ok((repo, run, env))
 }
@@ -1076,6 +1090,8 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
     configure_links(repo)?;
     let mapping = read(&repo.join(".mathesis/book.json"))?;
     let book = s(&mapping["book"]);
+    let env = read(&run.join("envelope.json"))?;
+    let template = env["template_path"].as_str().map(Path::new);
     let site_config: toml::Value = toml::from_str(&fs::read_to_string(repo.join("site.toml"))?)
         .map_err(|e| Error::Invalid(format!("invalid site config: {e}")))?;
     if let Some(hook) = site_config.get("site").and_then(|v| v.get("post_build")) {
@@ -1086,8 +1102,11 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
         )?;
     }
     for (name, args) in [
-        ("paper front", paper_args(repo, &["front"])?),
-        ("paper check", paper_args(repo, &["check", "--complete"])?),
+        ("paper front", paper_args_at(repo, &["front"], template)?),
+        (
+            "paper check",
+            paper_args_at(repo, &["check", "--complete"], template)?,
+        ),
         ("tbook check", vec!["./tbook".into(), "check".into()]),
     ] {
         stage_command(run, repo, name, &args, 900)?;
@@ -1379,6 +1398,10 @@ pub fn previous_attempt(workspace: &Path, p: &Value) -> Result<Option<PathBuf>> 
 }
 pub fn run_author(repo: &Path, run: &Path, model: Option<&str>) -> Result<()> {
     let mut c = Command::new("codex");
+    let env = read(&run.join("envelope.json"))?;
+    let template = env["template_path"].as_str().map(Path::new);
+    let control = paper_args_at(repo, &[], template)?;
+    c.env("MATHESIS_LAYER_CONTROL", &control[0]);
     c.args([
         "exec",
         "-C",
