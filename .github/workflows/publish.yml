@@ -24,13 +24,16 @@ jobs:
     # A single material build may include a narrated film. Core publication
     # finishes first; provider observation itself never blocks on a model turn.
     timeout-minutes: 240
-    env:
-      MATHESIS_LAYER_CONTROL: ${{ runner.temp }}/mathesis-publisher/template/docs/layer-mathesis/mathesis
     defaults:
       run:
         working-directory: publisher
         shell: bash
     steps:
+      - name: Set native template control path
+        # runner is unavailable in jobs.<job_id>.env. This step has no checkout
+        # dependency; subsequent steps inherit the same runner-local path.
+        working-directory: ${{ runner.temp }}
+        run: printf 'MATHESIS_LAYER_CONTROL=%s/mathesis-publisher/template/docs/layer-mathesis/mathesis\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Check out publisher controls
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

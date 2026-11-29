@@ -329,7 +329,7 @@ pub fn redirects(site: &Path, mapping: &Value, aliases: &Value, projections: &Pa
         .flat_map(|(w, names)| {
             arr(names)
                 .iter()
-                .map(move |n| (s(n).into(), mapping[w].clone()))
+                .map(move |n| (s(n).to_owned(), mapping[w].clone()))
         })
         .collect();
     let script=format!("<script>const names={};const parts=location.pathname.split('/');if(names[parts[1]]){{parts[1]=names[parts[1]];location.replace(parts.join('/')+location.search+location.hash)}}</script>",serde_json::to_string(&destinations)?.replace('<',"\\u003c"));

@@ -8,9 +8,9 @@ use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::{Read, Write},
+    io::Read,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
     time::Duration,
 };
 use wait_timeout::ChildExt;
@@ -517,7 +517,7 @@ pub fn plan(repo: &Path, site: Option<&Path>) -> Result<Value> {
                     "linked story source",
                 )?;
                 entries[&format!("{lang}/{}", p.file_name().unwrap().to_string_lossy())] =
-                    json!(sha(&fs::read(p)?));
+                    json!(sha(&fs::read(&p)?));
             }
             text[lang] = entries;
         }

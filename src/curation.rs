@@ -685,7 +685,7 @@ pub fn input_packet(record: &Value) -> Value {
         "gaps",
     ]
     .iter()
-    .map(|k| ((*k).into(), record[*k].clone()))
+    .map(|k| ((*k).to_owned(), record[*k].clone()))
     .collect()
 }
 pub fn intent(

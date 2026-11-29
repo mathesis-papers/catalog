@@ -1,7 +1,7 @@
 use crate::{
     common::*,
     content, curation,
-    github::{Api, Github, Http, Ledger},
+    github::{Github, Http, Ledger},
     hosted,
     provider::{self, Cma, Provider},
     publisher,
@@ -524,7 +524,7 @@ fn curate_cli(a: &Args) -> Result<()> {
         for e in fs::read_dir(contribute.join("environment"))? {
             let e = e?;
             if e.file_type()?.is_file() {
-                locks[&e.file_name().to_string_lossy()] = json!(sha(&fs::read(e.path())?));
+                locks[e.file_name().to_string_lossy().as_ref()] = json!(sha(&fs::read(e.path())?));
             }
         }
         ensure(p["environment_files"] == locks, "dependency lock changed")?;
@@ -626,7 +626,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
     };
     let mut status: Value = ["state", "phases", "needs_attention", "waiting", "admitted"]
         .iter()
-        .filter_map(|k| result.get(*k).map(|v| ((*k).into(), v.clone())))
+        .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
         .collect();
     if status["state"].is_null() {
         status["state"] = result["phase"].clone();
@@ -779,6 +779,6 @@ fn bootstrap(spec: &Value) -> Result<()> {
         "frozen source/template/skill differs",
     )?;
     print(
-        &json!({"repository":repo,"run":run,"prompt":run.join("prompt.txt"),"export_command":[std::env::current_exe()?.to_string_lossy(),"cma-content".into(),"export".into(),"--run".into(),run.to_string_lossy(),"--output".into(),root.to_string_lossy()]}),
+        &json!({"repository":repo,"run":run,"prompt":run.join("prompt.txt"),"export_command":[std::env::current_exe()?.to_string_lossy(),"cma-content","export","--run",run.to_string_lossy(),"--output",root.to_string_lossy()]}),
     )
 }

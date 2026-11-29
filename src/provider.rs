@@ -671,7 +671,7 @@ pub fn import_sources(
     let frozen = read(&repo.join(".mathesis/generated.json"))?;
     let book = s(&state["identity"]["paper"]["id"]);
     let editable = |n: &str| {
-        ((approved_operator
+        (approved_operator
             && !object(&frozen["sha256"])
                 .map(|m| m.contains_key(n))
                 .unwrap_or(false)
@@ -680,7 +680,7 @@ pub fn import_sources(
             || matches!(
                 n,
                 ".mathesis/book.json" | ".mathesis/review.json" | ".mathesis/REVIEW.md"
-            ))
+            )
     };
     let mut generated = Vec::new();
     let names: std::collections::BTreeSet<_> = object(&before)?

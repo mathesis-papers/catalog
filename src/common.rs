@@ -369,12 +369,12 @@ pub fn sdk(binary_env: &str, default: &str, command: &str, input: &Value) -> Res
     let stderr = child.stderr.take().unwrap();
     let a = std::thread::spawn(move || {
         let mut b = Vec::new();
-        let mut r = stdout;
+        let r = stdout;
         r.take(40 * 1024 * 1024 + 1).read_to_end(&mut b).map(|_| b)
     });
     let b = std::thread::spawn(move || {
         let mut v = Vec::new();
-        let mut r = stderr;
+        let r = stderr;
         r.take(256 * 1024).read_to_end(&mut v).map(|_| v)
     });
     let status = match child.wait_timeout(Duration::from_secs(30))? {

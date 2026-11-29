@@ -54,7 +54,7 @@ impl Http {
             }
             let response = req.send();
             match response {
-                Ok(mut response) => {
+                Ok(response) => {
                     let status = response.status().as_u16();
                     if missing && status == 404 {
                         return Ok(None);
