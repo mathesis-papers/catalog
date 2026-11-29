@@ -10,6 +10,11 @@ pub const LIMIT: usize = 24 * 1024 * 1024;
 pub const ORIGIN: &str = "https://cma.nyxid.ai";
 pub const LEGACY: &str = "https://api.nyxid.ai/api/v1/proxy/s/cma";
 pub trait Provider {
+    /// Configuration selects only probes and new admissions. Saved operations
+    /// must continue through their original origin, including uncertain creates.
+    fn new_operation_origin(&self) -> &str {
+        ORIGIN
+    }
     fn call(
         &mut self,
         origin: &str,
@@ -79,26 +84,41 @@ pub trait Provider {
 pub struct Cma {
     http: Http,
     token: String,
+    new_operation_origin: String,
 }
 impl Cma {
     pub fn new(token: String) -> Result<Self> {
+        Self::configured(token, ORIGIN)
+    }
+    pub fn configured(token: String, new_operation_origin: &str) -> Result<Self> {
         ensure(
             !token.is_empty() && !token.contains(['\r', '\n']),
             "missing CMA credential",
         )?;
+        validate_origin(new_operation_origin)?;
         Ok(Self {
             http: Http::new()?,
             token,
+            new_operation_origin: new_operation_origin.into(),
         })
     }
     pub fn environment() -> Result<Self> {
-        Self::new(
+        let origin = match std::env::var("CMA_ORIGIN") {
+            Ok(origin) => origin,
+            Err(std::env::VarError::NotPresent) => ORIGIN.into(),
+            Err(_) => return Err(Error::Invalid("invalid CMA origin".into())),
+        };
+        Self::configured(
             std::env::var("CMA_TOKEN")
                 .map_err(|_| Error::Invalid("missing CMA credential".into()))?,
+            &origin,
         )
     }
 }
 impl Provider for Cma {
+    fn new_operation_origin(&self) -> &str {
+        &self.new_operation_origin
+    }
     fn call(
         &mut self,
         origin: &str,
@@ -108,19 +128,7 @@ impl Provider for Cma {
         key: Option<&str>,
         missing: bool,
     ) -> Result<Option<Value>> {
-        let parsed =
-            url::Url::parse(origin).map_err(|_| Error::Invalid("invalid CMA origin".into()))?;
-        let loopback = parsed.scheme() == "http"
-            && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1"))
-            && (parsed.path().is_empty() || parsed.path() == "/");
-        ensure(
-            (origin == ORIGIN || origin == LEGACY || loopback)
-                && parsed.username().is_empty()
-                && parsed.password().is_none()
-                && parsed.query().is_none()
-                && parsed.fragment().is_none(),
-            "unexpected CMA origin",
-        )?;
+        validate_origin(origin)?;
         ensure(
             path.starts_with("/api/") && !path.contains(".."),
             "unexpected CMA path",
@@ -145,6 +153,21 @@ impl Provider for Cma {
             })
             .transpose()
     }
+}
+pub fn validate_origin(origin: &str) -> Result<()> {
+    let parsed =
+        url::Url::parse(origin).map_err(|_| Error::Invalid("invalid CMA origin".into()))?;
+    let loopback = parsed.scheme() == "http"
+        && matches!(parsed.host_str(), Some("localhost" | "127.0.0.1"))
+        && (parsed.path().is_empty() || parsed.path() == "/");
+    ensure(
+        (origin == ORIGIN || origin == LEGACY || loopback)
+            && parsed.username().is_empty()
+            && parsed.password().is_none()
+            && parsed.query().is_none()
+            && parsed.fragment().is_none(),
+        "unexpected CMA origin",
+    )
 }
 pub fn identifier(id: &str) -> Result<()> {
     ensure(
@@ -208,7 +231,9 @@ pub fn intent(
     workspace: &str,
     lane: &str,
     projection: Option<&Value>,
+    new_operation_origin: &str,
 ) -> Result<Value> {
+    validate_origin(new_operation_origin)?;
     ensure(
         envelope["schema"] == "mathesis.paper-production-envelope.v1"
             && envelope["do_not_rereview"] == true
@@ -239,7 +264,7 @@ pub fn intent(
         "provider input exceeds bound",
     )?;
     Ok(
-        json!({"schema":"mathesis.cma-content.v1","key":key,"lane":lane,"identity":identity,"paper_commit":paper_commit,"catalog_commit":catalog_commit,"input_packet":projection,"request":request,"request_serialized":legacy_json(&request,false,true),"idempotency_key":format!("mathesis:paper-materials:{key}"),"cma_origin":ORIGIN,"phase":"intent","created_at":now()}),
+        json!({"schema":"mathesis.cma-content.v1","key":key,"lane":lane,"identity":identity,"paper_commit":paper_commit,"catalog_commit":catalog_commit,"input_packet":projection,"request":request,"request_serialized":legacy_json(&request,false,true),"idempotency_key":format!("mathesis:paper-materials:{key}"),"cma_origin":new_operation_origin,"phase":"intent","created_at":now()}),
     )
 }
 /// Read an admitted request verbatim when stored; legacy records use the exact

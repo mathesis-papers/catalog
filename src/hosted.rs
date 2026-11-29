@@ -538,6 +538,7 @@ pub fn reconcile(
                 &workspaces[&lane],
                 &lane,
                 Some(&packet),
+                provider.new_operation_origin(),
             )?;
             let key = s(&state["key"]).to_owned();
             if ledger.get(&key)?.is_some() {
