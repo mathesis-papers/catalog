@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T08:33:47.709656988Z`.
+Snapshot: `2026-11-29T09:31:47.254399883Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -223,6 +223,7 @@ Snapshot: `2026-11-29T08:33:47.709656988Z`.
 | [Negative answers to Ta's Problems 11.6–11.7 (arXiv:2505.08090v5, Section 11, page 27) and a proof of Conjecture 5.13 (arXiv:2508.16772v1, Section 5.2.2, page 17): central-twist counting extending Kamada–Oshiro (2009), Ta (2025), and Nakajima–Yamaguchi (2026)](https://github.com/mathesis-papers/ta-2025-problem-11-6-three-invariant-refutation) | 3 | [DOI](https://doi.org/10.5281/zenodo.24409476) | Awaiting reading | 0 / 0 / 0 | 8 no target yet |
 | [An orbitwise equality criterion for Ta's Problem 11.7 (arXiv:2505.08090v5, p. 27): extensions of the Kamada–Oshiro (2009/2010) examples](https://github.com/mathesis-papers/ta-2025-problem-11-7-good-involution-bound-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24212427) | Awaiting reading | 0 / 0 / 0 | 7 no target yet |
 | [A counterexample to the Shannon conjecture following Eq. (69) in Tarabunga et al., Section V.C](https://github.com/mathesis-papers/10.5281-zenodo.23903315) | 1 | [DOI](https://doi.org/10.5281/zenodo.23903316) | en, zh | 0 / 0 / 0 | 7 no target yet |
+| [Coprime realizations for Tărnăuceanu's normality-degree conjecture: extending Ahearn, Huber and Sherman](https://github.com/mathesis-papers/tarnauceanu-2017-normality-degree-rational-attainment) | 2 | Awaiting DOI | Awaiting reading | 0 / 0 / 0 | 5 no target yet |
 | [Sharp quotients and column polynomials: alternative proofs for OEIS A355257, revision 37, Comments, after Benyattou-Mihoubi (2017) and Fried (2025)](https://github.com/mathesis-papers/tebni355257-logcoef) | 2 | [DOI](https://doi.org/10.5281/zenodo.24406609) | en, zh | 1 / 1 / 0 | 9 no target yet |
 | [Resolving User3's orthogonal absolute-product question: minimum and minimizers](https://github.com/mathesis-papers/10.5281-zenodo.23885983) | 2 | [DOI](https://doi.org/10.5281/zenodo.23885984) | en, zh | 0 / 0 / 0 | 4 no target yet |
 | [Nonuniqueness in Vega Coso's question on accidental neutrality](https://github.com/mathesis-papers/vega-coso-spectral-duality-uniqueness) | 3 | [DOI](https://doi.org/10.5281/zenodo.24582002) | Awaiting reading | 0 / 0 / 0 | 4 no target yet |
