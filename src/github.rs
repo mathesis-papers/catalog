@@ -1,10 +1,115 @@
 use crate::common::*;
-use reqwest::{blocking::Client, redirect::Policy, Method};
+use reqwest::{blocking::Client, header::HeaderMap, redirect::Policy, Method};
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, io::Read, time::Duration};
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
 pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
+// GitHub messages and custom validation errors can echo submitted private data.
+// Retain fixed vocabulary, numeric rate headers and content digests, never raw
+// messages, arbitrary error fields, response bodies or authentication headers.
+fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -> String {
+    let parsed: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+    let mut context =
+        json!({"response_prefix_sha256":sha(body),"response_prefix_bytes":body.len()});
+    if let Some(request) = request {
+        context["request_sha256"] = json!(sha(request));
+    }
+    let message = s(&parsed["message"]);
+    if [
+        "Validation Failed",
+        "Invalid request.",
+        "Invalid tree entry",
+        "Not Found",
+        "Resource not accessible by integration",
+        "Bad credentials",
+        "API rate limit exceeded",
+        "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.",
+    ]
+    .contains(&message)
+    {
+        context["message"] = json!(message);
+    } else if !message.is_empty() {
+        context["message_sha256"] = json!(sha(message.as_bytes()));
+    }
+    if let Some(errors) = parsed["errors"].as_array() {
+        context["error_count"] = json!(errors.len());
+        context["errors"] = errors
+            .iter()
+            .take(4)
+            .map(|error| {
+                let mut safe = json!({"sha256":sha(error.to_string().as_bytes())});
+                for (field, allowed) in [
+                    (
+                        "resource",
+                        &[
+                            "Blob",
+                            "Tree",
+                            "Commit",
+                            "Reference",
+                            "Repository",
+                            "Issue",
+                            "PullRequest",
+                        ][..],
+                    ),
+                    (
+                        "field",
+                        &[
+                            "sha",
+                            "path",
+                            "mode",
+                            "type",
+                            "base_tree",
+                            "tree",
+                            "content",
+                            "encoding",
+                            "ref",
+                            "force",
+                            "parents",
+                            "message",
+                        ][..],
+                    ),
+                    (
+                        "code",
+                        &[
+                            "missing",
+                            "missing_field",
+                            "invalid",
+                            "already_exists",
+                            "unprocessable",
+                            "custom",
+                            "too_large",
+                        ][..],
+                    ),
+                ] {
+                    if let Some(value) = error[field].as_str().filter(|v| allowed.contains(v)) {
+                        safe[field] = json!(value);
+                    }
+                }
+                safe
+            })
+            .collect();
+    }
+    for name in [
+        "x-github-request-id",
+        "retry-after",
+        "x-ratelimit-limit",
+        "x-ratelimit-remaining",
+        "x-ratelimit-reset",
+    ] {
+        if let Some(value) = headers.get(name).and_then(|v| v.to_str().ok()) {
+            let pattern = if name == "x-github-request-id" {
+                r"^[A-Fa-f0-9:]{1,100}$"
+            } else {
+                r"^[0-9]{1,20}$"
+            };
+            if matches(pattern, value) {
+                context[name] = json!(value);
+            }
+        }
+    }
+    format!("; github={context}")
+}
 #[derive(Clone)]
 pub struct Http {
     client: Client,
@@ -40,7 +145,14 @@ impl Http {
                         .map_err(|_| Error::Invalid("invalid HTTP method".into()))?,
                     url,
                 )
-                .header("Accept", "application/vnd.github+json");
+                .header(
+                    "Accept",
+                    if service == "GitHub" {
+                        "application/vnd.github+json"
+                    } else {
+                        "application/json"
+                    },
+                );
             if let Some(t) = token {
                 req = req.bearer_auth(t)
             }
@@ -83,12 +195,26 @@ impl Http {
                         std::thread::sleep(Duration::from_secs(attempt + 1));
                         continue;
                     }
+                    let headers = response.headers().clone();
                     let mut b = Vec::new();
                     let _ = response.take(64 * 1024).read_to_end(&mut b);
                     let p: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
                     let code = p["code"]
                         .as_str()
                         .filter(|s| matches(r"^[A-Za-z0-9_-]{1,100}$", s))
+                        .filter(|s| {
+                            service != "GitHub"
+                                || [
+                                    "missing",
+                                    "missing_field",
+                                    "invalid",
+                                    "already_exists",
+                                    "unprocessable",
+                                    "custom",
+                                    "too_large",
+                                ]
+                                .contains(s)
+                        })
                         .map(str::to_owned);
                     let field =
                         if s(&p["detail"]).contains("name must contain 1-80 non-control bytes") {
@@ -105,6 +231,11 @@ impl Http {
                         status,
                         code,
                         field,
+                        diagnostic: if service == "GitHub" {
+                            github_diagnostic(&headers, &b, body)
+                        } else {
+                            String::new()
+                        },
                     });
                 }
                 Err(_) => {

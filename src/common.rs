@@ -24,7 +24,7 @@ pub enum Error {
     Dependency(String),
     #[error("uncertain mutation: {0}; retain original operation identity")]
     Uncertain(String),
-    #[error("{service} {method} {path}: HTTP {status}{code:?}")]
+    #[error("{service} {method} {path}: HTTP {status}{code:?}{diagnostic}")]
     Http {
         service: String,
         method: String,
@@ -32,6 +32,7 @@ pub enum Error {
         status: u16,
         code: Option<String>,
         field: Option<String>,
+        diagnostic: String,
     },
     #[error("external command failed: {0}")]
     Command(String),
