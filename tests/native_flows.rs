@@ -762,6 +762,308 @@ fn sealed_stage_rejects_tampering_before_any_authenticated_effect() {
     assert!(publisher::apply(&mut git, temp.path(), &stage, &mut json!({})).is_err());
     assert!(git.calls.is_empty());
 }
+
+// Exercise the admitted SDK's actual emitter/checker, rather than copying its
+// generated path list into a fixture. One existing public record is sufficient
+// to reproduce the consumer-format failure; no corpus or Lean build is needed.
+fn sdk_projection_fixture(snapshot: &Path, output: &Path) -> Value {
+    use std::io::{Read, Write};
+    let catalog = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let works = read(&catalog.join("works.json")).unwrap();
+    let work = arr(&works["works"])
+        .iter()
+        .find(|w| w["work"] == "a320043-square-values-refutation")
+        .unwrap();
+    let nodes = read(&catalog.join("nodes.json")).unwrap();
+    let node = arr(&nodes["nodes"])
+        .iter()
+        .find(|n| n["work"] == work["work"] && n["target_digest"].is_null())
+        .unwrap()
+        .clone();
+    let mut row = work.clone();
+    row["id"] = work["work"].clone();
+    row["revision"] = json!(work["current_version"].to_string());
+    row["lean"] = work["lean_source"].clone();
+    let proof = json!({"claim":node["claim"],"version":node["version"],"state":node["proof_state"],"target_digest":null,"next_step":node["next_step"],"proofs":[]});
+    let served_node = node.clone();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let (stop, stopped) = std::sync::mpsc::channel();
+    let server = std::thread::spawn(move || loop {
+        if stopped
+            .recv_timeout(std::time::Duration::from_millis(5))
+            .is_ok()
+        {
+            break;
+        }
+        let (mut stream, _) = match listener.accept() {
+            Ok(s) => s,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+            Err(e) => panic!("{e}"),
+        };
+        stream
+            .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+            .unwrap();
+        let mut headers = Vec::new();
+        let mut byte = [0; 1];
+        while !headers.ends_with(b"\r\n\r\n") {
+            stream.read_exact(&mut byte).unwrap();
+            headers.push(byte[0]);
+            assert!(headers.len() < 16384);
+        }
+        let request = String::from_utf8(headers).unwrap();
+        let path = request.split_whitespace().nth(1).unwrap();
+        let value = if path.starts_with("/api/v1/collected-papers?") {
+            json!({"items":[row],"next_before":null})
+        } else if path.starts_with(&format!(
+            "/api/v1/collected-papers/{}/proofs?",
+            s(&row["id"])
+        )) {
+            json!([proof])
+        } else if path.starts_with("/api/v1/formalizations/opportunities?")
+            && path.contains("status=unverified")
+        {
+            json!({"items":[served_node],"next_before":null})
+        } else if path.starts_with("/api/v1/leaderboard") {
+            json!([])
+        } else {
+            assert!(
+                [
+                    "/api/v1/papers?",
+                    "/api/v1/formalizations/opportunities?",
+                    "/api/v1/research-problems?"
+                ]
+                .iter()
+                .any(|p| path.starts_with(p)),
+                "unexpected fixture route: {path}"
+            );
+            json!({"items":[],"next_before":null})
+        };
+        let bytes = packed(&value);
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            bytes.len()
+        )
+        .unwrap();
+        stream.write_all(&bytes).unwrap();
+    });
+    let binary = std::env::var("MATHESIS_CATALOG_BINARY").unwrap_or("mathesis-catalog".into());
+    let captured = std::process::Command::new(&binary)
+        .args([
+            "snapshot",
+            "--api-base",
+            &format!("http://{address}"),
+            "--output",
+        ])
+        .arg(snapshot)
+        .output();
+    stop.send(()).unwrap();
+    server.join().unwrap();
+    let captured = captured.unwrap();
+    assert!(
+        captured.status.success(),
+        "{}",
+        String::from_utf8_lossy(&captured.stderr)
+    );
+    assert_eq!(
+        read(&snapshot.join("snapshot.json")).unwrap()["collected_works"],
+        1
+    );
+    assert_eq!(
+        read(&snapshot.join("snapshot.json")).unwrap()["directory_nodes"],
+        1
+    );
+    run(
+        &[
+            binary.clone(),
+            "render".into(),
+            "--snapshot".into(),
+            snapshot.to_string_lossy().into_owned(),
+            "--output".into(),
+            output.to_string_lossy().into_owned(),
+            "--organization".into(),
+            "mathesis-papers".into(),
+        ],
+        None,
+    )
+    .unwrap();
+    run(
+        &[
+            binary,
+            "check".into(),
+            "--output".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+        None,
+    )
+    .unwrap();
+    node
+}
+
+#[test]
+fn admitted_sdk_projection_passes_publication_guards_and_retires_only_owned_paths() {
+    // Reuse the test transport/remote snapshot, but exercise Api's REAL sync
+    // implementation (Git's simpler sync fake cannot prove the deletion fence).
+    struct ProjectionGit(Git);
+    impl Api for ProjectionGit {
+        fn call(
+            &mut self,
+            m: &str,
+            p: &str,
+            b: Option<&Value>,
+            missing: bool,
+        ) -> Result<Option<Value>> {
+            self.0.call(m, p, b, missing)
+        }
+        fn repo(&mut self, n: &str, missing: bool) -> Result<Option<Value>> {
+            self.0.repo(n, missing)
+        }
+        fn state(&mut self, n: &str) -> Result<State> {
+            self.0.state(n)
+        }
+        fn blob(&mut self, n: &str, e: &Value) -> Result<Vec<u8>> {
+            self.0.blob(n, e)
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let stage = temp.path().join("stage");
+    let output = stage.join("output");
+    let node = sdk_projection_fixture(&stage.join("snapshot"), &output);
+    let formal_root = output.join("formalization");
+    // This is the same shared guard executed immediately after SDK check by
+    // prepare, and again by sealed apply before any destination is written.
+    let formal = publisher::formalization_files(&formal_root).unwrap();
+    let manifest = read(&formal_root.join(".mathesis/generated.json")).unwrap();
+    for (p, bytes) in &formal {
+        if p != ".mathesis/generated.json" {
+            assert_eq!(
+                manifest["sha256"][p],
+                sha(bytes),
+                "SDK artifact binding: {p}"
+            );
+        }
+    }
+    assert_eq!(
+        read(&formal_root.join("index/nodes.json")).unwrap()["nodes"][0]["statement"],
+        node["statement"]
+    );
+    assert!(formal.keys().any(|p| p.starts_with("tools/projection/")));
+    let mut config = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("publisher.json")).unwrap();
+    config["repository_aliases"] = json!({});
+    write(&source.join("publisher.json"), &config).unwrap();
+    write(&source.join("repositories.json"), &json!({})).unwrap();
+    write(&source.join("publish.json"), &json!([])).unwrap();
+    write(&stage.join("plan.json"), &json!({"original_mapping":{},"mapping":{},"new_works":[],"collection_works":[],"allow_list":[],"config":config})).unwrap();
+    let mut git = ProjectionGit(Git::default());
+    for name in ["publisher.json", "repositories.json", "publish.json"] {
+        git.0.files.insert(
+            format!("catalog/{name}"),
+            std::fs::read(source.join(name)).unwrap(),
+        );
+    }
+    let retired = ["scripts/check.py", "scripts/build.py", "src/retired.py"];
+    let unowned = [
+        "human.md",
+        ".github/workflows/human.yml",
+        "tools/human.rs",
+        "tools/projection/src/human.rs",
+        "tools/projection/src/lib.rs.candidate",
+        "tools/projection/target/debug/cache",
+        "target/debug/cache",
+        ".lake/build/cache",
+        "candidates/target.json",
+    ];
+    for p in retired.iter().chain(unowned.iter()) {
+        git.0
+            .files
+            .insert(format!("formalization/{p}"), b"existing bytes".to_vec());
+    }
+    // Even a freshly resealed stage must reject unowned destinations, caches,
+    // candidate controls and new Python in the old managed script namespace.
+    for p in unowned.iter().chain(retired.iter()).chain(
+        [
+            "tools/other/Cargo.toml",
+            "tools/projection/src/candidate.rs",
+            "scripts/new.py",
+        ]
+        .iter(),
+    ) {
+        atomic(&formal_root.join(p), b"must not publish").unwrap();
+        assert!(publisher::formalization_files(&formal_root).is_err(), "{p}");
+        write(
+            &stage.join("seal.json"),
+            &publisher::seal_files(&stage).unwrap(),
+        )
+        .unwrap();
+        let error = publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap_err();
+        assert!(
+            error.to_string().contains("unmanaged formalization output"),
+            "{p}: {error}"
+        );
+        assert!(git.0.calls.is_empty(), "authenticated effect for {p}");
+        std::fs::remove_file(formal_root.join(p)).unwrap();
+    }
+    write(
+        &stage.join("seal.json"),
+        &publisher::seal_files(&stage).unwrap(),
+    )
+    .unwrap();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    let tree = git
+        .0
+        .calls
+        .iter()
+        .find(|(m, p, _)| m == "POST" && p == "/repos/mathesis-papers/formalization/git/trees")
+        .unwrap()
+        .2
+        .as_ref()
+        .unwrap();
+    for p in formal.keys() {
+        assert!(
+            arr(&tree["tree"])
+                .iter()
+                .any(|r| r["path"] == *p && !r["sha"].is_null()),
+            "missing generated path: {p}"
+        );
+    }
+    for p in retired {
+        assert!(
+            arr(&tree["tree"])
+                .iter()
+                .any(|r| r["path"] == p && r["sha"].is_null()),
+            "legacy path not retired: {p}"
+        );
+    }
+    for p in unowned {
+        assert!(
+            arr(&tree["tree"]).iter().all(|r| r["path"] != p),
+            "human/cache path changed: {p}"
+        );
+    }
+    let update = git
+        .0
+        .calls
+        .iter()
+        .find(|(m, p, _)| {
+            m == "PATCH" && p == "/repos/mathesis-papers/formalization/git/refs/heads/main"
+        })
+        .unwrap()
+        .2
+        .as_ref()
+        .unwrap();
+    assert_eq!(update["force"], false);
+    assert_eq!(
+        publisher::formalization_files(&formal_root).unwrap(),
+        formal
+    );
+    println!(
+        "admitted SDK composition: 1 genuine public work/node, {} generated files passed shared prepare/apply guard and real Git sync; {} legacy Python paths retired; {} unowned paths preserved; resealed invalid outputs refused before writes",
+        formal.len(), retired.len(), unowned.len()
+    );
+}
 #[test]
 fn current_repository_mapping_is_preserved_even_when_titles_or_doi_change() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
