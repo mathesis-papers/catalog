@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-30T06:57:15.92173831Z`.
+Snapshot: `2026-11-30T08:54:40.372377207Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -99,7 +99,7 @@ Snapshot: `2026-11-30T06:57:15.92173831Z`.
 | [Proof of Hanna's square-exponent congruence and an extension of Fried's divisor-sum formula](https://github.com/mathesis-papers/hanna-square-exponent-and-related-congruences) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488317) |  | 0 / 0 / 0 | 8 no target yet |
 | [Proof of Hanna's square-exponent factorial integrality conjectures](https://github.com/mathesis-papers/hanna-square-exponent-integrality) | 2 | [DOI](https://doi.org/10.5281/zenodo.24484628) |  | 0 / 0 / 0 | 5 no target yet |
 | [Hardin's recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235281-diagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24660343) |  | 0 / 0 / 0 | 3 no target yet |
-| [Hardin's alphabet comparisons and sharp recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235310-alphabet-comparison) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 5 no target yet |
+| [Hardin's alphabet comparisons and sharp recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235310-alphabet-comparison) | 3 | [DOI](https://doi.org/10.5281/zenodo.24667235) |  | 0 / 0 / 0 | 5 no target yet |
 | [A general formula for Hardin's binary arrays proving Barker's conjectures](https://github.com/mathesis-papers/hardin-barker-a202330) | 2 | [DOI](https://doi.org/10.5281/zenodo.24486987) |  | 0 / 0 / 0 | 5 no target yet |
 | [OEIS A209723: Barker's conjectures on distinct clockwise edge differences](https://github.com/mathesis-papers/10.5281-zenodo.23903300) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23903300/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23903301) | en, zh | 2 / 1 / 0 | 4 no target yet |
 | [Barker and Hardin's cyclic-repetition formulas and an extension of Fried's enumeration](https://github.com/mathesis-papers/10.5281-zenodo.24410604) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410605) |  | 0 / 0 / 0 | 5 no target yet |
@@ -185,7 +185,7 @@ Snapshot: `2026-11-30T06:57:15.92173831Z`.
 | [Hamming extensions and a short proof from Mináč et al.'s cycle answering Nguyen and Tân's primeness question](https://github.com/mathesis-papers/nguyen-tan-unitary-cayley-prime-zero-eigenvalue) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488698) |  | 0 / 0 / 0 | 5 no target yet |
 | [Exact counts and sharp growth for OEIS A222759, first comment (12 March 2013): extending Glaisher (1900)](https://github.com/mathesis-papers/noe-2013-a222759-prime-cube-growth) | [2](https://github.com/mathesis-papers/noe-2013-a222759-prime-cube-growth/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.24405795) | en, zh | 1 / 1 / 0 | 6 no target yet |
 | [Proof of Notik's Singer-ruler conjecture with sparse certificates](https://github.com/mathesis-papers/notik-singer-chamber) | 3 | [DOI](https://doi.org/10.5281/zenodo.24446067) |  | 0 / 0 / 0 | 7 no target yet |
-| [Sharp corrections for Occil's Bernstein question: beyond Taylor's counterexample](https://github.com/mathesis-papers/occil-convex-bernstein-corrections) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
+| [Sharp corrections for Occil's Bernstein question: beyond Taylor's counterexample](https://github.com/mathesis-papers/occil-convex-bernstein-corrections) | 2 | [DOI](https://doi.org/10.5281/zenodo.24663756) |  | 0 / 0 / 0 | 2 no target yet |
 | [Complex-shift correction at OEIS A086205 (revision 35), Bala's formula block of 19 February 2023: an extension of Krattenthaler (1999)](https://github.com/mathesis-papers/oeis-a086205-bala-complex-shift-determinant-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407271) |  | 0 / 0 / 0 | 6 no target yet |
 | [An alternative proof of Ianakiev's shortest-palindrome conjecture via Fici and collaborators' Zimin-word theorem](https://github.com/mathesis-papers/oeis-a094373-ianakiev-shortest-ruler-palindrome) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488706) |  | 0 / 0 / 0 | 9 no target yet |
 | [Convention corrections and alternative proofs for Morken's conjectures in OEIS A112399: Revision 41, FORMULA; after Sander–Sander (2009) and Ramaré (2014–2015)](https://github.com/mathesis-papers/oeis-a112399-morken-first-divisor-sum) | [3](https://github.com/mathesis-papers/oeis-a112399-morken-first-divisor-sum/tree/main/versions/v3/publication/) | [DOI](https://doi.org/10.5281/zenodo.24405799) | en, zh | 1 / 1 / 0 | 11 no target yet |
@@ -235,6 +235,7 @@ Snapshot: `2026-11-30T06:57:15.92173831Z`.
 | [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) |  | 0 / 0 / 0 | 4 no target yet |
 | [Shevelev's conjecture on gaps between Ramanujan and Labos primes](https://github.com/mathesis-papers/shevelev-2012-conjecture-40) | 2 | [DOI](https://doi.org/10.5281/zenodo.24638000) |  | 0 / 0 / 0 | 1 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) |  | 0 / 0 / 0 | 8 no target yet |
+| [Colin Barker's coordination conjectures for the kisrhombille tiling](https://github.com/mathesis-papers/sloane298040) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
 | [Sloane's honeycomb-cylinder conjectures: a direct proof after Diudea and Zhang et al.](https://github.com/mathesis-papers/sloane329512) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636724) |  | 0 / 0 / 0 | 2 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) |  | 0 / 0 / 0 | 11 no target yet |
 | [Rank-two extensions of Spezia's 2018 determinant result: the two conjectures in OEIS A322844, Comments (revision 68)](https://github.com/mathesis-papers/sp322844-serpentine-higher) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404952) |  | 0 / 0 / 0 | 8 no target yet |
@@ -259,6 +260,7 @@ Snapshot: `2026-11-30T06:57:15.92173831Z`.
 | [Exact least prime factors and exceptional classes for Wu's conjectures on (2^{2^n}+1)2^{2^{2^n}}-1](https://github.com/mathesis-papers/10.5281-zenodo.24410621) | 3 | [DOI](https://doi.org/10.5281/zenodo.24410622) |  | 0 / 0 / 0 | 5 no target yet |
 | [A strict gap in the noisy-GHZ equality question of Xu et al., Section 4.2, page 12 of arXiv:2211.05563v1](https://github.com/mathesis-papers/10.5281-zenodo.23919078) | [1](https://github.com/mathesis-papers/10.5281-zenodo.23919078/tree/main/versions/v1/publication/) | [DOI](https://doi.org/10.5281/zenodo.23919079) | en, zh | 0 / 0 / 0 | 3 no target yet |
 | [An alternative proof extending Kang's refutation of Yang–Chu–Zhang (2015), Conjecture 1(ii), p. 15](https://github.com/mathesis-papers/ycz2015-psicm) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407832) |  | 0 / 0 / 0 | 3 no target yet |
+| [Yin's finite polygamma majorization conjecture: a direct Gao–Yang–Tian specialization and a unique-minimum theorem](https://github.com/mathesis-papers/yin-polygamma-majorization-refutation) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 8 no target yet |
 | [Fixed points of superchannels for dephasing-covariant channels](https://github.com/mathesis-papers/yoeli-gour-destruction-superchannel) | 4 | [DOI](https://doi.org/10.5281/zenodo.24410104) |  | 0 / 0 / 0 | 6 no target yet |
 | [Prime-factor densities in Euler forms: a refutation of Zelinsky's Conjecture 1](https://github.com/mathesis-papers/zelinsky-2021-conjecture-1-or-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24598410) |  | 0 / 0 / 0 | 2 no target yet |
 | [The density of Zelinsky's radical-component set](https://github.com/mathesis-papers/zelinsky-2026-radical-component-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24654517) |  | 0 / 0 / 0 | 3 no target yet |
