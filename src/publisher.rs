@@ -77,6 +77,7 @@ pub fn catalog_managed(p: &str) -> bool {
         "archive-discovery-index.json",
         "factory.json",
         "FACTORY.md",
+        crate::paper_targets::FEED,
     ]
     .contains(&p)
         || p.starts_with("materials/")
@@ -516,6 +517,7 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             .collect(),
     )?;
     discover_archives(&output, &planned, &selected, &http)?;
+    crate::paper_targets::discover(&output, &planned, &selected, &config, &http)?;
     write(&stage.join("seal.json"), &seal_files(stage)?)?;
     Ok(())
 }
@@ -1123,6 +1125,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 "CNAME",
                 ".nojekyll",
                 "materials-index.json",
+                crate::paper_targets::FEED,
             ]
             .contains(&p)
                 || p.starts_with("doi/")
@@ -1311,6 +1314,18 @@ pub fn carry_collection_history(
 
 pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
     let plan = read(&stage.join("plan.json"))?;
+    let target_feed = stage.join("output/site").join(crate::paper_targets::FEED);
+    let target_feed_ok = if target_feed.is_file() {
+        let expected = fs::read(&target_feed)?;
+        fetch
+            .fetch(
+                &format!("{SITE}/{}", crate::paper_targets::FEED),
+                8 * 1024 * 1024,
+            )
+            .is_ok_and(|actual| actual == expected)
+    } else {
+        true
+    };
     let inventory = read(&stage.join("factory/factory.json"))?;
     let mut rows = Vec::new();
     for row in arr(&inventory["entries"]) {
@@ -1327,7 +1342,7 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         rows.push(r)
     }
     Ok(
-        json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"entries":rows}),
+        json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"paper_targets_feed_ok":target_feed_ok,"entries":rows}),
     )
 }
 fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {

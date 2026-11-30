@@ -26,6 +26,29 @@ token_inputs = {
   'private-key' => '${{ secrets.MATHESIS_APP_PRIVATE_KEY }}',
   'owner' => 'mathesis-papers'
 }
+# The live paper-source reader needs authenticated Metadata facts before stage,
+# while dry-run/probe and the existing post-stage publication fences stay intact.
+stage_index = publisher_steps.index { |step| step['id'] == 'stage' }
+source_index = publisher_steps.index { |step| step['id'] == 'paper_source_app' }
+test_index = publisher_steps.index { |step| step['name'] == 'Test native publisher, provider recovery and source curation' }
+raise 'source token must follow trusted tests and immediately precede stage' unless
+  test_index && source_index && source_index == test_index + 1 && stage_index == source_index + 1
+source_mint = publisher_steps.fetch(source_index)
+raise 'source token must be read-only, default-revoked and absent in dry-run' unless
+  source_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
+  source_mint['if'] == '${{ !inputs.dry_run }}' && !source_mint['continue-on-error'] &&
+  source_mint['with'] == token_inputs.merge('permission-contents' => 'read')
+raise 'source credential must feed only scoped staging reader' unless
+  publisher_steps.fetch(stage_index).fetch('env') == {'MATHESIS_PAPER_SOURCE_TOKEN' => '${{ steps.paper_source_app.outputs.token }}'} &&
+  publisher_steps.count { |step| step.fetch('env', {}).key?('MATHESIS_PAPER_SOURCE_TOKEN') } == 1
+%w[app app_no_issues].each do |id|
+  index = publisher_steps.index { |step| step['id'] == id }
+  raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
+    publisher_steps[index]['if'].include?('!inputs.dry_run') && !publisher_steps[index]['if'].include?('always()')
+end
+raise 'probe job must remain token-free' if workflow['jobs']['material-access']['steps'].any? { |step|
+  step.fetch('uses', '').include?('create-github-app-token') || step.fetch('env', {}).key?('MATHESIS_PAPER_SOURCE_TOKEN')
+}
 fresh_callers = {
   'curation_app' => ['Prepare the whole canonical queue and resume target operations',
                      {'permission-contents' => 'write', 'permission-pull-requests' => 'write'}],

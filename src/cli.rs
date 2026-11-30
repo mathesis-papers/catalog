@@ -216,7 +216,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
             for n in 0..attempts {
                 let r = publisher::verify(&stage, &http)?;
                 write(&report, &r)?;
-                if r["passed"] == r["papers"] {
+                if r["passed"] == r["papers"] && r["paper_targets_feed_ok"] == true {
                     return print(&r);
                 }
                 if n + 1 < attempts {
