@@ -468,6 +468,16 @@ pub fn reconcile(
                 let (repo, run, _, _) =
                     prepare(root, workspace, w, config, Some(state), factory_stage)?;
                 restore_sources(ledger, state, &repo, &run)?;
+                // Deployment advances belong in the inputs to host QA. Never
+                // graft new history or hooks onto an already checked build.
+                stage_book_rebase(state, &repo, &run, ledger.api, factory_stage)?;
+                if run.join("source-template-adaptation.json").is_file() {
+                    let path = run.join("source-template-adaptation.json");
+                    let mut adaptation = read(&path)?;
+                    adaptation["source_inventory_sha256"] =
+                        digest(&content::source_inventory(&repo)?).into();
+                    write(&path, &adaptation)?;
+                }
                 Ok((repo, run))
             })();
             match result {
@@ -602,6 +612,208 @@ pub fn record_build_failure(ledger: &mut Ledger<'_>, state: &mut Value, run: &Pa
             .map(|(n, d)| (format!("{prefix}{n}"), d))
             .collect(),
     )
+}
+fn tree_entries(tree: &content::Tree) -> BTreeMap<String, Value> {
+    tree.iter()
+        .map(|(n, (d, m))| {
+            (
+                n.clone(),
+                json!({"path":n,"type":"blob","sha":blob_sha(d),"mode":m}),
+            )
+        })
+        .collect()
+}
+
+/// The publisher's existing transforms read the saved base, never the moving
+/// remote or code supplied by a book. This adapter cannot perform Git writes.
+struct SavedBook<'a>(&'a content::Tree);
+impl Api for SavedBook<'_> {
+    fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
+        Err(Error::Invalid(
+            "saved book replay permits only blob reads".into(),
+        ))
+    }
+    fn blob(&mut self, _: &str, entry: &Value) -> Result<Vec<u8>> {
+        let (data, mode) = self
+            .0
+            .get(s(&entry["path"]))
+            .ok_or_else(|| Error::Invalid("saved book blob missing".into()))?;
+        ensure(
+            entry["sha"] == blob_sha(data) && entry["mode"] == *mode,
+            "saved book blob identity differs",
+        )?;
+        Ok(data.clone())
+    }
+}
+
+// Current SDK projections may add schema fields (for example kind and optional
+// version labels). Preserve every original value, including array membership;
+// additive fields in the independently checked projection are not an overwrite.
+fn preserves_values(old: &Value, new: &Value) -> bool {
+    match (old, new) {
+        (Value::Object(a), Value::Object(b)) => a
+            .iter()
+            .all(|(k, v)| b.get(k).is_some_and(|w| preserves_values(v, w))),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(v, w)| preserves_values(v, w))
+        }
+        _ => old == new,
+    }
+}
+
+/// Replay the ordinary publisher's snapshot and admitted layer updater. Exact
+/// tree equality admits their effects, not a namespace or a manifest supplied
+/// by the moving remote. All other source, metadata, hooks and modes stay fixed.
+pub fn book_publication_tree(
+    original: &content::Tree,
+    base: &str,
+    p: &Value,
+    projection: &Path,
+    template: &Path,
+) -> Result<content::Tree> {
+    full_sha(base)?;
+    let repo = s(&p["repository"])
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let paper = read(&projection.join("paper.json"))?;
+    let previous: Value = serde_json::from_slice(
+        &original
+            .get("paper.json")
+            .ok_or_else(|| Error::Invalid("saved paper missing".into()))?
+            .0,
+    )?;
+    let mapping: Value = serde_json::from_slice(
+        &original
+            .get(".mathesis/book.json")
+            .ok_or_else(|| Error::Invalid("saved book mapping missing".into()))?
+            .0,
+    )?;
+    ensure(
+        mapping["work"] == p["id"]
+            && mapping["version"] == p["version"]
+            && previous["work"]["work"] == p["id"]
+            && previous["work"]["current_version"] == p["version"]
+            && paper["work"]["work"] == p["id"]
+            && paper["work"]["current_version"] == p["version"],
+        "book rebase requires the exact saved work/version",
+    )?;
+    // The current publisher projection may use the consumer's renamed route,
+    // while the book retains the original source registration. Its mathematics,
+    // authors, proof pin and frozen artifacts must still be the same edition.
+    let mut frozen_paper = previous;
+    frozen_paper["work"]["repository_name"] = paper["work"]["repository_name"].clone();
+    frozen_paper["files"]["source"]["path"] = json!("source.archive");
+    frozen_paper["files"]["source"]
+        .as_object_mut()
+        .ok_or_else(|| Error::Invalid("saved source metadata missing".into()))?
+        .remove("original_path");
+    ensure(
+        preserves_values(&frozen_paper, &paper),
+        "current publication changed frozen paper metadata",
+    )?;
+    let remote = crate::github::State {
+        branch: "main".into(),
+        parent: base.into(),
+        tree: String::new(),
+        entries: tree_entries(original),
+    };
+    let mut api = SavedBook(original);
+    let mut updates = crate::publisher::publication_snapshot(&mut api, repo, &remote, projection)?;
+    let runtime = crate::book_runtime::plan(&mut api, repo, &remote, template, &updates)?;
+    updates.extend(runtime.files);
+    let mut expected = original.clone();
+    for n in runtime.managed {
+        if !updates.contains_key(&n) {
+            expected.remove(&n);
+        }
+    }
+    for (n, data) in updates {
+        let mode = runtime
+            .modes
+            .get(&n)
+            .cloned()
+            .unwrap_or_else(|| "100644".into());
+        expected.insert(n, (data, mode));
+    }
+    Ok(expected)
+}
+
+pub fn checked_book_rebase(
+    original: &content::Tree,
+    expected: &content::Tree,
+    remote: &crate::github::State,
+) -> Result<BTreeSet<String>> {
+    ensure(
+        expected.len() == remote.entries.len()
+            && tree_entries(expected).iter().all(|(n, e)| {
+                remote.entries.get(n).is_some_and(|r| {
+                    r["sha"] == e["sha"] && r["mode"] == e["mode"] && r["type"] == e["type"]
+                })
+            }),
+        "paper advanced outside exact publisher book deployment",
+    )?;
+    Ok(original
+        .keys()
+        .chain(expected.keys())
+        .filter(|n| original.get(*n) != expected.get(*n))
+        .cloned()
+        .collect())
+}
+
+fn stage_book_rebase(
+    state: &Value,
+    repo: &Path,
+    run: &Path,
+    api: &mut dyn Api,
+    factory_stage: Option<&Path>,
+) -> Result<()> {
+    let env = read(&run.join("envelope.json"))?;
+    let source = Path::new(s(&env["source_repository_path"]));
+    let original = content::tracked_tree(source)?;
+    if !original.contains_key(".mathesis/book.json") {
+        return Ok(());
+    }
+    let base = state["publication_base"]
+        .as_str()
+        .or_else(|| state["paper_commit"].as_str())
+        .unwrap_or("");
+    ensure(
+        cmd(&["git", "rev-parse", "HEAD"], Some(source))? == base,
+        "saved publication base differs from source checkout",
+    )?;
+    let p = &state["identity"]["paper"];
+    let name = s(&p["repository"])
+        .split('/')
+        .nth(1)
+        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let remote = api.state(name)?;
+    if remote.parent == base {
+        return Ok(());
+    }
+    ensure(
+        state["publication_intent"].is_null(),
+        "reconcile original uncertain publication before rebasing",
+    )?;
+    let stage = factory_stage
+        .ok_or_else(|| Error::Conflict("book rebase needs checked publisher projection".into()))?;
+    let expected = book_publication_tree(
+        &original,
+        base,
+        p,
+        &stage.join("output/papers").join(name),
+        Path::new(s(&env["template_path"])),
+    )?;
+    let changed = checked_book_rebase(&original, &expected, &remote)?;
+    for n in changed {
+        let path = confined(repo, &n)?;
+        if let Some((data, mode)) = expected.get(&n) {
+            put_file(&path, data, mode)?;
+        } else if fs::symlink_metadata(&path).is_ok() {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(())
 }
 /// Admit a rebase only when every changed path is exact current publisher
 /// deployment code/metadata, and every mathematical/frozen/history byte agrees.
@@ -775,8 +987,33 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         let projection = ready["factory_stage"]
             .as_str()
             .map(|p| Path::new(p).join("output/papers").join(repository));
-        rebased =
-            checked_control_rebase(&original, &remote, &p, ledger.api, projection.as_deref())?;
+        if original.contains_key(".mathesis/book.json") {
+            ensure(
+                cmd(&["git", "rev-parse", "HEAD"], Some(source))? == base,
+                "saved publication base differs from source checkout",
+            )?;
+            let projection = projection.as_deref().ok_or_else(|| {
+                Error::Conflict("book rebase needs checked publisher projection".into())
+            })?;
+            let template = Path::new(s(&env["template_path"]));
+            ensure(
+                cmd(&["git", "rev-parse", "HEAD"], Some(template))?
+                    == env["identity"]["template_commit"]
+                    && env["identity"]["template_commit"]
+                        == read(&root.join("production.json"))?["template_commit"],
+                "checked template differs from admitted production pin",
+            )?;
+            let expected = book_publication_tree(&original, &base, &p, projection, template)?;
+            rebased = checked_book_rebase(&original, &expected, &remote)?;
+            let checked = content::working_tree(repo)?;
+            ensure(
+                rebased.iter().all(|n| checked.get(n) == expected.get(n)),
+                "checked book lacks publisher advance; rebuild without new authoring",
+            )?;
+        } else {
+            rebased =
+                checked_control_rebase(&original, &remote, &p, ledger.api, projection.as_deref())?;
+        }
         if !state["publication_rebase_history"].is_array() {
             state["publication_rebase_history"] = json!([])
         }
