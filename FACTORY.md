@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-30T14:36:31.3689555Z`.
+Snapshot: `2026-11-30T16:39:30.637716098Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -75,6 +75,7 @@ Snapshot: `2026-11-30T14:36:31.3689555Z`.
 | [A ZFC extension of Brandsma–van Hartskamp–van Mill's example for Feldman–Wilce's bounded-clique question](https://github.com/mathesis-papers/feldman-wilce-bounded-cliques-open-chromatic-strictness) | 3 | [DOI](https://doi.org/10.5281/zenodo.24488119) |  | 0 / 0 / 0 | 10 no target yet |
 | [Extending Towse–Campbell's rank-one constructions: a counterexample to Finch's balanced order-six conjecture](https://github.com/mathesis-papers/finch-unimodular-zerofree-six) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484819) |  | 0 / 0 / 0 | 4 no target yet |
 | [Extending Finch's zero-run analysis: nonattainment and a corrected capture theorem](https://github.com/mathesis-papers/finch-zero-runs) | [3](https://github.com/mathesis-papers/finch-zero-runs/tree/main/versions/v3/publication/) | [DOI](https://doi.org/10.5281/zenodo.24408308) | en, zh | 1 / 1 / 0 | 3 no target yet |
+| [A counterexample to Flores–Peltola Conjecture 1.2 (arXiv:1811.12364v2, p. 8), with valences (2,2,2)](https://github.com/mathesis-papers/flores-peltola-2018-jones-wenzl-generation-refutation) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 7 no target yet |
 | [The Pais–Uhlenbeck Poisson brackets: the odd-resonance question and a leaf-area obstruction](https://github.com/mathesis-papers/gahramanov-mammadov-2026-pais-odd-poisson) | 3 | [DOI](https://doi.org/10.5281/zenodo.24667400) |  | 0 / 0 / 0 | 4 no target yet |
 | [Gangloff, Guillon and Oprocha's circle expansivity question: extending their interval obstruction](https://github.com/mathesis-papers/gangloff-guillon-oprocha-circle-finite-positive-expansivity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24485946) |  | 0 / 0 / 0 | 10 no target yet |
 | [The Tamari order on maximum Boolean antichains: Garber et al.'s question](https://github.com/mathesis-papers/garber-et-al-2026-tamari-boolean-antichains) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637598) |  | 0 / 0 / 0 | 5 no target yet |
@@ -112,7 +113,7 @@ Snapshot: `2026-11-30T14:36:31.3689555Z`.
 | [Proof of Hardin's width-six three-colour one-defect recurrence](https://github.com/mathesis-papers/hardin229532-one-defect-recurrence) | 4 | [DOI](https://doi.org/10.5281/zenodo.24546755) |  | 0 / 0 / 0 | 8 no target yet |
 | [Extensions of Shrock's and Yurishchev's formulas to Hardin's defective-colouring recurrences](https://github.com/mathesis-papers/hardin229634-defective-colourings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24497440) |  | 0 / 0 / 0 | 7 no target yet |
 | [Proof of Hardin's recurrence for two-defect strips](https://github.com/mathesis-papers/hardin229697) | 4 | [DOI](https://doi.org/10.5281/zenodo.24577686) |  | 0 / 0 / 0 | 6 no target yet |
-| [Proofs of Hardin's sum-exclusion array recurrences and Barker's generating functions](https://github.com/mathesis-papers/hardin233152-five-column-sum-exclusion) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 6 no target yet |
+| [Proofs of Hardin's sum-exclusion array recurrences and Barker's generating functions](https://github.com/mathesis-papers/hardin233152-five-column-sum-exclusion) | 2 | [DOI](https://doi.org/10.5281/zenodo.24684345) |  | 0 / 0 / 0 | 6 no target yet |
 | [Boundary formulas for Hardin's array recurrences and Barker's generating functions via Biggs–Meredith enumeration](https://github.com/mathesis-papers/hardin233156) | 3 | [DOI](https://doi.org/10.5281/zenodo.24445694) |  | 0 / 0 / 0 | 6 no target yet |
 | [Extending Orrick's rectangle count to Barker's king-strip conjectures](https://github.com/mathesis-papers/hardin233163-king-arrays) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414706) |  | 0 / 0 / 0 | 6 no target yet |
 | [Hardin's recurrence for six-row antidiagonal arrays](https://github.com/mathesis-papers/hardin233261-antidiagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636523) |  | 0 / 0 / 0 | 4 no target yet |
@@ -125,6 +126,7 @@ Snapshot: `2026-11-30T14:36:31.3689555Z`.
 | [Reflection-symmetric diagonal synthesis: resolving a conjecture of Huang, Kosugi, Nishi and Matsushita](https://github.com/mathesis-papers/10.5281-zenodo.23885960) | [4](https://github.com/mathesis-papers/10.5281-zenodo.23885960/tree/main/versions/v4/publication/) | [DOI](https://doi.org/10.5281/zenodo.23885961) | en, zh | 2 / 1 / 0 | 3 no target yet |
 | [Counterexamples to Conjectures 3 and 4 of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1, Section 5.2, printed page 32)](https://github.com/mathesis-papers/10.5281-zenodo.23935003) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23935003/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23935004) | en, zh | 2 / 1 / 0 | 6 no target yet |
 | [Human-in-the-Loop Automated Research: Verification-Centered Scientific Discovery](https://github.com/mathesis-papers/10.5281-zenodo.24626945) | 1 | [DOI](https://doi.org/10.5281/zenodo.24626946) |  | 0 / 0 / 0 | No indexed statements |
+| [Counterexamples beyond Bhatia–Jain–Lim (2018): Hwang–Kim's near-order question and its entrywise companion (arXiv:2407.07438v1, §6, p. 17, final display)](https://github.com/mathesis-papers/hwang-kim-2024-near-order-log-euclidean-wasserstein) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 5 no target yet |
 | [Permuted rotor loops beyond Jenzer (2026): resolving Remark 5.5 (arXiv:2610.21593v1, p. 19)](https://github.com/mathesis-papers/jen2610-permuted-rotor-loops) | [5](https://github.com/mathesis-papers/jen2610-permuted-rotor-loops/tree/main/versions/v5/publication/) | [DOI](https://doi.org/10.5281/zenodo.24404942) | en, zh | 1 / 1 / 0 | 9 no target yet |
 | [A five-vertex negative answer to Johnson and Paparella's Question 9.1 on Hadamard-closed spectral polyhedra](https://github.com/mathesis-papers/jp2025-hadamard-closure) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410091) |  | 0 / 0 / 0 | 6 no target yet |
 | [Correction of OEIS A343881, comment 2, revision 16: extensions of Kagey (2015) and Adenwalla (2025)](https://github.com/mathesis-papers/kagey343881-powerproducts) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409058) |  | 0 / 0 / 0 | 14 no target yet |
@@ -150,6 +152,7 @@ Snapshot: `2026-11-30T14:36:31.3689555Z`.
 | [The Lagarias–Sun size and perimeter conjectures for reciprocal supernorms](https://github.com/mathesis-papers/lagarias-sun-2024-supernorm-size-asymptotic) | 2 | [DOI](https://doi.org/10.5281/zenodo.24578337) |  | 0 / 0 / 0 | 4 no target yet |
 | [Trace-coupled counterexamples to Larotonda's principal-log distance conjecture: beyond the Antezana-Larotonda-Varela theorem](https://github.com/mathesis-papers/larotonda-principal-log-distance) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414711) |  | 0 / 0 / 0 | 3 no target yet |
 | [A spectral answer to Li and Ganesh's row-bound question for perfectly balanced Latin rectangles](https://github.com/mathesis-papers/li-ganesh-perfect-latin-dimension) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637833) |  | 0 / 0 / 0 | 2 no target yet |
+| [Li–Guo Conjecture 2.22 (Filomat 39:13, p. 4564): cycle defects and degree bounds](https://github.com/mathesis-papers/li-guo-signless-laplacian) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 10 no target yet |
 | [Extending Li–Poon–Sze's elementary-symmetric realignment comparison to unequal dimensions](https://github.com/mathesis-papers/li-poon-sze-2011-p2-realignment-gap) | 3 | [DOI](https://doi.org/10.5281/zenodo.24484270) |  | 0 / 0 / 0 | 8 no target yet |
 | [Quantitative extensions of Araújo et al.'s phase obstruction for Liu, Wesołowski, Thompson, Gu and Pira's uncontrolled fractional-evolution question](https://github.com/mathesis-papers/liu-wesolowski-2026-ordinary-fractional-evolution) | 3 | [DOI](https://doi.org/10.5281/zenodo.24414717) |  | 0 / 0 / 0 | 5 no target yet |
 | [A three-point negative answer to Luo–McCullough–Tsikalas's pseudo-Pick quotient question](https://github.com/mathesis-papers/luo-mccullough-tsikalas-pseudo-pick-quotient) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488320) |  | 0 / 0 / 0 | 6 no target yet |
