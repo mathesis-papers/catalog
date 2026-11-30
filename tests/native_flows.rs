@@ -2180,6 +2180,7 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
     for case in [
         "custom_hook",
         "edited_legacy_runtime",
+        "edited_legacy_mode",
         "unknown_layer_file",
         "custom_layer_claim",
         "custom_layer_comment",
@@ -2208,6 +2209,11 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
                 .get_mut(&path("docs/layer-mathesis/scripts/site.py"))
                 .unwrap()
                 .extend_from_slice(b"\n# original human edit\n"),
+            "edited_legacy_mode" => {
+                original
+                    .modes
+                    .insert(path("docs/layer-mathesis/scripts/site.py"), "100755".into());
+            }
             "unknown_layer_file" => {
                 original.files.insert(
                     path("docs/layer-mathesis/local-policy.py"),
@@ -2238,6 +2244,7 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
             _ => unreachable!(),
         }
         let saved = original.files.clone();
+        let saved_modes = original.modes.clone();
         let remote = original.state(incident_repo).unwrap();
         let result = mathesis_catalog_control::book_runtime::plan(
             &mut original,
@@ -2248,6 +2255,7 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
         );
         assert!(result.is_err(), "customization accepted: {case}");
         assert_eq!(original.files, saved, "customization discarded: {case}");
+        assert_eq!(original.modes, saved_modes, "custom mode discarded: {case}");
         assert!(original.calls.is_empty());
         println!(
             "native book failure closed: {case}: {}",
@@ -2360,6 +2368,109 @@ fn book_runtime_requires_ownership_and_preserves_unrelated_collection_hooks() {
             "configured book has no repository: {w}"
         );
     }
+}
+
+#[test]
+#[ignore = "requires captured aks/hexagon inputs and admitted native template; permits one cold runtime build"]
+fn actual_native_runtime_reused_across_consumers_and_retry() {
+    let inputs =
+        std::path::PathBuf::from(std::env::var("MATHESIS_CURRENT_PUBLICATION_INPUTS").unwrap());
+    let tmp = tempfile::tempdir().unwrap();
+    let template = tmp.path().join("template");
+    run(
+        &[
+            "git".into(),
+            "clone".into(),
+            "--shared".into(),
+            std::env::var("MATHESIS_NATIVE_TEMPLATE").unwrap(),
+            template.to_string_lossy().into_owned(),
+        ],
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        "d4dbffed13e867a6e67e938689ee159f477b47c8"
+    );
+    let mut git = Git::default();
+    let books = [
+        "aks2610-twin-free-theta-separation",
+        "hexagon-perp-line-counterexamples",
+    ];
+    for book in books {
+        for (name, bytes) in files(&inputs.join(book).join("old"), &[]).unwrap() {
+            git.files.insert(format!("{book}/{name}"), bytes);
+        }
+    }
+    let original = git.files.clone();
+    for round in ["first-use", "same-version-retry"] {
+        // Same lifetime as publisher::apply: a new selection on retry, shared
+        // by distinct consumers, with fresh projections/checks on every plan.
+        let mut runtime = mathesis_catalog_control::book_runtime::Runtime::default();
+        let start = std::time::Instant::now();
+        let stable = git.files.clone();
+        for book in books {
+            let remote = git.state(book).unwrap();
+            let update = mathesis_catalog_control::book_runtime::plan_with_runtime(
+                &mut git,
+                book,
+                &remote,
+                &template,
+                &BTreeMap::new(),
+                &mut runtime,
+            )
+            .unwrap();
+            git.sync(
+                book,
+                &update.files,
+                &|n| update.managed.contains(n),
+                "local native reuse replay",
+                Some(remote),
+                &update.modes,
+            )
+            .unwrap();
+            for (path, bytes) in &stable {
+                if let Some(name) = path.strip_prefix(&format!("{book}/")) {
+                    if !update.managed.contains(name) {
+                        assert_eq!(&git.files[path], bytes, "original changed: {path}");
+                    }
+                }
+            }
+            assert_eq!(
+                collection::front_prefix(&original[&format!("{book}/README.md")]).unwrap(),
+                collection::front_prefix(&git.files[&format!("{book}/README.md")]).unwrap()
+            );
+        }
+        if round == "same-version-retry" {
+            assert_eq!(git.files, stable, "retry changed original/native bytes");
+        }
+        println!(
+            "actual native reuse {round}: consumers=2 elapsed_ms={} external_writes=0",
+            start.elapsed().as_millis()
+        );
+    }
+    if std::env::var_os("MATHESIS_LAYER_BIN")
+        .filter(|p| !p.is_empty())
+        .is_none()
+    {
+        let cache = template.join(".cache/mathesis-layer");
+        let entries = std::fs::read_dir(&cache)
+            .unwrap()
+            .collect::<std::io::Result<Vec<_>>>()
+            .unwrap();
+        assert_eq!(entries.len(), 1, "multiple runtime identities were built");
+        let identity = entries[0].file_name().into_string().unwrap();
+        let binary = entries[0].path().join("target/release/mathesis-layer");
+        assert_eq!(
+            cmd(&[binary.to_str().unwrap(), "runtime-identity"], None).unwrap(),
+            identity
+        );
+        println!(
+            "actual reused source_identity={identity} executable_sha256={}",
+            sha(&std::fs::read(binary).unwrap())
+        );
+    }
+    assert!(git.calls.is_empty());
 }
 
 #[test]

@@ -778,6 +778,7 @@ fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
     Err(Error::Invalid("issue enumeration exceeds bound".into()))
 }
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
+    let mut native_runtime = crate::book_runtime::Runtime::default();
     ensure(
         read(&stage.join("seal.json"))? == seal_files(stage)?,
         "staged bytes changed after validation",
@@ -976,7 +977,14 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     "staged native template revision differs from publisher pin",
                 )?;
             }
-            let runtime = crate::book_runtime::plan(api, repo, &remote, &template, &updates)?;
+            let runtime = crate::book_runtime::plan_with_runtime(
+                api,
+                repo,
+                &remote,
+                &template,
+                &updates,
+                &mut native_runtime,
+            )?;
             updates.extend(runtime.files);
             book_update = Some((updates, runtime.managed, runtime.modes));
         }
