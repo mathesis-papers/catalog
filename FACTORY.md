@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-30T08:54:40.372377207Z`.
+Snapshot: `2026-11-30T09:53:41.074423673Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -235,7 +235,7 @@ Snapshot: `2026-11-30T08:54:40.372377207Z`.
 | [Refuting Sheffield and Xi's conjecture on abelian Cayley realizations](https://github.com/mathesis-papers/sheffield-xi-2025-conjecture-1) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637600) |  | 0 / 0 / 0 | 4 no target yet |
 | [Shevelev's conjecture on gaps between Ramanujan and Labos primes](https://github.com/mathesis-papers/shevelev-2012-conjecture-40) | 2 | [DOI](https://doi.org/10.5281/zenodo.24638000) |  | 0 / 0 / 0 | 1 no target yet |
 | [A KD-positive counterexample to the SLD conjecture in arXiv:2511.01996v2, Section 6.3 after (6.23), p. 43](https://github.com/mathesis-papers/slbd2026) | 2 | [DOI](https://doi.org/10.5281/zenodo.23971327) |  | 0 / 0 / 0 | 8 no target yet |
-| [Colin Barker's coordination conjectures for the kisrhombille tiling](https://github.com/mathesis-papers/sloane298040) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
+| [Colin Barker's coordination conjectures for the kisrhombille tiling](https://github.com/mathesis-papers/sloane298040) | 2 | [DOI](https://doi.org/10.5281/zenodo.24673310) |  | 0 / 0 / 0 | 2 no target yet |
 | [Sloane's honeycomb-cylinder conjectures: a direct proof after Diudea and Zhang et al.](https://github.com/mathesis-papers/sloane329512) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636724) |  | 0 / 0 / 0 | 2 no target yet |
 | [Spectral extensions of Vinay (2019) and Wicklin (2021): resolving Spezia's conjectures in OEIS A322844, COMMENTS, 28 December 2018 and 6 January 2019](https://github.com/mathesis-papers/sp322844-serpentine) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408323) |  | 0 / 0 / 0 | 11 no target yet |
 | [Rank-two extensions of Spezia's 2018 determinant result: the two conjectures in OEIS A322844, Comments (revision 68)](https://github.com/mathesis-papers/sp322844-serpentine-higher) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404952) |  | 0 / 0 / 0 | 8 no target yet |
@@ -260,7 +260,7 @@ Snapshot: `2026-11-30T08:54:40.372377207Z`.
 | [Exact least prime factors and exceptional classes for Wu's conjectures on (2^{2^n}+1)2^{2^{2^n}}-1](https://github.com/mathesis-papers/10.5281-zenodo.24410621) | 3 | [DOI](https://doi.org/10.5281/zenodo.24410622) |  | 0 / 0 / 0 | 5 no target yet |
 | [A strict gap in the noisy-GHZ equality question of Xu et al., Section 4.2, page 12 of arXiv:2211.05563v1](https://github.com/mathesis-papers/10.5281-zenodo.23919078) | [1](https://github.com/mathesis-papers/10.5281-zenodo.23919078/tree/main/versions/v1/publication/) | [DOI](https://doi.org/10.5281/zenodo.23919079) | en, zh | 0 / 0 / 0 | 3 no target yet |
 | [An alternative proof extending Kang's refutation of Yang–Chu–Zhang (2015), Conjecture 1(ii), p. 15](https://github.com/mathesis-papers/ycz2015-psicm) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407832) |  | 0 / 0 / 0 | 3 no target yet |
-| [Yin's finite polygamma majorization conjecture: a direct Gao–Yang–Tian specialization and a unique-minimum theorem](https://github.com/mathesis-papers/yin-polygamma-majorization-refutation) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 8 no target yet |
+| [Yin's finite polygamma majorization conjecture: a direct Gao–Yang–Tian specialization and a unique-minimum theorem](https://github.com/mathesis-papers/yin-polygamma-majorization-refutation) | 3 | [DOI](https://doi.org/10.5281/zenodo.24670665) |  | 0 / 0 / 0 | 8 no target yet |
 | [Fixed points of superchannels for dephasing-covariant channels](https://github.com/mathesis-papers/yoeli-gour-destruction-superchannel) | 4 | [DOI](https://doi.org/10.5281/zenodo.24410104) |  | 0 / 0 / 0 | 6 no target yet |
 | [Prime-factor densities in Euler forms: a refutation of Zelinsky's Conjecture 1](https://github.com/mathesis-papers/zelinsky-2021-conjecture-1-or-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24598410) |  | 0 / 0 / 0 | 2 no target yet |
 | [The density of Zelinsky's radical-component set](https://github.com/mathesis-papers/zelinsky-2026-radical-component-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24654517) |  | 0 / 0 / 0 | 3 no target yet |
