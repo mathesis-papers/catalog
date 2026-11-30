@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
 };
 
@@ -22,6 +22,65 @@ pub struct Update {
     pub files: BTreeMap<String, Vec<u8>>,
     pub modes: BTreeMap<String, String>,
     pub managed: BTreeSet<String>,
+}
+
+/// One apply invocation's runtime selection. Book projections and ownership
+/// checks remain independent; only the admitted launcher's executable is reused.
+#[derive(Default)]
+pub struct Runtime {
+    resolved: Option<(PathBuf, String, PathBuf)>,
+}
+
+impl Runtime {
+    fn binary(&mut self, template: &Path, revision: &str, repo: &str) -> Result<&Path> {
+        if self.resolved.is_none() {
+            let launcher = template.join("docs/layer-mathesis/mathesis");
+            let identity = execute(
+                Command::new("bash").arg(&launcher).arg("runtime-identity"),
+                repo,
+                "runtime resolution",
+            )?;
+            let identity = std::str::from_utf8(&identity)
+                .map_err(|_| Error::Invalid("native runtime identity is not UTF-8".into()))?
+                .trim();
+            ensure(
+                matches(r"^[a-f0-9]{64}$", identity),
+                "admitted launcher returned an invalid native runtime identity",
+            )?;
+            // d4dbffe's launcher owns this source-addressed cache layout. Resolve
+            // only after it has built/validated the executable, then pass it back
+            // through its supported BIN boundary, never execute a guessed path.
+            let binary = std::env::var_os("MATHESIS_LAYER_BIN")
+                .filter(|p| !p.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    template.join(format!(
+                        ".cache/mathesis-layer/{identity}/target/release/mathesis-layer"
+                    ))
+                })
+                .canonicalize()?;
+            let verified = execute(
+                Command::new("bash")
+                    .arg(&launcher)
+                    .arg("runtime-identity")
+                    .env("MATHESIS_LAYER_BIN", &binary)
+                    .env("MATHESIS_LAYER_NO_BUILD", "1"),
+                repo,
+                "resolved runtime validation",
+            )?;
+            ensure(
+                verified == format!("{identity}\n").as_bytes(),
+                "resolved native runtime identity changed",
+            )?;
+            self.resolved = Some((template.into(), revision.into(), binary));
+        }
+        let (selected_template, selected_revision, binary) = self.resolved.as_ref().unwrap();
+        ensure(
+            selected_template == template && selected_revision == revision,
+            "native runtime reuse requires the same admitted template revision",
+        )?;
+        Ok(binary)
+    }
 }
 
 fn config(data: &[u8]) -> Result<Value> {
@@ -40,7 +99,7 @@ fn owned(name: &str, cfg: &Value) -> bool {
         }
     })
 }
-fn execute(command: &mut Command, repo: &str, phase: &str) -> Result<()> {
+fn execute(command: &mut Command, repo: &str, phase: &str) -> Result<Vec<u8>> {
     let output = command.output()?;
     if !output.status.success() {
         let detail = format!(
@@ -50,7 +109,7 @@ fn execute(command: &mut Command, repo: &str, phase: &str) -> Result<()> {
         );
         return Err(Error::Conflict(format!("{repo}: native Mathesis layer {phase} failed; preserve custom hooks/files and resolve with the book/layer owner using tbook template update --layer mathesis (never --force). No book transaction applied. {}", &detail[detail.floor_char_boundary(detail.len().saturating_sub(8000))..])));
     }
-    Ok(())
+    Ok(output.stdout)
 }
 
 /// Plan only: GETs and disposable local work. Caller includes additions/deletions
@@ -62,6 +121,24 @@ pub fn plan(
     remote: &State,
     template: &Path,
     overrides: &BTreeMap<String, Vec<u8>>,
+) -> Result<Update> {
+    plan_with_runtime(
+        api,
+        repo,
+        remote,
+        template,
+        overrides,
+        &mut Runtime::default(),
+    )
+}
+
+pub fn plan_with_runtime(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    template: &Path,
+    overrides: &BTreeMap<String, Vec<u8>>,
+    runtime: &mut Runtime,
 ) -> Result<Update> {
     let entries = &remote.entries;
     let installed = entries.contains_key(CONFIG) || entries.contains_key(MANIFEST);
@@ -215,6 +292,7 @@ pub fn plan(
     }
     // Read-only three-way preview comes from the admitted external tbook, never
     // downloaded book code. Its actual ABI bridges invoke the Rust migration.
+    let binary = runtime.binary(&template, &revision, repo)?;
     let updater = |dry: bool| {
         let mut c = Command::new("bash");
         c.arg(template.join("tbook"))
@@ -226,6 +304,8 @@ pub fn plan(
         }
         c.current_dir(root)
             .env("TBOOK_ROOT", root)
+            .env("MATHESIS_LAYER_BIN", binary)
+            .env("MATHESIS_LAYER_NO_BUILD", "1")
             .env("PYTHONDONTWRITEBYTECODE", "1")
             .env_remove("PYTHONPATH");
         c
@@ -241,7 +321,9 @@ pub fn plan(
             .arg("--layer-assets")
             .arg(template.join("docs/layer-mathesis"))
             .args(["migrate", "--version", "0.3.1"])
-            .current_dir(root),
+            .current_dir(root)
+            .env("MATHESIS_LAYER_BIN", binary)
+            .env("MATHESIS_LAYER_NO_BUILD", "1"),
         repo,
         "hook recognition",
     )?;
@@ -340,4 +422,160 @@ pub fn plan(
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Run with a private environment: other tests may use a real supplied BIN.
+    // The fixture is byte-identical to d4dbffe's admitted launcher. The compiler
+    // stand-in measures launcher resolution/build calls; real Rust/migrations
+    // are additionally exercised by the opt-in captured-input replay.
+    #[test]
+    fn runtime_reuse_boundary() {
+        if let Some(root) = std::env::var_os("MATHESIS_REUSE_TEST_ROOT") {
+            let root = PathBuf::from(root);
+            let template = root.join("template").canonicalize().unwrap();
+            let revision = "a".repeat(40);
+            let mut runtime = Runtime::default();
+            let binary = runtime
+                .binary(&template, &revision, "first")
+                .unwrap()
+                .to_owned();
+            let calls = fs::read(root.join("calls")).unwrap();
+            assert_eq!(
+                fs::read_to_string(root.join("builds"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1
+            );
+            assert_eq!(
+                runtime.binary(&template, &revision, "retry").unwrap(),
+                binary
+            );
+            assert_eq!(
+                fs::read(root.join("calls")).unwrap(),
+                calls,
+                "runtime resolved again"
+            );
+            assert!(runtime
+                .binary(&template, &"b".repeat(40), "changed-pin")
+                .is_err());
+            for consumer in ["first-book", "separate-book", "same-version-retry"] {
+                let consumer = root.join(consumer);
+                collection::copy_tree(&template.join("docs"), &consumer.join("docs")).unwrap();
+                execute(
+                    Command::new("bash")
+                        .arg(consumer.join("docs/layer-mathesis/mathesis"))
+                        .args(["--root", consumer.to_str().unwrap(), "migrate"])
+                        .env("MATHESIS_LAYER_BIN", &binary)
+                        .env("MATHESIS_LAYER_NO_BUILD", "1"),
+                    "consumer",
+                    "migration",
+                )
+                .unwrap();
+            }
+            assert!(Runtime::default()
+                .binary(&template, &revision, "existing-cache")
+                .is_ok());
+            for bad in [
+                root.join("stale"),
+                PathBuf::from("/usr/bin/true"),
+                root.join("absent"),
+            ] {
+                std::env::set_var("MATHESIS_LAYER_BIN", &bad);
+                assert!(Runtime::default()
+                    .binary(&template, &revision, "invalid-provided")
+                    .is_err());
+            }
+            std::env::set_var("MATHESIS_LAYER_BIN", &binary);
+            assert_eq!(
+                Runtime::default()
+                    .binary(&template, &revision, "valid-provided")
+                    .unwrap(),
+                binary
+            );
+            // Source identity is still checked by every consumer's launcher,
+            // even after the invocation has selected its reusable executable.
+            fs::write(
+                template.join("docs/layer-mathesis/native/src/main.rs"),
+                "modified source\n",
+            )
+            .unwrap();
+            assert!(execute(
+                Command::new("bash")
+                    .arg(template.join("docs/layer-mathesis/mathesis"))
+                    .arg("runtime-identity")
+                    .env("MATHESIS_LAYER_BIN", &binary),
+                "modified-source",
+                "identity",
+            )
+            .is_err());
+            assert_eq!(
+                fs::read_to_string(root.join("builds"))
+                    .unwrap()
+                    .lines()
+                    .count(),
+                1,
+                "consumer/retry/invalid binary caused another build"
+            );
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let layer = root.join("template/docs/layer-mathesis");
+        fs::create_dir_all(layer.join("native/src")).unwrap();
+        fs::write(
+            layer.join("mathesis"),
+            include_bytes!("../tests/fixtures/native-launcher-d4dbffe.bash"),
+        )
+        .unwrap();
+        let mut sources = Vec::new();
+        for (name, data) in [
+            ("Cargo.lock", "locked\n"),
+            ("Cargo.toml", "manifest\n"),
+            ("build.rs", "build\n"),
+            ("legacy-site-hooks.json", "[]\n"),
+            ("src/main.rs", "fn main() {}\n"),
+        ] {
+            fs::write(layer.join("native").join(name), data).unwrap();
+            sources.extend_from_slice(format!("{name}\n{data}").as_bytes());
+        }
+        put_file(&root.join("runtime"), b"#!/bin/sh\nprintf '%s\\t%s\\n' \"$0\" \"$*\" >> \"$MATHESIS_REUSE_TEST_ROOT/calls\"\nif [ \"$1\" = runtime-identity ]; then printf '%s\\n' \"$MATHESIS_REUSE_TEST_ID\"; fi\n", "100755").unwrap();
+        put_file(
+            &root.join("stale"),
+            format!("#!/bin/sh\nprintf '%s\\n' '{}'\n", "0".repeat(64)).as_bytes(),
+            "100755",
+        )
+        .unwrap();
+        put_file(&root.join("bin/cargo"), b"#!/bin/sh\nset -eu\nprintf 'build\\n' >> \"$MATHESIS_REUSE_TEST_ROOT/builds\"\nwhile [ \"$1\" != --target-dir ]; do shift; done\nshift\nmkdir -p \"$1/release\"\ncp \"$MATHESIS_REUSE_TEST_ROOT/runtime\" \"$1/release/mathesis-layer\"\n", "100755").unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "book_runtime::tests::runtime_reuse_boundary",
+                "--nocapture",
+            ])
+            .env("MATHESIS_REUSE_TEST_ROOT", root)
+            .env("MATHESIS_REUSE_TEST_ID", sha(&sources))
+            .env(
+                "PATH",
+                format!(
+                    "{}:{}",
+                    root.join("bin").display(),
+                    std::env::var("PATH").unwrap()
+                ),
+            )
+            .env_remove("MATHESIS_LAYER_BIN")
+            .env_remove("MATHESIS_LAYER_NO_BUILD")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }
