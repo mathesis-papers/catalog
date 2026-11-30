@@ -21,3 +21,5 @@ pub mod products;
 pub mod provider;
 #[cfg(feature = "pipeline")]
 pub mod publisher;
+#[cfg(feature = "pipeline")]
+pub mod registration;

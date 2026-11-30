@@ -86,6 +86,7 @@ pub fn relocate_book(
     files: &BTreeMap<String, Vec<u8>>,
     old: &str,
     new: &str,
+    registration_repo: &str,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     let paper: Value = serde_json::from_slice(&files["paper.json"])?;
     let marker: Value = serde_json::from_slice(&files[".mathesis/generated.json"])?;
@@ -105,6 +106,10 @@ pub fn relocate_book(
         .and_then(|site| site.get("repo"))
         .and_then(toml::Value::as_str)
         .unwrap_or("");
+    ensure(
+        registration_repo == source_repo || registration_repo == consumer_repo,
+        "unsupported registration repository",
+    )?;
     ensure(
         (configured_repo == source_repo || configured_repo == consumer_repo)
             && config
@@ -135,7 +140,7 @@ pub fn relocate_book(
         config
             .replace(
                 &format!("repo = \"{configured_repo}\""),
-                &format!("repo = \"{consumer_repo}\""),
+                &format!("repo = \"{registration_repo}\""),
             )
             .replace(found[0], &format!("base_url = \"{SITE}/{new}/\""))
             .into_bytes(),

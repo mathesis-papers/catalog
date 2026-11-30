@@ -17,6 +17,7 @@ struct Git {
     heads: BTreeMap<String, String>,
     calls: Vec<(String, String, Option<Value>)>,
     counter: u64,
+    pages: BTreeMap<String, Value>,
 }
 impl Git {
     fn head(&self, repo: &str) -> String {
@@ -26,6 +27,12 @@ impl Git {
 impl Api for Git {
     fn call(&mut self, m: &str, p: &str, b: Option<&Value>, _: bool) -> Result<Option<Value>> {
         self.calls.push((m.into(), p.into(), b.cloned()));
+        if m == "GET" && p.starts_with("/repos/the-omega-institute/trureturing-requests/") {
+            return self.pages.get(p).cloned().map(Some).ok_or_else(|| {
+                Error::Invalid(format!("uncaptured canonical registration page: {p}"))
+            });
+        }
+
         Ok(Some(json!({"sha":"b".repeat(40)})))
     }
     fn repo(&mut self, n: &str, _: bool) -> Result<Option<Value>> {
@@ -1540,7 +1547,7 @@ fn publication_paper(work: &str, repo: &str, version: u64, pdf: &[u8], source: &
 }
 
 #[test]
-fn ordinary_book_alias_adaptation_sets_consumer_config_and_keeps_frozen_credit() {
+fn ordinary_book_alias_adaptation_preserves_registration_and_frozen_credit() {
     for recorded_repo in ["original", "canonical"] {
         for configured_repo in [recorded_repo, "canonical"] {
             for base in ["original", "canonical"] {
@@ -1554,8 +1561,13 @@ fn ordinary_book_alias_adaptation_sets_consumer_config_and_keeps_frozen_credit()
                     ("README.md".into(), [prefix.as_slice(), collection::FRONT.as_bytes(), b"Read https://papers.trureturing.org/original/\n"].concat()),
                     ("site.toml".into(), format!("[site]\nrepo = \"mathesis-papers/{configured_repo}\"\nbase_url = \"https://papers.trureturing.org/{base}/\"\n[books]\norder = [\"original-book\"]\n").into_bytes()),
                 ]);
-                let adapted =
-                    collection::relocate_book(&original, "original", "canonical").unwrap();
+                let adapted = collection::relocate_book(
+                    &original,
+                    "original",
+                    "canonical",
+                    &format!("mathesis-papers/{configured_repo}"),
+                )
+                .unwrap();
                 for name in ["paper.json", ".mathesis/generated.json"] {
                     assert_eq!(adapted[name], original[name]);
                 }
@@ -1567,7 +1579,7 @@ fn ordinary_book_alias_adaptation_sets_consumer_config_and_keeps_frozen_credit()
                     toml::from_str(std::str::from_utf8(&adapted["site.toml"]).unwrap()).unwrap();
                 assert_eq!(
                     site["site"]["repo"].as_str(),
-                    Some("mathesis-papers/canonical")
+                    Some(format!("mathesis-papers/{configured_repo}").as_str())
                 );
                 assert_eq!(
                     site["site"]["base_url"].as_str(),
@@ -1575,19 +1587,43 @@ fn ordinary_book_alias_adaptation_sets_consumer_config_and_keeps_frozen_credit()
                 );
                 assert_eq!(site["books"]["order"][0].as_str(), Some("original-book"));
                 assert_eq!(
-                    collection::relocate_book(&adapted, "original", "canonical").unwrap(),
+                    collection::relocate_book(
+                        &adapted,
+                        "original",
+                        "canonical",
+                        &format!("mathesis-papers/{configured_repo}")
+                    )
+                    .unwrap(),
                     adapted
                 );
                 let mut foreign = original.clone();
                 // An expected address in a comment cannot authorize a foreign table value.
                 foreign.insert("site.toml".into(), format!("[site]\n# repo = \"mathesis-papers/{recorded_repo}\"\nrepo = \"other/foreign\"\nbase_url = \"https://papers.trureturing.org/{base}/\"\n").into_bytes());
-                assert!(collection::relocate_book(&foreign, "original", "canonical").is_err());
+                assert!(collection::relocate_book(
+                    &foreign,
+                    "original",
+                    "canonical",
+                    &format!("mathesis-papers/{configured_repo}")
+                )
+                .is_err());
                 let mut edited = original.clone();
                 edited.get_mut("paper.json").unwrap().push(b' ');
-                assert!(collection::relocate_book(&edited, "original", "canonical").is_err());
+                assert!(collection::relocate_book(
+                    &edited,
+                    "original",
+                    "canonical",
+                    &format!("mathesis-papers/{configured_repo}")
+                )
+                .is_err());
                 let mut edited = original.clone();
                 edited.get_mut("README.md").unwrap()[0] = b'X';
-                assert!(collection::relocate_book(&edited, "original", "canonical").is_err());
+                assert!(collection::relocate_book(
+                    &edited,
+                    "original",
+                    "canonical",
+                    &format!("mathesis-papers/{configured_repo}")
+                )
+                .is_err());
             }
         }
     }
@@ -2609,20 +2645,17 @@ fn actual_v050_book_uses_existing_v060_and_native_migrations_without_content_rew
     println!("Actual Chen 0.5.0 -> 0.8.0 passed: existing v0.6.0 adds empty films/.gitkeep; frozen/content/history/pin/credit bytes unchanged; native retry stable; external writes=0.");
 }
 
-/// Capture the exact public trees below (including executable/symlink modes).
-/// All API mutations use the in-memory Git implementation; native site checks
-/// consume the existing build-manifest interface, without rendering a book.
+/// Exact public source trees are inputs; every API mutation stays in memory.
+/// The admitted template donor is reused, without a new checkout or media build.
 #[test]
-#[ignore = "requires exact public consumer snapshots and the pinned native runtime"]
-fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
-    let inputs =
-        std::path::PathBuf::from(std::env::var("MATHESIS_NATIVE_CONSUMER_INPUTS").unwrap());
+#[ignore = "requires the five exact current public trees and candidate native runtime"]
+fn actual_registration_class_survives_two_ordinary_publisher_passes() {
+    let inputs = std::path::PathBuf::from(std::env::var("MATHESIS_REGISTRATION_INPUTS").unwrap());
     let template = std::path::PathBuf::from(std::env::var("MATHESIS_NATIVE_TEMPLATE").unwrap());
-    let pin = "0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6";
     let controls = Path::new(env!("CARGO_MANIFEST_DIR"));
     let admitted = read(&controls.join("publisher.json")).unwrap();
     let admitted_mapping = read(&controls.join("repositories.json")).unwrap();
-    assert_eq!(admitted["template_commit"], pin);
+    let pin = s(&admitted["template_commit"]);
     assert_eq!(
         cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
         pin
@@ -2631,35 +2664,44 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
         (
             "a320",
             "a320043-square-values-refutation",
-            "26aaa77b859124e2c67831a0dc0ef38d55143bd2",
+            "359bdd4dce56600bc6b17c4f1f3554589a2dcee7",
         ),
         (
             "chen",
             "10.5281-zenodo.23957559",
-            "ec66b6dfd399db200df4d4e8c300e4285b758dc5",
+            "115b3ed1444597bec895ffc3c5930b8f5c00d156",
         ),
         (
-            "baseline",
+            "renamed",
+            "10.5281-zenodo.23919065",
+            "e004e025f955a8b2814181cdafdcb37546cc89bb",
+        ),
+        (
+            "direct",
+            "abbott-2019-sequential-weak-pointer-bound",
+            "1092f28846d10a0e1f4cdf238d7faec3f80e31f6",
+        ),
+        (
+            "unbadged",
             "aks2610-twin-free-theta-separation",
-            "bfc65040c3fb0c8e32280d834a3a2b9462ac0264",
+            "4db7f57270490d59d8399d0711bb2df09fae1e65",
         ),
     ];
+    let registrations: Value =
+        serde_json::from_str(include_str!("fixtures/registrations/current-class.json")).unwrap();
+
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("source");
     let stage = tmp.path().join("stage");
     let output = stage.join("output");
-    run(
-        &[
-            "git".into(),
-            "clone".into(),
-            "--shared".into(),
-            template.to_string_lossy().into_owned(),
-            stage.join("template").to_string_lossy().into_owned(),
-        ],
-        None,
-    )
-    .unwrap();
+    std::fs::create_dir_all(&stage).unwrap();
+    std::os::unix::fs::symlink(&template, stage.join("template")).unwrap();
     let mut git = Git::default();
+    git.pages = object(&registrations["pages"])
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     let mut mapping = json!({});
     let mut aliases = json!({});
     let mut works = vec![];
@@ -2673,9 +2715,12 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
         assert_eq!(admitted_mapping[work], repo);
         assert!(arr(&admitted["book_works"]).contains(&json!(work)));
         mapping[work] = json!(repo);
-        if paper["work"]["repository_name"] != repo {
-            assert!(arr(&admitted["repository_aliases"][work])
-                .contains(&paper["work"]["repository_name"]));
+        if !admitted["repository_aliases"][work].is_null() {
+            assert!(
+                paper["work"]["repository_name"] == repo
+                    || arr(&admitted["repository_aliases"][work])
+                        .contains(&paper["work"]["repository_name"])
+            );
             aliases[work] = admitted["repository_aliases"][work].clone();
         }
         git.heads.insert(repo.into(), commit.into());
@@ -2693,7 +2738,7 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
         assert_eq!(installed["template"]["version"].as_str(), Some("0.8.0"));
         // This native baseline retains a v2 book while its current manuscript
         // is already published at v3. Reuse that frozen projection unchanged.
-        let publication_version = if label == "baseline" {
+        let publication_version = if label == "unbadged" {
             json!(3)
         } else {
             paper["work"]["current_version"].clone()
@@ -2789,15 +2834,47 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
         }
         let site: toml::Value =
             toml::from_str(&std::fs::read_to_string(root.join("site.toml")).unwrap()).unwrap();
+        let expected_registration =
+            s(&read(&inputs.join(format!("{label}.json"))).unwrap()["registration"][0]).to_owned();
         assert_eq!(
             site["site"]["repo"].as_str(),
-            Some(format!("mathesis-papers/{repo}").as_str())
+            Some(expected_registration.as_str())
         );
+        // Invoke the actual external registration checker independently for each
+        // edition. Only its GET transport is replaced with exact captured docs.
+        let checker = r#"import json, sys
+from tbook import config, model, requests
+fixture = json.load(open(sys.argv[1]))
+requests._api = lambda p: fixture['pages']['/repos/the-omega-institute/trureturing-requests' + p]
+site = config.load_site()
+editions = [ed for book in config.load_books() for ed in model.load_book_models(book).values()]
+for lang in ['en', 'zh']:
+    selected = [ed for ed in editions if ed.lang == lang]
+    issues = requests.check(selected, site)
+    assert not issues, [i.message for i in issues]
+    print(lang, 'actual tbook registrations:', sum(1 for _ in requests.entries(selected)))
+"#;
+        let checked = std::process::Command::new("python3")
+            .args(["-c", checker])
+            .arg(controls.join("tests/fixtures/registrations/current-class.json"))
+            .env("PYTHONPATH", template.join("tools"))
+            .env("TBOOK_ROOT", &root)
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .env_remove("TBOOK_REPO")
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        assert!(
+            checked.status.success(),
+            "{}",
+            String::from_utf8_lossy(&checked.stderr)
+        );
+        print!("{}", String::from_utf8_lossy(&checked.stdout));
         let paper = read(&root.join("paper.json")).unwrap();
         let book = read(&root.join(".mathesis/book.json")).unwrap();
         let slug = s(&book["book"]);
         let out = tmp.path().join("sites").join(label);
-        write(&out.join("manifest.json"), &json!({"schema":"trureturing-books.site.v1","site":{"repo":format!("mathesis-papers/{repo}")},"books":[{"slug":slug,"editions":[{"lang":"zh","html":format!("{slug}/zh/")},{"lang":"en","html":format!("{slug}/en/")}],"files":[],"media":{"viz":[],"films":[]}}]})).unwrap();
+        write(&out.join("manifest.json"), &json!({"schema":"trureturing-books.site.v1","site":{"repo":expected_registration},"books":[{"slug":slug,"editions":[{"lang":"zh","html":format!("{slug}/zh/")},{"lang":"en","html":format!("{slug}/en/")}],"files":[],"media":{"viz":[],"films":[]}}]})).unwrap();
         for path in [
             format!("{slug}/index.html"),
             format!("{slug}/zh/index.html"),
@@ -2859,7 +2936,7 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
                 "332a6641a91997beec7ab6360a0779fbce5133d7dcc8517bbce4490154b79aff"
             );
         }
-        if label != "baseline" {
+        if label != "unbadged" {
             let alias = root.join(format!(
                 "versions/v{}/publication/paper.json",
                 paper["work"]["current_version"]
@@ -2878,6 +2955,42 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
         git.files, stable,
         "ordinary publisher retry changed installed bytes"
     );
+    // Identity gaps are read-only failures before any configuration rewrite.
+    let chen_repo = "10.5281-zenodo.23957559";
+    let mapping_path = format!("{chen_repo}/.mathesis/book.json");
+    let original_mapping = git.files[&mapping_path].clone();
+    for field in ["work", "version"] {
+        let mut mapping: Value = serde_json::from_slice(&original_mapping).unwrap();
+        mapping[field] = if field == "work" {
+            json!("foreign-work")
+        } else {
+            json!(999)
+        };
+        git.files.insert(mapping_path.clone(), packed(&mapping));
+        let remote = git.state(chen_repo).unwrap();
+        let saved = [
+            "paper.json",
+            ".mathesis/generated.json",
+            "site.toml",
+            "README.md",
+        ]
+        .map(|n| (n.to_owned(), git.files[&format!("{chen_repo}/{n}")].clone()))
+        .into_iter()
+        .collect();
+        let unchanged = git.files.clone();
+        assert!(mathesis_catalog_control::registration::relocate(
+            &mut git,
+            chen_repo,
+            &remote,
+            &template,
+            &saved,
+            "chen-chen-step-m-eulerian-parity-positivity",
+            "chen-chen-step-m-eulerian-parity-positivity"
+        )
+        .is_err());
+        assert_eq!(git.files, unchanged);
+    }
+    git.files.insert(mapping_path, original_mapping);
     // A customized installed file remains an ordinary updater conflict.
     let repo = cases[0].1;
     git.files
@@ -2893,6 +3006,6 @@ fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
     assert!(git
         .calls
         .iter()
-        .all(|(_, path, _)| !path.contains("trureturing-requests")));
-    println!("ordinary native publisher replay: consumers=3; retries stable; custom managed edit rejected; original canonical request queue untouched; external writes=0");
+        .all(|(method, path, _)| !path.contains("trureturing-requests") || method == "GET"));
+    println!("ordinary native publisher replay: consumers=5; retries stable; foreign work/version and custom managed edit rejected; original canonical request queue untouched; external writes=0");
 }

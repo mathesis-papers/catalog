@@ -171,13 +171,29 @@ factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
 
 Renamed books keep their frozen root `paper.json`, source, DOI, credit and
-request registrations. The existing alias adapter sets both `site.repo` and
-`base_url` to the admitted canonical consumer; retries accept that same address.
+request registrations. The existing alias adapter sets `base_url` to the
+admitted canonical consumer. It obtains written-proof uses through the admitted
+external `tbook requests --json` interface, then reads the canonical issues and
+paginated comments. It selects the single source/current repository identity
+whose exact marker and exact DOI/source clause occur together in one document
+for every use. Valid registrations remain unchanged; missing, split, conflicting
+or unsupported identities fail before that book's transaction. No lexical name,
+DOI spelling, redirect or alias order establishes registration. Unbadged links
+create no written-proof obligation. `site.repo` retains this source/registration
+identity, independently of public routing. In particular, the observed Chen
+registrations use its historical slug while A320 uses its current slug.
 The template owns validation of a root source alias against the hash-verified,
 same-work, same-version `versions/vN/publication/paper.json`. The catalog does
 not define another alias-validation policy. The pinned template revision
-`0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6` must be admitted to template main,
+`9ac4693f93ff4b5d41717be9ff8ddcbe02788bac` must be admitted to template main,
 preserving its ancestry, before catalog cutover.
+
+The native materials emitter independently validates `site.base_url` against
+that existing publication authority, and emits canonical repository, reading,
+media and download URLs. Its input manifest still retains the configured
+`site.repo`. The ordinary upstream online consistency/Pages gates remain
+required; native offline checks and the hermetic class fixture are insufficient
+to establish live publication or anonymous material availability.
 
 The ordinary layer updater receives `--to` with that exact revision. This
 supports a changed managed manifest while the native version remains 0.8.0;
