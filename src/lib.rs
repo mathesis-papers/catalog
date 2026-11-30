@@ -1,4 +1,6 @@
 #[cfg(feature = "pipeline")]
+pub mod book_runtime;
+#[cfg(feature = "pipeline")]
 pub mod cli;
 #[cfg(feature = "pipeline")]
 pub mod collection;
