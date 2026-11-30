@@ -36,6 +36,19 @@ The catalog uses the existing versioned JSON CLI protocols:
 - `mathesis-catalog snapshot/fetch/render/check` retains its existing arguments. `check` validates formalization output through the SDK's native checker. Staging rejects any generated `.py` file, so the old SDK pin cannot silently keep Python production controls active.
 - `docs/layer-mathesis/mathesis --root ROOT fill/check/front` is the I3 native template interface. `MATHESIS_LAYER_CONTROL` can read legacy layer assets through the admitted native adapter. Saved material sources automatically stage the exact `production.json.template_commit` during ordinary reconcile, including first-publication recovery after the existing SDK `resume_build` gate. The saved provider identity retains its original template pin. Imports retain the admitted template's managed files, apply saved content and independently approved pin repairs, and invoke that template's native `migrate --version 0.8.0` hook migration. Original and operator-validated archives remain immutable. A surviving Python site hook is refused before rendering; no legacy Mathesis Python executes as a fallback.
 
+The current execution pins in both `publisher.json` and `production.json` are
+`5cdf555de3c77d55930693454002e3c42b0b3e77`, the combined registration/routing and
+Div-boundary parser candidate. `publisher::prepare` checks out the former for
+ordinary apply. `hosted::reconcile` reads the latter for new preparation and
+saved-source recovery after SDK policy approval; published current-version
+jobs enter through `adapt_template`. `hosted::prepare` selects the current pin
+for `sources_saved`, and `restore_sources` records adaptation separately from
+the immutable saved identity. Provider observation/bootstrap retains the
+original request's template and serialized body until sources are saved.
+Publication-pending readback retains its exact existing receipt. Pin alignment
+does not mutate ledger jobs, recovery approvals, provider profiles or source
+archives. See `PUBLISHER.md` for the external parser and host dependency boundary.
+
 Prepared content envelopes include `paper_control`, the native control argv for their selected paper and assets. When a saved book lacks native controls, preparation, the author process and host validation reuse the run's pinned template through the existing `--layer-assets` adapter. The prompt supplies that argv for subsequent worker commands; new source bootstraps also export `MATHESIS_LAYER_CONTROL` for the pinned template. This does not rewrite legacy content or change the production identity. Saved provider requests retain their original serialized bytes and operation keys.
 
 ### Existing published books: ordinary native cutover

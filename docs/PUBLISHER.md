@@ -185,8 +185,31 @@ registrations use its historical slug while A320 uses its current slug.
 The template owns validation of a root source alias against the hash-verified,
 same-work, same-version `versions/vN/publication/paper.json`. The catalog does
 not define another alias-validation policy. The pinned template revision
-`9ac4693f93ff4b5d41717be9ff8ddcbe02788bac` must be admitted to template main,
+`5cdf555de3c77d55930693454002e3c42b0b3e77` must be admitted to template main,
 preserving its ancestry, before catalog cutover.
+
+Both mutable execution pins, `publisher.json.template_commit` and
+`production.json.template_commit`, select this combined registration/routing and
+Markdown compatibility candidate. Ordinary publisher apply uses the former.
+Hosted `reconcile` passes the latter to the existing SDK `adapt_template` policy
+for a published current-version job; after `resume_build`, `sources_saved`
+preparation imports with that pin and `restore_sources` records a separate
+source-template adaptation receipt. New preparation uses the same production
+pin. Saved `identity.template_commit` (including legacy `88758ae8` identities),
+serialized provider request bytes, operation keys, receipts, source archive
+hashes, approved recovery records and profiles retain their original values.
+Uncertain intents remain under the existing reconciliation policy; a missing
+receipt or 404 does not authorize another provider operation.
+
+The template's private Rust parser adapter adds blank Div boundaries only to
+Pandoc's in-memory input, preserving original book and mapping bytes. Pandoc
+continues to read the AST; exact claim, GID, written-proof and source checks
+remain mandatory. The admitted external `tbook requests --json` call used by
+registration runs on the publisher host with Python >=3.11 and its standard
+library alone. It neither invokes Pandoc nor requires renderer dependencies,
+credentials or an install. Full native book checking still uses the existing
+Pandoc executable supplied by the renderer's tbook dependencies; local parser
+and registration replays do not replace online consistency or Pages checks.
 
 The native materials emitter independently validates `site.base_url` against
 that existing publication authority, and emits canonical repository, reading,
