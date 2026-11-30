@@ -9,17 +9,37 @@ on:
         description: Stage and check only (no App token or GitHub writes)
         type: boolean
         default: false
+      probe_only:
+        description: Check configured CMA lanes and sandbox isolation without starting an agent or publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: mathesis-papers-publisher
+  group: ${{ inputs.probe_only && 'mathesis-material-access-probe' || 'mathesis-papers-publisher' }}
   cancel-in-progress: false
 
 jobs:
+  material-access:
+    if: github.event_name == 'workflow_dispatch' && inputs.probe_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --release
+      - name: Read workspace and sandbox facts without creating agents
+        env:
+          CMA_TOKEN: ${{ secrets.MATHESIS_MATERIALS_CMA_TOKEN }}
+          CMA_ORIGIN: ${{ vars.MATHESIS_MATERIALS_CMA_ORIGIN || 'https://cma.nyxid.ai' }}
+          CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
+          CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
+        run: scripts/catalog-control hosted-materials probe --workspace "$RUNNER_TEMP/mathesis-materials"
   publish:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: (!inputs.probe_only) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     # A single material build may include a narrated film. Core publication
     # finishes first; provider observation itself never blocks on a model turn.
