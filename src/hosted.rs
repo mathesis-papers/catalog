@@ -350,6 +350,28 @@ pub fn reconcile(
     workspaces: &BTreeMap<String, String>,
     factory_stage: Option<&Path>,
 ) -> Result<Value> {
+    reconcile_with_readback(
+        root,
+        workspace,
+        config,
+        ledger,
+        provider,
+        workspaces,
+        factory_stage,
+        &Http::new()?,
+    )
+}
+
+fn reconcile_with_readback(
+    root: &Path,
+    workspace: &Path,
+    config: &Value,
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    workspaces: &BTreeMap<String, String>,
+    factory_stage: Option<&Path>,
+    readback_http: &dyn crate::doi::Fetch,
+) -> Result<Value> {
     let all = ledger.jobs()?;
     let capacity = config["authoring_concurrency"].as_u64().unwrap_or(1);
     admission(&all, capacity)?;
@@ -396,7 +418,7 @@ pub fn reconcile(
             // A prior caller may have stamped its planned migration instead of
             // the template in the successful build. Verify that publication
             // before allowing SDK policy to decide whether another render is due.
-            match repair_published_template(ledger, state, &http) {
+            match repair_published_template(ledger, state, readback_http) {
                 Ok(true) => {}
                 Ok(false) => continue,
                 Err(e) => {
@@ -430,7 +452,7 @@ pub fn reconcile(
             }
         }
         if state["phase"] == "publication_pending" {
-            match readback(ledger, state, &http) {
+            match readback(ledger, state, readback_http) {
                 Ok(_) => {}
                 Err(e) => wait(ledger, state, "public_readback", &e)?,
             }
@@ -1203,19 +1225,49 @@ fn verify_published_template(ledger: &mut Ledger<'_>, state: &Value) -> Result<(
         .split('/')
         .nth(1)
         .ok_or_else(|| Error::Invalid("invalid paper repository".into()))?;
-    let remote = ledger.api.state(repository)?;
-    let tree: Value = remote
-        .entries
+    // Publisher-owned snapshots, history and admitted layers may advance the
+    // default branch before readback. The receipt belongs to this immutable
+    // publication, whose exact tree and template bytes still have to match.
+    let published = s(&state["published_commit"]);
+    full_sha(published)?;
+    let prefix = format!("/repos/{ORG}/{repository}/git");
+    let commit = ledger
+        .api
+        .call("GET", &format!("{prefix}/commits/{published}"), None, false)?
+        .ok_or_else(|| Error::Retryable("published commit unavailable".into()))?;
+    ensure(
+        commit["sha"] == published,
+        "published commit receipt differs",
+    )?;
+    let tree_sha = s(&commit["tree"]["sha"]);
+    full_sha(tree_sha)?;
+    let data = ledger
+        .api
+        .call(
+            "GET",
+            &format!("{prefix}/trees/{tree_sha}?recursive=1"),
+            None,
+            false,
+        )?
+        .ok_or_else(|| Error::Retryable("published tree unavailable".into()))?;
+    ensure(
+        data["sha"] == tree_sha && data["truncated"] != true && data["tree"].is_array(),
+        "published tree receipt differs or is incomplete",
+    )?;
+    let entries: BTreeMap<_, _> = arr(&data["tree"])
+        .iter()
+        .filter(|row| row["type"] != "tree")
+        .map(|row| (s(&row["path"]).to_owned(), row.clone()))
+        .collect();
+    let tree: Value = entries
         .iter()
         .map(|(name, row)| (name.clone(), json!({"sha":row["sha"],"mode":row["mode"]})))
         .collect();
     ensure(
-        remote.parent == state["published_commit"]
-            && tree == state["publication_intent"]["source_tree"],
-        "checked template publication differs from current paper head/tree",
+        tree == state["publication_intent"]["source_tree"],
+        "checked template publication differs from saved publication tree",
     )?;
-    let entry = remote
-        .entries
+    let entry = entries
         .get("template.d/mathesis.manifest.json")
         .ok_or_else(|| Error::Invalid("published template manifest missing".into()))?;
     let bytes = ledger.api.blob(repository, entry)?;
@@ -1368,13 +1420,54 @@ mod publication_template_tests {
 
     struct Git {
         paper: State,
+        publication: State,
+        historical_available: bool,
+        truncated: bool,
+        reads: Vec<String>,
         template: Vec<u8>,
         job: Value,
         writes: usize,
     }
     impl Api for Git {
-        fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
-            panic!("no provider or remote API calls in this replay")
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            body: Option<&Value>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            assert_eq!(method, "GET", "historical verification is read-only");
+            assert!(body.is_none());
+            self.reads.push(path.into());
+            if !self.historical_available {
+                return Err(Error::Retryable("historical evidence unavailable".into()));
+            }
+            if path == format!("/repos/{ORG}/fixture/git/commits/{}", "e".repeat(40)) {
+                return Ok(Some(
+                    json!({"sha":self.publication.parent,"tree":{"sha":self.publication.tree}}),
+                ));
+            }
+            if path
+                == format!(
+                    "/repos/{ORG}/fixture/git/trees/{}?recursive=1",
+                    self.publication.tree
+                )
+            {
+                let rows: Vec<_> = self
+                    .publication
+                    .entries
+                    .iter()
+                    .map(|(name, row)| {
+                        let mut row = row.clone();
+                        row["path"] = json!(name);
+                        row
+                    })
+                    .collect();
+                return Ok(Some(
+                    json!({"sha":self.publication.tree,"truncated":self.truncated,"tree":rows}),
+                ));
+            }
+            Err(Error::Retryable("historical object unavailable".into()))
         }
         fn repo(&mut self, name: &str, _: bool) -> Result<Option<Value>> {
             assert_eq!(name, "production-state");
@@ -1382,6 +1475,7 @@ mod publication_template_tests {
         }
         fn state(&mut self, name: &str) -> Result<State> {
             if name == "fixture" {
+                self.reads.push("current default branch".into());
                 return Ok(self.paper.clone());
             }
             assert_eq!(name, "production-state");
@@ -1499,14 +1593,19 @@ mod publication_template_tests {
         ] {
             responses.insert(format!("{base}{name}"), bytes.to_vec());
         }
+        let publication = State {
+            branch: "main".into(),
+            parent: "e".repeat(40),
+            tree: "b".repeat(40),
+            entries,
+        };
         (
             Git {
-                paper: State {
-                    branch: "main".into(),
-                    parent: "e".repeat(40),
-                    tree: String::new(),
-                    entries,
-                },
+                paper: publication.clone(),
+                publication,
+                historical_available: true,
+                truncated: false,
+                reads: Vec::new(),
                 template: MANIFEST.to_vec(),
                 job: state.clone(),
                 writes: 0,
@@ -1522,6 +1621,78 @@ mod publication_template_tests {
         let mut ledger = Ledger::new(git, "production-state").unwrap();
         ledger.get(KEY).unwrap();
         ledger
+    }
+
+    fn advance_publisher(git: &mut Git) {
+        // The existing publisher applies snapshot/history/admitted-layer
+        // updates before material reconciliation, preserving material output.
+        git.paper.parent = "f".repeat(40);
+        git.paper.tree = "c".repeat(40);
+        for path in [
+            "versions/v2/publication/paper.json",
+            "paper.json",
+            "template.d/mathesis.manifest.json",
+        ] {
+            git.paper.entries.insert(
+                path.into(),
+                json!({"sha":"d".repeat(40),"mode":"100644","type":"blob"}),
+            );
+        }
+        assert_ne!(git.paper.parent, git.publication.parent);
+        assert_ne!(git.paper.entries, git.publication.entries);
+    }
+
+    #[test]
+    fn publisher_advance_allows_pending_acknowledgement_and_stale_stamp_correction() {
+        for phase in ["publication_pending", "published"] {
+            let (mut git, public, mut state) = fixture(phase);
+            let original = state.clone();
+            advance_publisher(&mut git);
+            assert!(readback(&mut ledger(&mut git), &mut state, &public).unwrap());
+            assert_eq!(state["phase"], "published");
+            assert_eq!(state["last_published_template"], EXECUTED);
+            for (name, value) in object(&original).unwrap() {
+                let changes = if phase == "published" {
+                    vec!["last_published_template"]
+                } else {
+                    vec![
+                        "phase",
+                        "last_published_template",
+                        "pages_receipt",
+                        "products",
+                        "published_at",
+                    ]
+                };
+                if !changes.contains(&name.as_str()) {
+                    assert_eq!(&state[name], value, "{phase}: preserve {name}");
+                }
+            }
+            assert_eq!(git.reads.len(), 2);
+            assert!(git.reads[0].ends_with(&format!("/commits/{}", "e".repeat(40))));
+            assert!(git.reads[1].ends_with(&format!("/trees/{}?recursive=1", "b".repeat(40))));
+            assert_eq!(git.writes, 1);
+        }
+    }
+
+    #[test]
+    fn unavailable_historical_evidence_defers_without_stamping_then_retries() {
+        for phase in ["publication_pending", "published"] {
+            let (mut git, public, mut state) = fixture(phase);
+            advance_publisher(&mut git);
+            git.historical_available = false;
+            let original = state.clone();
+            assert!(matches!(
+                readback(&mut ledger(&mut git), &mut state, &public),
+                Err(Error::Retryable(_))
+            ));
+            assert_eq!(state, original);
+            assert_eq!(git.writes, 0);
+            git.historical_available = true;
+            assert!(readback(&mut ledger(&mut git), &mut state, &public).unwrap());
+            assert_eq!(state["last_published_template"], EXECUTED);
+            assert_eq!(state["phase"], "published");
+            assert_eq!(git.writes, 1);
+        }
     }
 
     #[test]
@@ -1645,9 +1816,16 @@ mod publication_template_tests {
     }
 
     #[test]
-    fn stale_stamp_requires_successful_exact_pages_manifest_products_and_paper_tree() {
+    fn stale_stamp_requires_successful_exact_pages_manifest_products_and_publication_tree() {
         for case in [
-            "pages", "manifest", "product", "head", "tree", "mode", "blob",
+            "pages",
+            "manifest",
+            "product",
+            "commit",
+            "tree",
+            "mode",
+            "blob",
+            "truncated",
         ] {
             let (mut git, mut public, mut state) = fixture("published");
             match case {
@@ -1670,20 +1848,21 @@ mod publication_template_tests {
                         b"not a PDF".to_vec(),
                     );
                 }
-                "head" => git.paper.parent = "f".repeat(40),
+                "commit" => git.publication.parent = "f".repeat(40),
                 "tree" => {
-                    git.paper
+                    git.publication
                         .entries
                         .get_mut("manuscript/original-source.archive")
                         .unwrap()["sha"] = json!("f".repeat(40));
                 }
                 "mode" => {
-                    git.paper
+                    git.publication
                         .entries
                         .get_mut("template.d/mathesis.manifest.json")
                         .unwrap()["mode"] = json!("120000");
                 }
                 "blob" => git.template.push(b' '),
+                "truncated" => git.truncated = true,
                 _ => unreachable!(),
             }
             let original = state.clone();
@@ -1724,10 +1903,7 @@ mod publication_template_tests {
     // report this test unrun if that existing helper is unavailable; never
     // substitute a second policy implementation or compile the SDK here.
     #[test]
-    fn sdk_normal_reconcile_same_pin_is_idle_and_future_pin_adapts_exactly_once() {
-        let (mut git, public, mut state) = fixture("published");
-        assert!(repair_published_template(&mut ledger(&mut git), &mut state, &public).unwrap());
-        let published = state.clone();
+    fn sdk_reconcile_after_publisher_advance_acknowledges_repairs_and_adapts_once() {
         let root = tempfile::tempdir().unwrap();
         write(
             &root.path().join("works.json"),
@@ -1757,9 +1933,13 @@ mod publication_template_tests {
                 panic!("no regeneration")
             }
         }
-        let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
-        for _ in 0..2 {
-            let result = reconcile(
+        for phase in ["publication_pending", "published"] {
+            let (mut git, public, original) = fixture(phase);
+            advance_publisher(&mut git);
+            let mut config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+            // Run the real loop in workflow order: the publisher has already
+            // advanced the book; no manual stamp repair precedes reconciliation.
+            let result = reconcile_with_readback(
                 root.path(),
                 root.path(),
                 &config,
@@ -1767,46 +1947,87 @@ mod publication_template_tests {
                 &mut NoProvider,
                 &BTreeMap::new(),
                 None,
+                &public,
             )
             .unwrap();
             assert_eq!(result["state"], "waiting_or_up_to_date");
-            assert_eq!(git.job, published);
+            assert_eq!(git.job["phase"], "published");
+            assert_eq!(git.job["last_published_template"], EXECUTED);
+            if phase == "published" {
+                let mut corrected = original;
+                corrected["last_published_template"] = json!(EXECUTED);
+                assert_eq!(git.job, corrected);
+            }
+            let published = git.job.clone();
+            for _ in 0..2 {
+                reconcile_with_readback(
+                    root.path(),
+                    root.path(),
+                    &config,
+                    &mut ledger(&mut git),
+                    &mut NoProvider,
+                    &BTreeMap::new(),
+                    None,
+                    &public,
+                )
+                .unwrap();
+                assert_eq!(git.job, published);
+            }
             assert!(!root.path().join("ready.json").exists());
+            assert_eq!(git.writes, 1, "no repeated rendering or checkpoint write");
+            let future = "f".repeat(40);
+            config["template_commit"] = json!(future);
+            reconcile_with_readback(
+                root.path(),
+                root.path(),
+                &config,
+                &mut ledger(&mut git),
+                &mut NoProvider,
+                &BTreeMap::new(),
+                None,
+                &public,
+            )
+            .unwrap();
+            // This fixture has no public source projection/license. The loop
+            // durably adapts through SDK policy, then stops at the existing
+            // source-restore guard before network, rendering or provider work.
+            assert_eq!(git.job["phase"], "needs_attention");
+            assert_eq!(git.job["blocked_stage"], "source_restore");
+            assert_eq!(git.job["template_adaptation"]["template_commit"], future);
+            assert_eq!(git.job["last_published_template"], EXECUTED);
+            assert_eq!(arr(&git.job["publication_history"]).len(), 2);
+            assert_eq!(
+                git.job["publication_history"][1]["build_receipt"],
+                published["build_receipt"]
+            );
+            for field in [
+                "identity",
+                "source_archive_sha256",
+                "request",
+                "credit",
+                "proof",
+                "published_at",
+                "unknown_future_field",
+                "agent_id",
+                "idempotency_key",
+            ] {
+                assert_eq!(git.job[field], published[field], "{field}");
+            }
+            let adapted = git.job.clone();
+            let writes = git.writes;
+            reconcile_with_readback(
+                root.path(),
+                root.path(),
+                &config,
+                &mut ledger(&mut git),
+                &mut NoProvider,
+                &BTreeMap::new(),
+                None,
+                &public,
+            )
+            .unwrap();
+            assert_eq!(git.job, adapted);
+            assert_eq!(git.writes, writes);
         }
-        assert_eq!(git.writes, 1, "no repeated rendering or checkpoint write");
-        let future = "f".repeat(40);
-        assert!(transition(
-            "adapt_template",
-            &mut state,
-            json!({"template_commit":future})
-        )
-        .unwrap());
-        assert_eq!(state["phase"], "sources_saved");
-        assert_eq!(state["template_adaptation"]["template_commit"], future);
-        assert_eq!(state["last_published_template"], EXECUTED);
-        assert_eq!(arr(&state["publication_history"]).len(), 2);
-        assert_eq!(
-            state["publication_history"][1]["build_receipt"],
-            published["build_receipt"]
-        );
-        for field in [
-            "identity",
-            "source_archive_sha256",
-            "request",
-            "credit",
-            "proof",
-            "published_at",
-            "unknown_future_field",
-        ] {
-            assert_eq!(state[field], published[field], "{field}");
-        }
-        let adapted = state.clone();
-        assert!(!transition(
-            "adapt_template",
-            &mut state,
-            json!({"template_commit":future})
-        )
-        .unwrap());
-        assert_eq!(state, adapted);
     }
 }
