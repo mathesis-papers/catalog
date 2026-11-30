@@ -390,6 +390,173 @@ fn collection_control_rebase_keeps_exact_success_and_book_source_rejection() {
 }
 
 #[test]
+#[ignore = "requires the candidate 0.8.1 template and matching prebuilt native helper; no media/provider writes"]
+fn captured_080_book_updates_to_candidate_081_without_rewriting_owned_evidence() {
+    let f = capture();
+    let mut original = tree(&f, "current");
+    assert_eq!(original.len(), 353);
+    let config = |bytes: &[u8]| -> toml::Value {
+        toml::from_str(std::str::from_utf8(bytes).unwrap()).unwrap()
+    };
+    assert_eq!(
+        config(&original["template.d/mathesis.toml"].0)["template"]["version"].as_str(),
+        Some("0.8.0")
+    );
+    let old_manifest = original["template.d/mathesis.manifest.json"].0.clone();
+    let captured_pin = f["template_commit"].clone();
+    assert_eq!(captured_pin, "5cdf555de3c77d55930693454002e3c42b0b3e77");
+    let template = std::path::PathBuf::from(
+        std::env::var_os("MATHESIS_CANDIDATE_TEMPLATE").expect("candidate 0.8.1 template"),
+    );
+    assert_eq!(
+        config(&std::fs::read(template.join("template.d/mathesis.toml")).unwrap())["template"]
+            ["version"]
+            .as_str(),
+        Some("0.8.1")
+    );
+    // Add opaque authored proof inputs to this real captured paper. These are
+    // explicitly synthetic preservation fixtures, with no admission or credit.
+    let owned = [
+        ("lean/targets.json", "{\"synthetic_fixture\":true}\n"),
+        (
+            "lean/targets/sample/Target.lean",
+            "-- exact target fixture\n",
+        ),
+        (
+            "lean/proofs/sample/Solution.lean",
+            "-- authored proof fixture\n",
+        ),
+        (
+            "lean/proofs/sample/Modules/Helper.lean",
+            "-- authored helper fixture\n",
+        ),
+        (
+            "lean/preparation/sample/proposal.json",
+            "{\"synthetic_proposal\":true}\n",
+        ),
+        (
+            "lean/preparation/sample/audit.json",
+            "{\"synthetic_audit\":true}\n",
+        ),
+        (
+            "lean/environment/lean-toolchain",
+            "leanprover/lean4:fixture\n",
+        ),
+        (
+            ".github/workflows/paper-proof.yml",
+            "name: Owned proof policy fixture\n",
+        ),
+        (
+            ".github/workflows/paper-publish.yml",
+            "name: Owned receipt policy fixture\n",
+        ),
+    ];
+    for (name, bytes) in owned {
+        assert!(!original.contains_key(name));
+        original.insert(name.into(), (bytes.as_bytes().to_vec(), "100644".into()));
+    }
+    original
+        .get_mut(".github/workflows/paper-proof.yml")
+        .unwrap()
+        .1 = "100755".into();
+    let tmp = tempfile::tempdir().unwrap();
+    projection(&f, tmp.path());
+    let p = json!({"repository":f["repository"],"id":"khesin-li-2024-bipartite-encoder-equivalence","version":2});
+    let updated = hosted::book_publication_tree(
+        &original,
+        s(&f["refs"]["current"]),
+        &p,
+        tmp.path(),
+        &template,
+    )
+    .unwrap();
+    // Also exercise the ordinary author entrypoint on the complete captured
+    // repository, including the installed external engine and all owned data.
+    // Compare its full result to the catalog adapter's planned transaction.
+    let materialized = tempfile::tempdir().unwrap();
+    for (name, (bytes, mode)) in &original {
+        put_file(&materialized.path().join(name), bytes, mode).unwrap();
+    }
+    let binary = std::env::var_os("MATHESIS_LAYER_BIN").expect("matching native candidate helper");
+    let revision = cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap();
+    let output = std::process::Command::new(binary)
+        .arg("--root")
+        .arg(materialized.path())
+        .arg("--layer-assets")
+        .arg(template.join("docs/layer-mathesis"))
+        .args(["update-layer", "--source"])
+        .arg(&template)
+        .args(["--to", &revision])
+        .env("MATHESIS_LAYER_NO_BUILD", "1")
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "actual native update-layer: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let actual: content::Tree = files(materialized.path(), &["build"])
+        .unwrap()
+        .into_iter()
+        .map(|(name, bytes)| {
+            let mode = mode(&materialized.path().join(&name)).unwrap();
+            (name, (bytes, mode))
+        })
+        .collect();
+    assert_eq!(
+        actual, updated,
+        "ordinary native updater and catalog transaction must agree on every file byte and mode"
+    );
+    assert_eq!(
+        config(&updated["template.d/mathesis.toml"].0)["template"]["version"].as_str(),
+        Some("0.8.1")
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&updated["template.d/mathesis.manifest.json"].0).unwrap()
+            ["version"],
+        "0.8.1"
+    );
+    // Every source/version/book/packet/proof/policy byte and mode stays frozen.
+    for (name, row) in &original {
+        if name.starts_with("versions/")
+            || name.starts_with("manuscript/")
+            || name.starts_with("books/")
+            || name.starts_with("lean/")
+            || name.starts_with("formalization/")
+            || name.starts_with(".mathesis/")
+            || [
+                "paper.json",
+                "paper.pdf",
+                "CITATION.cff",
+                "trureturing.lock.json",
+                ".github/workflows/paper-proof.yml",
+                ".github/workflows/paper-publish.yml",
+            ]
+            .contains(&name.as_str())
+        {
+            assert_eq!(updated.get(name), Some(row), "frozen owned evidence {name}");
+        }
+    }
+    assert_eq!(f["template_commit"], captured_pin);
+    assert_eq!(
+        tree(&f, "current")["template.d/mathesis.manifest.json"].0,
+        old_manifest
+    );
+    assert!(String::from_utf8_lossy(&updated["README.md"].0).contains("CONTRIBUTE.md"));
+    let changed: Vec<_> = original
+        .keys()
+        .chain(updated.keys())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|name| original.get(*name) != updated.get(*name))
+        .collect();
+    assert!(!changed.is_empty());
+    println!("Actual captured 0.8.0 -> candidate 0.8.1: {} original files (353 captured + 9 synthetic preservation inputs), {} resulting files, {} changed paths; original pin {} and all frozen manuscript/version/book/proof/packet/policy bytes and modes retained. No provider writes or Lean execution.", original.len(), updated.len(), changed.len(), captured_pin);
+}
+
+#[test]
 #[ignore = "requires the admitted native template and its matching prebuilt mathesis-layer helper; no media/provider writes"]
 fn actual_book_updater_replays_publication_failure_and_rejects_base_customizations() {
     let f = capture();

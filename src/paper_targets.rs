@@ -697,8 +697,7 @@ fn verified_release_with(
         pr["number"] == number
             && pr["base"]["repo"]["full_name"] == repo
             && pr["base"]["ref"] == branch
-            && pr["user"]["id"] == identity["contributor_id"]
-            && pr["user"]["login"] == identity["contributor"],
+            && pr["user"]["id"] == identity["contributor_id"],
         "proof author or PR identity differs",
     )?;
     git(
@@ -722,7 +721,10 @@ fn verified_release_with(
     let derived_file = temp.path().join("derived.json");
     atomic(&plan_file, &plan_bytes)?;
     atomic(&receipt_file, &receipt_bytes)?;
-    let event = json!({"repository":{"full_name":repo,"default_branch":branch},"pull_request":{"number":number,"base":{"sha":identity["base"],"ref":branch,"repo":{"full_name":repo}},"head":{"sha":head},"user":pr["user"]},"number":number});
+    // Provider IDs authenticate continuity; logins are mutable. Replay the
+    // original identity without rewriting the accepted input or receipt.
+    let historical_user = json!({"id":identity["contributor_id"],"login":identity["contributor"]});
+    let event = json!({"repository":{"full_name":repo,"default_branch":branch},"pull_request":{"number":number,"base":{"sha":identity["base"],"ref":branch,"repo":{"full_name":repo}},"head":{"sha":head},"user":historical_user},"number":number});
     write(&event_file, &event)?;
     harness_call(
         binary,

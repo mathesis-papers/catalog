@@ -182,6 +182,40 @@ fn original_release_survives_unmerged_reading_checker_and_environment_maintenanc
     .unwrap()
     .1;
     let original_assets = captured.assets.clone();
+    // Ordinary account rename: authenticate the same durable ID, reproduce
+    // the original native plan, and expose current provider facts separately.
+    captured.responses.get_mut("pulls/7").unwrap()["user"]["login"] = json!("renamed-contributor");
+    let renamed = verified_release_with(
+        &mut captured,
+        &binary,
+        repo,
+        repo_name,
+        "main",
+        &registry,
+        &release,
+    )
+    .unwrap()
+    .1;
+    let mut expected = original.clone();
+    expected["github_user"]["login"] = json!("renamed-contributor");
+    assert_eq!(renamed, expected);
+    assert_eq!(renamed["contributor"]["login"], "fixture-contributor");
+    assert_eq!(captured.assets, original_assets);
+    captured.responses.get_mut("pulls/7").unwrap()["user"]["id"] = json!(99);
+    assert!(verified_release_with(
+        &mut captured,
+        &binary,
+        repo,
+        repo_name,
+        "main",
+        &registry,
+        &release,
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("proof author or PR identity differs"));
+    captured.responses.get_mut("pulls/7").unwrap()["user"] =
+        json!({"id":42,"login":"fixture-contributor","type":"User"});
     let alternate = tempfile::tempdir().unwrap();
     harness_call(
         &binary,
