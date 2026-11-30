@@ -414,17 +414,87 @@ fn actual_book_updater_replays_publication_failure_and_rejects_base_customizatio
     );
     let paths = hosted::checked_book_rebase(&base, &expected, &state(&f, "current")).unwrap();
     assert_eq!(paths.len(), 58);
+    assert_eq!(expected.len(), 353);
+    // site.toml is book-owned. The admitted hook migration preserves comments;
+    // planning may succeed, but the rebase fence must refuse to discard them.
+    let note = b"\n# owner customization\n";
+    let mut commented = base.clone();
+    commented
+        .get_mut("site.toml")
+        .unwrap()
+        .0
+        .extend_from_slice(note);
+    let replay =
+        hosted::book_publication_tree(&commented, s(&f["refs"]["base"]), &p, tmp.path(), &template)
+            .unwrap();
+    let mut preserved = current.clone();
+    preserved
+        .get_mut("site.toml")
+        .unwrap()
+        .0
+        .extend_from_slice(note);
+    assert_eq!(
+        replay, preserved,
+        "owner comment must survive the real updater"
+    );
+    let error =
+        hosted::checked_book_rebase(&commented, &replay, &state(&f, "current")).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("outside exact publisher book deployment"),
+        "{error}"
+    );
+    // Semantic hook changes go through the native recognizer; layer claims and
+    // executable changes go through configuration and three-way ownership gates.
+    for (n, gate) in [
+        ("site.toml", "site.post_build is customized"),
+        (
+            "template.d/mathesis.toml",
+            "customized Mathesis layer configuration bytes",
+        ),
+        (
+            "docs/layer-mathesis/scripts/site.py",
+            "native Mathesis layer ownership preview failed",
+        ),
+    ] {
+        let mut altered = base.clone();
+        let data = &mut altered.get_mut(n).unwrap().0;
+        if n.ends_with(".toml") {
+            let mut cfg: toml::Value = toml::from_str(std::str::from_utf8(data).unwrap()).unwrap();
+            if n == "site.toml" {
+                cfg["site"]["post_build"] =
+                    toml::Value::Array(vec![toml::Value::String("custom-book-owner".into())]);
+            } else {
+                cfg["managed"]["paths"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(toml::Value::String("books/".into()));
+            }
+            *data = toml::to_string(&cfg).unwrap().into_bytes();
+        } else {
+            data.extend_from_slice(b"\nraise RuntimeError('owner-specific site hook')\n");
+        }
+        let error = hosted::book_publication_tree(
+            &altered,
+            s(&f["refs"]["base"]),
+            &p,
+            tmp.path(),
+            &template,
+        )
+        .unwrap_err();
+        assert!(
+            error.to_string().contains(gate),
+            "base customization {n}: {error}"
+        );
+    }
+    // Ownership also protects comments on layer metadata and managed scripts.
     for n in [
-        "site.toml",
         "template.d/mathesis.toml",
         "docs/layer-mathesis/scripts/site.py",
     ] {
         let mut altered = base.clone();
-        altered
-            .get_mut(n)
-            .unwrap()
-            .0
-            .extend_from_slice(b"\n# owner customization\n");
+        altered.get_mut(n).unwrap().0.extend_from_slice(note);
         assert!(
             hosted::book_publication_tree(
                 &altered,
