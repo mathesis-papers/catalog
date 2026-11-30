@@ -1374,6 +1374,8 @@ fn sdk_projection_fixture(snapshot: &Path, output: &Path) -> Value {
             json!({"items":[served_node],"next_before":null})
         } else if path.starts_with("/api/v1/leaderboard") {
             json!([])
+        } else if path == "/api/v1/formalization-requests" {
+            json!({"requests":[],"paper_targets":[]})
         } else {
             assert!(
                 [
@@ -2285,6 +2287,11 @@ fn ordinary_publication_preserves_historical_products_and_requires_exact_current
         4
     );
     assert_eq!(displayed.matches("current materials pending").count(), 4);
+    let feed_name = mathesis_catalog_control::paper_targets::FEED;
+    let feed_url = format!("https://papers.trureturing.org/{feed_name}");
+    let feed = include_bytes!("fixtures/paper-targets/feed.json");
+    atomic(&stage.join("output/site").join(feed_name), feed).unwrap();
+    atomic(&stage.join("output/catalog").join(feed_name), feed).unwrap();
     let before = git.files.clone();
     write(
         &stage.join("seal.json"),
@@ -2324,6 +2331,23 @@ fn ordinary_publication_preserves_historical_products_and_requires_exact_current
     }
     let verified = publisher::verify(&stage, &public).unwrap();
     assert_eq!(verified["passed"], 4, "{verified}");
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["paper_targets_feed_ok"],
+        false
+    );
+    public.0.insert(feed_url.clone(), feed.to_vec());
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["paper_targets_feed_ok"],
+        true
+    );
+    public
+        .0
+        .insert(feed_url.clone(), b"stale projection".to_vec());
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["paper_targets_feed_ok"],
+        false
+    );
+    public.0.insert(feed_url, feed.to_vec());
     assert!(arr(&verified["entries"])
         .iter()
         .all(|r| r["current_materials"] == "pending" && arr(&r["reading_languages"]).is_empty()));

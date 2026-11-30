@@ -1,0 +1,1393 @@
+//! Read-only projection of opted-in paper repositories into the catalog.
+use crate::{
+    common::*,
+    github::{Http, ORG},
+};
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    time::Duration,
+};
+
+pub const FEED: &str = "paper-targets-index.json";
+const REGISTRY: &str = "lean/targets.json";
+const WORKFLOW: &str = ".github/workflows/paper-proof.yml";
+const CAP: usize = 32 * 1024 * 1024;
+
+#[cfg(test)]
+mod history_tests;
+mod source_admission;
+
+fn repository(value: &str) -> bool {
+    matches(
+        r"^[A-Za-z0-9][A-Za-z0-9-]{0,99}/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$",
+        value,
+    )
+}
+fn hash(value: &Value) -> bool {
+    matches(r"^[0-9a-f]{64}$", s(value))
+}
+
+fn exact_statement(original: &Value, current: &Value) -> bool {
+    original.is_object()
+        && current.is_object()
+        && ["kind", "source", "target_digest", "request_alias"]
+            .iter()
+            .all(|field| original[*field] == current[*field])
+}
+fn revision(value: &Value) -> bool {
+    full_sha(s(value)).is_ok()
+}
+fn text(value: &Value) -> bool {
+    value
+        .as_str()
+        .is_some_and(|v| !v.trim().is_empty() && v.len() <= 30_000)
+}
+fn path_url(path: &str) -> String {
+    path.split('/').map(urlpart).collect::<Vec<_>>().join("/")
+}
+
+/// An explicit association supplied by the paper's published archive wins over
+/// the generated repository name. External owners keep their own repositories.
+fn discovered_repository(work: &Value, mapping: &Value) -> Option<String> {
+    if let Some(url) = work["repository_url"].as_str() {
+        let name = url
+            .strip_prefix("https://github.com/")?
+            .trim_end_matches('/');
+        return repository(name).then(|| name.to_owned());
+    }
+    let name = format!("{ORG}/{}", s(&mapping[s(&work["work"])]));
+    repository(&name).then_some(name)
+}
+
+fn public_get(http: &Http, url: &str, cap: usize) -> Result<Option<Vec<u8>>> {
+    http.request("public", "GET", url, None, None, None, cap, true)
+}
+fn api(http: &Http, repo: &str, path: &str) -> Result<Value> {
+    let root = format!("https://api.github.com/repos/{repo}");
+    let url = if path.is_empty() {
+        root
+    } else {
+        format!("{root}/{path}")
+    };
+    http.json(&url, CAP)
+}
+fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u8>>> {
+    public_get(
+        http,
+        &format!(
+            "https://raw.githubusercontent.com/{repo}/{}/{path}",
+            urlpart(commit)
+        ),
+        CAP,
+    )
+}
+fn admitted_checker(http: &Http, config: &Value, checker: &Value) -> Result<bool> {
+    let repo = s(&config["mathesis_repository"]);
+    let current = &config["mathesis_commit"];
+    ensure(
+        repository(repo) && revision(current) && revision(checker),
+        "invalid checker identity",
+    )?;
+    if checker == current {
+        return Ok(true);
+    }
+    let comparison = api(
+        http,
+        repo,
+        &format!("compare/{}...{}", s(checker), s(current)),
+    )?;
+    Ok(comparison["merge_base_commit"]["sha"] == *checker && comparison["status"] == "ahead")
+}
+fn git(repo: &Path, args: &[&str]) -> Result<String> {
+    let mut command = vec![
+        "git",
+        "-c",
+        "credential.helper=",
+        "-c",
+        "core.hooksPath=/dev/null",
+    ];
+    command.extend(args);
+    cmd(&command, Some(repo))
+}
+fn harness() -> Result<PathBuf> {
+    let bin = std::env::var_os("MATHESIS_PROOF_HARNESS_BINARY").ok_or_else(|| {
+        Error::Dependency("paper targets require the publisher's pinned proof harness".into())
+    })?;
+    Ok(PathBuf::from(bin).canonicalize()?)
+}
+fn harness_call(binary: &Path, args: &[&str]) -> Result<String> {
+    let mut command = vec![binary
+        .to_str()
+        .ok_or_else(|| Error::Invalid("invalid checker path".into()))?];
+    command.extend(args);
+    cmd(&command, None)
+}
+fn local_path(path: &Path) -> Result<&str> {
+    path.to_str()
+        .ok_or_else(|| Error::Invalid("invalid staging path".into()))
+}
+
+// The archive digest is the Mathesis edition identity. The I1 source digest is
+// the original manuscript member, which must occur at the exact path in that
+// edition. The source may be directly archived, or under manuscript/ in a book.
+fn source_in_archive(
+    archive: &Path,
+    archive_hash: &Value,
+    version: u64,
+    source: &Value,
+) -> Result<bool> {
+    let bytes = fs::read(archive)?;
+    ensure(
+        hash(archive_hash) && sha(&bytes) == s(archive_hash),
+        "paper archive differs from published edition",
+    )?;
+    let path = s(&source["path"]);
+    safe_path(path)?;
+    ensure(
+        !path.starts_with('-') && !path.contains(['*', '?', '[', ']']),
+        "unsupported source archive member",
+    )?;
+    let edition_prefix = format!("versions/v{version}/manuscript/");
+    let relative = if path.starts_with("versions/") {
+        let Some(relative) = path.strip_prefix(&edition_prefix) else {
+            return Ok(false);
+        };
+        Some(relative)
+    } else {
+        path.strip_prefix("manuscript/")
+    };
+    let names = [Some(path), relative];
+    for member in names.into_iter().flatten() {
+        if member.starts_with('-') {
+            continue;
+        }
+        let mut child = Command::new("unzip")
+            .arg("-p")
+            .arg(archive)
+            .arg(member)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let mut data = Vec::new();
+        let read = child
+            .stdout
+            .take()
+            .unwrap()
+            .take(2 * 1024 * 1024 + 1)
+            .read_to_end(&mut data);
+        if read.is_err() || data.len() > 2 * 1024 * 1024 {
+            let _ = child.kill();
+            let _ = child.wait();
+            read?;
+            continue;
+        }
+        if child.wait()?.success() && sha(&data) == s(&source["sha256"]) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn target_row(
+    work: &Value,
+    repo: &str,
+    head: &str,
+    manifest: &Value,
+    id: &str,
+    target: &Value,
+) -> Result<Value> {
+    let source = &target["source"];
+    ensure(
+        matches(r"^[A-Za-z0-9_-]{1,100}$", id)
+            && revision(&source["revision"])
+            && hash(&source["sha256"])
+            && hash(&target["target_digest"])
+            && hash(&work["source"]["sha256"])
+            && revision(&manifest["harness_revision"])
+            && text(&work["work"])
+            && text(&work["title"])
+            && arr(&work["authors"]).iter().all(|a| text(&a["name"])),
+        "invalid paper target identity",
+    )?;
+    safe_path(s(&source["path"]))?;
+    ensure(
+        text(&source["locator"])
+            && text(&source["prior_credit"])
+            && !arr(&source["authors"]).is_empty()
+            && arr(&source["authors"]).iter().all(text),
+        "invalid source attribution",
+    )?;
+    for lang in ["en", "zh"] {
+        ensure(
+            ["title", "statement", "value"]
+                .iter()
+                .all(|k| text(&target["reading"][lang][k])),
+            "missing bilingual mathematical reading",
+        )?;
+    }
+    let kind = match s(&target["kind"]) {
+        "written-result" => "written_result",
+        "open-question" => "open_question",
+        _ => return Err(Error::Invalid("unknown target kind".into())),
+    };
+    let url = format!("https://github.com/{repo}");
+    let version = work["current_version"]
+        .as_u64()
+        .filter(|v| *v > 0 && *v <= u32::MAX as u64)
+        .ok_or_else(|| Error::Invalid("missing archive edition".into()))?;
+    let identity = format!("{repo}/{id}");
+    let mut row = json!({"identity":identity,"id":id,"work":work["work"],"version":version,"paper_title":work["title"],
+        "authors":arr(&work["authors"]).iter().map(|a| &a["name"]).collect::<Vec<_>>(),"source_authors":source["authors"],"prior_credit":source["prior_credit"],
+        "primary":manifest["primary"]==id,"kind":kind,"state":"preparing","reading":target["reading"]["en"],"translations":target["reading"],
+        "source_url":format!("{url}/blob/{}/{}",s(&source["revision"]),path_url(s(&source["path"]))),"source_location":source["locator"],
+        "source_sha256":work["source"]["sha256"],"source_blob_sha256":source["sha256"],"repository_url":url,
+        "target_url":format!("{url}/blob/{head}/lean/targets/{id}/Target.lean"),"target_sha256":target["target_digest"],
+        "registry_revision":head,"registry_sha256":Value::Null,"harness_revision":manifest["harness_revision"],"environment":manifest["environment"],"admission":target["review"],"proofs":[]});
+    if !target["request_alias"].is_null() {
+        let alias = &target["request_alias"];
+        ensure(
+            alias["request"].as_u64().is_some_and(|n| n > 0)
+                && hash(&alias["request_source_digest"])
+                && alias["target_digest"] == target["target_digest"],
+            "invalid shared request alias binding",
+        )?;
+        row["request_alias"] = alias.clone();
+    }
+    Ok(row)
+}
+
+fn asset_bytes(
+    client: &reqwest::blocking::Client,
+    repo: &str,
+    release: &Value,
+    name: &str,
+) -> Result<Vec<u8>> {
+    let assets: Vec<_> = arr(&release["assets"])
+        .iter()
+        .filter(|a| a["name"] == name)
+        .collect();
+    ensure(
+        assets.len() == 1,
+        "original release asset missing or duplicated",
+    )?;
+    let asset = assets[0];
+    let expected = format!(
+        "https://github.com/{repo}/releases/download/{}/{name}",
+        s(&release["tag_name"])
+    );
+    ensure(
+        asset["browser_download_url"] == expected
+            && asset["uploader"]["login"] == "github-actions[bot]"
+            && asset["state"] == "uploaded",
+        "release asset provenance differs",
+    )?;
+    let size = asset["size"]
+        .as_u64()
+        .filter(|n| *n <= CAP as u64)
+        .ok_or_else(|| Error::Invalid("release asset exceeds bound".into()))?;
+    let response = client
+        .get(expected)
+        .send()
+        .map_err(|_| Error::Retryable("release read failed".into()))?;
+    ensure(response.status().is_success(), "release asset unavailable")?;
+    let mut bytes = Vec::new();
+    response.take(size + 1).read_to_end(&mut bytes)?;
+    ensure(
+        bytes.len() as u64 == size && asset["digest"] == format!("sha256:{}", sha(&bytes)),
+        "release asset checksum differs",
+    )?;
+    Ok(bytes)
+}
+
+fn release_client() -> Result<reqwest::blocking::Client> {
+    reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(40))
+        .user_agent("mathesis-catalog-control")
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() < 4
+                && attempt.url().scheme() == "https"
+                && matches!(
+                    attempt.url().host_str(),
+                    Some(
+                        "github.com"
+                            | "release-assets.githubusercontent.com"
+                            | "objects.githubusercontent.com"
+                    )
+                )
+            {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        }))
+        .build()
+        .map_err(|_| Error::Invalid("release download client unavailable".into()))
+}
+
+fn proof_run_matches(
+    execution: &Value,
+    run: &Value,
+    workflow: &Value,
+    repo: &str,
+    head: &str,
+) -> bool {
+    execution["workflow_id"].as_u64().is_some_and(|id| id > 0)
+        && execution["workflow_id"] == workflow["id"]
+        && run["workflow_id"] == workflow["id"]
+        && run["id"] == execution["run_id"]
+        && run["run_attempt"] == execution["run_attempt"]
+        && run["event"] == "pull_request_target"
+        && run["conclusion"] == "success"
+        && run["status"] == "completed"
+        && run["path"] == WORKFLOW
+        && run["head_sha"] == head
+        && run["repository"]["full_name"] == repo
+        && run["html_url"] == execution["run_url"]
+}
+
+fn proof_job_matches(jobs: &Value) -> bool {
+    arr(&jobs["jobs"]).iter().any(|job| {
+        job["name"] == "Paper contribution checks"
+            && job["conclusion"] == "success"
+            && [
+                "Read candidate Git objects and select the target",
+                "Check the exact proof in the offline sandbox",
+                "Preserve actual inputs and receipts",
+            ]
+            .iter()
+            .all(|name| {
+                arr(&job["steps"])
+                    .iter()
+                    .any(|step| step["name"] == *name && step["conclusion"] == "success")
+            })
+    })
+}
+
+fn elaboration_run_matches(
+    execution: &Value,
+    run: &Value,
+    workflow: &Value,
+    repo: &str,
+    branch: &str,
+    head: &str,
+) -> bool {
+    execution["workflow_id"].as_u64().is_some_and(|id| id > 0)
+        && execution["run_id"].as_u64().is_some_and(|id| id > 0)
+        && execution["run_attempt"].as_u64().is_some_and(|id| id > 0)
+        && matches(r"^sha256:[a-f0-9]{64}$", s(&execution["artifact_digest"]))
+        && execution["workflow_id"] == workflow["id"]
+        && run["workflow_id"] == workflow["id"]
+        && run["id"] == execution["run_id"]
+        && run["run_attempt"] == execution["run_attempt"]
+        && matches!(s(&run["event"]), "push" | "workflow_dispatch")
+        && run["conclusion"] == "success"
+        && run["status"] == "completed"
+        && run["path"] == WORKFLOW
+        && run["head_sha"] == head
+        && run["head_branch"] == branch
+        && run["repository"]["full_name"] == repo
+        && run["html_url"] == execution["run_url"]
+        && execution["run_url"]
+            == format!(
+                "https://github.com/{repo}/actions/runs/{}",
+                execution["run_id"]
+            )
+}
+
+fn elaboration_job_matches(jobs: &Value) -> bool {
+    arr(&jobs["jobs"]).iter().any(|job| {
+        job["name"] == "Paper contribution checks"
+            && job["conclusion"] == "success"
+            && [
+                "Extract target statements for maintenance validation",
+                "Preserve actual inputs and receipts",
+            ]
+            .iter()
+            .all(|name| {
+                arr(&job["steps"])
+                    .iter()
+                    .any(|step| step["name"] == *name && step["conclusion"] == "success")
+            })
+    })
+}
+
+fn elaboration_matches(
+    record: &Value,
+    elaboration_bytes: &[u8],
+    repo: &str,
+    head: &str,
+    registry: &Value,
+    checked: &Path,
+) -> Result<Value> {
+    let elaboration: Value = serde_json::from_slice(elaboration_bytes)?;
+    let expected = object(&registry["targets"])?
+        .iter()
+        .map(|(id, target)| (id.clone(), target["target_digest"].clone()))
+        .collect::<serde_json::Map<_, _>>();
+    ensure(
+        record["schema"] == "mathesis.paper-elaboration-evidence.v1"
+            && record["repository"] == repo
+            && record["revision"] == head
+            && record["harness_revision"] == registry["harness_revision"]
+            && record["elaboration_sha256"] == sha(elaboration_bytes)
+            && elaboration["schema"] == "mathesis.target-elaboration.v1"
+            && elaboration["closed_prop_guard"] == true
+            && elaboration["environment"] == registry["environment"]
+            && elaboration["environment"] == read(&checked.join("environment.json"))?
+            && elaboration["environment_files"] == read(&checked.join("environment-files.json"))?
+            && elaboration["targets"] == Value::Object(expected)
+            && chrono::DateTime::parse_from_rfc3339(s(&elaboration["checked_at"])).is_ok(),
+        "closed-Prop elaboration differs from admitted revision, checker, environment or exact targets",
+    )?;
+    Ok(elaboration)
+}
+
+fn elaboration_release(
+    http: &Http,
+    client: &reqwest::blocking::Client,
+    repo: &str,
+    head: &str,
+    branch: &str,
+    registry: &Value,
+    checked: &Path,
+    release: &Value,
+) -> Result<Value> {
+    let tag = format!("paper-elaboration-{head}");
+    ensure(
+        release["author"]["login"] == "github-actions[bot]"
+            && release["author"]["type"] == "Bot"
+            && release["draft"] == false
+            && release["prerelease"] == false
+            && release["tag_name"] == tag
+            && release["html_url"] == format!("https://github.com/{repo}/releases/tag/{tag}"),
+        "untrusted elaboration release identity",
+    )?;
+    let bytes = asset_bytes(client, repo, release, "elaboration.json")?;
+    let record_bytes = asset_bytes(client, repo, release, "admission.json")?;
+    let record: Value = serde_json::from_slice(&record_bytes)?;
+    ensure(
+        serde_json::from_str::<Value>(s(&release["body"]))? == record,
+        "elaboration release record differs from original admission metadata",
+    )?;
+    let elaboration = elaboration_matches(&record, &bytes, repo, head, registry, checked)?;
+    let execution = &record["execution"];
+    let run_id = execution["run_id"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("missing elaboration run".into()))?;
+    let attempt = execution["run_attempt"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("missing elaboration run attempt".into()))?;
+    let workflow = api(http, repo, "actions/workflows/paper-proof.yml")?;
+    let run = api(
+        http,
+        repo,
+        &format!("actions/runs/{run_id}/attempts/{attempt}"),
+    )?;
+    ensure(
+        elaboration_run_matches(execution, &run, &workflow, repo, branch, head),
+        "elaboration is missing its trusted protected-branch workflow execution",
+    )?;
+    let jobs = api(
+        http,
+        repo,
+        &format!("actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"),
+    )?;
+    ensure(
+        elaboration_job_matches(&jobs),
+        "trusted run did not execute and preserve elaboration",
+    )?;
+    let artifacts = api(
+        http,
+        repo,
+        &format!("actions/runs/{run_id}/artifacts?per_page=100"),
+    )?;
+    let name = format!("paper-proof-catalog-{attempt}");
+    let matching: Vec<_> = artifacts["artifacts"]
+        .as_array()
+        .ok_or_else(|| Error::Invalid("missing artifact inventory".into()))?
+        .iter()
+        .filter(|a| a["name"] == name)
+        .collect();
+    ensure(
+        matching.len() <= 1
+            && matching.iter().all(|a| {
+                a["digest"] == execution["artifact_digest"] && a["workflow_run"]["id"] == run_id
+            }),
+        "original elaboration artifact identity differs",
+    )?;
+    Ok(
+        json!({"release_url": release["html_url"], "record": record, "original_elaboration": elaboration}),
+    )
+}
+
+fn verified_release(
+    http: &Http,
+    client: &reqwest::blocking::Client,
+    binary: &Path,
+    checkout: &Path,
+    repo: &str,
+    branch: &str,
+    registry: &Value,
+    config: &Value,
+    release: &Value,
+) -> Result<(String, Value)> {
+    let mut reader = GithubProofReader {
+        http,
+        client,
+        config,
+        repo,
+    };
+    verified_release_with(
+        &mut reader,
+        binary,
+        checkout,
+        repo,
+        branch,
+        registry,
+        release,
+    )
+}
+
+trait ProofReader {
+    fn asset(&mut self, release: &Value, name: &str) -> Result<Vec<u8>>;
+    fn api(&mut self, path: &str) -> Result<Value>;
+    fn checker(&mut self, revision: &Value) -> Result<bool>;
+}
+
+struct GithubProofReader<'a> {
+    http: &'a Http,
+    client: &'a reqwest::blocking::Client,
+    config: &'a Value,
+    repo: &'a str,
+}
+
+impl ProofReader for GithubProofReader<'_> {
+    fn asset(&mut self, release: &Value, name: &str) -> Result<Vec<u8>> {
+        asset_bytes(self.client, self.repo, release, name)
+    }
+    fn api(&mut self, path: &str) -> Result<Value> {
+        api(self.http, self.repo, path)
+    }
+    fn checker(&mut self, revision: &Value) -> Result<bool> {
+        admitted_checker(self.http, self.config, revision)
+    }
+}
+
+fn verified_release_with(
+    reader: &mut impl ProofReader,
+    binary: &Path,
+    checkout: &Path,
+    repo: &str,
+    branch: &str,
+    registry: &Value,
+    release: &Value,
+) -> Result<(String, Value)> {
+    ensure(
+        release["author"]["login"] == "github-actions[bot]"
+            && release["author"]["type"] == "Bot"
+            && release["draft"] == false
+            && release["prerelease"] == false,
+        "untrusted release author or unpublished receipt",
+    )?;
+    let receipt_bytes = reader.asset(release, "receipt.json")?;
+    let plan_bytes = reader.asset(release, "plan.json")?;
+    let record_bytes = reader.asset(release, "record.json")?;
+    let kernel_bytes = reader.asset(release, "kernel.log")?;
+    let receipt: Value = serde_json::from_slice(&receipt_bytes)?;
+    let plan: Value = serde_json::from_slice(&plan_bytes)?;
+    let record: Value = serde_json::from_slice(&record_bytes)?;
+    let release_record: Value = serde_json::from_str(s(&release["body"]))?;
+    let identity = &receipt["identity"];
+    let run = &record["execution"];
+    let id = s(&receipt["target"]);
+    // Historical evidence is joined to its original registry, never to current
+    // titles, readings, review annotations or checker/environment pins.
+    let original_bytes = git(
+        checkout,
+        &["show", &format!("{}:{REGISTRY}", s(&identity["base"]))],
+    )?;
+    let original_registry: Value = serde_json::from_str(&original_bytes)?;
+    ensure(
+        reader.checker(&original_registry["harness_revision"])?,
+        "historical proof checker is not admitted",
+    )?;
+    let target = &original_registry["targets"][id];
+    ensure(
+        exact_statement(target, &registry["targets"][id]),
+        "original proof belongs to a different exact source or proposition",
+    )?;
+    let number = identity["pull_request"]
+        .as_u64()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Error::Invalid("missing proof PR".into()))?;
+    let run_id = run["run_id"]
+        .as_u64()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Error::Invalid("missing proof run".into()))?;
+    let run_attempt = run["run_attempt"]
+        .as_u64()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Error::Invalid("missing proof run attempt".into()))?;
+    ensure(
+        record["schema"] == "mathesis.paper-accepted-proof.v1"
+            && release_record == record
+            && record["contribution"] == receipt
+            && plan["schema"] == "mathesis.paper-contribution.v1"
+            && receipt["schema"] == plan["schema"]
+            && plan["maintenance"] == false
+            && arr(&plan["shards"]).len() == 1
+            && identity == &plan["identity"]
+            && identity["repository"] == repo
+            && plan["branch"] == branch
+            && revision(&identity["head"])
+            && revision(&identity["base"])
+            && identity["harness_revision"] == original_registry["harness_revision"]
+            && plan["shards"][0]["id"] == id
+            && plan["shards"][0]["target"] == *target
+            && target["state"] == "ready"
+            && plan["shards"][0]["environment"] == original_registry["environment"]
+            && receipt["comparison"]["report_digest"] == sha(&kernel_bytes)
+            && matches(r"^sha256:[a-f0-9]{64}$", s(&run["artifact_digest"])),
+        "stale or mismatched original proof evidence",
+    )?;
+    let head = s(&identity["head"]);
+    let tag = s(&release["tag_name"]);
+    ensure(
+        tag == format!("paper-proof-pr-{number}-{head}")
+            && release["html_url"] == format!("https://github.com/{repo}/releases/tag/{tag}"),
+        "release identity differs",
+    )?;
+    let workflow = reader.api("actions/workflows/paper-proof.yml")?;
+    let actual_run = reader.api(&format!("actions/runs/{run_id}/attempts/{run_attempt}"))?;
+    ensure(
+        proof_run_matches(run, &actual_run, &workflow, repo, head),
+        "run is not the successful trusted fixed-target workflow",
+    )?;
+    let jobs = reader.api(&format!(
+        "actions/runs/{run_id}/attempts/{run_attempt}/jobs?per_page=100"
+    ))?;
+    ensure(
+        proof_job_matches(&jobs),
+        "trusted run did not execute a successful proof and receipt upload",
+    )?;
+    let artifacts = reader.api(&format!("actions/runs/{run_id}/artifacts?per_page=100"))?;
+    // The trusted publisher checked the original ZIP's checksum and copied
+    // its original members. Actions artifacts expire; the release survives.
+    let artifact_name = format!("paper-proof-{number}-{run_attempt}");
+    let matching: Vec<_> = artifacts["artifacts"]
+        .as_array()
+        .ok_or_else(|| Error::Invalid("missing artifact inventory".into()))?
+        .iter()
+        .filter(|a| a["name"] == artifact_name)
+        .collect();
+    ensure(
+        matching.len() <= 1
+            && matching.iter().all(|a| {
+                a["digest"] == run["artifact_digest"] && a["workflow_run"]["id"] == run_id
+            }),
+        "original CI artifact identity differs",
+    )?;
+    let pr = reader.api(&format!("pulls/{number}"))?;
+    ensure(
+        pr["number"] == number
+            && pr["base"]["repo"]["full_name"] == repo
+            && pr["base"]["ref"] == branch
+            && pr["user"]["id"] == identity["contributor_id"]
+            && pr["user"]["login"] == identity["contributor"],
+        "proof author or PR identity differs",
+    )?;
+    git(
+        checkout,
+        &[
+            "merge-base",
+            "--is-ancestor",
+            s(&identity["base"]),
+            &format!("refs/heads/{branch}"),
+        ],
+    )?;
+    // Derive the plan again with the admitted checker from the exact historic
+    // Git objects. Fetch the PR head object without checking out candidate code.
+    if git(checkout, &["cat-file", "-e", &format!("{head}^{{commit}}")]).is_err() {
+        git(checkout, &["fetch", "--no-tags", "origin", head])?;
+    }
+    let temp = tempfile::tempdir()?;
+    let plan_file = temp.path().join("plan.json");
+    let receipt_file = temp.path().join("receipt.json");
+    let event_file = temp.path().join("event.json");
+    let derived_file = temp.path().join("derived.json");
+    atomic(&plan_file, &plan_bytes)?;
+    atomic(&receipt_file, &receipt_bytes)?;
+    let event = json!({"repository":{"full_name":repo,"default_branch":branch},"pull_request":{"number":number,"base":{"sha":identity["base"],"ref":branch,"repo":{"full_name":repo}},"head":{"sha":head},"user":pr["user"]},"number":number});
+    write(&event_file, &event)?;
+    harness_call(
+        binary,
+        &[
+            "paper-history-plan",
+            local_path(checkout)?,
+            local_path(&event_file)?,
+            s(&identity["harness_revision"]),
+            local_path(&derived_file)?,
+        ],
+    )?;
+    ensure(
+        read(&derived_file)? == plan,
+        "original plan does not match admitted base and proof bytes",
+    )?;
+    harness_call(
+        binary,
+        &[
+            "paper-aggregate",
+            local_path(&plan_file)?,
+            local_path(&receipt_file)?,
+        ],
+    )?;
+    let outcome = s(&receipt["receipt"]["verdict"]);
+    let expected_outcome = if outcome == "disproved" && target["kind"] == "written-result" {
+        "source-conflict"
+    } else {
+        outcome
+    };
+    ensure(
+        ["proved", "disproved"].contains(&outcome)
+            && record["outcome"] == expected_outcome
+            && chrono::DateTime::parse_from_rfc3339(s(&receipt["receipt"]["checked_at"])).is_ok(),
+        "invalid proof outcome",
+    )?;
+    let login = s(&identity["contributor"]);
+    // Eligibility belongs to the core identity policy. Supply actual provider
+    // facts; names, reviewer labels and repository membership are not identity.
+    let ranked = matches!(s(&pr["user"]["type"]), "User" | "Bot")
+        && login != "github-actions[bot]"
+        && expected_outcome != "source-conflict";
+    let url = format!("https://github.com/{repo}");
+    Ok((
+        id.into(),
+        json!({"contributor":{"id":identity["contributor_id"],"login":login,"url":format!("https://github.com/{login}"),"agent":pr["user"]["type"]=="Bot"},"pull_url":format!("{url}/pull/{number}"),"proof_url":format!("{url}/blob/{head}/lean/proofs/{id}/Solution.lean"),"receipt_url":release["html_url"],"receipt_sha256":sha(&receipt_bytes),"run_url":run["run_url"],"checked_at":receipt["receipt"]["checked_at"],"outcome":outcome,"ranked":ranked,"original_receipt":receipt,"original_plan_sha256":sha(&plan_bytes),"original_record_sha256":sha(&record_bytes),"original_kernel_sha256":sha(&kernel_bytes),"execution":run,"github_user":pr["user"],"original_registry_revision":identity["base"],"original_harness_revision":identity["harness_revision"],"original_environment":plan["shards"][0]["environment"]}),
+    ))
+}
+
+fn source_bound_rows(
+    repo: &str,
+    head: &str,
+    work: &Value,
+    archive: &Path,
+    manifest: &Value,
+    registry_hash: &str,
+    diagnostics: &mut Vec<Value>,
+) -> Result<BTreeMap<String, Value>> {
+    let targets = object(&manifest["targets"])?;
+    ensure(targets.len() <= 2000, "target registry exceeds bound")?;
+    let version = work["current_version"]
+        .as_u64()
+        .filter(|v| *v > 0 && *v <= u32::MAX as u64)
+        .ok_or_else(|| Error::Invalid("missing archive edition".into()))?;
+    let mut rows = BTreeMap::new();
+    for (id, target) in targets {
+        let mut row = match target_row(work, repo, head, manifest, id, target) {
+            Ok(row) => row,
+            Err(error) => {
+                eprintln!("paper target metadata pending for {repo}/{id}: {error}");
+                diagnostics.push(pending(
+                    repo,
+                    work,
+                    Some(id),
+                    "repair invalid target metadata",
+                ));
+                continue;
+            }
+        };
+        if !source_in_archive(
+            archive,
+            &work["source"]["sha256"],
+            version,
+            &target["source"],
+        )? {
+            diagnostics.push(pending(
+                repo,
+                work,
+                Some(id),
+                "bind the exact manuscript in the published source edition",
+            ));
+            continue;
+        }
+        row["registry_sha256"] = json!(registry_hash);
+        rows.insert(id.clone(), row);
+    }
+    Ok(rows)
+}
+
+fn inspect(
+    http: &Http,
+    repo: &str,
+    work: &Value,
+    archive: &Path,
+    config: &Value,
+    observed: &[u8],
+    diagnostics: &mut Vec<Value>,
+) -> Result<Vec<Value>> {
+    let manifest: Value = serde_json::from_slice(observed)?;
+    ensure(
+        manifest["schema"] == "mathesis.paper-targets.v1" && manifest["repository"] == repo,
+        "paper registry origin differs",
+    )?;
+    let branch = s(&manifest["branch"]);
+    ensure(
+        !branch.is_empty()
+            && branch.len() <= 100
+            && matches(r"^[A-Za-z0-9._/-]+$", branch)
+            && !branch.contains(".."),
+        "invalid paper branch",
+    )?;
+    let info = api(http, repo, "")?;
+    ensure(
+        info["full_name"] == repo
+            && info["private"] == false
+            && info["archived"] == false
+            && info["default_branch"] == branch,
+        "paper repository is not its published origin",
+    )?;
+    let reference = api(http, repo, &format!("branches/{}", urlpart(branch)))?;
+    let head = s(&reference["commit"]["sha"]);
+    full_sha(head)?;
+    let pinned = raw(http, repo, head, REGISTRY)?
+        .ok_or_else(|| Error::Invalid("registry disappeared from pinned revision".into()))?;
+    ensure(
+        pinned == observed,
+        "paper registry advanced during discovery",
+    )?;
+    let targets = object(&manifest["targets"])?;
+    let mut rows = source_bound_rows(
+        repo,
+        head,
+        work,
+        archive,
+        &manifest,
+        &sha(&pinned),
+        diagnostics,
+    )?;
+    if rows.is_empty() {
+        return Ok(vec![]);
+    }
+    // Even preparing rows must have an exact source and target in the pinned
+    // repository history. Invalid Git bindings are reported as pending only.
+    let bin = harness()?;
+    let temp = tempfile::tempdir()?;
+    let checkout = temp.path().join("repo.git");
+    let origin = format!("https://github.com/{repo}.git");
+    git(
+        temp.path(),
+        &[
+            "clone",
+            "--bare",
+            "--filter=blob:none",
+            "--no-tags",
+            &origin,
+            local_path(&checkout)?,
+        ],
+    )?;
+    git(
+        &checkout,
+        &[
+            "merge-base",
+            "--is-ancestor",
+            head,
+            &format!("refs/heads/{branch}"),
+        ],
+    )?;
+    let checked = temp.path().join("targets");
+    harness_call(
+        &bin,
+        &[
+            "paper-targets",
+            local_path(&checkout)?,
+            head,
+            local_path(&checked)?,
+        ],
+    )?;
+    let mut preserved_solutions = BTreeSet::new();
+    let mut elaboration = None;
+    let inspect = (|| -> Result<()> {
+        ensure(
+            reference["protected"] == true
+                && admitted_checker(http, config, &manifest["harness_revision"])?,
+            "paper target policy not bound to admitted checker",
+        )?;
+        // The installed workflow comes from the same trusted harness commit.
+        let harness_rev = s(&manifest["harness_revision"]);
+        // A checked target registry alone does not establish the CI policy.
+        for (path, template) in [
+            (WORKFLOW, "proof.yml"),
+            (".github/workflows/paper-publish.yml", "publish.yml"),
+        ] {
+            let expected = raw(
+                http,
+                s(&config["mathesis_repository"]),
+                harness_rev,
+                &format!("sdk/proof-harness/templates/paper/{template}"),
+            )?
+            .ok_or_else(|| Error::Invalid("admitted paper workflow template missing".into()))?;
+            let expected = std::str::from_utf8(&expected)
+                .map_err(|_| Error::Invalid("invalid admitted workflow".into()))?
+                .replace("__HARNESS_REVISION__", harness_rev);
+            ensure(
+                raw(http, repo, head, path)?.is_some_and(|b| b == expected.as_bytes()),
+                "paper workflow differs from admitted template",
+            )?;
+        }
+        for id in rows.keys() {
+            if targets[id]["state"] != "ready" {
+                continue;
+            }
+            if raw(http, repo, head, &format!("lean/proofs/{id}/Solution.lean"))?.is_some() {
+                preserved_solutions.insert(id.clone());
+            }
+        }
+        let client = release_client()?;
+        let elaboration_tag = format!("paper-elaboration-{head}");
+        for page in 1..=20 {
+            let releases = api(http, repo, &format!("releases?per_page=100&page={page}"))?;
+            let list = releases
+                .as_array()
+                .ok_or_else(|| Error::Invalid("invalid release listing".into()))?;
+            for release in list {
+                if release["tag_name"] == elaboration_tag {
+                    match elaboration_release(
+                        http, &client, repo, head, branch, &manifest, &checked, release,
+                    ) {
+                        Ok(evidence) => elaboration = Some(evidence),
+                        Err(error) => {
+                            eprintln!("paper elaboration evidence pending for {repo}: {error}")
+                        }
+                    }
+                    continue;
+                }
+                if !s(&release["tag_name"]).starts_with("paper-proof-pr-") {
+                    continue;
+                }
+                match verified_release(
+                    http, &client, &bin, &checkout, repo, branch, &manifest, config, release,
+                ) {
+                    Ok((id, proof)) => {
+                        if let Some(row) = rows.get_mut(&id) {
+                            let proofs = row["proofs"].as_array_mut().unwrap();
+                            if !proofs.iter().any(|p| {
+                                p["pull_url"] == proof["pull_url"]
+                                    && p["receipt_sha256"] == proof["receipt_sha256"]
+                            }) {
+                                proofs.push(proof);
+                            }
+                        }
+                    }
+                    Err(error) => eprintln!("paper proof evidence pending for {repo}: {error}"),
+                }
+            }
+            if list.len() < 100 {
+                return Ok(());
+            }
+        }
+        Err(Error::Invalid(
+            "paper release inventory exceeds bound".into(),
+        ))
+    })();
+    if let Err(error) = &inspect {
+        eprintln!("paper target evidence pending for {repo}: {error}");
+    }
+    for (id, row) in &mut rows {
+        if let Some(evidence) = &elaboration {
+            row["elaboration"] = evidence.clone();
+        }
+        if settle_proofs(row) {
+            continue;
+        } else if targets[id]["state"] != "ready" {
+            diagnostics.push(pending(
+                repo,
+                work,
+                Some(id),
+                "complete independent source correspondence and owner admission",
+            ));
+        } else if inspect.is_err() {
+            diagnostics.push(pending(
+                repo,
+                work,
+                Some(id),
+                "restore the protected checker policy and original evidence",
+            ));
+        } else if preserved_solutions.contains(id) {
+            diagnostics.push(pending(
+                repo,
+                work,
+                Some(id),
+                "recover the original receipt for the preserved solution",
+            ));
+        } else if let Ok(owner) =
+            source_admission::authenticate(http, &checkout, repo, branch, head, &manifest, id)
+        {
+            row["admission"]["owner_admission"] = owner;
+            if elaboration.is_none() {
+                diagnostics.push(pending(repo, work, Some(id), "preserve successful pinned closed-Prop elaboration for the current registry revision"));
+            } else {
+                row["state"] = json!("ready");
+                row["solution_path"] = json!(format!("lean/proofs/{id}/Solution.lean"));
+                row["contribution_url"] = json!(format!(
+                    "https://github.com/{repo}/tree/{}/lean",
+                    path_url(branch)
+                ));
+            }
+        } else {
+            diagnostics.push(pending(repo, work, Some(id), "preserve the independent source proposal/audit and its merged protected owner admission PR"));
+        }
+    }
+    Ok(rows.into_values().collect())
+}
+
+fn settle_proofs(row: &mut Value) -> bool {
+    let written_result = row["kind"] == "written_result";
+    let proofs = row["proofs"].as_array_mut().unwrap();
+    proofs.sort_by_key(|p| (s(&p["checked_at"]).to_owned(), s(&p["pull_url"]).to_owned()));
+    let Some(proof) = proofs.first() else {
+        return false;
+    };
+    let state = match s(&proof["outcome"]) {
+        "proved" => "verified",
+        "disproved" if written_result => "source_conflict",
+        _ => "disproved",
+    };
+    row["state"] = json!(state);
+    row.as_object_mut().unwrap().remove("contribution_url");
+    true
+}
+
+fn pending(repo: &str, work: &Value, target: Option<&str>, reason: &str) -> Value {
+    let mut row =
+        json!({"repository":repo,"work":work["work"],"state":"preparing","reason":reason});
+    if let Some(id) = target {
+        row["target"] = json!(id);
+    }
+    row
+}
+
+pub fn discover(
+    output: &Path,
+    mapping: &Value,
+    selected: &BTreeMap<String, Value>,
+    config: &Value,
+    http: &Http,
+) -> Result<()> {
+    let mut rows = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut diagnostics = Vec::new();
+    for (work_id, work) in selected {
+        let Some(repo) = discovered_repository(work, mapping) else {
+            continue;
+        };
+        // Missing optional feature is ordinary absence. Only enrolled repos
+        // consume GitHub API and checker work; ordinary archive publishing is independent.
+        match raw(http, &repo, "HEAD", REGISTRY) {
+            Ok(None) => continue,
+            Ok(Some(bytes)) => {
+                let archive = output
+                    .join("papers")
+                    .join(s(&mapping[work_id]))
+                    .join("source.archive");
+                match inspect(
+                    http,
+                    &repo,
+                    work,
+                    &archive,
+                    config,
+                    &bytes,
+                    &mut diagnostics,
+                ) {
+                    Ok(targets) => {
+                        for target in targets {
+                            if seen.insert(s(&target["identity"]).to_ascii_lowercase()) {
+                                rows.push(target);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("paper target registry pending for {repo}: {error}");
+                        diagnostics.push(pending(
+                            &repo,
+                            work,
+                            None,
+                            "restore the pinned registry and published source bindings",
+                        ));
+                    }
+                }
+            }
+            Err(error) => {
+                eprintln!("paper target discovery pending for {repo}: {error}");
+                diagnostics.push(pending(
+                    &repo,
+                    work,
+                    None,
+                    "resolve the unavailable paper registry",
+                ));
+            }
+        }
+    }
+    rows.sort_by_key(|row| s(&row["identity"]).to_owned());
+    let snapshot = read(&output.join("catalog/snapshot.json"))?;
+    let feed = json!({"schema":"mathesis.paper-targets-index.v1","generated_at":snapshot["time"],"targets":rows,"pending":diagnostics});
+    let bytes = packed(&feed);
+    ensure(
+        bytes.len() <= 8 * 1024 * 1024 && arr(&feed["targets"]).len() <= 10_000,
+        "paper target projection exceeds application's feed bounds",
+    )?;
+    atomic(&output.join("catalog").join(FEED), &bytes)?;
+    atomic(&output.join("site").join(FEED), &bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_feed_contract_is_source_bound_and_preparing_by_default() {
+        let fixture: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/paper-targets/inputs.json"))
+                .unwrap();
+        let mut row = target_row(
+            &fixture["work"],
+            "fixture-owner/example",
+            s(&fixture["head"]),
+            &fixture["registry"],
+            "example",
+            &fixture["registry"]["targets"]["example"],
+        )
+        .unwrap();
+        row["registry_sha256"] = fixture["registry_sha256"].clone();
+        let generated = json!({"schema":"mathesis.paper-targets-index.v1","generated_at":"2026-11-30T00:00:00Z","targets":[row],"pending":[]});
+        let expected: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/paper-targets/feed.json"))
+                .unwrap();
+        assert_eq!(generated, expected);
+        assert_eq!(generated["targets"][0]["state"], "preparing");
+        assert!(generated["targets"][0]["contribution_url"].is_null());
+        assert_eq!(
+            discovered_repository(
+                &fixture["work"],
+                &json!({"example":"different-owned-repository"})
+            )
+            .as_deref(),
+            Some("fixture-owner/example")
+        );
+        let mut changed = fixture["work"].clone();
+        changed["repository_url"] = json!("https://github.com/fixture-owner/example/../../other");
+        assert!(discovered_repository(&changed, &json!({})).is_none());
+        changed["source"]["sha256"] = Value::Null;
+        assert!(target_row(
+            &changed,
+            "fixture-owner/example",
+            s(&fixture["head"]),
+            &fixture["registry"],
+            "example",
+            &fixture["registry"]["targets"]["example"]
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn edition_binding_checks_original_bytes() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("source.archive");
+        atomic(&path, b"synthetic source fixture\n").unwrap();
+        let digest = json!(sha(b"synthetic source fixture\n"));
+        let source = json!({"path":"note.tex","sha256":digest});
+        assert!(
+            !source_in_archive(&path, &digest, 1, &source).unwrap(),
+            "a complete archive digest never substitutes for an exact ZIP member"
+        );
+        assert!(source_in_archive(&path, &json!("1".repeat(64)), 1, &source).is_err());
+        atomic(&path, b"different bytes\n").unwrap();
+        assert!(source_in_archive(&path, &digest, 1, &source).is_err());
+    }
+
+    #[test]
+    fn archive_member_binding_uses_the_exact_current_edition_for_every_state() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("source.zip");
+        let source_bytes = b"synthetic source fixture\n";
+        atomic(&temp.path().join("note.tex"), source_bytes).unwrap();
+        cmd(&["zip", "-q", "source.zip", "note.tex"], Some(temp.path())).unwrap();
+        let archive_hash = json!(sha(&fs::read(&path).unwrap()));
+        let fixture: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/paper-targets/inputs.json"))
+                .unwrap();
+        let mut work = fixture["work"].clone();
+        work["current_version"] = json!(2);
+        work["source"]["sha256"] = archive_hash.clone();
+        for state in ["preparing", "ready"] {
+            for (member, digest, expected) in [
+                ("note.tex", sha(source_bytes), true),
+                ("manuscript/note.tex", sha(source_bytes), true),
+                ("versions/v2/manuscript/note.tex", sha(source_bytes), true),
+                ("missing.tex", sha(source_bytes), false),
+                ("missing.tex", s(&archive_hash).into(), false),
+                ("note.tex", s(&archive_hash).into(), false),
+                ("manuscript/note.tex", s(&archive_hash).into(), false),
+                ("versions/v1/manuscript/note.tex", sha(source_bytes), false),
+                ("versions/v3/manuscript/note.tex", sha(source_bytes), false),
+                (
+                    "versions/v1/manuscript/note.tex",
+                    s(&archive_hash).into(),
+                    false,
+                ),
+                ("note.tex", "b".repeat(64), false),
+            ] {
+                let mut registry = fixture["registry"].clone();
+                let target = &mut registry["targets"]["example"];
+                target["state"] = json!(state);
+                target["source"]["path"] = json!(member);
+                target["source"]["sha256"] = json!(digest);
+                let mut diagnostics = vec![];
+                let rows = source_bound_rows(
+                    s(&registry["repository"]),
+                    s(&fixture["head"]),
+                    &work,
+                    &path,
+                    &registry,
+                    s(&fixture["registry_sha256"]),
+                    &mut diagnostics,
+                )
+                .unwrap();
+                assert_eq!(rows.contains_key("example"), expected, "{state}: {member}");
+                assert_eq!(diagnostics.is_empty(), expected, "{state}: {member}");
+                if !expected {
+                    assert_eq!(diagnostics[0]["target"], "example");
+                    assert_eq!(
+                        diagnostics[0]["reason"],
+                        "bind the exact manuscript in the published source edition"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn elaboration_binds_exact_target_checker_environment_and_original_bytes() {
+        let fixture: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/paper-targets/inputs.json"))
+                .unwrap();
+        let registry = &fixture["registry"];
+        let head = s(&fixture["head"]);
+        let repo = s(&registry["repository"]);
+        let target = &registry["targets"]["example"];
+        let temp = tempfile::tempdir().unwrap();
+        let files = json!({"lean-toolchain": "1".repeat(64), "lakefile.toml": "2".repeat(64), "lake-manifest.json": "3".repeat(64)});
+        write(
+            &temp.path().join("environment.json"),
+            &registry["environment"],
+        )
+        .unwrap();
+        write(&temp.path().join("environment-files.json"), &files).unwrap();
+        let receipt = json!({"schema":"mathesis.target-elaboration.v1","environment":registry["environment"],"environment_files":files,"targets":{"example":target["target_digest"]},"closed_prop_guard":true,"checked_at":"2026-11-30T00:00:00Z"});
+        let original = packed(&receipt);
+        let record = json!({"schema":"mathesis.paper-elaboration-evidence.v1","repository":repo,"revision":head,"harness_revision":registry["harness_revision"],"elaboration_sha256":sha(&original)});
+        assert_eq!(
+            elaboration_matches(&record, &original, repo, head, registry, temp.path()).unwrap(),
+            receipt
+        );
+        for (key, value) in [
+            ("revision", json!("a".repeat(39))),
+            ("repository", json!("other/repo")),
+            ("harness_revision", json!("b".repeat(40))),
+            ("elaboration_sha256", json!("a".repeat(64))),
+        ] {
+            let mut changed = record.clone();
+            changed[key] = value;
+            assert!(
+                elaboration_matches(&changed, &original, repo, head, registry, temp.path())
+                    .is_err()
+            );
+        }
+        for (key, value) in [
+            ("targets", json!({"example":"b".repeat(64)})),
+            ("environment", json!({"different":true})),
+            ("environment_files", json!({})),
+            ("closed_prop_guard", json!(false)),
+        ] {
+            let mut changed = receipt.clone();
+            changed[key] = value;
+            let bytes = packed(&changed);
+            let mut metadata = record.clone();
+            metadata["elaboration_sha256"] = json!(sha(&bytes));
+            assert!(
+                elaboration_matches(&metadata, &bytes, repo, head, registry, temp.path()).is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn maintenance_elaboration_requires_exact_branch_and_completed_step() {
+        let repo = "fixture-owner/example";
+        let head = "a".repeat(40);
+        let execution = json!({"workflow_id":1,"run_id":2,"run_attempt":1,"run_url":"https://github.com/fixture-owner/example/actions/runs/2","artifact_digest":format!("sha256:{}", "b".repeat(64))});
+        let run = json!({"workflow_id":1,"id":2,"run_attempt":1,"event":"push","conclusion":"success","status":"completed","path":WORKFLOW,"head_sha":head,"head_branch":"main","repository":{"full_name":repo},"html_url":execution["run_url"]});
+        let workflow = json!({"id":1});
+        assert!(elaboration_run_matches(
+            &execution, &run, &workflow, repo, "main", &head
+        ));
+        for (key, value) in [
+            ("head_sha", json!("b".repeat(40))),
+            ("head_branch", json!("other")),
+            ("event", json!("pull_request_target")),
+            ("conclusion", json!("failure")),
+            ("path", json!(".github/workflows/other.yml")),
+            ("run_attempt", json!(2)),
+        ] {
+            let mut changed = run.clone();
+            changed[key] = value;
+            assert!(!elaboration_run_matches(
+                &execution, &changed, &workflow, repo, "main", &head
+            ));
+        }
+        let mut jobs = json!({"jobs":[{"name":"Paper contribution checks","conclusion":"success","steps":[{"name":"Extract target statements for maintenance validation","conclusion":"success"},{"name":"Preserve actual inputs and receipts","conclusion":"success"}]}]});
+        assert!(elaboration_job_matches(&jobs));
+        jobs["jobs"][0]["steps"][0]["conclusion"] = json!("skipped");
+        assert!(!elaboration_job_matches(&jobs));
+    }
+
+    #[test]
+    fn green_arbitrary_workflow_and_maintenance_events_are_not_proof_evidence() {
+        let repo = "fixture-owner/example";
+        let head = "a".repeat(40);
+        let execution = json!({"workflow_id":1,"run_id":2,"run_attempt":1,"run_url":"https://github.com/fixture-owner/example/actions/runs/2"});
+        let run = json!({"workflow_id":1,"id":2,"run_attempt":1,"event":"pull_request_target","conclusion":"success","status":"completed","path":WORKFLOW,"head_sha":head,"repository":{"full_name":repo},"html_url":execution["run_url"]});
+        let workflow = json!({"id":1});
+        assert!(proof_run_matches(&execution, &run, &workflow, repo, &head));
+        for (key, value) in [
+            ("path", json!(".github/workflows/arbitrary.yml")),
+            ("event", json!("push")),
+            ("conclusion", json!("failure")),
+            ("head_sha", json!("b".repeat(40))),
+            ("workflow_id", json!(3)),
+            ("run_attempt", json!(2)),
+        ] {
+            let mut altered = run.clone();
+            altered[key] = value;
+            assert!(
+                !proof_run_matches(&execution, &altered, &workflow, repo, &head),
+                "{key}"
+            );
+        }
+        let steps = [
+            "Read candidate Git objects and select the target",
+            "Check the exact proof in the offline sandbox",
+            "Preserve actual inputs and receipts",
+        ];
+        let mut jobs = json!({"jobs":[{"name":"Paper contribution checks","conclusion":"success","steps":steps.iter().map(|name|json!({"name":name,"conclusion":"success"})).collect::<Vec<_>>()}]});
+        assert!(proof_job_matches(&jobs));
+        jobs["jobs"][0]["steps"][1]["conclusion"] = json!("skipped");
+        assert!(
+            !proof_job_matches(&jobs),
+            "maintenance elaboration is not verification"
+        );
+    }
+}

@@ -415,6 +415,47 @@ fn actual_book_updater_replays_publication_failure_and_rejects_base_customizatio
     let paths = hosted::checked_book_rebase(&base, &expected, &state(&f, "current")).unwrap();
     assert_eq!(paths.len(), 58);
     assert_eq!(expected.len(), 353);
+    // Paper-owned target, proof and policy files survive the ordinary book
+    // update as opaque original source, including executable mode identity.
+    let owned = [
+        (
+            "lean/targets.json",
+            b"{\"synthetic_fixture\":true}\n".as_slice(),
+        ),
+        (
+            "lean/targets/sample/Target.lean",
+            b"-- target fixture\n".as_slice(),
+        ),
+        (
+            "lean/proofs/sample/Solution.lean",
+            b"-- proof fixture\n".as_slice(),
+        ),
+        (
+            "lean/proofs/sample/Modules/Helper.lean",
+            b"-- helper fixture\n".as_slice(),
+        ),
+        (
+            ".github/workflows/paper-proof.yml",
+            b"name: Owned proof fixture\n".as_slice(),
+        ),
+        (
+            ".github/workflows/paper-publish.yml",
+            b"name: Owned receipt fixture\n".as_slice(),
+        ),
+    ];
+    let mut opted_in = base.clone();
+    let mut expected_with_paper = current.clone();
+    for (name, bytes) in owned {
+        let row = (bytes.to_vec(), "100644".into());
+        opted_in.insert(name.into(), row.clone());
+        expected_with_paper.insert(name.into(), row);
+    }
+    assert_eq!(
+        hosted::book_publication_tree(&opted_in, s(&f["refs"]["base"]), &p, tmp.path(), &template)
+            .unwrap(),
+        expected_with_paper,
+        "ordinary publication preserves the opted-in paper workspace and all frozen files"
+    );
     // site.toml is book-owned. The admitted hook migration preserves comments;
     // planning may succeed, but the rebase fence must refuse to discard them.
     let note = b"\n# owner customization\n";
