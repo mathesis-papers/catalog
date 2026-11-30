@@ -2,7 +2,7 @@ use crate::{
     common::*,
     content, curation,
     github::{Github, Http, Ledger},
-    hosted,
+    hosted, material_evidence,
     provider::{self, Cma, Provider},
     publisher,
 };
@@ -556,10 +556,70 @@ fn hosted_cli(a: &Args) -> Result<()> {
             &json!({"schema":"mathesis.hosted-material-plan.v1","candidates":hosted::candidate_works(&root)?.iter().map(|w|json!({"work":w["work"],"version":w["current_version"]})).collect::<Vec<_>>(),"provider_calls":0}),
         );
     }
-    let result = if action == "build" {
+    if action == "evidence" && a.optional("visual-review").is_some() {
+        let path = a.path("visual-review")?;
+        ensure(
+            fs::symlink_metadata(&path)?.is_file(),
+            "visual review must be a regular file",
+        )?;
+        let review: Value = serde_json::from_slice(&read_cap(&path, 8 * 1024 * 1024)?)?;
+        let config = read(&root.join("production.json"))?;
+        let mut api = Github::environment()?;
+        let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
+        let mut state = ledger
+            .get(a.get("key")?)?
+            .ok_or_else(|| Error::Invalid("missing job".into()))?;
+        material_evidence::record_review(&mut ledger, &mut state, a.get("record")?, &review)?;
+        return print(&state["latest_checks"]);
+    }
+    let result = if matches!(action, "build" | "evidence") {
         let run = a.path("run")?;
         let env = read(&run.join("envelope.json"))?;
-        content::validate_run(Path::new(s(&env["repository_path"])), &run, true)?
+        let result = content::validate_run(
+            Path::new(s(&env["repository_path"])),
+            &run,
+            action == "build",
+        );
+        if let Err(e) = &result {
+            if action == "build"
+                && !read(&run.join("checkpoint.json")).unwrap_or(Value::Null)["last_failure"]
+                    .is_object()
+            {
+                if let Err(capture) = content::record_failure(&run, "host_build", e) {
+                    eprintln!("could not checkpoint host build failure: {capture}");
+                }
+            }
+        }
+        // The existing container caller runs from the paper and supplies its
+        // read-only publisher controls through MATERIAL_CONTROLS.
+        let evidence_root = if a
+            .optional("root")
+            .or_else(|| a.optional("source"))
+            .is_some()
+        {
+            root.clone()
+        } else {
+            std::env::var_os("MATERIAL_CONTROLS")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+        };
+        let export = material_evidence::capture(&evidence_root, &run, None, result.is_ok())
+            .and_then(|evidence| evidence.export(&run).map(|()| evidence.receipt));
+        match (result, export) {
+            (Err(original), capture) => {
+                if let Err(e) = capture {
+                    eprintln!("could not export material QA evidence: {e}");
+                }
+                return Err(original);
+            }
+            (Ok(result), capture) => {
+                let receipt = capture?;
+                if action == "evidence" {
+                    return print(&receipt);
+                }
+                result
+            }
+        }
     } else {
         let config = read(&root.join("production.json"))?;
         ensure(
@@ -594,7 +654,12 @@ fn hosted_cli(a: &Args) -> Result<()> {
                 let mut state = ledger
                     .get(s(&ready["key"]))?
                     .ok_or_else(|| Error::Invalid("missing job".into()))?;
-                hosted::record_build_failure(&mut ledger, &mut state, Path::new(s(&ready["run"])))?;
+                hosted::record_build_failure(
+                    &root,
+                    &mut ledger,
+                    &mut state,
+                    Path::new(s(&ready["run"])),
+                )?;
                 state
             }
             "publish" => match hosted::publish_checked(&root, &workspace, &mut ledger) {

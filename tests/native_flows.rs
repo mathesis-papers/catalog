@@ -3,7 +3,7 @@ use mathesis_catalog_control::{
     common::*,
     content, curation, doi,
     github::{Api, Ledger, State},
-    hosted, pages,
+    hosted, material_evidence, pages,
     provider::{self, Provider},
     publisher,
 };
@@ -163,6 +163,495 @@ impl Provider for Cma {
 }
 fn legacy_state() -> Value {
     json!({"schema":"mathesis.cma-content.v1","key":"a".repeat(64),"phase":"intent","idempotency_key":"original-opaque-key","identity":{"paper":{"id":"original-work"}},"request":{"name":"original name","workspace_id":"original-workspace","initial_message":"original bootstrap Python remains opaque saved data"},"unknown_future_field":{"receipt":"retained"}})
+}
+
+// Synthetic inspector output only. These tests exercise retention/bindings;
+// they do not stand in for a renderer run or actual visual acceptance.
+fn material_qa_fixture(temp: &Path) -> (std::path::PathBuf, std::path::PathBuf, Value) {
+    let root = temp.join("controls");
+    let run = temp.join("run");
+    let paper = temp.join("paper");
+    std::fs::create_dir_all(&paper).unwrap();
+    write(
+        &root.join("production.json"),
+        &json!({"toolchain_image":format!("example.invalid/renderer@sha256:{}", "e".repeat(64))}),
+    )
+    .unwrap();
+    let state = json!({"key":"a".repeat(64),"phase":"sources_saved",
+        "identity":{"paper":{"id":"fixture","version":2,"repository":"mathesis-papers/fixture"},"template_commit":"b".repeat(40)},
+        "catalog_commit":"c".repeat(40),"paper_commit":"d".repeat(40),
+        "source_archive_sha256":"e".repeat(64),"request":{"opaque":"original provider request"},
+        "build_receipt":{"historical":true},"products":{"story":"published"},
+        "published_commit":"f".repeat(40),"credit":{"original":"retained"},"unknown_future_field":{"keep":true}});
+    write(&run.join("envelope.json"), &json!({"identity":state["identity"],"repository_path":paper,"run_path":run,"hosted_job":material_evidence::job_binding(&state)})).unwrap();
+    let sources = json!({"story.md":{"sha256":sha(b"exact fixture source"),"mode":"100644"}});
+    let pdf = sha(b"fixture slide bytes");
+    let film = sha(b"fixture film bytes");
+    write(&run.join("source-sha256.json"), &sources).unwrap();
+    write(
+        &run.join("site-sha256.json"),
+        &json!({"slides/en.pdf":pdf,"films/main.mp4":film}),
+    )
+    .unwrap();
+    write(&run.join("checkpoint.json"), &json!({"state":"local_checks_passed","source_sha256":digest(&sources),"completed_checks":[{"name":"Inspect PDFs, slides and video","finished_at":"fixture"}]})).unwrap();
+    // Larger than the former two-MiB tail: the entire valid report must survive.
+    write(&run.join("qa/browser.json"), &json!({"schema":"mathesis.paper-browser-check.v1","results":[{"fixture":true}],"padding":"x".repeat(2*1024*1024+20)})).unwrap();
+    write(&run.join("qa/pdfs.json"), &json!({"schema":"mathesis.paper-pdf-check.v1","status":"complete","artifacts":[{"path":"_site/slides/en.pdf","sha256":pdf,"pages":1,"contacts":[{"file":"pdf-1-contact-1.png","pages":[1]}]}],"visual_review":"inspection still required"})).unwrap();
+    write(&run.join("qa/videos.json"), &json!({"schema":"mathesis.paper-video-check.v1","status":"complete","artifacts":[{"path":"_site/films/main.mp4","sha256":film,"contact":"film-1-contact.png","shots":[{"file":"film-1-1.png"}]}],"visual_review":"inspection still required"})).unwrap();
+    atomic(
+        &run.join("qa/pdf-1-contact-1.png"),
+        b"fixture slide contact sheet",
+    )
+    .unwrap();
+    atomic(
+        &run.join("qa/film-1-contact.png"),
+        b"fixture film contact sheet",
+    )
+    .unwrap();
+    atomic(
+        &run.join("qa/film-1-1.png"),
+        b"raw frame must not be exported",
+    )
+    .unwrap();
+    atomic(
+        &run.join("qa/reading-en-1280.png"),
+        b"reading raster must not be exported",
+    )
+    .unwrap();
+    atomic(
+        &run.join("operator-checks.log"),
+        b"original renderer output",
+    )
+    .unwrap();
+    (root, run, state)
+}
+
+fn fixture_visual_review(receipt: &Value) -> Value {
+    let products: Value = object(&receipt["binding"]["product_sha256"]).unwrap().iter()
+        .map(|(path, hash)| (path.clone(), json!({"sha256":hash,"status":"accepted","notes":"Synthetic review fixture, not actual visual QA."}))).collect();
+    let contacts: Value = object(&receipt["binding"]["contact_sheets"])
+        .unwrap()
+        .iter()
+        .map(|(path, row)| (path.clone(), row["sha256"].clone()))
+        .collect();
+    json!({"schema":"mathesis.material-visual-review.v1","binding_sha256":receipt["binding_sha256"],
+        "status":"accepted","reviewer":"synthetic test reviewer","reviewed_at":"2026-11-30T10:00:00Z",
+        "notes":"Synthetic complete inspection fixture.","products":products,"contact_sha256":contacts})
+}
+
+#[test]
+fn material_failure_retains_full_reports_and_only_referenced_contact_sheets() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, mut state) = material_qa_fixture(temp.path());
+    let original = state.clone();
+    let browser = std::fs::read(run.join("qa/browser.json")).unwrap();
+    let mut git = Git::default();
+    let legacy = format!(
+        "production-state/checks/{}/operator-checks.log",
+        s(&state["key"])
+    );
+    git.files
+        .insert(legacy.clone(), b"historical failure".to_vec());
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(
+        state["latest_checks"]["receipt"]["evidence_status"],
+        "complete"
+    );
+    assert_eq!(
+        state["latest_checks"]["receipt"]["build_validation"],
+        "not_revalidated"
+    );
+    assert_eq!(
+        state["latest_checks"]["receipt"]["visual_review"]["status"],
+        "pending"
+    );
+    let first = state["latest_checks"].clone();
+    let first_path = format!("production-state/{}qa/browser.json", s(&first["prefix"]));
+    assert_eq!(
+        ledger
+            .api
+            .blob(
+                "production-state",
+                &json!({"path":first_path.strip_prefix("production-state/").unwrap()})
+            )
+            .unwrap(),
+        browser
+    );
+    for name in [
+        "identity",
+        "request",
+        "source_archive_sha256",
+        "build_receipt",
+        "products",
+        "published_commit",
+        "credit",
+        "unknown_future_field",
+    ] {
+        assert_eq!(state[name], original[name], "historical field: {name}");
+    }
+    // Immutable prior captures survive retries, while latest_checks advances.
+    atomic(&run.join("operator-checks.log"), b"second renderer attempt").unwrap();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_ne!(state["latest_checks"]["prefix"], first["prefix"]);
+    let second = state["latest_checks"].clone();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["latest_checks"], second);
+    drop(ledger);
+    assert_eq!(git.files[&first_path], browser);
+    assert_eq!(git.files[&legacy], b"historical failure");
+    assert!(
+        !git.files.keys().any(|p| p.ends_with(".png")),
+        "pictures must not enter Git ledger"
+    );
+    let exported = read(&run.join("qa-receipt/latest.json")).unwrap();
+    let record = s(&exported["record"]);
+    assert_eq!(
+        std::fs::read(run.join("qa-receipt").join(record).join("qa/browser.json")).unwrap(),
+        browser
+    );
+    let contacts = object(&exported["receipt"]["binding"]["contact_sheets"]).unwrap();
+    assert_eq!(contacts.len(), 2);
+    for row in contacts.values() {
+        let bytes = std::fs::read(run.join("qa-receipt").join(s(&row["export_path"]))).unwrap();
+        assert_eq!(sha(&bytes), row["sha256"]);
+    }
+    assert_eq!(
+        std::fs::read_dir(run.join("qa-receipt/contacts"))
+            .unwrap()
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn visual_acceptance_requires_exact_source_image_product_and_contact_bindings() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, state) = material_qa_fixture(temp.path());
+    let pending = material_evidence::capture(&root, &run, Some(&state), true).unwrap();
+    assert_eq!(pending.receipt["visual_review"]["status"], "pending");
+    let review = fixture_visual_review(&pending.receipt);
+    write(&run.join("qa/visual-review.json"), &review).unwrap();
+    assert_eq!(
+        material_evidence::capture(&root, &run, Some(&state), true)
+            .unwrap()
+            .receipt["visual_review"]["status"],
+        "accepted"
+    );
+    assert_eq!(
+        material_evidence::capture(&root, &run, Some(&state), false)
+            .unwrap()
+            .receipt["visual_review"]["status"],
+        "unverified"
+    );
+    // Even a fresh binding cannot cover an omitted/wrong per-product outcome.
+    let mut omitted = review.clone();
+    omitted["products"]
+        .as_object_mut()
+        .unwrap()
+        .remove("_site/slides/en.pdf");
+    write(&run.join("qa/visual-review.json"), &omitted).unwrap();
+    assert_eq!(
+        material_evidence::capture(&root, &run, Some(&state), true)
+            .unwrap()
+            .receipt["visual_review"]["status"],
+        "unverified"
+    );
+    write(&run.join("qa/visual-review.json"), &review).unwrap();
+    atomic(
+        &run.join("qa/film-1-contact.png"),
+        b"different contact sheet",
+    )
+    .unwrap();
+    let changed = material_evidence::capture(&root, &run, Some(&state), true).unwrap();
+    assert_eq!(changed.receipt["visual_review"]["status"], "unverified");
+    assert_ne!(
+        pending.receipt["binding_sha256"],
+        changed.receipt["binding_sha256"]
+    );
+    atomic(
+        &run.join("qa/film-1-contact.png"),
+        b"fixture film contact sheet",
+    )
+    .unwrap();
+    let sources = json!({"story.md":{"sha256":sha(b"changed source"),"mode":"100644"}});
+    write(&run.join("source-sha256.json"), &sources).unwrap();
+    let mut checkpoint = read(&run.join("checkpoint.json")).unwrap();
+    checkpoint["source_sha256"] = json!(digest(&sources));
+    write(&run.join("checkpoint.json"), &checkpoint).unwrap();
+    let changed = material_evidence::capture(&root, &run, Some(&state), true).unwrap();
+    assert_eq!(changed.receipt["evidence_status"], "complete");
+    assert_eq!(changed.receipt["visual_review"]["status"], "unverified");
+    write(
+        &run.join("qa/visual-review.json"),
+        &fixture_visual_review(&changed.receipt),
+    )
+    .unwrap();
+    write(
+        &root.join("production.json"),
+        &json!({"toolchain_image":"changed pinned image"}),
+    )
+    .unwrap();
+    assert_eq!(
+        material_evidence::capture(&root, &run, Some(&state), true)
+            .unwrap()
+            .receipt["visual_review"]["status"],
+        "unverified"
+    );
+    let mut pdfs = read(&run.join("qa/pdfs.json")).unwrap();
+    pdfs["artifacts"][0]["sha256"] = json!(sha(b"different PDF"));
+    write(&run.join("qa/pdfs.json"), &pdfs).unwrap();
+    assert_eq!(
+        material_evidence::capture(&root, &run, Some(&state), true)
+            .unwrap()
+            .receipt["evidence_status"],
+        "partial"
+    );
+}
+
+#[test]
+fn interrupted_material_inspection_keeps_partial_invalid_and_absent_evidence_explicit() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, mut state) = material_qa_fixture(temp.path());
+    let failure =
+        json!({"stage":"Inspect PDFs, slides and video","reason":"interrupted actual check"});
+    write(&run.join("checkpoint.json"), &json!({"state":"needs_attention","active_check":{"name":"Inspect PDFs, slides and video"},"last_failure":failure})).unwrap();
+    std::fs::remove_file(run.join("qa/videos.json")).unwrap();
+    let mut pdfs = read(&run.join("qa/pdfs.json")).unwrap();
+    pdfs["status"] = json!("partial");
+    write(&run.join("qa/pdfs.json"), &pdfs).unwrap();
+    let mut git = Git::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["last_failure"], failure);
+    assert_eq!(
+        state["latest_checks"]["receipt"]["evidence_status"],
+        "partial"
+    );
+    assert_eq!(
+        state["latest_checks"]["receipt"]["files"]["qa/videos.json"]["status"],
+        "absent"
+    );
+    assert_eq!(
+        state["latest_checks"]["receipt"]["binding"]["contact_sheets"]
+            .as_object()
+            .unwrap()
+            .len(),
+        1
+    );
+    let mut checkpoint = read(&run.join("checkpoint.json")).unwrap();
+    checkpoint.as_object_mut().unwrap().remove("last_failure");
+    write(&run.join("checkpoint.json"), &checkpoint).unwrap();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["last_failure"]["type"], "InterruptedCheck");
+    atomic(&run.join("checkpoint.json"), b"{unfinished JSON").unwrap();
+    atomic(
+        &run.join("site-sha256.json"),
+        &vec![b' '; 8 * 1024 * 1024 + 1],
+    )
+    .unwrap();
+    atomic(
+        &run.join("operator-checks.log"),
+        &vec![b'x'; 2 * 1024 * 1024 + 1],
+    )
+    .unwrap();
+    let evidence = material_evidence::capture(&root, &run, Some(&state), false).unwrap();
+    assert_eq!(evidence.reports["checkpoint.json"], b"{unfinished JSON");
+    assert_eq!(
+        evidence.receipt["files"]["checkpoint.json"]["status"],
+        "invalid_json"
+    );
+    assert_eq!(
+        evidence.receipt["files"]["site-sha256.json"]["status"],
+        "unavailable"
+    );
+    assert!(!evidence.reports.contains_key("site-sha256.json"));
+    assert_eq!(
+        evidence.receipt["files"]["operator-checks.log"]["status"],
+        "truncated_log"
+    );
+    // Malformed QA must not replace the saved failure with a JSON parse error.
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["last_failure"]["type"], "InterruptedCheck");
+}
+
+#[test]
+fn material_report_paths_and_symlinks_never_become_export_authority() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, mut state) = material_qa_fixture(temp.path());
+    let secret = temp.path().join("private-input");
+    atomic(&secret, b"private prompt must never be retained").unwrap();
+    std::fs::remove_file(run.join("qa/pdf-1-contact-1.png")).unwrap();
+    std::os::unix::fs::symlink(&secret, run.join("qa/pdf-1-contact-1.png")).unwrap();
+    std::fs::remove_file(run.join("qa/browser.json")).unwrap();
+    std::os::unix::fs::symlink(&secret, run.join("qa/browser.json")).unwrap();
+    let mut videos = read(&run.join("qa/videos.json")).unwrap();
+    videos["artifacts"][0]["contact"] = json!("../../private-input");
+    videos["artifacts"][0]["path"] = json!("../private-input");
+    write(&run.join("qa/videos.json"), &videos).unwrap();
+    let evidence = material_evidence::capture(&root, &run, Some(&state), false).unwrap();
+    assert_eq!(evidence.receipt["evidence_status"], "partial");
+    assert!(!evidence.reports.contains_key("qa/browser.json"));
+    evidence.export(&run).unwrap();
+    assert!(!run.join("qa-receipt/contacts").exists());
+    std::fs::remove_dir_all(run.join("qa-receipt")).unwrap();
+    std::os::unix::fs::symlink(temp.path().join("paper"), run.join("qa-receipt")).unwrap();
+    assert!(evidence.export(&run).is_err());
+    let failure = json!({"stage":"publication","reason":"original publication failure"});
+    write(
+        &run.join("checkpoint.json"),
+        &json!({"state":"needs_attention","last_failure":failure}),
+    )
+    .unwrap();
+    let mut git = Git::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    hosted::record_build_failure(&root, &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["last_failure"], failure);
+    assert_eq!(state["latest_checks"]["export"]["status"], "failed");
+    assert_eq!(
+        std::fs::read(&secret).unwrap(),
+        b"private prompt must never be retained"
+    );
+    assert!(!temp.path().join("paper/latest.json").exists());
+}
+
+#[test]
+fn early_product_inspection_failure_replaces_stale_reports_with_partial_evidence() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, state) = material_qa_fixture(temp.path());
+    // The missing site manifest fails before invoking any external PDF/media tool.
+    // Previously the old complete reports remained in place on this path.
+    assert!(mathesis_catalog_control::products::inspect(
+        &temp.path().join("paper"),
+        &run.join("qa")
+    )
+    .is_err());
+    let evidence = material_evidence::capture(&root, &run, Some(&state), false).unwrap();
+    assert_eq!(evidence.receipt["evidence_status"], "partial");
+    assert!(object(&evidence.receipt["binding"]["contact_sheets"])
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        read(&run.join("qa/pdfs.json")).unwrap()["status"],
+        "partial"
+    );
+    assert!(arr(&read(&run.join("qa/videos.json")).unwrap()["artifacts"]).is_empty());
+    assert!(!temp.path().join("paper/qa").exists());
+}
+
+#[test]
+fn pre_qa_failure_without_material_reports_still_keeps_the_interrupted_check() {
+    let temp = tempfile::tempdir().unwrap();
+    let run = temp.path().join("run");
+    write(&run.join("checkpoint.json"), &json!({"state":"rebuilding_products","active_check":{"name":"paper check","started_at":"fixture"}})).unwrap();
+    let mut state = legacy_state();
+    let mut git = Git::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    hosted::record_build_failure(temp.path(), &mut ledger, &mut state, &run).unwrap();
+    assert_eq!(state["last_failure"]["type"], "InterruptedCheck");
+    assert_eq!(state["last_failure"]["stage"], "paper check");
+    assert_eq!(
+        state["latest_checks"]["receipt"]["files"]["qa/browser.json"]["status"],
+        "absent"
+    );
+    assert_eq!(state["request"], legacy_state()["request"]);
+}
+
+#[test]
+fn caller_records_visual_review_from_immutable_ledger_after_runner_teardown() {
+    let temp = tempfile::tempdir().unwrap();
+    let (root, run, mut state) = material_qa_fixture(temp.path());
+    let original_state = state.clone();
+    let checked = material_evidence::capture(&root, &run, Some(&state), true).unwrap();
+    let unchecked = material_evidence::capture(&root, &run, Some(&state), false).unwrap();
+    let record = digest(&checked.inventory());
+    let unchecked_record = digest(&unchecked.inventory());
+    let prefix = format!("checks/{}/{record}/", s(&state["key"]));
+    let unchecked_prefix = format!("checks/{}/{unchecked_record}/", s(&state["key"]));
+    let review = fixture_visual_review(&checked.receipt);
+    let original_receipt = checked.reports["receipt.json"].clone();
+    let mut git = Git::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    state["latest_checks"] = json!({"receipt":unchecked.receipt,"prefix":unchecked_prefix,"sha256":unchecked.inventory()});
+    ledger
+        .put(
+            &state,
+            checked
+                .reports
+                .into_iter()
+                .map(|(n, b)| (format!("{prefix}{n}"), b))
+                .collect(),
+        )
+        .unwrap();
+    ledger
+        .put(
+            &state,
+            unchecked
+                .reports
+                .into_iter()
+                .map(|(n, b)| (format!("{unchecked_prefix}{n}"), b))
+                .collect(),
+        )
+        .unwrap();
+    std::fs::remove_dir_all(&run).unwrap();
+    std::fs::remove_dir_all(temp.path().join("paper")).unwrap();
+    let mut stale = review.clone();
+    stale["binding_sha256"] = json!("0".repeat(64));
+    assert!(material_evidence::record_review(&mut ledger, &mut state, &record, &stale).is_err());
+    let current = state["latest_checks"].clone();
+    state["latest_checks"]["receipt"]["binding_sha256"] = json!("0".repeat(64));
+    assert!(material_evidence::record_review(&mut ledger, &mut state, &record, &review).is_err());
+    state["latest_checks"] = current;
+    assert!(
+        material_evidence::record_review(&mut ledger, &mut state, "../another-job", &review)
+            .is_err()
+    );
+    assert!(
+        material_evidence::record_review(&mut ledger, &mut state, &unchecked_record, &review)
+            .is_err()
+    );
+    material_evidence::record_review(&mut ledger, &mut state, &record, &review).unwrap();
+    assert_eq!(
+        state["latest_checks"]["receipt"]["visual_review"]["status"],
+        "accepted"
+    );
+    assert_eq!(state["latest_checks"]["receipt"]["reviewed_record"], prefix);
+    for (name, value) in object(&original_state).unwrap() {
+        assert_eq!(
+            &state[name], value,
+            "review changed unrelated job field: {name}"
+        );
+    }
+    assert_eq!(
+        ledger
+            .get_bytes(&format!("{prefix}receipt.json"))
+            .unwrap()
+            .unwrap(),
+        original_receipt
+    );
+    let saved_review_path = format!(
+        "{}qa/visual-review.json",
+        s(&state["latest_checks"]["prefix"])
+    );
+    assert_eq!(
+        ledger.get_bytes(&saved_review_path).unwrap().unwrap(),
+        packed(&review)
+    );
+    drop(ledger);
+    assert!(!git.files.keys().any(|p| p.ends_with(".png")));
+    // A ledger copy with altered report bytes cannot certify the old selector.
+    git.files.insert(
+        format!("production-state/{prefix}site-sha256.json"),
+        b"{}".to_vec(),
+    );
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    ledger.get(s(&state["key"])).unwrap();
+    assert!(material_evidence::record_review(&mut ledger, &mut state, &record, &review).is_err());
 }
 
 // This is an opt-in replay of private, immutable production-state artifacts,

@@ -2,6 +2,7 @@ use crate::{
     common::*,
     content, curation,
     github::{Api, Http, Ledger, APP, ORG, SITE},
+    material_evidence,
     provider::{self, Provider},
 };
 use serde_json::{json, Value};
@@ -487,6 +488,9 @@ pub fn reconcile(
                             read(&run.join("source-template-adaptation.json"))?;
                         ledger.save(state)?;
                     }
+                    let mut envelope = read(&run.join("envelope.json"))?;
+                    envelope["hosted_job"] = material_evidence::job_binding(state);
+                    write(&run.join("envelope.json"), &envelope)?;
                     write(
                         &workspace.join("ready.json"),
                         &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
@@ -582,24 +586,35 @@ pub fn reconcile(
         .collect::<Vec<_>>());
     Ok(result)
 }
-pub fn record_build_failure(ledger: &mut Ledger<'_>, state: &mut Value, run: &Path) -> Result<()> {
-    let mut logs: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-    for name in ["operator-checks.log", "checkpoint.json", "qa/browser.json"] {
-        let path = run.join(name);
-        if path.is_file() {
-            logs.insert(name.into(), tail(&path, 2 * 1024 * 1024)?);
-        }
-    }
-    let inventory: Value = logs
-        .iter()
-        .map(|(n, d)| (n.clone(), json!(sha(d))))
-        .collect();
-    let prefix = format!("checks/{}/{}/", s(&state["key"]), digest(&inventory));
+pub fn record_build_failure(
+    root: &Path,
+    ledger: &mut Ledger<'_>,
+    state: &mut Value,
+    run: &Path,
+) -> Result<()> {
     state["phase"] = json!("needs_attention");
     state["blocked_stage"] = json!("host_build_or_publication");
-    state["latest_checks"] = json!({"prefix":prefix,"sha256":inventory});
-    if let Some(bytes) = logs.get("checkpoint.json") {
-        let c: Value = serde_json::from_slice(bytes)?;
+    retain_build_evidence(root, ledger, state, run, false)
+}
+
+fn retain_build_evidence(
+    root: &Path,
+    ledger: &mut Ledger<'_>,
+    state: &mut Value,
+    run: &Path,
+    checked: bool,
+) -> Result<()> {
+    let evidence = material_evidence::capture(root, run, Some(state), checked)?;
+    let inventory = evidence.inventory();
+    let prefix = format!("checks/{}/{}/", s(&state["key"]), digest(&inventory));
+    let export_error = evidence.export(run).err().map(|e| e.to_string());
+    state["latest_checks"] = json!({"prefix":prefix,"sha256":inventory,
+        "receipt":evidence.receipt,"export":if let Some(e)=&export_error{json!({"status":"failed","reason":e})}else{json!({"status":"complete","directory":"qa-receipt"})}});
+    if let Some(c) = evidence
+        .reports
+        .get("checkpoint.json")
+        .and_then(|b| serde_json::from_slice::<Value>(b).ok())
+    {
         if c["last_failure"].is_object() {
             state["last_failure"] = c["last_failure"].clone()
         } else if c["active_check"].is_object() {
@@ -608,10 +623,22 @@ pub fn record_build_failure(ledger: &mut Ledger<'_>, state: &mut Value, run: &Pa
     }
     ledger.put(
         state,
-        logs.into_iter()
+        evidence
+            .reports
+            .into_iter()
             .map(|(n, d)| (format!("{prefix}{n}"), d))
             .collect(),
-    )
+    )?;
+    if let Some(reason) = export_error {
+        if checked {
+            return Err(Error::Invalid(format!(
+                "material QA export failed: {reason}"
+            )));
+        }
+        // The original failed/interrupted check remains the failure authority.
+        eprintln!("material QA export failed; JSON retained in latest_checks: {reason}");
+    }
+    Ok(())
 }
 fn tree_entries(tree: &content::Tree) -> BTreeMap<String, Value> {
     tree.iter()
@@ -966,6 +993,9 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     let repo = Path::new(s(&env["repository_path"]));
     let source = Path::new(s(&env["source_repository_path"]));
     content::checked_run(repo, run)?;
+    // Capture the current build before any publication-side fence can fail.
+    // Historical products/build_receipt fields are never used as this evidence.
+    retain_build_evidence(root, ledger, &mut state, run, true)?;
     let p = state["identity"]["paper"].clone();
     let repository = s(&p["repository"])
         .split('/')

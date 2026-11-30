@@ -14,6 +14,8 @@ pub mod doi;
 pub mod github;
 #[cfg(feature = "pipeline")]
 pub mod hosted;
+#[cfg(feature = "pipeline")]
+pub mod material_evidence;
 pub mod pages;
 #[cfg(feature = "pipeline")]
 pub mod products;
