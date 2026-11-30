@@ -946,19 +946,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 "unpopulated repository not from template",
             )?
         }
-        let projection = read(&output.join("papers").join(repo).join("paper.json"))?;
-        let metadata = json!({"description":s(&projection["work"]["title"]).chars().take(350).collect::<String>(),"homepage":format!("{SITE}/{repo}/")});
-        if info["description"] != metadata["description"]
-            || info["homepage"] != metadata["homepage"]
-        {
-            api.call(
-                "PATCH",
-                &format!("/repos/{ORG}/{repo}"),
-                Some(&metadata),
-                false,
-            )?;
-        }
-        pages(api, repo)?;
+        let mut book_update = None;
         if !is_collection && entries.contains_key("paper.json") {
             let mut updates =
                 publication_snapshot(api, repo, &remote, &output.join("papers").join(repo))?;
@@ -978,13 +966,43 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     repo,
                 )?);
             }
+            let template = stage.join("template");
+            if entries.contains_key("template.d/mathesis.toml")
+                || entries.contains_key("template.d/mathesis.manifest.json")
+            {
+                ensure(
+                    cmd(&["git", "rev-parse", "HEAD"], Some(&template))?
+                        == plan["config"]["template_commit"],
+                    "staged native template revision differs from publisher pin",
+                )?;
+            }
+            let runtime = crate::book_runtime::plan(api, repo, &remote, &template, &updates)?;
+            updates.extend(runtime.files);
+            book_update = Some((updates, runtime.managed, runtime.modes));
+        }
+        // A custom hook/ownership conflict is resolved before any mutation to
+        // this book, including metadata and Pages configuration.
+        let projection = read(&output.join("papers").join(repo).join("paper.json"))?;
+        let metadata = json!({"description":s(&projection["work"]["title"]).chars().take(350).collect::<String>(),"homepage":format!("{SITE}/{repo}/")});
+        if info["description"] != metadata["description"]
+            || info["homepage"] != metadata["homepage"]
+        {
+            api.call(
+                "PATCH",
+                &format!("/repos/{ORG}/{repo}"),
+                Some(&metadata),
+                false,
+            )?;
+        }
+        pages(api, repo)?;
+        if let Some((updates, retired, modes)) = book_update {
             receipts[repo] = api.sync(
                 repo,
                 &updates,
-                &|p| updates.contains_key(p),
-                "Publish exact manuscript snapshot; preserve existing materials",
+                &|p| updates.contains_key(p) || retired.contains(p),
+                "Publish exact manuscript snapshot and admitted native Mathesis layer; preserve materials",
                 Some(remote.clone()),
-                &BTreeMap::new(),
+                &modes,
             )?;
         }
         if !entries.contains_key("paper.json") || is_collection {

@@ -13,6 +13,7 @@ use std::{collections::BTreeMap, path::Path};
 #[derive(Default)]
 struct Git {
     files: BTreeMap<String, Vec<u8>>,
+    modes: BTreeMap<String, String>,
     heads: BTreeMap<String, String>,
     calls: Vec<(String, String, Option<Value>)>,
     counter: u64,
@@ -44,7 +45,7 @@ impl Api for Git {
                     path.strip_prefix(&format!("{n}/")).map(|p| {
                         (
                             p.into(),
-                            json!({"path":p,"sha":blob_sha(data),"mode":"100644","type":"blob"}),
+                            json!({"path":p,"sha":blob_sha(data),"mode":self.modes.get(path).map(String::as_str).unwrap_or("100644"),"type":"blob"}),
                         )
                     })
                 })
@@ -64,7 +65,7 @@ impl Api for Git {
         managed: &dyn Fn(&str) -> bool,
         _: &str,
         state: Option<State>,
-        _: &BTreeMap<String, String>,
+        modes: &BTreeMap<String, String>,
     ) -> Result<Value> {
         let before = self.head(n);
         if let Some(s) = state {
@@ -85,6 +86,9 @@ impl Api for Git {
         for (p, d) in f {
             ensure(managed(p), "unmanaged fake destination")?;
             self.files.insert(format!("{n}/{p}"), d.clone());
+            if let Some(mode) = modes.get(p) {
+                self.modes.insert(format!("{n}/{p}"), mode.clone());
+            }
         }
         self.counter += 1;
         let after = format!("{:040x}", self.counter);
@@ -1887,6 +1891,20 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
     let stage = tmp.path().join("stage");
     let output = stage.join("output");
     collection::copy_tree(&inputs.join("output"), &output).unwrap();
+    let template = std::path::PathBuf::from(
+        std::env::var("MATHESIS_NATIVE_TEMPLATE").expect("admitted native template checkout"),
+    );
+    run(
+        &[
+            "git".into(),
+            "clone".into(),
+            "--shared".into(),
+            template.to_string_lossy().into_owned(),
+            stage.join("template").to_string_lossy().into_owned(),
+        ],
+        None,
+    )
+    .unwrap();
     let mapping = read(&inputs.join("mapping.json")).unwrap();
     let mut git = Git::default();
     let mut public = PublicationFetch::default();
@@ -1983,11 +2001,67 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
     assert_eq!(publisher::verify(&stage, &public).unwrap()["passed"], 0);
     let before = git.files.clone();
     publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    let manifest = read(&template.join("template.d/mathesis.manifest.json")).unwrap();
+    let mut runtime_paths: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+    for (work, repo) in object(&mapping).unwrap() {
+        let old_manifest = inputs
+            .join(work)
+            .join("old/template.d/mathesis.manifest.json");
+        if old_manifest.is_file() {
+            let old = read(&old_manifest).unwrap();
+            runtime_paths.insert(
+                s(repo).into(),
+                object(&old["files"])
+                    .unwrap()
+                    .keys()
+                    .chain(object(&manifest["files"]).unwrap().keys())
+                    .cloned()
+                    .chain([
+                        "site.toml".into(),
+                        "README.md".into(),
+                        "template.d/mathesis.toml".into(),
+                        "template.d/mathesis.manifest.json".into(),
+                    ])
+                    .collect(),
+            );
+            for (name, row) in object(&manifest["files"]).unwrap() {
+                assert_eq!(
+                    sha(&git.files[&format!("{}/{name}", s(repo))]),
+                    row["sha256"]
+                );
+                assert_eq!(
+                    git.modes
+                        .get(&format!("{}/{name}", s(repo)))
+                        .map(String::as_str)
+                        .unwrap_or("100644"),
+                    s(&row["mode"])
+                );
+            }
+            for name in object(&old["files"]).unwrap().keys() {
+                if manifest["files"][name].is_null() {
+                    assert!(!git.files.contains_key(&format!("{}/{name}", s(repo))));
+                }
+            }
+        }
+    }
     for (path, data) in &before {
         if path.starts_with("catalog/")
             || path.ends_with(collection::MARKER)
             || path.ends_with("collection-history.json")
         {
+            continue;
+        }
+        let (repo, name) = path.split_once('/').unwrap();
+        if runtime_paths
+            .get(repo)
+            .is_some_and(|paths| paths.contains(name))
+        {
+            if name == "README.md" {
+                assert_eq!(
+                    collection::front_prefix(data).unwrap(),
+                    collection::front_prefix(&git.files[path]).unwrap()
+                );
+            }
             continue;
         }
         assert_eq!(&git.files[path], data, "actual original changed: {path}");
@@ -1998,15 +2072,77 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
         let rehearsal = tmp.path().join("staged").join(s(repo));
         for (path, data) in &git.files {
             if let Some(name) = path.strip_prefix(&format!("{}/", s(repo))) {
-                atomic(&rehearsal.join(name), data).unwrap();
+                put_file(
+                    &rehearsal.join(name),
+                    data,
+                    git.modes.get(path).map(String::as_str).unwrap_or("100644"),
+                )
+                .unwrap();
             }
         }
         let rendered = tmp.path().join("published").join(s(repo));
-        let history_hook = inputs
-            .join(work)
-            .join("old/docs/layer-mathesis/scripts/collection_history.py");
-        if history_hook.is_file() {
-            run(&["python3".into(),"-B".into(),"-c".into(),"import runpy,sys; from pathlib import Path; runpy.run_path(sys.argv[1])['emit_history'](Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])".into(),history_hook.to_string_lossy().into_owned(),rehearsal.to_string_lossy().into_owned(),rendered.to_string_lossy().into_owned(),work.clone()],None).unwrap();
+        if rehearsal.join(".mathesis/book.json").is_file() {
+            let args = content::paper_args_at(
+                &rehearsal,
+                &[
+                    "history",
+                    "--work",
+                    work,
+                    "--out",
+                    rendered.to_str().unwrap(),
+                ],
+                Some(&template),
+            )
+            .unwrap();
+            let operator = std::process::Command::new(&args[0])
+                .args(&args[1..])
+                .output()
+                .unwrap();
+            assert!(
+                operator.status.success(),
+                "{}",
+                String::from_utf8_lossy(&operator.stderr)
+            );
+            assert!(
+                serde_json::from_slice::<Value>(&operator.stdout)
+                    .unwrap()
+                    .as_object()
+                    .unwrap()
+                    .len()
+                    > 3
+            );
+            // Exercise the actual generated Pages -> external tbook -> configured
+            // argv -> identity-checked Rust site caller, using renderer manifest
+            // and product bytes as data (no TeX/browser/film builds).
+            // A manifest with the real selected book is sufficient for empty
+            // optional media; identity and history remain strict in Rust.
+            let selected = read(&rehearsal.join(".mathesis/book.json")).unwrap()["book"].clone();
+            atomic(
+                &rendered.join(format!("{}/index.html", s(&selected))),
+                b"<!doctype html><html><body>Existing book landing</body></html>",
+            )
+            .unwrap();
+            write(&rendered.join("manifest.json"), &json!({"schema":"trureturing-books.site.v1","site":{"repo":format!("mathesis-papers/{}",s(repo))},"books":[{"slug":selected,"editions":[],"files":[],"media":{"viz":[],"films":[]}}]})).unwrap();
+            let post = std::process::Command::new("python3").args(["-B", "-c", "from pathlib import Path; from tbook import config,site; import sys; site.post_build(config.load_site(),Path(sys.argv[1]))"]).arg(&rendered).current_dir(&rehearsal).env("PYTHONPATH",rehearsal.join("tools")).env("TBOOK_ROOT",&rehearsal).output().unwrap();
+            assert!(
+                post.status.success(),
+                "{}",
+                String::from_utf8_lossy(&post.stderr)
+            );
+            assert!(rendered.join("mathesis-materials.json").is_file());
+            assert!(!rehearsal
+                .join("docs/layer-mathesis/scripts/site.py")
+                .exists());
+            let wrong_runtime = std::process::Command::new("bash")
+                .arg(rehearsal.join("docs/layer-mathesis/mathesis"))
+                .arg("runtime-identity")
+                .env("MATHESIS_LAYER_BIN", "/usr/bin/true")
+                .env("MATHESIS_LAYER_NO_BUILD", "1")
+                .output()
+                .unwrap();
+            assert!(!wrong_runtime.status.success());
+            assert!(String::from_utf8_lossy(&wrong_runtime.stderr)
+                .contains("does not match installed Rust sources"));
         } else {
             collection::copy_tree(&rehearsal.join("site"), &rendered).unwrap();
         }
@@ -2038,5 +2174,272 @@ fn actual_three_current_publications_keep_original_source_and_product_identity()
     let stable = git.files.clone();
     publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
     assert_eq!(git.files, stable);
-    println!("Actual three source/legacy-adapter/factory/apply/readback replays passed: v3/v5/v3 snapshots exact; all original source, book, request, receipt and product bytes retained; old v2 material identities stay historical. Applied/deployed snapshots exist only in the in-memory test transport. Public pre-repair state still fails 0/3; external writes=0.");
+    // Reconcile genuine legacy customizations with their correct owner, without
+    // publishing partial migration output or rewriting the original bytes.
+    let incident_repo = "aks2610-twin-free-theta-separation";
+    for case in [
+        "custom_hook",
+        "edited_legacy_runtime",
+        "unknown_layer_file",
+        "custom_layer_claim",
+        "custom_layer_comment",
+        "missing_managed_file",
+        "custom_workflow",
+    ] {
+        let mut original = Git::default();
+        for (name, data) in files(&inputs.join(incident_repo).join("old"), &[]).unwrap() {
+            original
+                .files
+                .insert(format!("{incident_repo}/{name}"), data);
+        }
+        let path = |name: &str| format!("{incident_repo}/{name}");
+        match case {
+            "custom_hook" => {
+                let text = String::from_utf8(original.files[&path("site.toml")].clone()).unwrap();
+                let custom = regex::Regex::new(r"(?m)^post_build = .*\n")
+                    .unwrap()
+                    .replace(&text, "post_build = [\"python3\", \"custom-hook.py\"]\n");
+                original
+                    .files
+                    .insert(path("site.toml"), custom.as_bytes().to_vec());
+            }
+            "edited_legacy_runtime" => original
+                .files
+                .get_mut(&path("docs/layer-mathesis/scripts/site.py"))
+                .unwrap()
+                .extend_from_slice(b"\n# original human edit\n"),
+            "unknown_layer_file" => {
+                original.files.insert(
+                    path("docs/layer-mathesis/local-policy.py"),
+                    b"print('custom owner policy')".to_vec(),
+                );
+            }
+            "custom_layer_claim" => original
+                .files
+                .get_mut(&path("template.d/mathesis.toml"))
+                .unwrap()
+                .extend_from_slice(b"\nowned = [\"docs/layer-mathesis/scripts/site.py\"]\n"),
+            "custom_layer_comment" => original
+                .files
+                .get_mut(&path("template.d/mathesis.toml"))
+                .unwrap()
+                .extend_from_slice(b"\n# preserve this owner's integration note\n"),
+            "missing_managed_file" => {
+                original
+                    .files
+                    .remove(&path("docs/layer-mathesis/site-hook.json"));
+            }
+            "custom_workflow" => {
+                original.files.insert(
+                    path(".github/workflows/custom.yml"),
+                    b"run: python3 docs/layer-mathesis/scripts/paper.py check\n".to_vec(),
+                );
+            }
+            _ => unreachable!(),
+        }
+        let saved = original.files.clone();
+        let remote = original.state(incident_repo).unwrap();
+        let result = mathesis_catalog_control::book_runtime::plan(
+            &mut original,
+            incident_repo,
+            &remote,
+            &template,
+            &BTreeMap::new(),
+        );
+        assert!(result.is_err(), "customization accepted: {case}");
+        assert_eq!(original.files, saved, "customization discarded: {case}");
+        assert!(original.calls.is_empty());
+        println!(
+            "native book failure closed: {case}: {}",
+            result.err().unwrap().to_string().lines().next().unwrap()
+        );
+    }
+    // A same-version book with a modified launcher is data for the ownership
+    // check. Only the admitted template's launcher may run during planning.
+    let launcher = format!("{incident_repo}/docs/layer-mathesis/mathesis");
+    let saved_launcher = git.files[&launcher].clone();
+    git.files
+        .insert(launcher.clone(), b"#!/usr/bin/env bash\nexit 97\n".to_vec());
+    let remote = git.state(incident_repo).unwrap();
+    let error = mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        incident_repo,
+        &remote,
+        &template,
+        &BTreeMap::new(),
+    )
+    .err()
+    .unwrap();
+    assert!(
+        error
+            .to_string()
+            .contains("installed native file differs: docs/layer-mathesis/mathesis"),
+        "{error}"
+    );
+    git.files.insert(launcher, saved_launcher);
+    let site_path = format!("{incident_repo}/site.toml");
+    let saved_site = git.files[&site_path].clone();
+    let text = String::from_utf8(saved_site.clone()).unwrap();
+    let custom = regex::Regex::new(r"(?m)^post_build = .*\n")
+        .unwrap()
+        .replace(&text, "post_build = [\"custom-book-owner\"]\n");
+    git.files
+        .insert(site_path.clone(), custom.as_bytes().to_vec());
+    let unchanged = git.files.clone();
+    let calls = git.calls.len();
+    assert!(publisher::apply(&mut git, &source, &stage, &mut json!({})).is_err());
+    assert_eq!(
+        git.files, unchanged,
+        "custom hook triggered partial publication"
+    );
+    assert!(
+        git.calls[calls..]
+            .iter()
+            .all(|(method, _, _)| method == "GET"),
+        "custom hook triggered a remote mutation"
+    );
+    git.files.insert(site_path, saved_site);
+    println!("Actual aks/hexagon native layer + pending Okada source/factory/apply/readback replays passed: v3/v5/v3 snapshots exact; original source, book, request, receipt and product bytes retained; old v2 material identities stay historical. Generated tbook site hooks and native operator history ran with matching runtime identity; no legacy Mathesis Python runtime. Applied/deployed snapshots exist only in the in-memory test transport; external writes=0.");
+}
+
+#[test]
+fn book_runtime_requires_ownership_and_preserves_unrelated_collection_hooks() {
+    let mut git = Git::default();
+    let remote = git.state("pending").unwrap();
+    let unrelated = Path::new("/no-template-needed-for-plain-collections");
+    assert!(mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        "pending",
+        &remote,
+        unrelated,
+        &BTreeMap::new()
+    )
+    .unwrap()
+    .files
+    .is_empty());
+    git.files.insert(
+        "pending/site.toml".into(),
+        b"[site]\npost_build = ['custom-site-owner']\n".to_vec(),
+    );
+    let remote = git.state("pending").unwrap();
+    assert!(mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        "pending",
+        &remote,
+        unrelated,
+        &BTreeMap::new()
+    )
+    .unwrap()
+    .files
+    .is_empty());
+    git.files.insert(
+        "pending/site.toml".into(),
+        b"[site]\npost_build = ['python3','docs/layer-mathesis/scripts/site.py']\n".to_vec(),
+    );
+    let before = git.files.clone();
+    let remote = git.state("pending").unwrap();
+    let error = mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        "pending",
+        &remote,
+        unrelated,
+        &BTreeMap::new(),
+    )
+    .err()
+    .unwrap();
+    assert!(error.to_string().contains("orphan Mathesis site hook"));
+    assert_eq!(git.files, before);
+    assert!(git.calls.is_empty());
+    let config: Value = serde_json::from_str(include_str!("../publisher.json")).unwrap();
+    let mappings: Value = serde_json::from_str(include_str!("../repositories.json")).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for w in arr(&config["book_works"]) {
+        assert!(seen.insert(s(w)));
+        assert!(
+            mappings[s(w)].is_string(),
+            "configured book has no repository: {w}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires captured 0.5.0 Chen book and admitted native template/runtime"]
+fn actual_v050_book_uses_existing_v060_and_native_migrations_without_content_rewrite() {
+    let original = std::path::PathBuf::from(
+        std::env::var("MATHESIS_V050_BOOK")
+            .expect("captured Chen repository at eb60a9fadf7b683db08319f342748b1693994c05"),
+    );
+    let template = std::path::PathBuf::from(std::env::var("MATHESIS_NATIVE_TEMPLATE").unwrap());
+    let repo = "10.5281-zenodo.23957559";
+    let mut git = Git::default();
+    git.heads.insert(
+        repo.into(),
+        "eb60a9fadf7b683db08319f342748b1693994c05".into(),
+    );
+    for (name, data) in files(&original, &[]).unwrap() {
+        git.modes.insert(
+            format!("{repo}/{name}"),
+            mode(&original.join(&name)).unwrap(),
+        );
+        git.files.insert(format!("{repo}/{name}"), data);
+    }
+    let remote = git.state(repo).unwrap();
+    let before = git.files.clone();
+    let updated = mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        repo,
+        &remote,
+        &template,
+        &BTreeMap::new(),
+    )
+    .unwrap();
+    let mut allowed = updated.managed.clone();
+    allowed.extend(updated.files.keys().cloned());
+    git.sync(
+        repo,
+        &updated.files,
+        &|n| updated.managed.contains(n),
+        "local-only native layer rehearsal",
+        Some(remote),
+        &updated.modes,
+    )
+    .unwrap();
+    for (path, bytes) in &before {
+        if !allowed.contains(path.strip_prefix(&format!("{repo}/")).unwrap()) {
+            assert_eq!(
+                &git.files[path], bytes,
+                "original Chen bytes changed: {path}"
+            );
+        }
+    }
+    assert_eq!(
+        collection::front_prefix(&before[&format!("{repo}/README.md")]).unwrap(),
+        collection::front_prefix(&git.files[&format!("{repo}/README.md")]).unwrap()
+    );
+    assert_eq!(
+        git.files
+            [&format!("{repo}/books/chen-chen-step-m-eulerian-parity-positivity/films/.gitkeep")],
+        b""
+    );
+    let remote = git.state(repo).unwrap();
+    let retry = mathesis_catalog_control::book_runtime::plan(
+        &mut git,
+        repo,
+        &remote,
+        &template,
+        &BTreeMap::new(),
+    )
+    .unwrap();
+    let stable = git.files.clone();
+    git.sync(
+        repo,
+        &retry.files,
+        &|n| retry.managed.contains(n),
+        "native retry",
+        Some(remote),
+        &retry.modes,
+    )
+    .unwrap();
+    assert_eq!(git.files, stable);
+    println!("Actual Chen 0.5.0 -> 0.8.0 passed: existing v0.6.0 adds empty films/.gitkeep; frozen/content/history/pin/credit bytes unchanged; native retry stable; external writes=0.");
 }
