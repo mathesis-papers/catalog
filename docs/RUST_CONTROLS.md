@@ -112,10 +112,12 @@ For a checked saved-source adaptation, the completed publication's
 records the SDK's older migration plan; neither can override that execution
 receipt. Readback requires the original job/archive binding, successful
 checkpoint and checked source digest, exact expected manifest, successful
-Pages run and every existing product check. It also compares the current paper
-head/tree with the saved publication intent and hashes the published template
-manifest against the build's adaptation receipt. The adaptation's import-time
-source inventory can differ from the checked inventory after rendering measures
+Pages run and every existing product check. It reads the immutable
+`published_commit`, compares its complete tree (path SHAs and modes) with the
+saved publication intent, and hashes that tree's template manifest against the
+build's adaptation receipt. An ordinary publisher advance to the default branch
+does not invalidate this historical receipt. The adaptation's import-time source
+inventory can differ from the checked inventory after rendering measures
 narration or updates generated sources; the checkpoint binds the latter.
 
 Normal reconcile verifies a stale published stamp through this same readback
@@ -133,11 +135,13 @@ a correction of an already-published stamp.
 executed pins and archive/key with the exact 5cdf template manifest. Its Pages
 completion and product responses are explicitly synthetic fixtures that run
 the production readback, including negative cases. The
-`sdk_normal_reconcile_same_pin_is_idle_and_future_pin_adapts_exactly_once` test
+`sdk_reconcile_after_publisher_advance_acknowledges_repairs_and_adapts_once` test
 also needs the existing admitted SDK helper supplied by ordinary CI; it runs
-normal reconcile twice with a provider that rejects every call and checks the
-real SDK future-pin transition. These local fixtures do not establish live
-publisher completion or replace real consumer verification.
+normal reconcile after a publisher advance with a provider that rejects every
+call. It checks pending acknowledgement, stale-stamp repair, repeated same-pin
+no-ops and exactly one real SDK future-pin transition before the existing
+source-restore guard. These local fixtures do not establish live publisher
+completion or replace real consumer verification.
 
 Prepared content envelopes include `paper_control`, the native control argv for their selected paper and assets. When a saved book lacks native controls, preparation, the author process and host validation reuse the run's pinned template through the existing `--layer-assets` adapter. The prompt supplies that argv for subsequent worker commands; new source bootstraps also export `MATHESIS_LAYER_CONTROL` for the pinned template. This does not rewrite legacy content or change the production identity. Saved provider requests retain their original serialized bytes and operation keys.
 
