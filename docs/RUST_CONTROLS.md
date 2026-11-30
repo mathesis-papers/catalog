@@ -27,6 +27,8 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The one remaining Python invocation in the publisher workflow is `/opt/tbook/container/prepare.py`, owned by the supplied external book engine. No Mathesis Python module or generated Python bootstrap executes on a new operation.
 
+The pinned template's `requirements.txt` supplies `epubcheck==5.3.0`. Its wheel exposes `epubcheck = epubcheck.cli:main`; the image prepends `/opt/tbook/venv/bin` to `PATH` and smoke-tests `epubcheck <EPUB>`. Native validation uses this installed external command when no explicit `EPUBCHECK_JAR` or existing cached JAR is supplied. The package owns locating its bundled `epubcheck/epubcheck.jar` and `lib/` dependencies; Rust owns the configured edition loop and requires each validator process to exit successfully. An invalid override, missing executable, package/Java error or validator rejection fails the build. Neither optional upstream validation nor a missing tool counts as a successful native check.
+
 ## Shared interfaces and source pins
 
 The catalog uses the existing versioned JSON CLI protocols:

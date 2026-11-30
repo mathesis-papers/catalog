@@ -996,6 +996,80 @@ pub fn checked_run(repo: &Path, run: &Path) -> Result<Value> {
     )?;
     Ok(r)
 }
+
+// The pinned renderer installs epubcheck==5.3.0 and smoke-tests its console
+// entry point. Let that external package locate its own bundled JAR and libs.
+// Native Rust retains edition policy, mandatory execution and failure receipts.
+fn epubcheck_command(repo: &Path, override_jar: Option<&std::ffi::OsStr>) -> Result<Vec<String>> {
+    if let Some(jar) = override_jar {
+        let file = repo.join(Path::new(jar));
+        ensure(
+            file.is_file() && !fs::symlink_metadata(&file)?.file_type().is_symlink(),
+            "EPUBCHECK_JAR is not a regular file; never fall back from an invalid override",
+        )?;
+        return Ok(vec![
+            "java".into(),
+            "-jar".into(),
+            file.to_string_lossy().into_owned(),
+        ]);
+    }
+    for base in [repo.join(".cache"), PathBuf::from("/opt/tbook/.cache")] {
+        for entry in walkdir::WalkDir::new(base)
+            .max_depth(8)
+            .into_iter()
+            .filter_map(|entry| entry.ok())
+        {
+            if entry.file_type().is_file()
+                && entry.file_name().to_string_lossy().starts_with("epubcheck")
+                && entry.path().extension().and_then(|s| s.to_str()) == Some("jar")
+            {
+                return Ok(vec![
+                    "java".into(),
+                    "-jar".into(),
+                    entry.into_path().to_string_lossy().into_owned(),
+                ]);
+            }
+        }
+    }
+    // This is the image's smoke-tested external interface. Its own launcher
+    // locates the bundled JAR/libs; no Python layout or runtime download here.
+    // stage_command uses the same supplied venv/PATH as the external tbook.
+    Ok(vec!["epubcheck".into()])
+}
+
+fn validate_epub_editions(
+    repo: &Path,
+    run: &Path,
+    book: &str,
+    metadata: &toml::Value,
+    validator: &[String],
+) -> Result<()> {
+    let version = metadata
+        .get("version")
+        .and_then(toml::Value::as_str)
+        .ok_or_else(|| Error::Invalid("book version missing".into()))?;
+    let editions = metadata
+        .get("editions")
+        .and_then(toml::Value::as_array)
+        .ok_or_else(|| Error::Invalid("book editions missing".into()))?;
+    ensure(!editions.is_empty(), "configured EPUB editions empty")?;
+    for edition in editions {
+        let lang = edition
+            .as_str()
+            .ok_or_else(|| Error::Invalid("invalid book edition".into()))?;
+        ensure(matches(r"^[A-Za-z0-9_-]+$", lang), "unsafe book edition")?;
+        let epub = repo.join(format!("build/dist/{book}/{book}-{version}-{lang}.epub"));
+        ensure(
+            epub.is_file() && !fs::symlink_metadata(&epub)?.file_type().is_symlink(),
+            "configured EPUB edition not built",
+        )?;
+        let mut args = validator.to_vec();
+        args.push(epub.to_string_lossy().into_owned());
+        stage_command(run, repo, "Validate EPUB editions", &args, 900)?;
+    }
+    Ok(())
+}
+
 fn stage_command(run: &Path, repo: &Path, name: &str, args: &[String], timeout: u64) -> Result<()> {
     let mut checkpoint = if run.join("checkpoint.json").exists() {
         read(&run.join("checkpoint.json"))?
@@ -1250,57 +1324,8 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
         let metadata = config
             .get("book")
             .ok_or_else(|| Error::Invalid("book metadata missing".into()))?;
-        let version = metadata
-            .get("version")
-            .and_then(toml::Value::as_str)
-            .ok_or_else(|| Error::Invalid("book version missing".into()))?;
-        let editions = metadata
-            .get("editions")
-            .and_then(toml::Value::as_array)
-            .ok_or_else(|| Error::Invalid("book editions missing".into()))?;
-        ensure(!editions.is_empty(), "configured EPUB editions empty")?;
-        let mut jar = std::env::var("EPUBCHECK_JAR").ok().map(PathBuf::from);
-        if jar.is_none() {
-            for base in [repo.to_path_buf(), PathBuf::from("/opt/tbook")] {
-                for entry in walkdir::WalkDir::new(base.join(".cache"))
-                    .max_depth(8)
-                    .into_iter()
-                    .filter_map(|e| e.ok())
-                {
-                    if entry.file_type().is_file()
-                        && entry.file_name().to_string_lossy().starts_with("epubcheck")
-                        && entry.path().extension().and_then(|s| s.to_str()) == Some("jar")
-                    {
-                        jar = Some(entry.into_path());
-                        break;
-                    }
-                }
-            }
-        }
-        let jar=jar.ok_or_else(||Error::Invalid("existing EPUBCheck JAR unavailable; set EPUBCHECK_JAR, never count skipped validation".into()))?;
-        for edition in editions {
-            let lang = edition
-                .as_str()
-                .ok_or_else(|| Error::Invalid("invalid book edition".into()))?;
-            ensure(matches(r"^[A-Za-z0-9_-]+$", lang), "unsafe book edition")?;
-            let epub = repo.join(format!("build/dist/{book}/{book}-{version}-{lang}.epub"));
-            ensure(
-                epub.is_file() && !fs::symlink_metadata(&epub)?.file_type().is_symlink(),
-                "configured EPUB edition not built",
-            )?;
-            stage_command(
-                run,
-                repo,
-                "Validate EPUB editions",
-                &[
-                    "java".into(),
-                    "-jar".into(),
-                    jar.to_string_lossy().into_owned(),
-                    epub.to_string_lossy().into_owned(),
-                ],
-                900,
-            )?;
-        }
+        let validator = epubcheck_command(repo, std::env::var_os("EPUBCHECK_JAR").as_deref())?;
+        validate_epub_editions(repo, run, book, metadata, &validator)?;
     } else {
         let mut c = read(&run.join("checkpoint.json"))?;
         if !c["completed_checks"].is_array() {
@@ -1755,4 +1780,141 @@ pub fn promote(run: &Path, catalog: &Path, output: &Path) -> Result<Value> {
     let record = json!({"schema":"mathesis.local-content-promotion.v1","work":p["id"],"version":p["version"],"repository":p["repository"],"source_commit":commit,"authored_commit":cmd(&["git","rev-parse","HEAD"],Some(authored))?,"run":run,"publisher_before_sha256":sha(&fs::read(catalog.join("publisher.json"))?),"publisher_update_required_before_publication":true,"publication":"not_performed","files":tree.iter().map(|(n,(d,m))|(n.clone(),json!({"sha256":sha(d),"mode":m}))).collect::<serde_json::Map<_,_>>()});
     write(&output.join("promotion.json"), &record)?;
     Ok(record)
+}
+
+#[cfg(test)]
+mod epubcheck_tests {
+    use super::*;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, toml::Value) {
+        let temp = tempfile::tempdir().unwrap();
+        let repo = temp.path().join("paper with spaces");
+        let run = temp.path().join("run");
+        fs::create_dir_all(repo.join(".venv/bin")).unwrap();
+        fs::create_dir_all(repo.join("build/dist/paper")).unwrap();
+        fs::create_dir_all(&run).unwrap();
+        for lang in ["en", "zh"] {
+            fs::write(
+                repo.join(format!("build/dist/paper/paper-2-{lang}.epub")),
+                b"fixture",
+            )
+            .unwrap();
+        }
+        let metadata = toml::from_str("version='2'\neditions=['en','zh']\n").unwrap();
+        (temp, repo, run, metadata)
+    }
+
+    fn executable(path: &Path, body: &str) {
+        fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    #[test]
+    fn epubcheck_override_cache_and_external_cli_contract() {
+        let (_temp, repo, _run, _metadata) = fixture();
+        assert_eq!(epubcheck_command(&repo, None).unwrap(), ["epubcheck"]);
+        let jar = repo.join(".cache/epubcheck-5.3.0/epubcheck.jar");
+        fs::create_dir_all(jar.parent().unwrap()).unwrap();
+        fs::write(&jar, b"resource fixture").unwrap();
+        assert_eq!(
+            epubcheck_command(&repo, None).unwrap(),
+            ["java", "-jar", &jar.to_string_lossy()]
+        );
+        // The explicit operator path keeps priority, including versioned names.
+        let override_jar = repo.join("epubcheck-operator.jar");
+        fs::write(&override_jar, b"override fixture").unwrap();
+        assert_eq!(
+            epubcheck_command(&repo, Some(override_jar.as_os_str())).unwrap()[2],
+            override_jar.to_string_lossy()
+        );
+        let absent = repo.join("absent.jar");
+        assert!(epubcheck_command(&repo, Some(absent.as_os_str())).is_err());
+        let linked = repo.join("linked.jar");
+        symlink(&override_jar, &linked).unwrap();
+        assert!(epubcheck_command(&repo, Some(linked.as_os_str())).is_err());
+    }
+
+    #[test]
+    fn epubcheck_cli_runs_every_edition_and_records_real_process_receipts() {
+        let (_temp, repo, run, metadata) = fixture();
+        executable(
+            &repo.join(".venv/bin/epubcheck"),
+            r#"
+[ "$#" -eq 1 ] || exit 12
+[ -f "$1" ] || exit 13
+printf '%s\n' "$1" >> validated-editions
+"#,
+        );
+        let validator = epubcheck_command(&repo, None).unwrap();
+        validate_epub_editions(&repo, &run, "paper", &metadata, &validator).unwrap();
+        let checked = fs::read_to_string(repo.join("validated-editions")).unwrap();
+        assert_eq!(checked.lines().count(), 2);
+        assert!(checked.contains("paper-2-en.epub"));
+        assert!(checked.contains("paper-2-zh.epub"));
+        let receipt = read(&run.join("checkpoint.json")).unwrap();
+        let checks = receipt["completed_checks"].as_array().unwrap();
+        assert_eq!(checks.len(), 2);
+        for check in checks {
+            assert_eq!(check["command"][0], "epubcheck");
+            assert!(check["finished_at"].is_string());
+        }
+        assert!(receipt["active_check"].is_null());
+        assert!(receipt["last_failure"].is_null());
+    }
+
+    #[test]
+    fn epubcheck_rejection_missing_executable_and_edition_guards_never_pass() {
+        let (_temp, repo, run, metadata) = fixture();
+        executable(
+            &repo.join(".venv/bin/epubcheck"),
+            r#"
+case "$1" in *-zh.epub) echo 'validator/package/Java failure' >&2; exit 23;; esac
+"#,
+        );
+        let validator = epubcheck_command(&repo, None).unwrap();
+        let error =
+            validate_epub_editions(&repo, &run, "paper", &metadata, &validator).unwrap_err();
+        assert!(error.to_string().contains("Some(23)"));
+        let receipt = read(&run.join("checkpoint.json")).unwrap();
+        assert_eq!(receipt["state"], "needs_attention");
+        assert_eq!(receipt["completed_checks"].as_array().unwrap().len(), 1);
+        assert_eq!(receipt["last_failure"]["stage"], "Validate EPUB editions");
+        assert!(receipt["last_failure"]["output_tail"]
+            .as_str()
+            .unwrap()
+            .contains("validator/package/Java failure"));
+        assert!(receipt["active_check"]["command"][1]
+            .as_str()
+            .unwrap()
+            .ends_with("-zh.epub"));
+
+        let missing_run = run.join("missing-cli");
+        fs::create_dir_all(&missing_run).unwrap();
+        let missing = vec![repo
+            .join("not-installed/epubcheck")
+            .to_string_lossy()
+            .into_owned()];
+        assert!(validate_epub_editions(&repo, &missing_run, "paper", &metadata, &missing).is_err());
+        assert!(read(&missing_run.join("checkpoint.json")).unwrap()["completed_checks"].is_null());
+        let zh = repo.join("build/dist/paper/paper-2-zh.epub");
+        fs::remove_file(&zh).unwrap();
+        assert!(validate_epub_editions(&repo, &run, "paper", &metadata, &validator).is_err());
+        symlink(repo.join("build/dist/paper/paper-2-en.epub"), &zh).unwrap();
+        assert!(validate_epub_editions(&repo, &run, "paper", &metadata, &validator).is_err());
+        for bad in [
+            "version='2'\neditions=[]",
+            "version='2'\neditions=['../en']",
+            "version='2'\neditions=[1]",
+        ] {
+            assert!(validate_epub_editions(
+                &repo,
+                &run,
+                "paper",
+                &toml::from_str(bad).unwrap(),
+                &validator
+            )
+            .is_err());
+        }
+    }
 }
