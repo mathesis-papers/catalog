@@ -170,6 +170,28 @@ or old products relabelled as current all fail. The catalog's existing page and
 factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
 
+Renamed books keep their frozen root `paper.json`, source, DOI, credit and
+request registrations. The existing alias adapter sets both `site.repo` and
+`base_url` to the admitted canonical consumer; retries accept that same address.
+The template owns validation of a root source alias against the hash-verified,
+same-work, same-version `versions/vN/publication/paper.json`. The catalog does
+not define another alias-validation policy. The pinned template revision
+`0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6` must be admitted to template main,
+preserving its ancestry, before catalog cutover.
+
+The ordinary layer updater receives `--to` with that exact revision. This
+supports a changed managed manifest while the native version remains 0.8.0;
+the existing three-way ownership preview and native hook recognizer still run.
+Local managed edits remain conflicts. No forced update or version substitution
+is used. The opt-in regression
+`actual_native_consumers_upgrade_same_version_through_ordinary_publisher`
+replays captured A320, Chen and current native AKS trees through ordinary apply
+and the native site adapter, then checks retry stability and ownership refusal.
+Set `MATHESIS_NATIVE_CONSUMER_INPUTS`, `MATHESIS_NATIVE_TEMPLATE` and a matching
+`MATHESIS_LAYER_BIN`; the test records the required public commits. It uses
+in-memory Git effects and the existing built-site manifest interface, so it
+does not render or deploy books or register canonical issues.
+
 Run `cargo test --locked --test native_flows ordinary_publication_` for the
 hermetic class regression (no-alias book, renamed book, pending collection and
 another version pair), and `successive_collection_versions_` for the existing

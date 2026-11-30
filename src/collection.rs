@@ -97,11 +97,20 @@ pub fn relocate_book(
     ensure(current == old || current == new, "book repository differs")?;
     let config = String::from_utf8(files["site.toml"].clone())
         .map_err(|_| Error::Invalid("invalid site config".into()))?;
+    let parsed: toml::Value = toml::from_str(&config).map_err(|e| Error::Invalid(e.to_string()))?;
+    let source_repo = format!("{ORG}/{current}");
+    let consumer_repo = format!("{ORG}/{new}");
+    let configured_repo = parsed
+        .get("site")
+        .and_then(|site| site.get("repo"))
+        .and_then(toml::Value::as_str)
+        .unwrap_or("");
     ensure(
-        config
-            .matches(&format!("repo = \"{ORG}/{current}\""))
-            .count()
-            == 1,
+        (configured_repo == source_repo || configured_repo == consumer_repo)
+            && config
+                .matches(&format!("repo = \"{configured_repo}\""))
+                .count()
+                == 1,
         "book repository config differs",
     )?;
     let addresses = [
@@ -124,6 +133,10 @@ pub fn relocate_book(
     out.insert(
         "site.toml".into(),
         config
+            .replace(
+                &format!("repo = \"{configured_repo}\""),
+                &format!("repo = \"{consumer_repo}\""),
+            )
             .replace(found[0], &format!("base_url = \"{SITE}/{new}/\""))
             .into_bytes(),
     );
