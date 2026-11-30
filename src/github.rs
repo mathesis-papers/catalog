@@ -5,6 +5,8 @@ use std::{collections::BTreeMap, io::Read, time::Duration};
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
 pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
+pub(crate) const PAPER_SOURCE: &str = "GitHub paper source";
+pub const PAPER_SOURCE_TOKEN: &str = "MATHESIS_PAPER_SOURCE_TOKEN";
 // GitHub messages and custom validation errors can echo submitted private data.
 // Retain fixed vocabulary, numeric rate headers and content digests, never raw
 // messages, arbitrary error fields, response bodies or authentication headers.
@@ -113,6 +115,9 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
 #[derive(Clone)]
 pub struct Http {
     client: Client,
+    paper_source_token: Option<String>,
+    #[cfg(test)]
+    pub(crate) paper_source_fixture: Option<String>,
 }
 impl Http {
     pub fn new() -> Result<Self> {
@@ -123,7 +128,42 @@ impl Http {
                 .user_agent("mathesis-catalog-control")
                 .build()
                 .map_err(|_| Error::Invalid("HTTP setup failed".into()))?,
+            paper_source_token: None,
+            #[cfg(test)]
+            paper_source_fixture: None,
         })
+    }
+    /// Only paper-source fact reads select this credential. Public fetches and
+    /// existing authenticated callers retain their original transport policy.
+    pub fn paper_source_reader(&self) -> Result<Self> {
+        let token = match std::env::var(PAPER_SOURCE_TOKEN) {
+            Ok(token) if token.is_empty() => None, // skipped dry-run mint
+            Ok(token) => Some(token),
+            Err(std::env::VarError::NotPresent) => None,
+            Err(_) => return Err(Error::Invalid("invalid paper source credential".into())),
+        };
+        self.with_paper_source_token(token)
+    }
+    pub(crate) fn with_paper_source_token(&self, token: Option<String>) -> Result<Self> {
+        if let Some(token) = &token {
+            ensure(
+                !token.is_empty()
+                    && token.len() <= 4096
+                    && token
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b)),
+                "invalid paper source credential",
+            )?;
+        }
+        let mut reader = self.clone();
+        reader.paper_source_token = token;
+        Ok(reader)
+    }
+    pub fn paper_source_json(&self, url: &str, cap: usize) -> Result<Value> {
+        let bytes = self
+            .request(PAPER_SOURCE, "GET", url, None, None, None, cap, false)?
+            .ok_or_else(|| Error::Invalid("missing paper source fact".into()))?;
+        Ok(serde_json::from_slice(&bytes)?)
     }
     pub fn request(
         &self,
@@ -136,6 +176,25 @@ impl Http {
         cap: usize,
         missing: bool,
     ) -> Result<Option<Vec<u8>>> {
+        let token = if service == PAPER_SOURCE {
+            let parsed = url::Url::parse(url)
+                .map_err(|_| Error::Invalid("invalid paper source API URL".into()))?;
+            ensure(
+                method == "GET"
+                    && body.is_none()
+                    && key.is_none()
+                    && token.is_none()
+                    && url.starts_with("https://api.github.com/")
+                    && parsed.origin().ascii_serialization() == "https://api.github.com"
+                    && parsed.username().is_empty()
+                    && parsed.password().is_none()
+                    && parsed.fragment().is_none(),
+                "paper source facts require GET at the fixed GitHub API origin",
+            )?;
+            self.paper_source_token.as_deref()
+        } else {
+            token
+        };
         let attempts = if method == "GET" { 3 } else { 1 };
         for attempt in 0..attempts {
             let mut req = self
@@ -147,7 +206,7 @@ impl Http {
                 )
                 .header(
                     "Accept",
-                    if service == "GitHub" {
+                    if service == "GitHub" || service == PAPER_SOURCE {
                         "application/vnd.github+json"
                     } else {
                         "application/json"
@@ -163,6 +222,25 @@ impl Http {
                 req = req
                     .header("Content-Type", "application/json")
                     .body(b.to_vec())
+            }
+            // Test interception happens after the production URL/method/header
+            // policy, without adding an origin override to the shipped reader.
+            #[cfg(test)]
+            if service == PAPER_SOURCE {
+                if let Some(base) = &self.paper_source_fixture {
+                    let mut request = req
+                        .build()
+                        .map_err(|_| Error::Invalid("HTTP setup failed".into()))?;
+                    let original = request.url();
+                    let mut destination = url::Url::parse(base).unwrap();
+                    destination.set_path(original.path());
+                    destination.set_query(original.query());
+                    *request.url_mut() = destination;
+                    req = self
+                        .client
+                        .request(request.method().clone(), request.url().clone())
+                        .headers(request.headers().clone());
+                }
             }
             let response = req.send();
             match response {
@@ -203,7 +281,7 @@ impl Http {
                         .as_str()
                         .filter(|s| matches(r"^[A-Za-z0-9_-]{1,100}$", s))
                         .filter(|s| {
-                            service != "GitHub"
+                            (service != "GitHub" && service != PAPER_SOURCE)
                                 || [
                                     "missing",
                                     "missing_field",
@@ -231,7 +309,7 @@ impl Http {
                         status,
                         code,
                         field,
-                        diagnostic: if service == "GitHub" {
+                        diagnostic: if service == "GitHub" || service == PAPER_SOURCE {
                             github_diagnostic(&headers, &b, body)
                         } else {
                             String::new()

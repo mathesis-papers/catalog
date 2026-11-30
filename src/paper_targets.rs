@@ -19,6 +19,8 @@ const WORKFLOW: &str = ".github/workflows/paper-proof.yml";
 const CAP: usize = 32 * 1024 * 1024;
 
 #[cfg(test)]
+mod auth_tests;
+#[cfg(test)]
 mod history_tests;
 mod source_admission;
 
@@ -74,7 +76,7 @@ fn api(http: &Http, repo: &str, path: &str) -> Result<Value> {
     } else {
         format!("{root}/{path}")
     };
-    http.json(&url, CAP)
+    http.paper_source_json(&url, CAP)
 }
 fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u8>>> {
     public_get(
@@ -1080,6 +1082,8 @@ pub fn discover(
     config: &Value,
     http: &Http,
 ) -> Result<()> {
+    let reader = http.paper_source_reader()?;
+    let http = &reader;
     let mut rows = Vec::new();
     let mut seen = BTreeSet::new();
     let mut diagnostics = Vec::new();
