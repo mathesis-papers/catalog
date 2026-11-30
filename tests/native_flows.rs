@@ -1540,6 +1540,60 @@ fn publication_paper(work: &str, repo: &str, version: u64, pdf: &[u8], source: &
 }
 
 #[test]
+fn ordinary_book_alias_adaptation_sets_consumer_config_and_keeps_frozen_credit() {
+    for recorded_repo in ["original", "canonical"] {
+        for configured_repo in [recorded_repo, "canonical"] {
+            for base in ["original", "canonical"] {
+                let paper = packed(
+                    &json!({"work":{"work":"example","repository_name":recorded_repo,"doi":"10.1234/original"}}),
+                );
+                let prefix = b"Original source, authors, DOI and credit\n";
+                let original = BTreeMap::from([
+                    ("paper.json".into(), paper.clone()),
+                    (".mathesis/generated.json".into(), packed(&json!({"sha256":{"paper.json":sha(&paper),"README.md":sha(prefix)}}))),
+                    ("README.md".into(), [prefix.as_slice(), collection::FRONT.as_bytes(), b"Read https://papers.trureturing.org/original/\n"].concat()),
+                    ("site.toml".into(), format!("[site]\nrepo = \"mathesis-papers/{configured_repo}\"\nbase_url = \"https://papers.trureturing.org/{base}/\"\n[books]\norder = [\"original-book\"]\n").into_bytes()),
+                ]);
+                let adapted =
+                    collection::relocate_book(&original, "original", "canonical").unwrap();
+                for name in ["paper.json", ".mathesis/generated.json"] {
+                    assert_eq!(adapted[name], original[name]);
+                }
+                assert_eq!(
+                    collection::front_prefix(&adapted["README.md"]).unwrap(),
+                    prefix
+                );
+                let site: toml::Value =
+                    toml::from_str(std::str::from_utf8(&adapted["site.toml"]).unwrap()).unwrap();
+                assert_eq!(
+                    site["site"]["repo"].as_str(),
+                    Some("mathesis-papers/canonical")
+                );
+                assert_eq!(
+                    site["site"]["base_url"].as_str(),
+                    Some("https://papers.trureturing.org/canonical/")
+                );
+                assert_eq!(site["books"]["order"][0].as_str(), Some("original-book"));
+                assert_eq!(
+                    collection::relocate_book(&adapted, "original", "canonical").unwrap(),
+                    adapted
+                );
+                let mut foreign = original.clone();
+                // An expected address in a comment cannot authorize a foreign table value.
+                foreign.insert("site.toml".into(), format!("[site]\n# repo = \"mathesis-papers/{recorded_repo}\"\nrepo = \"other/foreign\"\nbase_url = \"https://papers.trureturing.org/{base}/\"\n").into_bytes());
+                assert!(collection::relocate_book(&foreign, "original", "canonical").is_err());
+                let mut edited = original.clone();
+                edited.get_mut("paper.json").unwrap().push(b' ');
+                assert!(collection::relocate_book(&edited, "original", "canonical").is_err());
+                let mut edited = original.clone();
+                edited.get_mut("README.md").unwrap()[0] = b'X';
+                assert!(collection::relocate_book(&edited, "original", "canonical").is_err());
+            }
+        }
+    }
+}
+
+#[test]
 fn ordinary_publication_preserves_historical_products_and_requires_exact_current_snapshot() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("source");
@@ -2553,4 +2607,292 @@ fn actual_v050_book_uses_existing_v060_and_native_migrations_without_content_rew
     .unwrap();
     assert_eq!(git.files, stable);
     println!("Actual Chen 0.5.0 -> 0.8.0 passed: existing v0.6.0 adds empty films/.gitkeep; frozen/content/history/pin/credit bytes unchanged; native retry stable; external writes=0.");
+}
+
+/// Capture the exact public trees below (including executable/symlink modes).
+/// All API mutations use the in-memory Git implementation; native site checks
+/// consume the existing build-manifest interface, without rendering a book.
+#[test]
+#[ignore = "requires exact public consumer snapshots and the pinned native runtime"]
+fn actual_native_consumers_upgrade_same_version_through_ordinary_publisher() {
+    let inputs =
+        std::path::PathBuf::from(std::env::var("MATHESIS_NATIVE_CONSUMER_INPUTS").unwrap());
+    let template = std::path::PathBuf::from(std::env::var("MATHESIS_NATIVE_TEMPLATE").unwrap());
+    let pin = "0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6";
+    let controls = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let admitted = read(&controls.join("publisher.json")).unwrap();
+    let admitted_mapping = read(&controls.join("repositories.json")).unwrap();
+    assert_eq!(admitted["template_commit"], pin);
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        pin
+    );
+    let cases = [
+        (
+            "a320",
+            "a320043-square-values-refutation",
+            "26aaa77b859124e2c67831a0dc0ef38d55143bd2",
+        ),
+        (
+            "chen",
+            "10.5281-zenodo.23957559",
+            "ec66b6dfd399db200df4d4e8c300e4285b758dc5",
+        ),
+        (
+            "baseline",
+            "aks2610-twin-free-theta-separation",
+            "bfc65040c3fb0c8e32280d834a3a2b9462ac0264",
+        ),
+    ];
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    let stage = tmp.path().join("stage");
+    let output = stage.join("output");
+    run(
+        &[
+            "git".into(),
+            "clone".into(),
+            "--shared".into(),
+            template.to_string_lossy().into_owned(),
+            stage.join("template").to_string_lossy().into_owned(),
+        ],
+        None,
+    )
+    .unwrap();
+    let mut git = Git::default();
+    let mut mapping = json!({});
+    let mut aliases = json!({});
+    let mut works = vec![];
+    for (label, repo, commit) in cases {
+        let captured = inputs.join(label);
+        let provenance = read(&inputs.join(format!("{label}.json"))).unwrap();
+        assert_eq!(provenance["repository"], format!("mathesis-papers/{repo}"));
+        assert_eq!(provenance["commit"], commit);
+        let paper = read(&captured.join("paper.json")).unwrap();
+        let work = s(&paper["work"]["work"]);
+        assert_eq!(admitted_mapping[work], repo);
+        assert!(arr(&admitted["book_works"]).contains(&json!(work)));
+        mapping[work] = json!(repo);
+        if paper["work"]["repository_name"] != repo {
+            assert!(arr(&admitted["repository_aliases"][work])
+                .contains(&paper["work"]["repository_name"]));
+            aliases[work] = admitted["repository_aliases"][work].clone();
+        }
+        git.heads.insert(repo.into(), commit.into());
+        for (name, bytes) in files(&captured, &[]).unwrap() {
+            git.modes.insert(
+                format!("{repo}/{name}"),
+                mode(&captured.join(&name)).unwrap(),
+            );
+            git.files.insert(format!("{repo}/{name}"), bytes);
+        }
+        let installed: toml::Value = toml::from_str(
+            &std::fs::read_to_string(captured.join("template.d/mathesis.toml")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(installed["template"]["version"].as_str(), Some("0.8.0"));
+        // This native baseline retains a v2 book while its current manuscript
+        // is already published at v3. Reuse that frozen projection unchanged.
+        let publication_version = if label == "baseline" {
+            json!(3)
+        } else {
+            paper["work"]["current_version"].clone()
+        };
+        let publication = captured.join(format!("versions/v{publication_version}/publication"));
+        let current = read(&publication.join("paper.json")).unwrap();
+        assert_eq!(current["work"]["repository_name"], repo);
+        works.push(current["work"].clone());
+        for name in ["paper.json", "paper.pdf", "source.archive"] {
+            atomic(
+                &output.join("papers").join(repo).join(name),
+                &std::fs::read(publication.join(name)).unwrap(),
+            )
+            .unwrap();
+        }
+    }
+    let config = json!({"template_commit":pin,"book_works":works.iter().map(|w|w["work"].clone()).collect::<Vec<_>>(),"repository_aliases":aliases});
+    for (name, value) in [
+        ("publisher.json", config.clone()),
+        ("repositories.json", mapping.clone()),
+        ("publish.json", json!([])),
+    ] {
+        write(&source.join(name), &value).unwrap();
+        git.files.insert(format!("catalog/{name}"), packed(&value));
+    }
+    write(&stage.join("plan.json"), &json!({"original_mapping":mapping,"mapping":mapping,"allow_list":[],"config":config,"new_works":[],"collection_works":[]})).unwrap();
+    write(&output.join("catalog/repositories.json"), &mapping).unwrap();
+    write(&output.join("catalog/works.json"), &json!({"works":works})).unwrap();
+    atomic(&output.join("site/CNAME"), b"papers.trureturing.org\n").unwrap();
+    atomic(&output.join("profile/README.md"), b"local replay profile").unwrap();
+    atomic(&stage.join("checklist.md"), b"existing checklist").unwrap();
+    write(
+        &output.join("formalization/snapshot.json"),
+        &json!({"schema":"mathesis.formalization-repository.v1"}),
+    )
+    .unwrap();
+    write(
+        &output.join("formalization/.mathesis/generated.json"),
+        &json!({}),
+    )
+    .unwrap();
+    write(
+        &stage.join("seal.json"),
+        &publisher::seal_files(&stage).unwrap(),
+    )
+    .unwrap();
+    let before = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    let current = read(&template.join("template.d/mathesis.manifest.json")).unwrap();
+    for (label, repo, _) in cases {
+        let captured = inputs.join(label);
+        let old = read(&captured.join("template.d/mathesis.manifest.json")).unwrap();
+        let allowed: std::collections::BTreeSet<_> = object(&old["files"])
+            .unwrap()
+            .keys()
+            .chain(object(&current["files"]).unwrap().keys())
+            .map(String::as_str)
+            .chain([
+                "site.toml",
+                "README.md",
+                "template.d/mathesis.toml",
+                "template.d/mathesis.manifest.json",
+            ])
+            .collect();
+        for (path, bytes) in &before {
+            if let Some(name) = path.strip_prefix(&format!("{repo}/")) {
+                if !allowed.contains(name) {
+                    assert_eq!(
+                        &git.files[path], bytes,
+                        "original source/credit/history changed: {path}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            collection::front_prefix(&before[&format!("{repo}/README.md")]).unwrap(),
+            collection::front_prefix(&git.files[&format!("{repo}/README.md")]).unwrap()
+        );
+        for (name, row) in object(&current["files"]).unwrap() {
+            assert_eq!(sha(&git.files[&format!("{repo}/{name}")]), row["sha256"]);
+            assert_eq!(git.modes[&format!("{repo}/{name}")], row["mode"]);
+        }
+        let root = tmp.path().join("consumers").join(label);
+        for (path, bytes) in &git.files {
+            if let Some(name) = path.strip_prefix(&format!("{repo}/")) {
+                put_file(
+                    &root.join(name),
+                    bytes,
+                    &git.modes.get(path).cloned().unwrap_or("100644".into()),
+                )
+                .unwrap();
+            }
+        }
+        let site: toml::Value =
+            toml::from_str(&std::fs::read_to_string(root.join("site.toml")).unwrap()).unwrap();
+        assert_eq!(
+            site["site"]["repo"].as_str(),
+            Some(format!("mathesis-papers/{repo}").as_str())
+        );
+        let paper = read(&root.join("paper.json")).unwrap();
+        let book = read(&root.join(".mathesis/book.json")).unwrap();
+        let slug = s(&book["book"]);
+        let out = tmp.path().join("sites").join(label);
+        write(&out.join("manifest.json"), &json!({"schema":"trureturing-books.site.v1","site":{"repo":format!("mathesis-papers/{repo}")},"books":[{"slug":slug,"editions":[{"lang":"zh","html":format!("{slug}/zh/")},{"lang":"en","html":format!("{slug}/en/")}],"files":[],"media":{"viz":[],"films":[]}}]})).unwrap();
+        for path in [
+            format!("{slug}/index.html"),
+            format!("{slug}/zh/index.html"),
+            format!("{slug}/en/index.html"),
+        ] {
+            atomic(
+                &out.join(path),
+                b"Existing book output interface; no rendering in this replay",
+            )
+            .unwrap();
+        }
+        let check = || {
+            cmd(
+                &[
+                    "bash",
+                    root.join("docs/layer-mathesis/mathesis").to_str().unwrap(),
+                    "--root",
+                    root.to_str().unwrap(),
+                    "site",
+                    "--strict",
+                    "--out",
+                    out.to_str().unwrap(),
+                ],
+                Some(&root),
+            )
+        };
+        check().unwrap();
+        check().unwrap();
+        let materials = read(&out.join("mathesis-materials.json")).unwrap();
+        assert_eq!(
+            materials["repository_url"],
+            format!("https://github.com/mathesis-papers/{repo}")
+        );
+        assert_eq!(
+            materials["site_url"],
+            format!("https://papers.trureturing.org/{repo}/")
+        );
+        assert_eq!(materials["work"], paper["work"]["work"]);
+        assert_eq!(materials["version"], paper["work"]["current_version"]);
+        assert_eq!(materials["doi"], paper["work"]["doi"]);
+        let history = read(&root.join(".mathesis/collection-history.json")).unwrap();
+        for (name, expected) in object(&history["sha256"]).unwrap() {
+            assert_eq!(sha(&std::fs::read(out.join(name)).unwrap()), *expected);
+        }
+        assert_eq!(
+            std::fs::read(out.join("paper.pdf")).unwrap(),
+            before[&format!("{repo}/paper.pdf")]
+        );
+        if label == "chen" {
+            assert_eq!(paper["files"]["source"]["path"], "manuscript/");
+            assert!(paper["files"]["source"]["original_path"].is_null());
+            assert!(!out.join("source.archive").exists());
+            assert_eq!(
+                paper["files"]["source"]["sha256"],
+                "f84d29a7bc1570d7d681c23cd28833eb7f96acc428627fc4affd04629f158638"
+            );
+            assert_eq!(
+                sha(&std::fs::read(out.join("paper.pdf")).unwrap()),
+                "332a6641a91997beec7ab6360a0779fbce5133d7dcc8517bbce4490154b79aff"
+            );
+        }
+        if label != "baseline" {
+            let alias = root.join(format!(
+                "versions/v{}/publication/paper.json",
+                paper["work"]["current_version"]
+            ));
+            let original = std::fs::read(&alias).unwrap();
+            atomic(&alias, &[original.as_slice(), b" "].concat()).unwrap();
+            assert!(check().is_err(), "unhashed publication alias accepted");
+            atomic(&alias, &original).unwrap();
+            check().unwrap();
+        }
+        println!("actual native consumer {label}: repo={repo}; native 0.8.0 -> 0.8.0 at {pin}; canonical materials; all frozen/source/history/pin/credit bytes unchanged; native site repeatable; no rendering or external mutation");
+    }
+    let stable = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    assert_eq!(
+        git.files, stable,
+        "ordinary publisher retry changed installed bytes"
+    );
+    // A customized installed file remains an ordinary updater conflict.
+    let repo = cases[0].1;
+    git.files
+        .get_mut(&format!("{repo}/docs/layer-mathesis/native/src/paper.rs"))
+        .unwrap()
+        .push(b' ');
+    let customized = git.files.clone();
+    assert!(publisher::apply(&mut git, &source, &stage, &mut json!({})).is_err());
+    assert_eq!(
+        git.files, customized,
+        "failed ownership preview changed book bytes"
+    );
+    assert!(git
+        .calls
+        .iter()
+        .all(|(_, path, _)| !path.contains("trureturing-requests")));
+    println!("ordinary native publisher replay: consumers=3; retries stable; custom managed edit rejected; original canonical request queue untouched; external writes=0");
 }

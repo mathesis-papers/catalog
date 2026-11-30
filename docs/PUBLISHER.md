@@ -5,13 +5,31 @@ A manual `dry_run=true` performs staging without minting an App token or writing
 GitHub. Runs execute only on the default branch. Organization-wide concurrency
 `mathesis-papers-publisher`, with cancellation disabled, prevents overlap.
 
-`GITHUB_TOKEN` has only `contents: read` for checkout. The App token is minted
-**after** staging succeeds, by `actions/create-github-app-token` pinned to
-`fee1f7d63c2ff003460e3d139729b119787bc349`. Both checkout uses are also pinned.
-The action revokes its token at job completion. No other long-lived token is
-used. The token requests administration, contents, pages, workflows and issues
-write; metadata read is implicit. Pull-request write and actions read are not
-requested because this workflow does not use them.
+`GITHUB_TOKEN` has only `contents: read` for checkout and canonical queue reads.
+All App tokens use `actions/create-github-app-token` pinned to
+`fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
+owner `mathesis-papers` with access to all repositories in that installation.
+The initial token is minted **after** staging succeeds. It requests administration,
+contents, pull-requests, pages, workflows and issues write; metadata read is
+implicit. If that mint fails, the existing fallback requests the same permissions
+without Issues and disables issue creation. No token requests actions permission.
+
+After apply, anonymous public readback and the contribution checkout, source
+curation mints a fresh token with only contents and pull-requests write for the
+existing ledger, discovery projection and protected maintenance PR. Material
+reconciliation independently mints contents write immediately before its caller,
+so curation cannot consume its token's lifetime. The CMA-only service probe receives
+no publisher token. After rendering, the existing fresh contents/workflows write
+token still serves material publication and failure checkpointing. Dry runs mint
+none of these tokens. Default post-job revocation remains enabled for every mint.
+
+The pinned action's [contract](https://github.com/actions/create-github-app-token/blob/fee1f7d63c2ff003460e3d139729b119787bc349/README.md)
+states that installation tokens expire after one hour. Its `token` output is a
+credential, not a renewing client; expiration is saved privately for post-job
+revocation and is not an action output. These phase boundaries prevent earlier
+apply/readback/curation/render work from aging the next caller's token. They do
+not renew credentials inside an individual authenticated command lasting over
+an hour or retry an uncertain mutation.
 
 Install `mathesis-papers-publisher` on **all repositories** in the organization,
 including future repositories, before enabling publication. Keep
@@ -151,6 +169,28 @@ or corrupt current snapshot, undeployed files, a changed historical manifest,
 or old products relabelled as current all fail. The catalog's existing page and
 factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
+
+Renamed books keep their frozen root `paper.json`, source, DOI, credit and
+request registrations. The existing alias adapter sets both `site.repo` and
+`base_url` to the admitted canonical consumer; retries accept that same address.
+The template owns validation of a root source alias against the hash-verified,
+same-work, same-version `versions/vN/publication/paper.json`. The catalog does
+not define another alias-validation policy. The pinned template revision
+`0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6` must be admitted to template main,
+preserving its ancestry, before catalog cutover.
+
+The ordinary layer updater receives `--to` with that exact revision. This
+supports a changed managed manifest while the native version remains 0.8.0;
+the existing three-way ownership preview and native hook recognizer still run.
+Local managed edits remain conflicts. No forced update or version substitution
+is used. The opt-in regression
+`actual_native_consumers_upgrade_same_version_through_ordinary_publisher`
+replays captured A320, Chen and current native AKS trees through ordinary apply
+and the native site adapter, then checks retry stability and ownership refusal.
+Set `MATHESIS_NATIVE_CONSUMER_INPUTS`, `MATHESIS_NATIVE_TEMPLATE` and a matching
+`MATHESIS_LAYER_BIN`; the test records the required public commits. It uses
+in-memory Git effects and the existing built-site manifest interface, so it
+does not render or deploy books or register canonical issues.
 
 Run `cargo test --locked --test native_flows ordinary_publication_` for the
 hermetic class regression (no-alias book, renamed book, pending collection and
