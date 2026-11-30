@@ -36,9 +36,11 @@ binary and tests the publisher against a local fake API. `prepare` then:
    still supported. Durable mappings are reused without renaming repositories.
 3. Fetches mapped repository manifests anonymously from
    `https://papers.trureturing.org/<repo>/mathesis-materials.json`. A 404 means
-   no materials yet. An older manifest is ignored for the new version; its reading
-   is never borrowed. Future versions, malformed data, wrong identity and other
-   non-migration HTTP failures abort.
+   no materials yet. An older manifest stays out of the SDK's current-material
+   input and is retained separately for historical display and exact readback.
+   Its reading, slides, video and request links never count as current products.
+   Future versions, malformed data, wrong identity and other non-migration HTTP
+   failures abort.
 4. Renders and checks again with the proposed mapping and local manifests.
 5. Checks out the exact combined template commit, imports its checked-in
    preparation checklist, and fills every new paper offline with `docs/layer-mathesis/mathesis fill`.
@@ -121,11 +123,47 @@ transport/conversion test, not a substitute research snapshot.
 
 The publisher writes per-repository before/after commits and changed-path counts
 to an apply receipt outside the sealed stage, including partial failures. The
-workflow then anonymously checks each public paper landing, exact-version material
-manifest, existing reading pages, PDF and original source hash. Bounded retries
-allow Pages deployments to finish. Authored books retain their existing frozen
-projection; their PDF and explicit address aliases are checked without replacing
-human-authored content or requiring newly generated source files.
+workflow then anonymously checks each public paper landing and its material
+manifest, reading pages and other advertised products. Ordinary collection
+publication still checks the prepared landing/manifest and frozen files exactly.
+
+An authored or pending book keeps its root `paper.json`, book mapping, original
+PDF/source and all existing products. The ordinary publisher also publishes the
+SDK's exact `paper.json`, `paper.pdf` and `source.archive` under `versions/vN/publication/`,
+extending the existing collection-history inventory. Earlier projections directly
+under `versions/vN/` retain their original identity and paths. Existing version paths are
+immutable: different bytes or unowned collisions abort. The book's existing
+history hook emits these files; a pending collection receives the same snapshot
+under `site/versions/vN/publication/` for its existing Pages copy step. No renderer, authoring
+operation or workflow is added.
+
+Current manuscript version and material version are independent identities.
+Readback requires every current snapshot file to equal the sealed SDK projection
+both in Git and on the anonymous site. Historical material readback requires the
+exact observed manifest, an older positive version, the corresponding root paper
+identity and original PDF/source hashes, plus reachable advertised products.
+A legacy root source declared only as `manuscript/` is a directory reference;
+readback does not invent a root archive download. For current materials its
+recorded source hash must still equal the current snapshot's source hash, and
+the current archive itself must be deployed and match exactly.
+It returns no current reading languages for that historical bundle. A missing
+or corrupt current snapshot, undeployed files, a changed historical manifest,
+or old products relabelled as current all fail. The catalog's existing page and
+factory table link the current manuscript separately from explicitly labelled
+historical materials; current materials can remain pending.
+
+Run `cargo test --locked --test native_flows ordinary_publication_` for the
+hermetic class regression (no-alias book, renamed book, pending collection and
+another version pair), and `successive_collection_versions_` for the existing
+history ownership regression. The opt-in incident replay is
+`MATHESIS_CURRENT_PUBLICATION_INPUTS=/path/to/captured-inputs cargo test --locked
+--test native_flows actual_three_current_publications_ -- --ignored --nocapture`.
+Its directory holds the three exact-version public API details and frozen files,
+the old repositories at recorded commits, observed public manifests/products,
+and the admitted SDK's checked three-work `output/`, with `mapping.json`,
+`plan.json`, `urls.json` and per-work provenance. This replay checks source archive
+roundtrips through `legacy_projection`, factory/apply/readback and retry
+preservation. Git/Pages effects stay in memory; it does not establish deployment.
 
 The checked inventory, seal, plan, publication receipts and live check report are
 retained as workflow artifacts for 30 days. `factory.json` and `FACTORY.md` are

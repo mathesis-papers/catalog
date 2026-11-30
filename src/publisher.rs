@@ -2,7 +2,7 @@ use crate::{
     collection,
     common::*,
     doi,
-    github::{Api, Http, ORG, SITE},
+    github::{Api, Http, State, ORG, SITE},
 };
 use serde_json::{json, Value};
 use std::{
@@ -230,7 +230,7 @@ pub fn material_downloads(
     dest: &Path,
     aliases: &Value,
     previous: &Path,
-    http: &Http,
+    http: &dyn doi::Fetch,
 ) -> Result<()> {
     for (work, repo) in object(mapping)? {
         if !selected.contains_key(work) {
@@ -245,7 +245,10 @@ pub fn material_downloads(
         let mut unavailable = None;
         for candidate in candidates {
             let url = format!("{SITE}/{candidate}/mathesis-materials.json");
-            match http.json(&url, 1024 * 1024) {
+            match http
+                .fetch(&url, 1024 * 1024)
+                .and_then(|b| Ok(serde_json::from_slice(&b)?))
+            {
                 Ok(v) => {
                     found = Some(v);
                     break;
@@ -284,24 +287,41 @@ pub fn material_downloads(
                 continue;
             }
         };
-        ensure(v["work"] == work.as_str(), "material work differs")?;
-        if v["version"] != selected[work]["current_version"] {
-            ensure(
-                v["version"]
-                    .as_u64()
-                    .zip(selected[work]["current_version"].as_u64())
-                    .map(|(a, b)| a < b)
-                    .unwrap_or(false),
-                "material version ahead of snapshot",
-            )?;
-            continue;
-        }
+        ensure(
+            v["schema"] == "mathesis.materials.v1" && v["work"] == work.as_str(),
+            "material work/schema differs",
+        )?;
         if v["repository_url"] != format!("https://github.com/{ORG}/{}", s(repo)) {
             let old = arr(&aliases[work])
                 .iter()
                 .find(|n| v["repository_url"] == format!("https://github.com/{ORG}/{}", s(n)))
                 .ok_or_else(|| Error::Invalid("material repository differs".into()))?;
             v = collection::relocate_materials(&v, s(old), s(repo))?
+        }
+        ensure(
+            v["site_url"] == format!("{SITE}/{}/", s(repo)),
+            "material site differs",
+        )?;
+        if v["version"] != selected[work]["current_version"] {
+            ensure(
+                v["version"]
+                    .as_u64()
+                    .zip(selected[work]["current_version"].as_u64())
+                    .map(|(a, b)| a > 0 && a < b)
+                    .unwrap_or(false),
+                "material version ahead of snapshot",
+            )?;
+            // Keep the observed identity for display/readback. The SDK's exact-
+            // version input directory must never receive historical products.
+            write(
+                &dest
+                    .parent()
+                    .unwrap()
+                    .join("historical-materials")
+                    .join(format!("{}.json", s(repo))),
+                &v,
+            )?;
+            continue;
         }
         write(&dest.join(format!("{}.json", s(repo))), &v)?;
     }
@@ -535,7 +555,7 @@ pub fn factory(
         let detail = details.get(id).unwrap_or(&Value::Null);
         let mut langs = BTreeSet::new();
         for lang in ["en", "zh"] {
-            if !s(&detail["plain_language"][lang]).trim().is_empty()
+            if (!books.contains(id) && !s(&detail["plain_language"][lang]).trim().is_empty())
                 || !material["reading"][lang].is_null()
             {
                 langs.insert(lang.to_owned());
@@ -577,10 +597,43 @@ pub fn factory(
         if counts["open_target"].as_u64().unwrap_or(0) > 0 {
             next.push("submit_proofs_for_open_targets")
         }
-        rows.push(json!({"work":id,"kind":if detail["record"].is_string()&&detail["id"].is_null(){"record"}else{"collected"},"version":w["current_version"],"title":w["title"],"repository_url":format!("https://github.com/{ORG}/{repo}"),"site_url":format!("{SITE}/{repo}/"),"mode":if books.contains(id){"authored_book"}else{"paper"},"doi":w["doi"],"concept_doi":w["concept_doi"],"files":paper["files"],"reading_languages":langs,"materials":media,"lean_source":w["lean_source"],"formalization":counts,"trureturing_write_back":formal.get(id).map(|f|f["trureturing_write_back"].clone()),"next_steps":next}));
+        let historical_path = output
+            .parent()
+            .unwrap()
+            .join("historical-materials")
+            .join(format!("{repo}.json"));
+        let historical = if books.contains(id) && historical_path.is_file() {
+            read(&historical_path)?
+        } else {
+            Value::Null
+        };
+        rows.push(json!({"manuscript_path":if books.contains(id){json!(format!("versions/v{}/publication/",w["current_version"]))}else{Value::Null},"historical_materials":historical,"work":id,"kind":if detail["record"].is_string()&&detail["id"].is_null(){"record"}else{"collected"},"version":w["current_version"],"title":w["title"],"repository_url":format!("https://github.com/{ORG}/{repo}"),"site_url":format!("{SITE}/{repo}/"),"mode":if books.contains(id){"authored_book"}else{"paper"},"doi":w["doi"],"concept_doi":w["concept_doi"],"files":paper["files"],"reading_languages":langs,"materials":media,"lean_source":w["lean_source"],"formalization":counts,"trureturing_write_back":formal.get(id).map(|f|f["trureturing_write_back"].clone()),"next_steps":next}));
     }
     rows.sort_by(|a, b| s(&a["work"]).cmp(s(&b["work"])));
     let value = json!({"schema":"mathesis.paper-factory.v1","snapshot_time":snapshot["time"],"scope":"Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.","papers":rows.len(),"entries":rows});
+    // Adapt the existing SDK page in place; no second paper renderer or policy.
+    let site_index = output.join("site/index.html");
+    if site_index.is_file() {
+        let mut page = fs::read_to_string(&site_index)?;
+        for row in arr(&value["entries"]) {
+            let old = &row["historical_materials"];
+            if old.is_null() {
+                continue;
+            }
+            let anchor = format!(
+                "<a href=\"{}\">Reading and materials</a>",
+                html(s(&row["site_url"]))
+            );
+            let snapshot = format!("{}{}", s(&row["site_url"]), s(&row["manuscript_path"]));
+            let replacement = format!("<a href=\"{}\">Historical materials (version {})</a> · <a href=\"{}paper.pdf\">Current manuscript (version {})</a> · <a href=\"{}source.archive\">Current source</a> · current materials pending", html(s(&row["site_url"])), old["version"], html(&snapshot), row["version"], html(&snapshot));
+            ensure(
+                page.matches(&anchor).count() == 1 || page.contains(&replacement),
+                "SDK material navigation differs",
+            )?;
+            page = page.replace(&anchor, &replacement);
+        }
+        atomic(&site_index, page.as_bytes())?;
+    }
     let destination = output.parent().unwrap().join("factory");
     write(&destination.join("factory.json"), &value)?;
     let mut md=format!("# Paper factory\n\n{}\n\nSnapshot: `{}`.\n\n| Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |\n|---|---:|---|---|---|---|\n",s(&value["scope"]),s(&snapshot["time"]));
@@ -597,16 +650,34 @@ pub fn factory(
         } else {
             "Awaiting DOI".into()
         };
-        md.push_str(&format!(
-            "| [{}]({}) | {} | {doi} | {} | {} / {} / {} | {} |\n",
-            s(&row["title"]).replace('|', "&#124;").replace('\n', " "),
-            s(&row["repository_url"]),
-            row["version"],
+        let materials_note = if row["historical_materials"].is_object() {
+            format!(
+                "Current materials pending; [historical version {}]({})",
+                row["historical_materials"]["version"],
+                s(&row["site_url"])
+            )
+        } else {
             arr(&row["reading_languages"])
                 .iter()
                 .map(s)
                 .collect::<Vec<_>>()
-                .join(", "),
+                .join(", ")
+        };
+        let manuscript = if let Some(path) = row["manuscript_path"].as_str() {
+            format!(
+                "[{}]({}/tree/main/{path})",
+                row["version"],
+                s(&row["repository_url"])
+            )
+        } else {
+            row["version"].to_string()
+        };
+        md.push_str(&format!(
+            "| [{}]({}) | {} | {doi} | {} | {} / {} / {} | {} |\n",
+            s(&row["title"]).replace('|', "&#124;").replace('\n', " "),
+            s(&row["repository_url"]),
+            manuscript,
+            materials_note,
             row["materials"]["slides"],
             row["materials"]["videos"],
             row["materials"]["visualizations"],
@@ -766,6 +837,18 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     if let Some(a) = aliases.as_object() {
         works.extend(a.keys().cloned())
     }
+    works.extend(
+        arr(&plan["config"]["book_works"])
+            .iter()
+            .filter(|w| {
+                output
+                    .join("papers")
+                    .join(s(&plan["mapping"][s(w)]))
+                    .join("paper.json")
+                    .is_file()
+            })
+            .map(|w| s(w).to_owned()),
+    );
     for work in works {
         let repo = s(&plan["mapping"][&work]);
         let info = api.repo(repo, true)?;
@@ -876,26 +959,30 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             )?;
         }
         pages(api, repo)?;
-        if !is_collection
-            && !pending
-            && entries.contains_key("paper.json")
-            && !aliases[&work].is_null()
-        {
-            let mut saved = BTreeMap::new();
-            for p in [
-                "paper.json",
-                ".mathesis/generated.json",
-                "site.toml",
-                "README.md",
-            ] {
-                saved.insert(p.into(), api.blob(repo, &entries[p])?);
+        if !is_collection && entries.contains_key("paper.json") {
+            let mut updates =
+                publication_snapshot(api, repo, &remote, &output.join("papers").join(repo))?;
+            if !pending && !aliases[&work].is_null() {
+                let mut saved = BTreeMap::new();
+                for p in [
+                    "paper.json",
+                    ".mathesis/generated.json",
+                    "site.toml",
+                    "README.md",
+                ] {
+                    saved.insert(p.into(), api.blob(repo, &entries[p])?);
+                }
+                updates.extend(collection::relocate_book(
+                    &saved,
+                    s(&aliases[&work][0]),
+                    repo,
+                )?);
             }
-            let relocated = collection::relocate_book(&saved, s(&aliases[&work][0]), repo)?;
             receipts[repo] = api.sync(
                 repo,
-                &relocated,
-                &|p| relocated.contains_key(p),
-                "Update paper repository DOI address",
+                &updates,
+                &|p| updates.contains_key(p),
+                "Publish exact manuscript snapshot; preserve existing materials",
                 Some(remote.clone()),
                 &BTreeMap::new(),
             )?;
@@ -925,6 +1012,14 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     collection::MARKER.into(),
                     collection::ownership(&local, &work, &version),
                 );
+            }
+            if !is_collection {
+                local.extend(publication_snapshot(
+                    api,
+                    repo,
+                    &remote,
+                    &output.join("papers").join(repo),
+                )?);
             }
             let prior: BTreeSet<String> = previous["sha256"]
                 .as_object()
@@ -1009,6 +1104,140 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     )?;
     Ok(())
 }
+/// Publish the already checked SDK manuscript at the existing immutable version
+/// address. Root book/source/receipt identities and every product stay intact.
+/// History inventories are extended only with verified owned bytes.
+pub fn publication_snapshot(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    projection: &Path,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    let paper = read(&projection.join("paper.json"))?;
+    let work = s(&paper["work"]["work"]);
+    let version = paper["work"]["current_version"]
+        .as_u64()
+        .filter(|v| *v > 0)
+        .ok_or_else(|| Error::Invalid("missing current manuscript version".into()))?;
+    ensure(
+        paper["work"]["repository_name"] == repo,
+        "current manuscript repository differs",
+    )?;
+    let mut updates = BTreeMap::new();
+    let history_name = ".mathesis/collection-history.json";
+    let mut history = if let Some(entry) = remote.entries.get(history_name) {
+        let record: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
+        ensure(
+            record["schema"] == "mathesis.collection-history.v1" && record["work"] == work,
+            "manuscript history identity differs",
+        )?;
+        ensure(
+            matches(
+                r"^(?:[a-f0-9]{40}|[a-f0-9]{64})$",
+                s(&record["source_commit"]),
+            ),
+            "manuscript history source differs",
+        )?;
+        record
+    } else {
+        json!({"schema":"mathesis.collection-history.v1","work":work,"source_commit":remote.parent,"sha256":{}})
+    };
+    let mut collection = if let Some(entry) = remote.entries.get(collection::MARKER) {
+        let marker: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
+        ensure(
+            marker["schema"] == collection::SCHEMA && marker["work"] == work,
+            "collection snapshot identity differs",
+        )?;
+        Some(marker)
+    } else {
+        None
+    };
+    // Also cover legacy collections that have an ownership marker but no
+    // collection-history record yet. Never adopt unowned human version paths.
+    if let Some(marker) = &collection {
+        for (name, hash) in object(&marker["sha256"])? {
+            if name.starts_with("versions/") {
+                ensure(
+                    history["sha256"][name].is_null() || history["sha256"][name] == *hash,
+                    "historical inventories disagree",
+                )?;
+                history["sha256"][name] = hash.clone();
+            }
+        }
+    }
+    for (name, hash) in object(&history["sha256"])? {
+        safe_path(name)?;
+        ensure(
+            matches(r"^versions/v[1-9][0-9]*/.+$", name),
+            "invalid manuscript history path",
+        )?;
+        let entry = remote
+            .entries
+            .get(name)
+            .ok_or_else(|| Error::Invalid("historical manuscript missing".into()))?;
+        ensure(
+            entry["mode"] == "100644" || entry["mode"] == "100755",
+            "invalid historical file mode",
+        )?;
+        ensure(
+            *hash == sha(&api.blob(repo, entry)?),
+            "historical manuscript changed",
+        )?;
+    }
+    ensure(
+        remote
+            .entries
+            .keys()
+            .filter(|p| p.starts_with("versions/"))
+            .all(|p| !history["sha256"][p].is_null()),
+        "unowned version file requires explicit integration",
+    )?;
+    for name in ["paper.json", "paper.pdf", "source.archive"] {
+        let data = fs::read(projection.join(name))?;
+        if name != "paper.json" {
+            let kind = if name == "paper.pdf" { "pdf" } else { "source" };
+            ensure(
+                paper["files"][kind]["sha256"] == sha(&data)
+                    && paper["files"][kind]["matches_public"] == true,
+                "current manuscript frozen hash differs",
+            )?;
+        }
+        let path = format!("versions/v{version}/publication/{name}");
+        if let Some(entry) = remote.entries.get(&path) {
+            ensure(
+                !history["sha256"][&path].is_null()
+                    && history["sha256"][&path] == sha(&data)
+                    && entry["sha"] == blob_sha(&data),
+                "immutable current manuscript differs",
+            )?;
+        }
+        history["sha256"][&path] = json!(sha(&data));
+        if collection.is_some() && !remote.entries.contains_key(".mathesis/book.json") {
+            // The existing collection Pages job copies site/. Its historical
+            // root stays intact while this exact snapshot uses the same job.
+            let site_path = format!("site/{path}");
+            if let Some(entry) = remote.entries.get(&site_path) {
+                ensure(
+                    collection.as_ref().unwrap()["git_blobs"][&site_path] == entry["sha"]
+                        && entry["sha"] == blob_sha(&data),
+                    "immutable published snapshot differs",
+                )?;
+            }
+            updates.insert(site_path, data.clone());
+        }
+        updates.insert(path, data);
+    }
+    updates.insert(history_name.into(), packed(&history));
+    if let Some(marker) = &mut collection {
+        for (name, data) in &updates {
+            marker["sha256"][name] = json!(sha(data));
+            marker["git_blobs"][name] = json!(blob_sha(data));
+        }
+        updates.insert(collection::MARKER.into(), packed(marker));
+    }
+    Ok(updates)
+}
+
 /// Preserve existing publisher-owned version files in both bytes and ownership.
 /// An unrelated human path is preserved remotely but never adopted here.
 pub fn carry_collection_history(
@@ -1047,6 +1276,10 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
     for row in arr(&inventory["entries"]) {
         let result = verify_row(stage, &plan, row, fetch);
         let mut r = json!({"work":row["work"],"version":row["version"],"ok":result.is_ok()});
+        if row["historical_materials"].is_object() {
+            r["historical_material_version"] = row["historical_materials"]["version"].clone();
+            r["current_materials"] = json!("pending");
+        }
         match result {
             Ok(l) => r["reading_languages"] = l,
             Err(e) => r["error"] = json!(e.to_string()),
@@ -1075,6 +1308,24 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
             "landing differs from prepared paper",
         )?
     }
+    if let Some(path) = row["manuscript_path"].as_str() {
+        ensure(
+            path == format!("versions/v{}/publication/", row["version"]),
+            "unexpected manuscript snapshot path",
+        )?;
+        for name in ["paper.json", "paper.pdf", "source.archive"] {
+            let expected = fs::read(stage.join("output/papers").join(repo).join(name))?;
+            let url = format!("https://raw.githubusercontent.com/{ORG}/{repo}/main/{path}{name}");
+            ensure(
+                fetch.fetch(&url, 128 * 1024 * 1024)? == expected,
+                format!("published current manuscript {name} differs"),
+            )?;
+            ensure(
+                fetch.fetch(&format!("{site}{path}{name}"), 128 * 1024 * 1024)? == expected,
+                format!("deployed current manuscript {name} differs"),
+            )?;
+        }
+    }
     let mut manifest: Value = serde_json::from_slice(
         &fetch.fetch(&format!("{site}mathesis-materials.json"), 1024 * 1024)?,
     )?;
@@ -1085,12 +1336,82 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
             .ok_or_else(|| Error::Invalid("material repository differs".into()))?;
         manifest = collection::relocate_materials(&manifest, s(old), repo)?;
     }
+    let historical = row["historical_materials"].is_object();
+    let expected_version = if historical {
+        &row["historical_materials"]["version"]
+    } else {
+        &row["version"]
+    };
     ensure(
-        manifest["work"] == row["work"]
-            && manifest["version"] == row["version"]
+        manifest["schema"] == "mathesis.materials.v1"
+            && manifest["work"] == row["work"]
+            && manifest["version"] == *expected_version
             && manifest["site_url"] == site,
         "published version or identity differs",
     )?;
+    if historical {
+        ensure(
+            row["manuscript_path"].is_string()
+                && expected_version
+                    .as_u64()
+                    .zip(row["version"].as_u64())
+                    .is_some_and(|(a, b)| a > 0 && a < b)
+                && manifest == row["historical_materials"],
+            "historical materials differ from prepared identity",
+        )?;
+    }
+    // The root's manuscript is independently identified even when its products
+    // are historical. Never certify an old PDF/source as the current snapshot.
+    if row["manuscript_path"].is_string() {
+        let paper: Value = serde_json::from_slice(&fetch.fetch(
+            &format!("https://raw.githubusercontent.com/{ORG}/{repo}/main/paper.json"),
+            8 * 1024 * 1024,
+        )?)?;
+        ensure(
+            paper["work"]["work"] == row["work"]
+                && paper["work"]["current_version"] == manifest["version"]
+                && (paper["work"]["repository_name"] == repo
+                    || arr(&plan["config"]["repository_aliases"][work])
+                        .contains(&paper["work"]["repository_name"])),
+            "material manuscript identity differs",
+        )?;
+        for (kind, name) in [("pdf", "paper.pdf"), ("source", "source.archive")] {
+            if !historical {
+                ensure(
+                    paper["files"][kind]["sha256"] == row["files"][kind]["sha256"],
+                    "current material manuscript differs",
+                )?;
+            }
+            let path = if kind == "source" {
+                if let Some(path) = paper["files"][kind]["original_path"].as_str() {
+                    path
+                } else if paper["files"][kind]["path"] == "manuscript/" {
+                    // Legacy books declare an extracted directory, not an
+                    // archive download. The CURRENT archive is still checked
+                    // byte-for-byte in Git and Pages above; never invent a
+                    // root archive or treat that directory as its bytes.
+                    continue;
+                } else {
+                    ensure(
+                        paper["files"][kind]["path"] == name,
+                        "unknown material source path",
+                    )?;
+                    name
+                }
+            } else {
+                name
+            };
+            safe_path(path)?;
+            let bytes = fetch.fetch(
+                &format!("https://raw.githubusercontent.com/{ORG}/{repo}/main/{path}"),
+                128 * 1024 * 1024,
+            )?;
+            ensure(
+                paper["files"][kind]["sha256"] == sha(&bytes),
+                format!("published material {kind} hash differs"),
+            )?;
+        }
+    }
     if let Some(reading) = manifest["reading"].as_object() {
         for (lang, url) in reading {
             ensure(s(url).starts_with(site), "reading leaves site")?;
@@ -1161,7 +1482,9 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
         )?
     }
     for (kind, name) in [("pdf", "paper.pdf"), ("source", "source.archive")] {
-        if kind == "source" && row["mode"] == "authored_book" {
+        if row["manuscript_path"].is_string()
+            || (kind == "source" && row["mode"] == "authored_book")
+        {
             continue;
         }
         if let Some(hash) = row["files"][kind]["sha256"].as_str() {
@@ -1177,6 +1500,9 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
                 )?;
             }
         }
+    }
+    if historical {
+        return Ok(json!([]));
     }
     Ok(json!(manifest["reading"]
         .as_object()

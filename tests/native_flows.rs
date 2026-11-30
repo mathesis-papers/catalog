@@ -1518,3 +1518,525 @@ fn successive_collection_versions_preserve_original_bytes_and_ownership_without_
     )
     .is_err());
 }
+
+#[derive(Default)]
+struct PublicationFetch(BTreeMap<String, Vec<u8>>);
+impl doi::Fetch for PublicationFetch {
+    fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+        let data = self
+            .0
+            .get(url)
+            .ok_or_else(|| Error::Retryable(format!("unpublished: {url}")))?;
+        ensure(data.len() <= cap, "fixture response too large")?;
+        Ok(data.clone())
+    }
+}
+fn publication_paper(work: &str, repo: &str, version: u64, pdf: &[u8], source: &[u8]) -> Value {
+    json!({"source_identity":"Mathesis public projection","work":{"work":work,"repository_name":repo,"current_version":version,"publication":"public","title":work,"doi":null},"files":{"pdf":{"path":"paper.pdf","sha256":sha(pdf),"matches_public":true},"source":{"path":"source.archive","sha256":sha(source),"matches_public":true}}})
+}
+
+#[test]
+fn ordinary_publication_preserves_historical_products_and_requires_exact_current_snapshot() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    let stage = tmp.path().join("stage");
+    let output = stage.join("output");
+    let mut git = Git::default();
+    let mut mapping = json!({});
+    let mut works = vec![];
+    let mut public = PublicationFetch::default();
+    // No-alias authored book, renamed authored book, and pending collection.
+    // Include a non-incident version pair to exercise the class invariant.
+    for (work, repo, version, pending) in [
+        ("theta", "theta", 3, false),
+        ("hexagon", "doi-hexagon", 5, false),
+        ("okada", "doi-okada", 3, true),
+        ("another", "another", 7, false),
+    ] {
+        mapping[work] = json!(repo);
+        let pdf = format!("%PDF-current {work} {version}").into_bytes();
+        let archive = format!("current source {work} {version}").into_bytes();
+        let paper = publication_paper(work, repo, version, &pdf, &archive);
+        works.push(paper["work"].clone());
+        let projection = output.join("papers").join(repo);
+        write(&projection.join("paper.json"), &paper).unwrap();
+        atomic(&projection.join("paper.pdf"), &pdf).unwrap();
+        atomic(&projection.join("source.archive"), &archive).unwrap();
+        let old_pdf = format!("%PDF-original {work}").into_bytes();
+        let old_source = format!("original source {work}").into_bytes();
+        let old = publication_paper(work, repo, 2, &old_pdf, &old_source);
+        let site = format!("https://papers.trureturing.org/{repo}/");
+        let manifest = json!({"schema":"mathesis.materials.v1","work":work,"version":2,"repository_url":format!("https://github.com/mathesis-papers/{repo}"),"site_url":site,"reading":{"en":format!("{site}en/")},"slides":[],"videos":[],"visualizations":[]});
+        let mut root = BTreeMap::from([
+            ("paper.json".into(), packed(&old)),
+            ("paper.pdf".into(), old_pdf),
+            ("source.archive".into(), old_source),
+            (".mathesis/generated.json".into(), packed(&json!({}))),
+            (
+                "books/original-reading.md".into(),
+                b"Original explanation and credit".to_vec(),
+            ),
+            (
+                "slides/original.pdf".into(),
+                b"%PDF-original slides".to_vec(),
+            ),
+            (
+                "provider-receipt.json".into(),
+                b"immutable original receipt and operation key".to_vec(),
+            ),
+            ("versions/v1/paper.pdf".into(), b"%PDF-original v1".to_vec()),
+            (
+                format!("versions/v{version}/paper.json"),
+                packed(&json!({"old_independent_projection":"retain original identity and paths"})),
+            ),
+        ]);
+        if pending {
+            root.insert(
+                collection::MARKER.into(),
+                collection::ownership(&root, work, &json!(2)),
+            );
+        } else {
+            root.insert(
+                ".mathesis/book.json".into(),
+                packed(&json!({"work":work,"version":2,"book":work})),
+            );
+            root.insert(".mathesis/collection-history.json".into(),packed(&json!({"schema":"mathesis.collection-history.v1","work":work,"source_commit":"a".repeat(40),"sha256":root.iter().filter(|(n,_)|n.starts_with("versions/")).map(|(n,b)|(n.clone(),json!(sha(b)))).collect::<serde_json::Map<_,_>>() })));
+        }
+        for (name, data) in root {
+            git.files.insert(format!("{repo}/{name}"), data);
+        }
+        public.0.insert(
+            site.clone(),
+            b"<!doctype html><html>Original material landing".to_vec(),
+        );
+        public
+            .0
+            .insert(format!("{site}mathesis-materials.json"), packed(&manifest));
+        public
+            .0
+            .insert(format!("{site}en/"), b"<html>Original reading".to_vec());
+        // This empty current row is the SDK's existing policy for old products.
+        write(
+            &output
+                .join("catalog/materials")
+                .join(work)
+                .join("materials.json"),
+            &json!({"reading":{},"slides":[],"videos":[],"visualizations":[]}),
+        )
+        .unwrap();
+    }
+    publisher::material_downloads(
+        &mapping,
+        &works
+            .iter()
+            .map(|w| (s(&w["work"]).into(), w.clone()))
+            .collect(),
+        &stage.join("materials"),
+        &json!({}),
+        &source.join("materials"),
+        &public,
+    )
+    .unwrap();
+    assert!(
+        !stage.join("materials").exists(),
+        "old readings must never enter SDK current inputs"
+    );
+    let config = json!({"book_works":works.iter().map(|w|w["work"].clone()).collect::<Vec<_>>(),"repository_aliases":{}});
+    for (name, value) in [
+        ("repositories.json", mapping.clone()),
+        ("publish.json", json!([])),
+        ("publisher.json", config.clone()),
+    ] {
+        write(&source.join(name), &value).unwrap();
+        git.files.insert(format!("catalog/{name}"), packed(&value));
+    }
+    write(&stage.join("plan.json"),&json!({"original_mapping":mapping,"mapping":mapping,"allow_list":[],"config":config,"new_works":[],"collection_works":[]})).unwrap();
+    write(&output.join("catalog/repositories.json"), &mapping).unwrap();
+    write(&output.join("catalog/works.json"), &json!({"works":works})).unwrap();
+    write(
+        &output.join("catalog/snapshot.json"),
+        &json!({"time":"2026-11-30T00:00:00Z"}),
+    )
+    .unwrap();
+    let index = object(&mapping)
+        .unwrap()
+        .values()
+        .map(|r| {
+            format!(
+                "<a href=\"https://papers.trureturing.org/{}/\">Reading and materials</a>",
+                s(r)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("");
+    atomic(&output.join("site/index.html"), index.as_bytes()).unwrap();
+    atomic(&output.join("site/CNAME"), b"papers.trureturing.org\n").unwrap();
+    atomic(&output.join("profile/README.md"), b"profile").unwrap();
+    atomic(&stage.join("checklist.md"), b"existing checklist").unwrap();
+    write(
+        &output.join("formalization/snapshot.json"),
+        &json!({"schema":"mathesis.formalization-repository.v1"}),
+    )
+    .unwrap();
+    write(
+        &output.join("formalization/.mathesis/generated.json"),
+        &json!({}),
+    )
+    .unwrap();
+    let inventory = publisher::factory(
+        &output,
+        &mapping,
+        &BTreeMap::new(),
+        &works.iter().map(|w| s(&w["work"]).into()).collect(),
+    )
+    .unwrap();
+    assert!(arr(&inventory["entries"])
+        .iter()
+        .all(|r| arr(&r["reading_languages"]).is_empty()
+            && r["historical_materials"]["version"] == 2));
+    let displayed = std::fs::read_to_string(output.join("site/index.html")).unwrap();
+    assert_eq!(
+        displayed
+            .matches("Historical materials (version 2)")
+            .count(),
+        4
+    );
+    assert_eq!(displayed.matches("current materials pending").count(), 4);
+    let before = git.files.clone();
+    write(
+        &stage.join("seal.json"),
+        &publisher::seal_files(&stage).unwrap(),
+    )
+    .unwrap();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    for (path, data) in &before {
+        if path.starts_with("catalog/")
+            || path.ends_with(collection::MARKER)
+            || path.ends_with("collection-history.json")
+        {
+            continue;
+        }
+        assert_eq!(&git.files[path], data, "old bytes changed: {path}");
+    }
+    // Publish only to the in-memory readback transport. No external effects.
+    for (path, data) in &git.files {
+        public.0.insert(
+            format!(
+                "https://raw.githubusercontent.com/mathesis-papers/{}/main/{}",
+                path.split_once('/').unwrap().0,
+                path.split_once('/').unwrap().1
+            ),
+            data.clone(),
+        );
+    }
+    for row in arr(&inventory["entries"]) {
+        let repo = s(&mapping[s(&row["work"])]);
+        for name in ["paper.json", "paper.pdf", "source.archive"] {
+            let path = format!("{}{name}", s(&row["manuscript_path"]));
+            public.0.insert(
+                format!("{}{path}", s(&row["site_url"])),
+                git.files[&format!("{repo}/{path}")].clone(),
+            );
+        }
+    }
+    let verified = publisher::verify(&stage, &public).unwrap();
+    assert_eq!(verified["passed"], 4, "{verified}");
+    assert!(arr(&verified["entries"])
+        .iter()
+        .all(|r| r["current_materials"] == "pending" && arr(&r["reading_languages"]).is_empty()));
+    let url = "https://raw.githubusercontent.com/mathesis-papers/theta/main/versions/v3/publication/paper.pdf";
+    let exact = public.0.remove(url).unwrap();
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "missing snapshot cannot pass"
+    );
+    public
+        .0
+        .insert(url.into(), b"%PDF-old relabelled as new".to_vec());
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "wrong current bytes cannot pass"
+    );
+    public.0.insert(url.into(), exact);
+    let url = "https://papers.trureturing.org/theta/mathesis-materials.json";
+    let exact = public.0[url].clone();
+    let mut forged: Value = serde_json::from_slice(&exact).unwrap();
+    forged["version"] = json!(3);
+    public.0.insert(url.into(), packed(&forged));
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "old reading cannot be certified as new"
+    );
+    public.0.insert(url.into(), exact);
+    let deployed_url =
+        "https://papers.trureturing.org/theta/versions/v3/publication/source.archive";
+    let deployed = public.0.remove(deployed_url).unwrap();
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "Git publication without deployed source must fail"
+    );
+    public.0.insert(deployed_url.into(), deployed);
+    let stable = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    assert_eq!(
+        git.files, stable,
+        "retry changed history or original products"
+    );
+    // When current materials really arrive, their own manuscript must match
+    // the current snapshot as well. A new root mismatch must remain visible.
+    let mut current_inventory = inventory.clone();
+    let row = current_inventory["entries"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["work"] == "another")
+        .unwrap();
+    row["historical_materials"] = Value::Null;
+    let current_site = "https://papers.trureturing.org/another/";
+    let mut manifest: Value =
+        serde_json::from_slice(&public.0[&format!("{current_site}mathesis-materials.json")])
+            .unwrap();
+    manifest["version"] = json!(7);
+    public.0.insert(
+        format!("{current_site}mathesis-materials.json"),
+        packed(&manifest),
+    );
+    write(&stage.join("materials/another.json"), &manifest).unwrap();
+    write(&stage.join("factory/factory.json"), &current_inventory).unwrap();
+    for name in ["paper.json", "paper.pdf", "source.archive"] {
+        public.0.insert(
+            format!("https://raw.githubusercontent.com/mathesis-papers/another/main/{name}"),
+            std::fs::read(output.join("papers/another").join(name)).unwrap(),
+        );
+    }
+    let current = publisher::verify(&stage, &public).unwrap();
+    assert_eq!(current["passed"], 4, "{current}");
+    assert_eq!(
+        arr(&current["entries"])
+            .iter()
+            .find(|r| r["work"] == "another")
+            .unwrap()["reading_languages"],
+        json!(["en"])
+    );
+    let root_paper_url =
+        "https://raw.githubusercontent.com/mathesis-papers/another/main/paper.json";
+    let root_source_url =
+        "https://raw.githubusercontent.com/mathesis-papers/another/main/source.archive";
+    let original_paper = public.0[root_paper_url].clone();
+    let original_source = public.0.remove(root_source_url).unwrap();
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "declared archive download must exist"
+    );
+    let mut legacy: Value = serde_json::from_slice(&original_paper).unwrap();
+    legacy["files"]["source"]["path"] = json!("manuscript/");
+    public.0.insert(root_paper_url.into(), packed(&legacy));
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        4,
+        "directory-only legacy source still requires exact current published archive"
+    );
+    legacy["files"]["source"]["sha256"] = json!("0".repeat(64));
+    public.0.insert(root_paper_url.into(), packed(&legacy));
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "legacy source identity mismatch must fail"
+    );
+    public.0.insert(root_paper_url.into(), original_paper);
+    public.0.insert(root_source_url.into(), original_source);
+    public.0.insert(
+        "https://raw.githubusercontent.com/mathesis-papers/another/main/source.archive".into(),
+        b"wrong newly published source".to_vec(),
+    );
+    assert_eq!(
+        publisher::verify(&stage, &public).unwrap()["passed"],
+        3,
+        "a new root source mismatch must fail"
+    );
+    git.files.insert(
+        "theta/versions/v3/publication/paper.pdf".into(),
+        b"tampered snapshot".to_vec(),
+    );
+    let remote = git.state("theta").unwrap();
+    assert!(publisher::publication_snapshot(
+        &mut git,
+        "theta",
+        &remote,
+        &output.join("papers/theta")
+    )
+    .is_err());
+}
+
+// Optional read-only incident replay. Capture exact public inputs and render
+// the three-work subset with the admitted SDK; ordinary CI uses the hermetic
+// class regression above. All publish/deploy effects here stay in memory.
+#[test]
+#[ignore = "requires captured incident inputs and the admitted SDK output"]
+fn actual_three_current_publications_keep_original_source_and_product_identity() {
+    let inputs = std::path::PathBuf::from(
+        std::env::var("MATHESIS_CURRENT_PUBLICATION_INPUTS").expect("captured inputs"),
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    let stage = tmp.path().join("stage");
+    let output = stage.join("output");
+    collection::copy_tree(&inputs.join("output"), &output).unwrap();
+    let mapping = read(&inputs.join("mapping.json")).unwrap();
+    let mut git = Git::default();
+    let mut public = PublicationFetch::default();
+    for (url, path) in object(&read(&inputs.join("urls.json")).unwrap()).unwrap() {
+        public
+            .0
+            .insert(url.clone(), std::fs::read(inputs.join(s(path))).unwrap());
+    }
+    let mut details = BTreeMap::new();
+    let works = read(&output.join("catalog/works.json")).unwrap();
+    for (work, repo) in object(&mapping).unwrap() {
+        let captured = inputs.join(work);
+        let provenance = read(&captured.join("provenance.json")).unwrap();
+        git.heads
+            .insert(s(repo).into(), s(&provenance["old_commit"]).into());
+        for (name, data) in files(&captured.join("old"), &[]).unwrap() {
+            git.files.insert(format!("{}/{name}", s(repo)), data);
+        }
+        details.insert(work.clone(), read(&captured.join("detail.json")).unwrap());
+        let incident = read(&captured.join("factory-row.json")).unwrap();
+        let current = read(&output.join("papers").join(s(repo)).join("paper.json")).unwrap();
+        assert_eq!(current["work"]["current_version"], incident["version"]);
+        for kind in ["pdf", "source"] {
+            assert_eq!(
+                current["files"][kind]["sha256"],
+                incident["files"][kind]["sha256"]
+            );
+        }
+        // Reuse the production legacy source adapter and check the roundtrip.
+        let legacy = tmp.path().join("legacy").join(s(repo));
+        collection::legacy_projection(&output.join("papers").join(s(repo)), &legacy).unwrap();
+        assert_eq!(
+            std::fs::read(legacy.join("manuscript/original-source.archive")).unwrap(),
+            std::fs::read(captured.join("source.archive")).unwrap()
+        );
+        assert_eq!(
+            read(&legacy.join("paper.json")).unwrap()["work"],
+            current["work"]
+        );
+    }
+    publisher::material_downloads(
+        &mapping,
+        &arr(&works["works"])
+            .iter()
+            .map(|w| (s(&w["work"]).into(), w.clone()))
+            .collect(),
+        &stage.join("materials"),
+        &json!({}),
+        &source.join("materials"),
+        &public,
+    )
+    .unwrap();
+    assert!(!stage.join("materials").exists());
+    let mut config = read(&inputs.join("plan.json")).unwrap()["config"].clone();
+    let mut aliases = json!({});
+    for work in object(&mapping).unwrap().keys() {
+        if !config["repository_aliases"][work].is_null() {
+            aliases[work] = config["repository_aliases"][work].clone();
+        }
+    }
+    config["repository_aliases"] = aliases;
+    config["book_works"] = json!(object(&mapping).unwrap().keys().collect::<Vec<_>>());
+    for (name, value) in [
+        ("publisher.json", config.clone()),
+        ("repositories.json", mapping.clone()),
+        ("publish.json", json!([])),
+    ] {
+        write(&source.join(name), &value).unwrap();
+        git.files.insert(format!("catalog/{name}"), packed(&value));
+    }
+    write(&stage.join("plan.json"),&json!({"original_mapping":mapping,"mapping":mapping,"allow_list":[],"config":config,"new_works":[],"collection_works":[]})).unwrap();
+    atomic(
+        &stage.join("checklist.md"),
+        b"Existing checklist, no new authoring",
+    )
+    .unwrap();
+    let inventory = publisher::factory(
+        &output,
+        &mapping,
+        &details,
+        &object(&mapping).unwrap().keys().cloned().collect(),
+    )
+    .unwrap();
+    assert!(arr(&inventory["entries"])
+        .iter()
+        .all(|r| r["historical_materials"]["version"] == 2
+            && arr(&r["reading_languages"]).is_empty()));
+    write(
+        &stage.join("seal.json"),
+        &publisher::seal_files(&stage).unwrap(),
+    )
+    .unwrap();
+    // Public old state still fails: the current snapshots have not been deployed.
+    assert_eq!(publisher::verify(&stage, &public).unwrap()["passed"], 0);
+    let before = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    for (path, data) in &before {
+        if path.starts_with("catalog/")
+            || path.ends_with(collection::MARKER)
+            || path.ends_with("collection-history.json")
+        {
+            continue;
+        }
+        assert_eq!(&git.files[path], data, "actual original changed: {path}");
+    }
+    // Reuse each actual legacy publishing contract to stage the new snapshot:
+    // existing book history emission or the pending collection's site copy.
+    for (work, repo) in object(&mapping).unwrap() {
+        let rehearsal = tmp.path().join("staged").join(s(repo));
+        for (path, data) in &git.files {
+            if let Some(name) = path.strip_prefix(&format!("{}/", s(repo))) {
+                atomic(&rehearsal.join(name), data).unwrap();
+            }
+        }
+        let rendered = tmp.path().join("published").join(s(repo));
+        let history_hook = inputs
+            .join(work)
+            .join("old/docs/layer-mathesis/scripts/collection_history.py");
+        if history_hook.is_file() {
+            run(&["python3".into(),"-B".into(),"-c".into(),"import runpy,sys; from pathlib import Path; runpy.run_path(sys.argv[1])['emit_history'](Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])".into(),history_hook.to_string_lossy().into_owned(),rehearsal.to_string_lossy().into_owned(),rendered.to_string_lossy().into_owned(),work.clone()],None).unwrap();
+        } else {
+            collection::copy_tree(&rehearsal.join("site"), &rendered).unwrap();
+        }
+        let version = read(&inputs.join(work).join("factory-row.json")).unwrap()["version"].clone();
+        for name in ["paper.json", "paper.pdf", "source.archive"] {
+            let path = format!("versions/v{version}/publication/{name}");
+            assert_eq!(
+                std::fs::read(rendered.join(&path)).unwrap(),
+                git.files[&format!("{}/{path}", s(repo))]
+            );
+        }
+    }
+    for row in arr(&inventory["entries"]) {
+        let repo = s(&mapping[s(&row["work"])]);
+        for name in ["paper.json", "paper.pdf", "source.archive"] {
+            let path = format!("{}{name}", s(&row["manuscript_path"]));
+            let data = git.files[&format!("{repo}/{path}")].clone();
+            public.0.insert(
+                format!("https://raw.githubusercontent.com/mathesis-papers/{repo}/main/{path}"),
+                data.clone(),
+            );
+            public
+                .0
+                .insert(format!("{}{path}", s(&row["site_url"])), data);
+        }
+    }
+    let verified = publisher::verify(&stage, &public).unwrap();
+    assert_eq!(verified["passed"], 3, "{verified}");
+    let stable = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    assert_eq!(git.files, stable);
+    println!("Actual three source/legacy-adapter/factory/apply/readback replays passed: v3/v5/v3 snapshots exact; all original source, book, request, receipt and product bytes retained; old v2 material identities stay historical. Applied/deployed snapshots exist only in the in-memory test transport. Public pre-repair state still fails 0/3; external writes=0.");
+}
