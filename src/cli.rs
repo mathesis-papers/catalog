@@ -25,6 +25,7 @@ impl Args {
             "apply",
             "rebuild",
             "source-only",
+            "resume-only",
             "allow-request-registration",
         ];
         let mut i = 0;
@@ -673,7 +674,12 @@ fn hosted_cli(a: &Args) -> Result<()> {
             "reconcile" => {
                 let mut cma = Cma::environment()?;
                 let stage = a.optional("factory-stage").map(PathBuf::from);
-                let r = hosted::reconcile(
+                let reconcile = if a.optional("resume-only") == Some("true") {
+                    hosted::reconcile_saved
+                } else {
+                    hosted::reconcile
+                };
+                let r = reconcile(
                     &root,
                     &workspace,
                     &config,

@@ -23,6 +23,16 @@ no publisher token. After rendering, the existing fresh contents/workflows write
 token still serves material publication and failure checkpointing. Dry runs mint
 none of these tokens. Default post-job revocation remains enabled for every mint.
 
+An unsuccessful projection apply preserves its original step failure and the
+workflow reports it again after independent recovery and receipt collection.
+When staging succeeded, material reconciliation uses the native `--resume-only`
+mode after that failure. It reconciles only original durable jobs, retaining
+their source/version bindings, provider intents, optimistic fences, host QA and
+exact public readback. It never admits a new work/version from a partially
+applied projection. A successful apply retains ordinary new admission. Failed
+staging, dry runs and cancelled jobs cannot enter this recovery path. Material
+progress does not establish that the failed projection recovered.
+
 The pinned action's [contract](https://github.com/actions/create-github-app-token/blob/fee1f7d63c2ff003460e3d139729b119787bc349/README.md)
 states that installation tokens expire after one hour. Its `token` output is a
 credential, not a renewing client; expiration is saved privately for post-job

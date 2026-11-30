@@ -385,6 +385,31 @@ pub fn reconcile(
         workspaces,
         factory_stage,
         &Http::new()?,
+        false,
+    )
+}
+
+/// Recover original durable jobs while a separate projection operation failed.
+/// This never admits a new work/version or replaces an existing provider intent.
+pub fn reconcile_saved(
+    root: &Path,
+    workspace: &Path,
+    config: &Value,
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    workspaces: &BTreeMap<String, String>,
+    factory_stage: Option<&Path>,
+) -> Result<Value> {
+    reconcile_with_readback(
+        root,
+        workspace,
+        config,
+        ledger,
+        provider,
+        workspaces,
+        factory_stage,
+        &Http::new()?,
+        true,
     )
 }
 
@@ -397,6 +422,7 @@ fn reconcile_with_readback(
     workspaces: &BTreeMap<String, String>,
     factory_stage: Option<&Path>,
     readback_http: &dyn crate::doi::Fetch,
+    saved_only: bool,
 ) -> Result<Value> {
     let all = ledger.jobs()?;
     let capacity = config["authoring_concurrency"].as_u64().unwrap_or(1);
@@ -579,7 +605,7 @@ fn reconcile_with_readback(
         })
         .collect();
     let mut admitted = Vec::new();
-    if slots > 0 {
+    if slots > 0 && !saved_only {
         for w in candidate_works(root)? {
             if admitted.len() as u64 >= slots {
                 break;
@@ -630,6 +656,11 @@ fn reconcile_with_readback(
         let p = s(&state["phase"]);
         phases[p] = json!(phases[p].as_u64().unwrap_or(0) + 1);
     }
+    result["admission_mode"] = json!(if saved_only {
+        "saved_only"
+    } else {
+        "new_and_saved"
+    });
     result["phases"] = phases;
     result["needs_attention"] = json!(jobs
         .iter()
@@ -1970,6 +2001,7 @@ mod publication_template_tests {
                 &BTreeMap::new(),
                 None,
                 &public,
+                false,
             )
             .unwrap();
             assert_eq!(result["state"], "waiting_or_up_to_date");
@@ -1981,6 +2013,45 @@ mod publication_template_tests {
                 assert_eq!(git.job, corrected);
             }
             let published = git.job.clone();
+            // A failed projection must not require an unrelated fresh work to
+            // be admitted before this original publication can be reconciled.
+            // Omit the fresh-admission inventory entirely: touching that path
+            // would fail this recovery, even though the saved job is valid.
+            fs::remove_file(root.path().join("repositories.json")).unwrap();
+            write(
+                &root.path().join("works.json"),
+                &json!({"works":[
+                    {"work":"fixture","current_version":2,"publication":"public"},
+                    {"work":"fresh-not-admitted","current_version":1,"publication":"public"}
+                ]}),
+            )
+            .unwrap();
+            let resumed = reconcile_with_readback(
+                root.path(),
+                root.path(),
+                &config,
+                &mut ledger(&mut git),
+                &mut NoProvider,
+                &BTreeMap::new(),
+                None,
+                &public,
+                true,
+            )
+            .unwrap();
+            assert_eq!(resumed["admission_mode"], "saved_only");
+            assert_eq!(git.job, published);
+            write(
+                &root.path().join("works.json"),
+                &json!({"works":[
+                    {"work":"fixture","current_version":2,"publication":"public"}
+                ]}),
+            )
+            .unwrap();
+            write(
+                &root.path().join("repositories.json"),
+                &json!({"fixture":"fixture"}),
+            )
+            .unwrap();
             for _ in 0..2 {
                 reconcile_with_readback(
                     root.path(),
@@ -1991,6 +2062,7 @@ mod publication_template_tests {
                     &BTreeMap::new(),
                     None,
                     &public,
+                    false,
                 )
                 .unwrap();
                 assert_eq!(git.job, published);
@@ -2008,6 +2080,7 @@ mod publication_template_tests {
                 &BTreeMap::new(),
                 None,
                 &public,
+                false,
             )
             .unwrap();
             // This fixture has no public source projection/license. The loop
@@ -2046,6 +2119,7 @@ mod publication_template_tests {
                 &BTreeMap::new(),
                 None,
                 &public,
+                false,
             )
             .unwrap();
             assert_eq!(git.job, adapted);
