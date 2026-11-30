@@ -27,6 +27,8 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The one remaining Python invocation in the publisher workflow is `/opt/tbook/container/prepare.py`, owned by the supplied external book engine. No Mathesis Python module or generated Python bootstrap executes on a new operation.
 
+The pinned template's `requirements.txt` supplies `epubcheck==5.3.0`. Its wheel exposes `epubcheck = epubcheck.cli:main`; the image prepends `/opt/tbook/venv/bin` to `PATH` and smoke-tests `epubcheck <EPUB>`. Native validation uses this installed external command when no explicit `EPUBCHECK_JAR` or existing cached JAR is supplied. The package owns locating its bundled `epubcheck/epubcheck.jar` and `lib/` dependencies; Rust owns the configured edition loop and requires each validator process to exit successfully. An invalid override, missing executable, package/Java error or validator rejection fails the build. Neither optional upstream validation nor a missing tool counts as a successful native check.
+
 ## Shared interfaces and source pins
 
 The catalog uses the existing versioned JSON CLI protocols:
@@ -35,6 +37,19 @@ The catalog uses the existing versioned JSON CLI protocols:
 - `mathesis-proof-harness preparation-check`: `mathesis.preparation-check.v1`, actions `source-bindings`, `request`, `reading`, `validate`, `priority`. The priority action receives `registry`, optional source-binding `evidence`, and `priority`.
 - `mathesis-catalog snapshot/fetch/render/check` retains its existing arguments. `check` validates formalization output through the SDK's native checker. Staging rejects any generated `.py` file, so the old SDK pin cannot silently keep Python production controls active.
 - `docs/layer-mathesis/mathesis --root ROOT fill/check/front` is the I3 native template interface. `MATHESIS_LAYER_CONTROL` can read legacy layer assets through the admitted native adapter. Saved material sources automatically stage the exact `production.json.template_commit` during ordinary reconcile, including first-publication recovery after the existing SDK `resume_build` gate. The saved provider identity retains its original template pin. Imports retain the admitted template's managed files, apply saved content and independently approved pin repairs, and invoke that template's native `migrate --version 0.8.0` hook migration. Original and operator-validated archives remain immutable. A surviving Python site hook is refused before rendering; no legacy Mathesis Python executes as a fallback.
+
+The current execution pins in both `publisher.json` and `production.json` are
+`5cdf555de3c77d55930693454002e3c42b0b3e77`, the combined registration/routing and
+Div-boundary parser candidate. `publisher::prepare` checks out the former for
+ordinary apply. `hosted::reconcile` reads the latter for new preparation and
+saved-source recovery after SDK policy approval; published current-version
+jobs enter through `adapt_template`. `hosted::prepare` selects the current pin
+for `sources_saved`, and `restore_sources` records adaptation separately from
+the immutable saved identity. Provider observation/bootstrap retains the
+original request's template and serialized body until sources are saved.
+Publication-pending readback retains its exact existing receipt. Pin alignment
+does not mutate ledger jobs, recovery approvals, provider profiles or source
+archives. See `PUBLISHER.md` for the external parser and host dependency boundary.
 
 Prepared content envelopes include `paper_control`, the native control argv for their selected paper and assets. When a saved book lacks native controls, preparation, the author process and host validation reuse the run's pinned template through the existing `--layer-assets` adapter. The prompt supplies that argv for subsequent worker commands; new source bootstraps also export `MATHESIS_LAYER_CONTROL` for the pinned template. This does not rewrite legacy content or change the production identity. Saved provider requests retain their original serialized bytes and operation keys.
 

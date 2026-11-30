@@ -171,13 +171,52 @@ factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
 
 Renamed books keep their frozen root `paper.json`, source, DOI, credit and
-request registrations. The existing alias adapter sets both `site.repo` and
-`base_url` to the admitted canonical consumer; retries accept that same address.
+request registrations. The existing alias adapter sets `base_url` to the
+admitted canonical consumer. It obtains written-proof uses through the admitted
+external `tbook requests --json` interface, then reads the canonical issues and
+paginated comments. It selects the single source/current repository identity
+whose exact marker and exact DOI/source clause occur together in one document
+for every use. Valid registrations remain unchanged; missing, split, conflicting
+or unsupported identities fail before that book's transaction. No lexical name,
+DOI spelling, redirect or alias order establishes registration. Unbadged links
+create no written-proof obligation. `site.repo` retains this source/registration
+identity, independently of public routing. In particular, the observed Chen
+registrations use its historical slug while A320 uses its current slug.
 The template owns validation of a root source alias against the hash-verified,
 same-work, same-version `versions/vN/publication/paper.json`. The catalog does
 not define another alias-validation policy. The pinned template revision
-`0cedd87ab3c2856cac851cf7aa0cd85ebc1aa0e6` must be admitted to template main,
+`5cdf555de3c77d55930693454002e3c42b0b3e77` must be admitted to template main,
 preserving its ancestry, before catalog cutover.
+
+Both mutable execution pins, `publisher.json.template_commit` and
+`production.json.template_commit`, select this combined registration/routing and
+Markdown compatibility candidate. Ordinary publisher apply uses the former.
+Hosted `reconcile` passes the latter to the existing SDK `adapt_template` policy
+for a published current-version job; after `resume_build`, `sources_saved`
+preparation imports with that pin and `restore_sources` records a separate
+source-template adaptation receipt. New preparation uses the same production
+pin. Saved `identity.template_commit` (including legacy `88758ae8` identities),
+serialized provider request bytes, operation keys, receipts, source archive
+hashes, approved recovery records and profiles retain their original values.
+Uncertain intents remain under the existing reconciliation policy; a missing
+receipt or 404 does not authorize another provider operation.
+
+The template's private Rust parser adapter adds blank Div boundaries only to
+Pandoc's in-memory input, preserving original book and mapping bytes. Pandoc
+continues to read the AST; exact claim, GID, written-proof and source checks
+remain mandatory. The admitted external `tbook requests --json` call used by
+registration runs on the publisher host with Python >=3.11 and its standard
+library alone. It neither invokes Pandoc nor requires renderer dependencies,
+credentials or an install. Full native book checking still uses the existing
+Pandoc executable supplied by the renderer's tbook dependencies; local parser
+and registration replays do not replace online consistency or Pages checks.
+
+The native materials emitter independently validates `site.base_url` against
+that existing publication authority, and emits canonical repository, reading,
+media and download URLs. Its input manifest still retains the configured
+`site.repo`. The ordinary upstream online consistency/Pages gates remain
+required; native offline checks and the hermetic class fixture are insufficient
+to establish live publication or anonymous material availability.
 
 The ordinary layer updater receives `--to` with that exact revision. This
 supports a changed managed manifest while the native version remains 0.8.0;

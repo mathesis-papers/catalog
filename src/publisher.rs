@@ -951,7 +951,18 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         if !is_collection && entries.contains_key("paper.json") {
             let mut updates =
                 publication_snapshot(api, repo, &remote, &output.join("papers").join(repo))?;
+            let template = stage.join("template");
             if !pending && !aliases[&work].is_null() {
+                ensure(
+                    cmd(&["git", "rev-parse", "HEAD"], Some(&template))?
+                        == plan["config"]["template_commit"]
+                        && cmd(
+                            &["git", "status", "--porcelain", "--untracked-files=no"],
+                            Some(&template),
+                        )?
+                        .is_empty(),
+                    "staged template differs from publisher pin",
+                )?;
                 let mut saved = BTreeMap::new();
                 for p in [
                     "paper.json",
@@ -961,13 +972,16 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 ] {
                     saved.insert(p.into(), api.blob(repo, &entries[p])?);
                 }
-                updates.extend(collection::relocate_book(
+                updates.extend(crate::registration::relocate(
+                    api,
+                    repo,
+                    &remote,
+                    &template,
                     &saved,
                     s(&aliases[&work][0]),
-                    repo,
+                    &work,
                 )?);
             }
-            let template = stage.join("template");
             if entries.contains_key("template.d/mathesis.toml")
                 || entries.contains_key("template.d/mathesis.manifest.json")
             {
