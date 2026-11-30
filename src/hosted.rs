@@ -21,6 +21,32 @@ pub fn workspaces() -> Result<BTreeMap<String, String>> {
         ("external".into(), external),
     ]))
 }
+
+/// New admissions and recovery use the same lane fence before provider effects.
+pub fn reconcile_provider(
+    provider: &mut dyn Provider,
+    state: &mut Value,
+    save: &mut dyn FnMut(&Value) -> Result<()>,
+    config: &Value,
+    workspaces: &BTreeMap<String, String>,
+) -> Result<()> {
+    let other = if config["execution_mode"] == "isolated" {
+        let peer = match s(&state["lane"]) {
+            "collection" => "external",
+            "external" => "collection",
+            _ => return Err(Error::Invalid("unknown material lane".into())),
+        };
+        Some(
+            workspaces
+                .get(peer)
+                .ok_or_else(|| Error::Invalid(format!("missing {peer} workspace")))?
+                .as_str(),
+        )
+    } else {
+        None
+    };
+    provider::reconcile(provider, state, save, other)
+}
 pub fn candidate_works(root: &Path) -> Result<Vec<Value>> {
     let mapping = read(&root.join("repositories.json"))?;
     let config = read(&root.join("production.json"))?;
@@ -459,18 +485,9 @@ fn reconcile_with_readback(
             continue;
         }
         if matches!(s(&state["phase"]), "intent" | "provisioning" | "authoring") {
-            let other = if config["execution_mode"] == "isolated" {
-                workspaces
-                    .get(if state["lane"] == "collection" {
-                        "external"
-                    } else {
-                        "collection"
-                    })
-                    .map(String::as_str)
-            } else {
-                None
-            };
-            if let Err(e) = provider::reconcile(provider, state, &mut |s| ledger.save(s), other) {
+            if let Err(e) =
+                reconcile_provider(provider, state, &mut |s| ledger.save(s), config, workspaces)
+            {
                 wait(ledger, state, "provider", &e)?;
                 continue;
             }
@@ -594,8 +611,13 @@ fn reconcile_with_readback(
                 continue;
             }
             ledger.save(&state)?;
-            if let Err(e) = provider::reconcile(provider, &mut state, &mut |s| ledger.save(s), None)
-            {
+            if let Err(e) = reconcile_provider(
+                provider,
+                &mut state,
+                &mut |s| ledger.save(s),
+                config,
+                workspaces,
+            ) {
                 wait(ledger, &mut state, "provider", &e)?;
             }
             admitted.push(w["work"].clone());

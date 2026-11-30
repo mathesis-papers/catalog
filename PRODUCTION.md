@@ -39,11 +39,14 @@ the former broker, including uncertain creates; changing a default never
 replays one of those requests through another admission system. Tokens are sent only to the allowlisted CMA/NyxID
 origins; credentials in URLs, alternate ports, queries and redirects are refused.
 No publisher credential is copied to CMA. Rotate it before the expiry recorded
-in the operator's credential receipt. Configure `CMA_COLLECTION_WORKSPACE` for
-an existing live Mathesis workspace. The previous `CMA_EXTERNAL_WORKSPACE`
-setting is accepted as a fallback. `execution_mode=shared` and
-`authoring_concurrency=6` run up to six independent Codex content tasks on that
-machine using GPT-6.2 Sol with high reasoning effort. Existing admitted tasks
+in the operator's credential receipt. Configure `CMA_COLLECTION_WORKSPACE` and
+`CMA_EXTERNAL_WORKSPACE` for the two existing Mathesis workspaces. Production
+enables both lanes with `execution_mode=isolated` and `authoring_concurrency=6`.
+The total capacity remains six independent Codex content tasks using GPT-6.2 Sol
+with high reasoning effort. Before a new agent is created, both workspace records
+must resolve to distinct active sandboxes. Recovery uses this same fence without
+replacing the original request, workspace, operation, body or idempotency key.
+Existing admitted tasks
 keep their original model and operation; model changes apply to new admissions.
 Host rendering and publishing remain serialized. Finished
 sources waiting for the renderer are also bounded by that capacity.
@@ -51,13 +54,19 @@ The pinned renderer performs the complete source, EPUB, browser and media checks
 Publication reads back its successful receipt and exact source/site inventories;
 it does not rerun container tools on the runner or overwrite the check log.
 The operator assigns two fixed sandboxes: internal collected-paper materials
-use `CMA_COLLECTION_WORKSPACE`; external review uses the separate
+use `CMA_COLLECTION_WORKSPACE`; materials for external accepted papers use the separate
 `CMA_EXTERNAL_WORKSPACE`. Both observed allocations have 8192 MiB memory.
 Each job keeps its original context; processes inside one assigned sandbox
-provide concurrency. `lanes=["collection"]`
-admits our collected papers during
-preparation. An explicitly configured `isolated` mode retains distinct-sandbox
-checks. No route creates a new sandbox.
+provide concurrency. `lanes=["collection","external"]` admits both public
+collected papers and eligible accepted external papers with archive consent.
+This material producer does not own external manuscript review. No route creates
+a new sandbox.
+
+Use the existing `Publish Mathesis papers` workflow with `probe_only=true` for
+a read-only lane check at a selected revision. It only builds the native controls
+and reads workspace/sandbox facts. It starts no agent and has no publisher token,
+private-ledger access or GitHub write permission. Its separate concurrency group
+keeps this check from replacing a queued publisher run.
 
 Set `MATHESIS_MATERIALS_AUTOMATION=probe` to verify private state-repository
 access and CMA credentials without calling a model. Production requires both
