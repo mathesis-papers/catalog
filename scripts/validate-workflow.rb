@@ -16,6 +16,40 @@ raise 'runner path belongs in a step, not job env' if publisher.fetch('env', {})
 layer_setup = publisher.fetch('steps').first
 raise 'native layer setup must run before checkout' unless layer_setup['working-directory'] == '${{ runner.temp }}' &&
   layer_setup['run'] == %q{printf 'MATHESIS_LAYER_CONTROL=%s/mathesis-publisher/template/docs/layer-mathesis/mathesis\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"}
+publisher_steps = publisher.fetch('steps')
+readback_index = publisher_steps.index { |step| step['id'] == 'public_readback' }
+raise 'public readback required before downstream App callers' unless readback_index
+# Anonymous readback and independent curation can each outlive an earlier App
+# token. Each downstream caller must mint its own narrow token at its boundary.
+token_inputs = {
+  'app-id' => '${{ vars.MATHESIS_APP_ID }}',
+  'private-key' => '${{ secrets.MATHESIS_APP_PRIVATE_KEY }}',
+  'owner' => 'mathesis-papers'
+}
+fresh_callers = {
+  'curation_app' => ['Prepare the whole canonical queue and resume target operations',
+                     {'permission-contents' => 'write', 'permission-pull-requests' => 'write'}],
+  'reconcile_app' => ['Reconcile one exact-version material job', {'permission-contents' => 'write'}]
+}
+previous_caller_index = readback_index
+fresh_callers.each do |id, (name, permissions)|
+  mint_index = publisher_steps.index { |step| step['id'] == id }
+  raise "#{id}: mint must follow the preceding long phase" unless mint_index && mint_index > previous_caller_index
+  mint = publisher_steps.fetch(mint_index)
+  caller = publisher_steps.fetch(mint_index + 1)
+  raise "#{id}: fresh token must feed the immediate caller" unless caller['name'] == name &&
+    caller.fetch('env')['PUBLISHER_TOKEN'] == "${{ steps.#{id}.outputs.token }}"
+  raise "#{id}: mint must share the caller's dry-run and automation gates" unless mint['if'] == caller['if'] &&
+    mint['if'].include?('!inputs.dry_run') && mint['if'].include?("vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled'")
+  raise "#{id}: App authority or revocation changed" unless
+    mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
+    mint['with'] == token_inputs.merge(permissions) && !mint['continue-on-error']
+  previous_caller_index = mint_index + 1
+end
+publisher_steps.drop(readback_index + 1).each do |step|
+  token = step.fetch('env', {}).fetch('PUBLISHER_TOKEN', '')
+  raise 'upfront App token reused after public readback' if token.match?(/steps\.app(?:_no_issues)?\./)
+end
 workflows = [workflow, YAML.load_file('.github/workflows/native-controls.yml'), YAML.load_file('controls/collection-pages.yml')]
 steps = workflows.flat_map { |w| w['jobs'].values.flat_map { |job| job.fetch('steps', []) } }
 steps.each do |step|
@@ -34,4 +68,4 @@ Dir['scripts/*.sh'].each do |script|
   output, status = Open3.capture2e('bash', '-n', script)
   raise "#{script}: #{output}" unless status.success?
 end
-puts 'Workflow YAML, triggers, permissions, action pins and every shell block/script passed.'
+puts 'Workflow YAML, triggers, permissions, fresh downstream App routing, action pins and every shell block/script passed.'
