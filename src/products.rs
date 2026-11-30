@@ -86,6 +86,16 @@ fn contact(
     }
     sheet.save(dest).map_err(image_error)
 }
+fn report(output: &Path, kind: &str, artifacts: &[Value], status: &str) -> Result<()> {
+    let name = format!("{kind}.json");
+    let path = confined(output, &name)?;
+    confined(output, &format!("{name}.tmp"))?;
+    write(
+        &path,
+        &json!({"schema":if kind=="pdfs"{"mathesis.paper-pdf-check.v1"}else{"mathesis.paper-video-check.v1"},
+            "status":status,"artifacts":artifacts,"visual_review":"human/model inspection still required"}),
+    )
+}
 pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
     let root = root.canonicalize()?;
     let output = if output.is_absolute() {
@@ -97,7 +107,22 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
         !output.starts_with(&root),
         "write inspection evidence outside paper",
     )?;
+    if let Ok(metadata) = fs::symlink_metadata(&output) {
+        ensure(
+            metadata.is_dir(),
+            "inspection output must not be a symlink or file",
+        )?;
+    }
     fs::create_dir_all(&output)?;
+    let output = output.canonicalize()?;
+    ensure(
+        !output.starts_with(&root),
+        "write inspection evidence outside paper",
+    )?;
+    // Clear report references before work begins; a failed retry must not
+    // present a previous build's product report as this inspection's result.
+    report(&output, "pdfs", &[], "partial")?;
+    report(&output, "videos", &[], "partial")?;
     let m = read(&root.join("_site/mathesis-materials.json"))?;
     content::check_material_products(
         &m,
@@ -149,12 +174,15 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
             !fonts.contains("LastResort") && !text.contains("$$"),
             "placeholder font or raw display delimiters",
         )?;
-        pdfs.push(json!({"path":path.strip_prefix(&root).unwrap().to_string_lossy(),"pages":pages,"bytes":bytes.len(),"sha256":sha(&bytes)}));
+        pdfs.push(json!({"path":path.strip_prefix(&root).unwrap().to_string_lossy(),"pages":pages,"bytes":bytes.len(),"sha256":sha(&bytes),"contacts":[]}));
+        let index = pdfs.len() - 1;
+        report(&output, "pdfs", &pdfs, "partial")?;
         let stem = path.file_stem().unwrap().to_string_lossy();
         if path.components().any(|c| c.as_os_str() == "slides") && !stem.contains("notes") {
+            let prefix_name = format!("pdf-{}", index + 1);
             let pattern = regex::Regex::new(&format!(
                 r"^{}-(?:[0-9]+|contact-[0-9]+)\.png$",
-                regex::escape(&stem)
+                regex::escape(&prefix_name)
             ))
             .unwrap();
             for e in fs::read_dir(&output)? {
@@ -163,7 +191,7 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
                     fs::remove_file(e.path())?;
                 }
             }
-            let prefix = output.join(stem.as_ref());
+            let prefix = output.join(&prefix_name);
             run(
                 &[
                     "pdftoppm".into(),
@@ -175,8 +203,8 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
                 ],
                 None,
             )?;
-            let re =
-                regex::Regex::new(&format!(r"^{}-[0-9]+\.png$", regex::escape(&stem))).unwrap();
+            let re = regex::Regex::new(&format!(r"^{}-[0-9]+\.png$", regex::escape(&prefix_name)))
+                .unwrap();
             let mut images = fs::read_dir(&output)?
                 .collect::<std::io::Result<Vec<_>>>()?
                 .into_iter()
@@ -185,20 +213,17 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
                 .collect::<Vec<_>>();
             images.sort();
             for (i, chunk) in images.chunks(6).enumerate() {
-                contact(
-                    chunk,
-                    &output.join(format!("{stem}-contact-{}.png", i + 1)),
-                    2,
-                    (860, 680),
-                )?;
+                let name = format!("{prefix_name}-contact-{}.png", i + 1);
+                contact(chunk, &output.join(&name), 2, (860, 680))?;
+                pdfs[index]["contacts"].as_array_mut().unwrap().push(
+                    json!({"file":name,"pages":((i*6+1)..=(i*6+chunk.len())).collect::<Vec<_>>()}),
+                );
+                report(&output, "pdfs", &pdfs, "partial")?;
             }
         }
     }
     ensure(!pdfs.is_empty(), "missing reading/presentation PDFs")?;
-    write(
-        &output.join("pdfs.json"),
-        &json!({"schema":"mathesis.paper-pdf-check.v1","artifacts":pdfs,"visual_review":"contact sheets produced; human/model inspection still required"}),
-    )?;
+    report(&output, "pdfs", &pdfs, "complete")?;
     let mut videos = Vec::new();
     for (n, v) in arr(&m["videos"]).iter().enumerate() {
         let base = s(&m["site_url"]);
@@ -245,10 +270,8 @@ pub fn inspect(root: &Path, output: &Path) -> Result<Value> {
         facts["shots"] = json!(shots);
         facts["contact"] = json!(name);
         videos.push(facts);
+        report(&output, "videos", &videos, "partial")?;
     }
-    write(
-        &output.join("videos.json"),
-        &json!({"schema":"mathesis.paper-video-check.v1","artifacts":videos,"visual_review":"actual audiovisual files decoded; contact sheets require inspection"}),
-    )?;
+    report(&output, "videos", &videos, "complete")?;
     Ok(json!({"pdfs":pdfs.len(),"videos":videos.len(),"visual_review":"required"}))
 }

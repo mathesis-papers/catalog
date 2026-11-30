@@ -1157,6 +1157,25 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
     let result = read(&run.join("result.json"))?;
     check_result(&result, repo)?;
     ensure(result["status"] == "prepared", "source needs attention")?;
+    // These are generated receipts, outside the paper. Previously completed
+    // inventories/reports must not survive as current evidence of a failed retry.
+    for name in [
+        "source-sha256.json",
+        "site-sha256.json",
+        "qa/browser.json",
+        "qa/pdfs.json",
+        "qa/videos.json",
+    ] {
+        let path = confined(run, name)?;
+        match fs::symlink_metadata(&path) {
+            Ok(m) => {
+                ensure(m.is_file(), "generated QA receipt is not a regular file")?;
+                fs::remove_file(path)?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.into()),
+        }
+    }
     write(
         &run.join("checkpoint.json"),
         &json!({"state":"rebuilding_products","started_at":now()}),

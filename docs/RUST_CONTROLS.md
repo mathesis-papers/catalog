@@ -18,7 +18,7 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 | curate_targets.py | `curate-targets`; curation.rs + cli.rs | publisher canonical queue pass and operator audit seeding |
 | material_policy.py | `material-policy`; common.rs | hosted + target lanes call the existing SDK material-plan interface |
 | cma_content.py | `cma-content export/import/bootstrap`; provider.rs | hosted reconciliation and NEW embedded CMA bootstrap |
-| hosted_materials.py | `hosted-materials plan/probe/reconcile/build/publish/attention`; hosted.rs | publisher, pinned rendering container, operators |
+| hosted_materials.py | `hosted-materials plan/probe/reconcile/build/publish/attention/evidence`; hosted.rs + material_evidence.rs | publisher, pinned rendering container, operators |
 | plan_content.py | `plan-content`; content.rs | fixed build + local operator |
 | serial_content.py | `serial-content prepare/run/video/status/check/preview`; content.rs | existing serial local/CMA source envelope and fixed QA |
 | produce_video.py | `produce-video` / `serial-content video`; content.rs | missing-film-only source task |
@@ -28,6 +28,60 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The one remaining Python invocation in the publisher workflow is `/opt/tbook/container/prepare.py`, owned by the supplied external book engine. No Mathesis Python module or generated Python bootstrap executes on a new operation.
 
 The pinned template's `requirements.txt` supplies `epubcheck==5.3.0`. Its wheel exposes `epubcheck = epubcheck.cli:main`; the image prepends `/opt/tbook/venv/bin` to `PATH` and smoke-tests `epubcheck <EPUB>`. Native validation uses this installed external command when no explicit `EPUBCHECK_JAR` or existing cached JAR is supplied. The package owns locating its bundled `epubcheck/epubcheck.jar` and `lib/` dependencies; Rust owns the configured edition loop and requires each validator process to exit successfully. An invalid override, missing executable, package/Java error or validator rejection fails the build. Neither optional upstream validation nor a missing tool counts as a successful native check.
+
+Material build, checked publication and attention capture the current checkpoint,
+`qa/browser.json`, `qa/pdfs.json`, `qa/videos.json`, and source/site SHA-256
+inventories through Rust. The existing private ledger's `latest_checks` points
+to immutable JSON/log bytes and a `mathesis.material-qa-receipt.v1` receipt.
+Historical `build_receipt`, product/publication/credit fields and the original
+provider operation/archive retain their identities. `qa-receipt/` beside the run
+contains the same JSON plus only referenced slide/film contact sheets, addressed
+by SHA-256; pictures never enter the Git ledger or paper repository. The existing
+default-branch hourly/manual publisher uploads this bounded directory in
+`paper-factory-receipts`, including on failure. Other workflows are unaffected.
+Container capture reads the image pin from the existing `MATERIAL_CONTROLS`
+publisher mount, since that caller runs from the paper repository; standalone
+operators can select their admitted controls with `--root`.
+
+Each JSON file is retained whole up to 8 MiB; missing, invalid, unreadable or
+oversized evidence remains explicit and makes required evidence partial. Only
+the operator log is tailed (2 MiB), with original length and truncation recorded.
+Contact sheets are limited to 64 files, 8 MiB each and 64 MiB total; omitted or
+unsafe references remain explicit. Native product reports start partial and
+advance as inspection completes; each slide sheet records its product and page
+numbers. A new build clears generated current reports/inventories so an
+interrupted retry cannot certify itself with an earlier build's reports.
+
+Automated build success leaves visual review pending. After actually inspecting
+the products/contact sheets, the caller can save `qa/visual-review.json` beside
+the reports, then run `scripts/catalog-control hosted-materials evidence
+--workspace WORKSPACE --run RUN` against that same retained run. This local
+command reuses `checked_run`, exports the receipt and does not render, author or
+write GitHub/provider state. The existing publish/attention caller retains the
+submitted report in `latest_checks`; no visual-approval service or publication
+gate is added. The review uses schema `mathesis.material-visual-review.v1`, the
+receipt's exact `binding_sha256`, a nonempty `reviewer`, RFC3339 `reviewed_at`,
+`notes`, and status `accepted` or `changes_required`. Its `products` object must
+cover every `binding.product_sha256` path with the exact `sha256`, a status and
+nonempty inspection notes; `accepted` requires every product accepted. Its
+`contact_sha256` object maps every `binding.contact_sheets` name to that sheet's
+SHA-256. A changed source/site inventory, product, sheet, run, image pin or
+operation binding invalidates the review. An incomplete/unrevalidated capture
+retains the submitted data as unverified, never as visual acceptance.
+
+After runner teardown, inspect the downloaded artifact and submit the same
+review through `hosted-materials evidence --workspace WORKSPACE --key JOB_KEY
+--record RECORD_DIGEST --visual-review REVIEW.json`. `RECORD_DIGEST` is the
+`records/<digest>/` selector in the exported `latest.json` (choose the complete,
+passed build record if a later attention record is unrevalidated). This mode
+uses the existing publisher credential and private ledger. It loads only known
+report names under that original job/record, checks every byte hash and the
+record inventory and requires its binding to match the current `latest_checks`,
+then saves the supplied review plus those same reports in
+`latest_checks`. It preserves the original receipt and all publication/credit
+fields. It reads no paper filesystem, does not change publication phase, and
+cannot mark a partial or unrevalidated build accepted. The retained artifact
+remains the contact-sheet byte store; its hashes are bound by the receipt.
 
 ## Shared interfaces and source pins
 
@@ -119,6 +173,10 @@ Queue enumeration fixes a created-ID cutoff and records it in an observation fil
 Maintenance returns `open`, `merged`, `closed_unmerged` or `no_change` with a concrete next action. It does not reopen/recreate a rejected PR or call a closed-unmerged PR pending. Its branch is content addressed and optimistic. Existing targets cannot be replaced through candidate maintenance.
 
 Publication saves the exact intended Git tree before updating a ref. A lost response is resolved by comparing that entire original tree, while a human edit fails the optimistic fence. The narrow collection-control rebase accepts only exact current publisher deployment controls (and independently checked display metadata); retirement of the former deploy-pages.py is additionally pinned to its exact SHA-256 over unchanged frozen paper/statement/history bytes. Version and alias moves preserve old version paths and source identity.
+
+For an already published authored book, hosted recovery replays the ordinary publisher's `publication_snapshot` and `book_runtime::plan` from the immutable saved publication base. The latter retains the admitted template updater's ownership and hook checks. The complete replayed Git tree, including modes and deletions, must equal the observed remote tree. Source, map, proof, credit, unowned files and custom hooks receive no additional overwrite permission. Reconcile stages these admitted changes before host QA; publication repeats the comparison and requires the changed paths to be present in the checked source inventory. An advance after QA that changes those inputs requires rebuilding from the same saved archive. The existing SDK `resume_build`, checked-run receipts, uncertain-publication reconciliation and optimistic ref update remain the authorities.
+
+The public regression fixture `tests/fixtures/native-book-publication.json.gz` binds the original Khesin collection `e0e21e4`, prior published book/base `e9ef90f`, and native deployment `575ce4c` by complete Git blob/mode inventories. Its tests reproduce the original collection-only rejection, check the real four-file publication snapshot and admitted template bytes, and refuse source/metadata/hook/mode/deletion/unowned changes. To execute the complete real updater composition, supply the clean template checkout at `5cdf555de3c77d55930693454002e3c42b0b3e77` as `MATHESIS_NATIVE_TEMPLATE` and its matching prebuilt `MATHESIS_LAYER_BIN`, set `MATHESIS_LAYER_NO_BUILD=1`, and run `cargo test --locked --test book_publication actual_book_updater -- --ignored --nocapture --test-threads=1`. This performs disposable source replay without rendering or remote/provider writes; it does not replace actual host QA and publication/readback.
 
 For catalog#60, host publication reads `checked_run` and source/site hash bindings without reopening renderer logs or rerunning container-only tools. The renderer still records all mandatory EPUB/browser/PDF/video stages and the workflow restores this task workspace's UID/GID on failure or success. Rendering errors retain bounded diagnostics in the same private ledger. Publication uncertainty never starts authoring again.
 
