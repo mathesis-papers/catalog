@@ -12,6 +12,12 @@ on:
       - 'publisher.json'
       - '.github/workflows/**'
   workflow_dispatch:
+    # Disposable per-task verification ref; do not merge this workflow delta.
+    inputs:
+      candidate_sha:
+        description: 'Exact final combined catalog commit to validate'
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -19,9 +25,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Require an exact source candidate for manual verification
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
           persist-credentials: false
+      - name: Bind manual verification to the final candidate source
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          printf 'candidate_commit=%s\ncandidate_tree=%s\nworkflow_commit=%s\nworkflow_ref=%s\n' \
+            "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')" "$WORKFLOW_SHA" "$WORKFLOW_REF"
       - name: Read admitted SDK source pin
         id: pin
         run: |
@@ -49,3 +75,38 @@ jobs:
           cargo check --locked --no-default-features
       - name: Check workflow and shell contracts
         run: ruby scripts/validate-workflow.rb
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          repository: mathesis-papers/paper-template
+          ref: 5cdf555de3c77d55930693454002e3c42b0b3e77
+          path: .native-template
+          persist-credentials: false
+      - name: Build the admitted native layer for this verification only
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          MATHESIS_NATIVE_TEMPLATE: ${{ github.workspace }}/.native-template
+        run: |
+          set -euo pipefail
+          test "$(git -C "$MATHESIS_NATIVE_TEMPLATE" rev-parse HEAD)" = 5cdf555de3c77d55930693454002e3c42b0b3e77
+          test "$(jq -er .template_commit publisher.json)" = 5cdf555de3c77d55930693454002e3c42b0b3e77
+          test -z "$(git -C "$MATHESIS_NATIVE_TEMPLATE" status --porcelain=v1 --untracked-files=all)"
+          cargo build --locked --release --jobs 1 \
+            --manifest-path "$MATHESIS_NATIVE_TEMPLATE/docs/layer-mathesis/native/Cargo.toml" \
+            --target-dir "$RUNNER_TEMP/mathesis-real-updater-target"
+          test -z "$(git -C "$MATHESIS_NATIVE_TEMPLATE" status --porcelain=v1 --untracked-files=all)"
+      - name: Replay the exact real book updater and require one passing test
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          MATHESIS_NATIVE_TEMPLATE: ${{ github.workspace }}/.native-template
+          MATHESIS_LAYER_BIN: ${{ runner.temp }}/mathesis-real-updater-target/release/mathesis-layer
+          MATHESIS_LAYER_NO_BUILD: '1'
+        run: |
+          set -euo pipefail
+          test -x "$MATHESIS_LAYER_BIN"
+          test -x "$MATHESIS_CATALOG_BINARY"
+          test -x "$MATHESIS_PROOF_HARNESS_BINARY"
+          cargo test --locked --test book_publication actual_book_updater_replays_publication_failure_and_rejects_base_customizations -- --ignored --exact --test-threads=1 \
+            | tee "$RUNNER_TEMP/mathesis-real-updater-test.log"
+          grep -Fx 'test actual_book_updater_replays_publication_failure_and_rejects_base_customizations ... ok' "$RUNNER_TEMP/mathesis-real-updater-test.log"
+          grep -E '^test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; [0-9]+ filtered out;' "$RUNNER_TEMP/mathesis-real-updater-test.log"
