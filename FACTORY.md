@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-30T11:38:30.038816752Z`.
+Snapshot: `2026-11-30T14:36:31.3689555Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -112,6 +112,7 @@ Snapshot: `2026-11-30T11:38:30.038816752Z`.
 | [Proof of Hardin's width-six three-colour one-defect recurrence](https://github.com/mathesis-papers/hardin229532-one-defect-recurrence) | 4 | [DOI](https://doi.org/10.5281/zenodo.24546755) |  | 0 / 0 / 0 | 8 no target yet |
 | [Extensions of Shrock's and Yurishchev's formulas to Hardin's defective-colouring recurrences](https://github.com/mathesis-papers/hardin229634-defective-colourings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24497440) |  | 0 / 0 / 0 | 7 no target yet |
 | [Proof of Hardin's recurrence for two-defect strips](https://github.com/mathesis-papers/hardin229697) | 4 | [DOI](https://doi.org/10.5281/zenodo.24577686) |  | 0 / 0 / 0 | 6 no target yet |
+| [Proofs of Hardin's sum-exclusion array recurrences and Barker's generating functions](https://github.com/mathesis-papers/hardin233152-five-column-sum-exclusion) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 6 no target yet |
 | [Boundary formulas for Hardin's array recurrences and Barker's generating functions via Biggs–Meredith enumeration](https://github.com/mathesis-papers/hardin233156) | 3 | [DOI](https://doi.org/10.5281/zenodo.24445694) |  | 0 / 0 / 0 | 6 no target yet |
 | [Extending Orrick's rectangle count to Barker's king-strip conjectures](https://github.com/mathesis-papers/hardin233163-king-arrays) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414706) |  | 0 / 0 / 0 | 6 no target yet |
 | [Hardin's recurrence for six-row antidiagonal arrays](https://github.com/mathesis-papers/hardin233261-antidiagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636523) |  | 0 / 0 / 0 | 4 no target yet |
