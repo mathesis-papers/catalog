@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-11-29T23:07:38.814167183Z`.
+Snapshot: `2026-11-29T23:59:37.189487857Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -85,7 +85,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [Hägele’s (3,3) refined BMV lower bound in all dimensions](https://github.com/mathesis-papers/hagele-2026-refined-bmv-33-all-dimensions) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 5 no target yet |
 | [The (8,4) case of Hägele’s refined BMV lower bound](https://github.com/mathesis-papers/hagele-2026-refined-bmv-84-all-dimensions) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
 | [Extending Han–Pedon (2026): proof of Conjecture C for metallic Hankel determinants (arXiv:2610.36132v1, p. 6)](https://github.com/mathesis-papers/han-pedon-metallic-hankel-quasipolynomial) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404938) |  | 0 / 0 / 0 | 8 no target yet |
-| [A direct proof and extensions of Hanna's floor-product root limit](https://github.com/mathesis-papers/hanna-a075885) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
+| [A direct proof and extensions of Hanna's floor-product root limit](https://github.com/mathesis-papers/hanna-a075885) | 2 | [DOI](https://doi.org/10.5281/zenodo.24663530) |  | 0 / 0 / 0 | 2 no target yet |
 | [Proving Hanna's conjecture in OEIS A181074, Comments (2 October 2010): extensions of Moree (2003) and Gossow (2024)](https://github.com/mathesis-papers/10.5281-zenodo.24408310) | 3 | [DOI](https://doi.org/10.5281/zenodo.24408311) | en, zh | 1 / 1 / 0 | 12 no target yet |
 | [Proof of Hanna's conjecture in OEIS A181080, COMMENTS, first line: integrality and binomial-power companions](https://github.com/mathesis-papers/10.5281-zenodo.24407817) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407818) |  | 0 / 0 / 0 | 7 no target yet |
 | [Prime-index divisibility in Hanna's OEIS A381355: Revision 13, COMMENTS, and shifted-power siblings](https://github.com/mathesis-papers/hanna-a381355) | 2 | [DOI](https://doi.org/10.5281/zenodo.24406600) | en, zh | 1 / 1 / 0 | 7 no target yet |
@@ -96,7 +96,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [A converse obstruction and proofs of Paul D. Hanna's self-substitution conjectures after Li–Zhong–Zhou](https://github.com/mathesis-papers/hanna-self-substitution-integrality) | 3 | [DOI](https://doi.org/10.5281/zenodo.24486635) |  | 0 / 0 / 0 | 10 no target yet |
 | [Proof of Hanna's square-exponent congruence and an extension of Fried's divisor-sum formula](https://github.com/mathesis-papers/hanna-square-exponent-and-related-congruences) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488317) |  | 0 / 0 / 0 | 8 no target yet |
 | [Proof of Hanna's square-exponent factorial integrality conjectures](https://github.com/mathesis-papers/hanna-square-exponent-integrality) | 2 | [DOI](https://doi.org/10.5281/zenodo.24484628) |  | 0 / 0 / 0 | 5 no target yet |
-| [Hardin's recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235281-diagonal-recurrence) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
+| [Hardin's recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235281-diagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24660343) |  | 0 / 0 / 0 | 3 no target yet |
 | [A general formula for Hardin's binary arrays proving Barker's conjectures](https://github.com/mathesis-papers/hardin-barker-a202330) | 2 | [DOI](https://doi.org/10.5281/zenodo.24486987) |  | 0 / 0 / 0 | 5 no target yet |
 | [OEIS A209723: Barker's conjectures on distinct clockwise edge differences](https://github.com/mathesis-papers/10.5281-zenodo.23903300) | 2 | [DOI](https://doi.org/10.5281/zenodo.23903301) | en, zh | 2 / 1 / 0 | 4 no target yet |
 | [Barker and Hardin's cyclic-repetition formulas and an extension of Fried's enumeration](https://github.com/mathesis-papers/10.5281-zenodo.24410604) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410605) |  | 0 / 0 / 0 | 5 no target yet |
@@ -104,14 +104,14 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [Hardin–Barker's trace-array formulas: five states and Flajolet–Sedgewick's word enumeration](https://github.com/mathesis-papers/hardin-barker-trace-array-formulas) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487246) |  | 0 / 0 / 0 | 5 no target yet |
 | [Hardin's trace-avoiding array recurrences and Barker's formulas: alternative proofs extending Riedel's and Howroyd's enumerations](https://github.com/mathesis-papers/hardin1857-traceavoid) | 3 | [DOI](https://doi.org/10.5281/zenodo.24411970) |  | 0 / 0 / 0 | 7 no target yet |
 | [Hardin's six-column trace recurrence and Barker's generating functions](https://github.com/mathesis-papers/10.5281-zenodo.24410608) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410609) |  | 0 / 0 / 0 | 7 no target yet |
-| [Hardin's five-column arrays: the empirical recurrence and Barker's generating function](https://github.com/mathesis-papers/hardin203980) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
+| [Hardin's five-column arrays: the empirical recurrence and Barker's generating function](https://github.com/mathesis-papers/hardin203980) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636932) |  | 0 / 0 / 0 | 2 no target yet |
 | [Hardin and Barker's corner-occupied king strips: extending Heubach and Calkin et al.](https://github.com/mathesis-papers/hardin228502) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637828) |  | 0 / 0 / 0 | 4 no target yet |
 | [Proof of Hardin's width-six three-colour one-defect recurrence](https://github.com/mathesis-papers/hardin229532-one-defect-recurrence) | 4 | [DOI](https://doi.org/10.5281/zenodo.24546755) |  | 0 / 0 / 0 | 8 no target yet |
 | [Extensions of Shrock's and Yurishchev's formulas to Hardin's defective-colouring recurrences](https://github.com/mathesis-papers/hardin229634-defective-colourings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24497440) |  | 0 / 0 / 0 | 7 no target yet |
 | [Proof of Hardin's recurrence for two-defect strips](https://github.com/mathesis-papers/hardin229697) | 4 | [DOI](https://doi.org/10.5281/zenodo.24577686) |  | 0 / 0 / 0 | 6 no target yet |
 | [Boundary formulas for Hardin's array recurrences and Barker's generating functions via Biggs–Meredith enumeration](https://github.com/mathesis-papers/hardin233156) | 3 | [DOI](https://doi.org/10.5281/zenodo.24445694) |  | 0 / 0 / 0 | 6 no target yet |
 | [Extending Orrick's rectangle count to Barker's king-strip conjectures](https://github.com/mathesis-papers/hardin233163-king-arrays) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414706) |  | 0 / 0 / 0 | 6 no target yet |
-| [Hardin's recurrence for six-row antidiagonal arrays](https://github.com/mathesis-papers/hardin233261-antidiagonal-recurrence) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 4 no target yet |
+| [Hardin's recurrence for six-row antidiagonal arrays](https://github.com/mathesis-papers/hardin233261-antidiagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24636523) |  | 0 / 0 / 0 | 4 no target yet |
 | [OEIS A240513, revision 11, FORMULA 1–3: ladder proofs and extensions of Bala (2014)](https://github.com/mathesis-papers/hardin240513-ladder-formulas) | 3 | [DOI](https://doi.org/10.5281/zenodo.24409472) |  | 0 / 0 / 0 | 6 no target yet |
 | [Residual order four in GP(7,2): an alternative proof for Hausmann's Question 5.4 (arXiv:2611.05178v1, Section 5), after AFTD (2026)](https://github.com/mathesis-papers/hausmann-2026-question-5-4-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409056) |  | 0 / 0 / 0 | 5 no target yet |
 | [Quantitative null tensor summands for He–Tubbenhauer’s Conjecture 4.2 (arXiv:2508.04054v1, p. 17): extending their 2025 theorem](https://github.com/mathesis-papers/he-tubbenhauer-2025-null-tensor-summand) | 2 | Awaiting DOI | en, zh | 2 / 1 / 0 | 8 no target yet |
@@ -152,6 +152,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [OEIS A323206, COMMENTS (revision 52): Proof of Luschny's parity conjecture and binary consequences](https://github.com/mathesis-papers/luschny-a323206) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407820) |  | 0 / 0 / 0 | 9 no target yet |
 | [Equal-block extensions of Colbrook's refutation of the Mourad–Abbas spectral conjecture](https://github.com/mathesis-papers/ma2013-dsspectral-equal-blocks) | 3 | [DOI](https://doi.org/10.5281/zenodo.24446056) |  | 0 / 0 / 0 | 6 no target yet |
 | [MathOverflow 512579, revision 1: The elementary symmetric inequality for a Hermitian Jordan product](https://github.com/mathesis-papers/10.5281-zenodo.23920582) | 1 | [DOI](https://doi.org/10.5281/zenodo.23920583) | en, zh | 2 / 1 / 0 | 5 no target yet |
+| [The first odd count in Mandal and Neetu's dicyclic subset parity question: extending Neetu, Shetty and Shankar](https://github.com/mathesis-papers/mandal-neetu-dicyclic-question-63-refutation) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 8 no target yet |
 | [Manju–Sharma's outer-derivation conjecture: a correction from Noferini–Williams Smith forms](https://github.com/mathesis-papers/manju-sharma-outer-twisted-derivations) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487348) |  | 0 / 0 / 0 | 7 no target yet |
 | [The cograph distance gap and multiplicity questions of Manna, Mandal and Tura: an extension of Dong’s answer](https://github.com/mathesis-papers/manna-mandal-tura-2026-cograph-distance-left-gap) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
 | [Proof of Markey's five-site growth identity and Shannon's region formulas](https://github.com/mathesis-papers/markey-five-site-growth-identity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24483900) |  | 0 / 0 / 0 | 7 no target yet |
@@ -187,7 +188,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [Adamson's Fibonacci divisor-transform conjecture: sharp ratio errors extending Lang's formula](https://github.com/mathesis-papers/oeis-a130095-ratio-limit) | 2 | [DOI](https://doi.org/10.5281/zenodo.24411286) |  | 0 / 0 / 0 | 8 no target yet |
 | [The OEIS maximal-bishop growth conjecture: an extension of Arshon's enumeration](https://github.com/mathesis-papers/oeis-a146304-maximal-bishop-growth-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487649) |  | 0 / 0 / 0 | 8 no target yet |
 | [A ratio correction and sibling identities for Mathar's Catalan-transform recurrence](https://github.com/mathesis-papers/oeis-a157100-five-term-recurrence) | 3 | [DOI](https://doi.org/10.5281/zenodo.24487651) |  | 0 / 0 / 0 | 6 no target yet |
-| [Hanna's parity conjecture and the full iteration table](https://github.com/mathesis-papers/oeis-a177775-ordinary-coefficient-parity) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
+| [Hanna's parity conjecture and the full iteration table](https://github.com/mathesis-papers/oeis-a177775-ordinary-coefficient-parity) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637311) |  | 0 / 0 / 0 | 3 no target yet |
 | [Barry's shifted Hankel conjecture and an extension of Cigler's formula](https://github.com/mathesis-papers/oeis-a188475-original-shifted-hankel) | 4 | [DOI](https://doi.org/10.5281/zenodo.24415604) |  | 0 / 0 / 0 | 4 no target yet |
 | [Curtz's denominator conjecture: OEIS A189733, revision 12, COMMENTS, May 23, 2011](https://github.com/mathesis-papers/10.5281-zenodo.23957583) | 2 | [DOI](https://doi.org/10.5281/zenodo.23957584) | en, zh | 0 / 0 / 0 | 11 no target yet |
 | [An elementary consequence of Baishanski and Neuwirth answering Hanna's coefficient root-limit question](https://github.com/mathesis-papers/oeis-a195417-absolute-coefficient-root-limit) | 4 | [DOI](https://doi.org/10.5281/zenodo.24411294) |  | 0 / 0 / 0 | 6 no target yet |
@@ -199,7 +200,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [Proof of the modulo-six and parity conjectures in OEIS A378258, Comments](https://github.com/mathesis-papers/oeis-a378258-hanna-mod-six) | 2 | [DOI](https://doi.org/10.5281/zenodo.23965149) |  | 0 / 0 / 0 | 5 no target yet |
 | [OEIS A378495, FORMULA (revision #70): refutation and correction](https://github.com/mathesis-papers/10.5281-zenodo.23903308) | 3 | [DOI](https://doi.org/10.5281/zenodo.23903309) | en, zh | 0 / 0 / 0 | 2 no target yet |
 | [Resolving the Hermite coefficient conjectures in OEIS A381423, Comments (revision 8)](https://github.com/mathesis-papers/10.5281-zenodo.23957585) | 3 | [DOI](https://doi.org/10.5281/zenodo.23957586) | en, zh | 0 / 0 / 0 | 5 no target yet |
-| [Shorter shifts for Kurkov's Euler-divisor conjecture](https://github.com/mathesis-papers/oeis-a386381-ordinary-euler-totient-propagation) | 4 | Awaiting DOI |  | 0 / 0 / 0 | 10 no target yet |
+| [Shorter shifts for Kurkov's Euler-divisor conjecture](https://github.com/mathesis-papers/oeis-a386381-ordinary-euler-totient-propagation) | 4 | [DOI](https://doi.org/10.5281/zenodo.24636720) |  | 0 / 0 / 0 | 10 no target yet |
 | [OEIS A391810: formula (5), COMMENTS (C.1)--(C.10), and prime-index vanishing](https://github.com/mathesis-papers/10.5281-zenodo.23885968) | 4 | [DOI](https://doi.org/10.5281/zenodo.23885969) | en, zh | 0 / 0 / 0 | 8 no target yet |
 | [Mathar's inverse-quintic recurrence conjecture and extensions of Barry's cubic formulas](https://github.com/mathesis-papers/10.5281-zenodo.24411295) | 2 | [DOI](https://doi.org/10.5281/zenodo.24411296) |  | 0 / 0 / 0 | 6 no target yet |
 | [Weighted toroidal extensions of Liang (2025): OEIS A394697, history revision 21, 6 May 2026 conjecture](https://github.com/mathesis-papers/oeis-a394697-toroidal-king-peak-entropy) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407280) |  | 0 / 0 / 0 | 7 no target yet |
@@ -255,7 +256,7 @@ Snapshot: `2026-11-29T23:07:38.814167183Z`.
 | [An alternative proof extending Kang's refutation of Yang–Chu–Zhang (2015), Conjecture 1(ii), p. 15](https://github.com/mathesis-papers/ycz2015-psicm) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407832) |  | 0 / 0 / 0 | 3 no target yet |
 | [Fixed points of superchannels for dephasing-covariant channels](https://github.com/mathesis-papers/yoeli-gour-destruction-superchannel) | 4 | [DOI](https://doi.org/10.5281/zenodo.24410104) |  | 0 / 0 / 0 | 6 no target yet |
 | [Prime-factor densities in Euler forms: a refutation of Zelinsky's Conjecture 1](https://github.com/mathesis-papers/zelinsky-2021-conjecture-1-or-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24598410) |  | 0 / 0 / 0 | 2 no target yet |
-| [The density of Zelinsky's radical-component set](https://github.com/mathesis-papers/zelinsky-2026-radical-component-density) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
+| [The density of Zelinsky's radical-component set](https://github.com/mathesis-papers/zelinsky-2026-radical-component-density) | 2 | [DOI](https://doi.org/10.5281/zenodo.24654517) |  | 0 / 0 / 0 | 3 no target yet |
 | [Flat averages refute Zhan–Gupta–Hillery, Section 5, Conjecture 2 (2024, p. 10:11): an extension of Skotiniotis et al. (2018)](https://github.com/mathesis-papers/zhan-gupta-hillery-detector-sensor-flat-averaging) | 3 | [DOI](https://doi.org/10.5281/zenodo.24405810) | en, zh | 1 / 1 / 0 | 10 no target yet |
 | [Counterexamples to Zoroa et al.'s strong-dominance conjecture for every number of draws above four](https://github.com/mathesis-papers/zoroa-strong-dominance-counterexample) | 3 | [DOI](https://doi.org/10.5281/zenodo.24477884) |  | 0 / 0 / 0 | 5 no target yet |
 
