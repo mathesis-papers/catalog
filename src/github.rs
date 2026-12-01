@@ -113,6 +113,71 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
     }
     format!("; github={context}")
 }
+fn known_cma_code(code: &str) -> bool {
+    // Native categories used by the existing name-repair/authentication
+    // consumers and the documented native 404. Unknown strings may contain secrets.
+    matches!(code, "invalid_request" | "not_authenticated" | "not_found")
+}
+fn cma_diagnostic(headers: &HeaderMap, parsed: &Value, status: u16, code: Option<&str>) -> String {
+    let mut context = json!({"response_schema":"unclassified"});
+    // Wire-schema evidence only: a matching body does not establish which
+    // service/layer caused the failure or that an operation was not admitted.
+    // NyxID 2299fd7b: backend/src/errors/mod.rs, generic ErrorResponse pairs.
+    let category = s(&parsed["error"]);
+    let number = parsed["error_code"].as_u64();
+    if parsed.get("code").is_none()
+        && parsed["message"].is_string()
+        && [
+            ("bad_request", 1000),
+            ("unauthorized", 1001),
+            ("forbidden", 1002),
+            ("not_found", 1003),
+            ("conflict", 1004),
+            ("rate_limited", 1005),
+            ("internal_error", 1006),
+            ("database_error", 1007),
+            ("validation_error", 1008),
+        ]
+        .iter()
+        .any(|&(name, value)| category == name && number == Some(value))
+    {
+        context["response_schema"] = json!("nyxid_error");
+        context["error"] = json!(category);
+        context["error_code"] = json!(number);
+    } else if parsed.get("error").is_none()
+        && parsed.get("error_code").is_none()
+        && parsed["status"].as_u64() == Some(u64::from(status))
+        && parsed["title"].is_string()
+        && parsed["detail"].is_string()
+        && code.is_some_and(|code| {
+            // CMA 14be8e24: layer1-public/src/rest/problems.rs and auth.rs.
+            parsed["type"]
+                == format!(
+                    "https://spec.chrono-ai.fun/cma/1.0/problems/{}",
+                    code.replace('_', "-")
+                )
+        })
+    {
+        context["response_schema"] = json!("cma_problem");
+    }
+    // NyxID 2299fd7b: proxy_http_response.rs explicitly forwards these headers.
+    // Keep only a single UUID v4 value, not arbitrary token-shaped IDs, body
+    // request_id (which denotes approval state), or an invented correlation ID.
+    for name in ["x-request-id", "x-correlation-id"] {
+        let mut values = headers.get_all(name).iter();
+        if let Some(value) = values.next().and_then(|v| v.to_str().ok()) {
+            if values.next().is_none()
+                && matches(
+                    r"\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z",
+                    value,
+                )
+            {
+                context[name] = json!(value);
+            }
+        }
+    }
+    format!("; cma={context}")
+}
 #[derive(Clone)]
 pub struct Http {
     client: Client,
@@ -281,6 +346,7 @@ impl Http {
                     let code = p["code"]
                         .as_str()
                         .filter(|s| matches(r"^[A-Za-z0-9_-]{1,100}$", s))
+                        .filter(|s| service != "CMA" || known_cma_code(s))
                         .filter(|s| {
                             (service != "GitHub" && service != PAPER_SOURCE)
                                 || [
@@ -301,6 +367,13 @@ impl Http {
                         } else {
                             None
                         };
+                    let diagnostic = if service == "GitHub" || service == PAPER_SOURCE {
+                        github_diagnostic(&headers, &b, body)
+                    } else if service == "CMA" {
+                        cma_diagnostic(&headers, &p, status, code.as_deref())
+                    } else {
+                        String::new()
+                    };
                     return Err(Error::Http {
                         service: service.into(),
                         method: method.into(),
@@ -310,11 +383,7 @@ impl Http {
                         status,
                         code,
                         field,
-                        diagnostic: if service == "GitHub" || service == PAPER_SOURCE {
-                            github_diagnostic(&headers, &b, body)
-                        } else {
-                            String::new()
-                        },
+                        diagnostic,
                     });
                 }
                 Err(_) => {
