@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "intent_tests.rs"]
+mod intent_tests;
+
 fn run() -> Value {
     let resource = resources();
     let source="Synthetic rehearsal: for every natural number n, n + 0 = n. This fixture has no research credit.";

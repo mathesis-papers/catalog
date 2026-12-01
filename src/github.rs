@@ -728,4 +728,12 @@ impl<'a> Ledger<'a> {
     pub fn save(&mut self, state: &Value) -> Result<()> {
         self.put(state, BTreeMap::new())
     }
+    /// Initialize only an absent checkpoint. Enumeration or another read must
+    /// never turn a fresh intent into an authorized update of an existing job.
+    pub fn create(&mut self, state: &Value) -> Result<()> {
+        let key = s(&state["key"]);
+        safe_path(key)?;
+        self.expected.insert(format!("jobs/{key}.json"), None);
+        self.save(state)
+    }
 }
