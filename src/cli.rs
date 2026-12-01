@@ -435,10 +435,7 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             None
         };
         let workspace = if backend == "cma" {
-            hosted::workspaces()?["collection"]
-                .as_str()
-                .unwrap_or("")
-                .to_owned()
+            hosted::workspaces()?["collection"].clone()
         } else {
             "local".into()
         };
