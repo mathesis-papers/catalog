@@ -414,8 +414,9 @@ pub fn reconcile_saved(
 }
 
 pub(crate) fn owns_material_job(job: &Value) -> bool {
-    // Historical/current material intents have no kind discriminator. Do not
-    // send paper preparation or an unknown saved protocol into render recovery.
+    // Durable material intents have carried this schema since their first
+    // producer, with no kind discriminator. Missing newer optional fields does
+    // not change ownership; another protocol must not enter render recovery.
     job["schema"] == "mathesis.cma-content.v1"
         && job["kind"].is_null()
         && job["identity"]["paper"]["id"]
@@ -1589,6 +1590,23 @@ mod publication_template_tests {
                 .ok_or_else(|| Error::Retryable("product not deployed".into()))
         }
     }
+    struct NoProvider;
+    impl Provider for NoProvider {
+        fn call(
+            &mut self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: Option<&[u8]>,
+            _: Option<&str>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            panic!("same-pin reconcile must not allocate/observe a provider")
+        }
+        fn file(&mut self, _: &Value, _: &str) -> Result<Vec<u8>> {
+            panic!("no regeneration")
+        }
+    }
     // The authoring/planned/executed pins, archive/key and executed manifest are
     // captured source facts from the supplied immutable incident. Completion,
     // Pages and products below are synthetic transport fixtures, not a claim
@@ -1631,7 +1649,7 @@ mod publication_template_tests {
             .iter()
             .map(|(n, r)| (n.clone(), json!({"sha":r["sha"],"mode":r["mode"]})))
             .collect();
-        let state = json!({"phase":phase,"key":KEY,"identity":identity,"template_adaptation":{"template_commit":PLANNED,"reused_source_archive_sha256":ARCHIVE},
+        let state = json!({"schema":"mathesis.cma-content.v1","phase":phase,"key":KEY,"identity":identity,"template_adaptation":{"template_commit":PLANNED,"reused_source_archive_sha256":ARCHIVE},
             "last_published_template":PLANNED,"source_archive_sha256":ARCHIVE,"source_template_adaptation":adaptation,
             "build_receipt":{"checkpoint":checkpoint,"source_inventory_sha256":"2".repeat(64),"source_template_adaptation":adaptation},
             "published_commit":"e".repeat(40),"expected_manifest":manifest,"publication_intent":{"source_tree":tree,"manifest":manifest},
@@ -1963,6 +1981,92 @@ mod publication_template_tests {
     // report this test unrun if that existing helper is unavailable; never
     // substitute a second policy implementation or compile the SDK here.
     #[test]
+    fn material_recovery_keeps_legacy_jobs_and_ignores_other_protocols() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            &root.path().join("works.json"),
+            &json!({"works":[{"work":"fixture","current_version":2}]}),
+        )
+        .unwrap();
+        let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+        let (_, _, legacy) = fixture("published");
+        // Legacy producers omitted these newer optional fields, but always
+        // saved the schema, original identity, request and explicit phase.
+        for field in ["kind", "request_serialized", "cma_origin"] {
+            assert!(legacy.get(field).is_none());
+        }
+        let mut cases = vec![("legacy", legacy.clone(), true)];
+        let mut explicit_null = legacy.clone();
+        explicit_null["kind"] = Value::Null;
+        cases.push(("legacy null kind", explicit_null, true));
+        let mut serialized = legacy.clone();
+        serialized["request_serialized"] =
+            json!("{\n  \"serialized\" : \"original opaque request\"\n}\n");
+        cases.push(("saved request bytes", serialized, true));
+        for kind in [
+            "mathesis.target-preparation.v1",
+            "mathesis.paper-preparation.v1",
+            "mathesis.paper-pipeline.v1",
+            "unknown.future-protocol.v1",
+            "",
+        ] {
+            let mut job = legacy.clone();
+            job["kind"] = json!(kind);
+            cases.push((kind, job, false));
+        }
+        for (name, field, value) in [
+            ("null schema", "schema", Value::Null),
+            (
+                "unknown schema",
+                "schema",
+                json!("unknown.future-protocol.v1"),
+            ),
+            ("missing paper", "identity", json!({})),
+            ("empty paper id", "identity", json!({"paper":{"id":""}})),
+        ] {
+            let mut job = legacy.clone();
+            job[field] = value;
+            cases.push((name, job, false));
+        }
+        let mut missing_schema = legacy;
+        missing_schema.as_object_mut().unwrap().remove("schema");
+        cases.push(("missing schema", missing_schema, false));
+        for (name, original, owned) in cases {
+            let wire = provider::request_bytes(&original).unwrap();
+            let (mut git, public, _) = fixture("published");
+            git.job = original.clone();
+            let result = reconcile_with_readback(
+                root.path(),
+                root.path(),
+                &config,
+                &mut ledger(&mut git),
+                &mut NoProvider,
+                &BTreeMap::new(),
+                None,
+                &public,
+                true,
+            )
+            .unwrap();
+            assert_eq!(result["admission_mode"], "saved_only", "{name}");
+            let mut expected = original;
+            if owned {
+                expected["last_published_template"] = json!(EXECUTED);
+                assert_eq!(result["phases"], json!({"published":1}), "{name}");
+                assert_eq!(git.writes, 1, "{name}");
+                assert!(public.calls.get() > 0, "{name}");
+            } else {
+                assert_eq!(result["phases"], json!({}), "{name}");
+                assert_eq!(git.writes, 0, "{name}");
+                assert!(git.reads.is_empty(), "{name}");
+                assert_eq!(public.calls.get(), 0, "{name}");
+            }
+            assert_eq!(git.job, expected, "{name}");
+            assert_eq!(provider::request_bytes(&git.job).unwrap(), wire, "{name}");
+            assert!(!root.path().join("ready.json").exists(), "{name}");
+        }
+    }
+
+    #[test]
     fn sdk_reconcile_after_publisher_advance_acknowledges_repairs_and_adapts_once() {
         let root = tempfile::tempdir().unwrap();
         write(
@@ -1976,23 +2080,6 @@ mod publication_template_tests {
         )
         .unwrap();
         write(&root.path().join("production.json"), &json!({})).unwrap();
-        struct NoProvider;
-        impl Provider for NoProvider {
-            fn call(
-                &mut self,
-                _: &str,
-                _: &str,
-                _: &str,
-                _: Option<&[u8]>,
-                _: Option<&str>,
-                _: bool,
-            ) -> Result<Option<Value>> {
-                panic!("same-pin reconcile must not allocate/observe a provider")
-            }
-            fn file(&mut self, _: &Value, _: &str) -> Result<Vec<u8>> {
-                panic!("no regeneration")
-            }
-        }
         for phase in ["publication_pending", "published"] {
             let (mut git, public, original) = fixture(phase);
             advance_publisher(&mut git);
