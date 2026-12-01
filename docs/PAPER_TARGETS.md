@@ -24,18 +24,85 @@ See `tests/fixtures/paper-targets/inputs.json` and `feed.json` for a synthetic p
 
 The ordinary template updater owns the Mathesis layer controls. The opt-in `lean/` tree and its CI workflows remain paper-owned. The publisher's captured-book replay has a preservation regression case covering these paths and immutable manuscript files. The runtime replay requires the matching admitted native template helper.
 
-Repository-address aliases do not migrate paper-owned proof identity. The registry,
-original source-admission packets, elaboration and proof receipts bind the repository
-name, as do the harness event checks and core feed validator. Discovery and ordinary
-publication refuse an origin mismatch; neither rewrites those records. See
-[the naming cutover boundaries](PUBLISHER.md#current-migration-boundaries-and-remaining-cutover-obligations)
-before planning a same-repository rename of an enrolled paper. The catalog's
-sealed same-version publication-navigation adapter preserves the original
-`publication/paper.json` and checks explicit alias authorization plus exact
-work/edition/metadata/binary/history identity. That adapter does not migrate
-`lean/targets.json`, source-admission packets, CI events, target identifiers or
-receipts. In the 266-work snapshot at `01aed9f`, the enrolled repositories
-`mathesis-papers/hanna-a381355` and
-`mathesis-papers/mccormack-zelinsky-2023-question-38` still require the owning
-core/harness migration contract before physical rename; the strict discovery
-and pre-write publication guards remain in force.
+Repository-address aliases do not authenticate paper-owned proof identity. The
+catalog consumes the owning Core `PaperRepositoryContinuity` /
+`PaperRepositoryLocation` contract through the existing read-only
+`mathesis-proof-harness paper-location` command. It implements no replacement
+continuity validator. Ordinary repositories without an installed continuity file
+retain the exact-name route and unchanged feed shape. An installed continuity
+file, including enrollment before rename, requires fresh authentication at the
+actual current provider revision. Discovery and `publish apply` use the same
+boundary. The current metadata ID, original registry origin and exact installed
+continuity bytes must match the adapter result. A missing command, scoped
+credential, owner admission or revision match closes the gate.
+
+An archive's explicit repository association remains authoritative. Discovery
+may try the existing Mathesis mapping as a same-owner location hint when the old
+address is unavailable; the hint and redirects grant no identity. The actual
+provider metadata, owning adapter and archive association must all resolve to
+the exact admitted origin or destination. External authors retain their explicit
+repository association. No alias map is added to the scientific protocol.
+
+The additive feed field `repository_location` carries the unmodified authenticated
+packet. `identity` remains `ORIGIN/TARGET`; source and target URLs keep the origin
+spelling and exact source/current-registry revisions. `repository_url` and the
+open proof action use the actual current location. Source admission still checks
+the original proposal/audit bytes and original protected owner PR, using the
+current authenticated provider repository to read the facts; the exposed source
+admission PR link keeps its origin. Existing source/audit/harness checks remain
+necessary. Deserializing a contributor's location object never grants authority.
+
+The active elaboration must be the original successful execution at the exact
+current registry revision, with that same `repository_location.checked_revision`.
+The first active migrated projection therefore needs real post-enrollment
+elaboration. An old elaboration at R cannot be relabelled M or made current by
+changing navigation. Its original record and execution links remain original.
+Proof recovery instead reads each original base registry, event repository,
+checker/environment, plan and receipt, replays `paper-history-plan` and checks
+`paper-aggregate`. Original plans with continuity restore both repository IDs;
+pre-enrollment plans keep their original input format. Current provider PR/run
+facts must have the admitted repository ID; original proof/receipt/release/run
+links remain bound to that proof's own receipt repository. No historical asset,
+provider operation, target, proof or credit identity is rewritten. Duplicate
+original targets and duplicate provider PR evidence are refused. Repeated
+successful recovery preserves the same bytes and eligible contribution identity.
+
+Both staging and migrated prewrite require the existing scoped
+`MATHESIS_PAPER_SOURCE_TOKEN`. The child owning adapter receives it as `GH_TOKEN`
+with host `github.com`, without a publisher/login-token fallback. The current
+workflow supplies the fact-reader token only to staging; provisioning this same
+scoped capability for apply is a caller integration gate. This change does not
+edit workflow or App settings. The publisher does not reinstall `lean/` assets;
+if owner template maintenance is needed, the owning `paper-init-at-location`
+interface retains the original registry and exact installed continuity bytes.
+
+The inspected owning contract is Core PR189 at immutable
+`cb5b77b6453942661fe34415fb21833e302534af`, specifically
+`docs/contract/36-paper-target-contributions.md`,
+`api/crates/layer2-core/src/model/paper_origin.rs` and the harness's
+`publisher.rs`, `paper.rs`, and `paper/install.rs`. It remains a candidate:
+**the caller must select the eventual admitted compatible Core/harness revision,
+including its separately reviewed URL boundary, before pinning or cutover**.
+`publisher.json` remains unchanged. Unsupported installed harnesses fail closed.
+The two enrolled repositories `mathesis-papers/hanna-a381355` and
+`mathesis-papers/mccormack-zelinsky-2023-question-38` have not been renamed or
+cut over by this consumer implementation.
+
+Caller validation uses the existing single native slot/cache: run the catalog
+`paper_targets` tests, then the ignored
+`owning_adapter_authenticates_provider_owner_admission_and_rejects_bad_facts`
+and `original_release_survives_unmerged_reading_checker_and_environment_maintenance`
+tests with `MATHESIS_PROOF_HARNESS_BINARY` and
+`MATHESIS_PROOF_HARNESS_SOURCE` from that admitted revision. The ignored cases
+compose the real owning CLI with captured provider reads and actual Git-history
+plan/aggregate recovery; they run no Lean and confer no mathematical credit.
+Ordinary source/archive and elaboration consumer tests also compose exact ZIP
+members, active revision/environment checks, feed readback and repeated recovery.
+These tests were added but **not executed in this implementation slot**; formatting
+and offline metadata checks establish no native, live-provider or migration acceptance.
+Actual current native/remote gates, fresh provider-ID/owner-admission checks,
+post-enrollment elaboration, old/current/old-proof link and receipt/credit readback,
+active publisher reconciliation and repeated recovery remain required before
+cutover. The separate intake boundary `src/paper_pipeline.rs` still requires
+`intake.repository == registry.repository`; it needs caller coordination for a
+current-name intake after rename and was left outside this worker's scope.

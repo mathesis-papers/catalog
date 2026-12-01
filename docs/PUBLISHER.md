@@ -547,22 +547,21 @@ protected by the existing ownership checks.
 The older adapter establishes navigation and legacy book compatibility. The
 newer identity contracts have separate boundaries:
 
-- `paper_targets::inspect` requires the exact registry `repository` and actual
-  GitHub `full_name`. Source admission binds the original proposal/audit hashes,
-  protected owner PR and registry. Original elaboration records and proof
-  plans/receipts, release URLs, workflow runs and PR evidence bind that name too.
-  `publish apply` now checks an installed `lean/targets.json` before mutating
-  that paper, refusing an origin mismatch. Address aliases confer no authority
-  to change authenticated proof identity.
-- The inspected Mathesis harness `sdk/proof-harness/src/paper.rs::plan_inner`
-  checks the base registry against the provider event and rejects reassignment
-  even in a maintenance PR. `paper/source_review.rs::check` binds the proposal's
-  repository to that registry; `paper/install.rs` refuses a different existing
-  origin. Core `api/crates/mathesis/src/review/paper_targets.rs` also requires
-  each original receipt repository to equal the current feed repository. These
-  are concrete incompatible consumers, not solved by GitHub redirects. This
-  task changes none of them. The prior read-only inspection used core revision
-  `3e1873a56bcf5ea65c00bf4c2605dd96930fc70a`; production pins remain separate.
+- `paper_targets::inspect` and the `publish apply` pre-write guard consume the
+  owning authenticated repository-location adapter described in
+  [paper targets](PAPER_TARGETS.md). Ordinary origins remain exact-name strict;
+  enrolled locations require the exact current provider ID/revision, installed
+  continuity and protected owner admission. Registry/source/proof/receipt identity
+  stays original. Current provider URLs are read separately from original evidence.
+- The candidate owning contract inspected for this adaptation is Core PR189 at
+  `cb5b77b6453942661fe34415fb21833e302534af`. Its eventual admitted compatible
+  revision (including the separate URL-boundary review), catalog native/remote
+  validation and actual post-enrollment elaboration remain caller gates. No
+  production pin, mapping, name, workflow or provider operation is changed here.
+  The scoped paper-source credential is also required during migrated apply;
+  current workflow provisioning covers staging only. The cross-scope
+  `paper_pipeline.rs` intake still binds its repository literally to the registry
+  origin and needs caller coordination for current-name intake after rename.
 - `publisher/citation.rs::compatibility` now handles the catalog-owned
   same-version address boundary through the existing sealed expectation at
   `.mathesis/publication-citation.json`. It requires the old name in this
@@ -633,23 +632,19 @@ The caller's remaining live-cutover obligations are:
    upstream DOI owner; retain supported mappings until then. Use
    `plan_repositories` for candidate names without deleting the durable mapping
    used by production. Reconcile concept/name/alias collisions before applying.
-3. Resolve the strict paper-origin gaps in the owning core/harness contracts
-   listed above: `paper.rs::plan_inner` needs an authenticated same-provider-
-   repository binding between historical registry origin and current event;
-   `paper/source_review.rs::check` and `paper/install.rs` need to retain and
-   validate original source-admission origin without rewriting packets; and
-   `api/crates/mathesis/src/review/paper_targets.rs` needs a compatible current
-   navigation/historical-receipt join and stable target/credit deduplication.
-   An alias string is insufficient for each of these. Catalog
-   `paper_targets::validate_repository_origin`/`inspect` and the pre-write
-   `publish apply` gate must remain strict until an admitted owner contract is
-   available. Both `hanna-a381355` and
-   `mccormack-zelinsky-2023-question-38` therefore remain blocked from physical
-   rename, including the latter's original proof release and receipt. Require
-   evidence that original registry,
-   target/source/environment, source-admission packets, proof/provider receipts,
-   CI/releases and eligible credit survive unchanged. Do not rename enrolled
-   proof repositories merely because the legacy book helper succeeds.
+3. Admit and pin the eventual owning Core/harness repository-location contract,
+   then run the catalog consumer's native/remote gates and actual provider checks
+   described in [paper targets](PAPER_TARGETS.md). The consumer implementation
+   authenticates through `paper-location`; an alias string or serialized packet
+   supplied by a contributor never grants continuity. Validate real
+   post-enrollment elaboration at the active registry revision, original source
+   admission, unchanged historical target/proof/environment bytes, original
+   receipts/provider operations and credit readback. Supply the existing scoped
+   fact-reader capability at migrated prewrite. Coordinate the separate literal
+   intake-origin boundary without rewriting the registry or original source
+   packets. Both `hanna-a381355` and `mccormack-zelinsky-2023-question-38` remain
+   on their current physical names until these gates pass. Legacy book helper
+   success establishes no paper migration acceptance.
 4. After those gates, review one same-repository mapping/alias change preserving
    all earlier aliases and record provider repository IDs before/after physical
    renames. Never create replacements. Exercise collection, authored-book and

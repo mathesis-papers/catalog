@@ -44,12 +44,13 @@ fn owner_merge(
 pub(super) fn authenticate(
     http: &Http,
     checkout: &Path,
-    repo: &str,
+    origin: &RepositoryOrigin,
     branch: &str,
     head: &str,
     registry: &Value,
     id: &str,
 ) -> Result<Value> {
+    let repo = origin.current();
     harness_call(
         &harness()?,
         &["paper-source-review", local_path(checkout)?, head, id],
@@ -71,6 +72,10 @@ pub(super) fn authenticate(
         "missing owner merge actor",
     )?;
     let metadata = api(http, repo, "")?;
+    ensure(
+        origin.provider_matches(&metadata),
+        "source admission provider identity differs",
+    )?;
     let permission = if metadata["full_name"] == repo
         && metadata["owner"]["type"] == "User"
         && metadata["owner"]["id"] == pr["merged_by"]["id"]
@@ -97,6 +102,10 @@ pub(super) fn authenticate(
         }
         ensure(page < 30, "source admission files exceed bound")?;
     }
+    ensure(
+        origin.provider_matches(&pr["base"]["repo"]),
+        "source admission belongs to another provider repository",
+    )?;
     owner_merge(repo, branch, number, &pr, &permission, &files, id)?;
     git(
         checkout,
@@ -132,7 +141,7 @@ pub(super) fn authenticate(
     // paper-source-review has validated these exact packet hashes with
     // the native shared source/audit validator against the original Git source.
     Ok(
-        json!({"kind":"protected-owner-maintenance-merge", "pull_url":pr["html_url"],
+        json!({"kind":"protected-owner-maintenance-merge", "pull_url":format!("https://github.com/{}/pull/{number}", origin.origin()),
         "head":pr["head"]["sha"],"merge_commit":pr["merge_commit_sha"],"actor":pr["merged_by"],
         "authority":permission,"evidence":evidence}),
     )

@@ -937,7 +937,17 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         let entries = &remote.entries;
         if let Some(entry) = entries.get(crate::paper_targets::REGISTRY) {
             let registry: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
-            crate::paper_targets::validate_repository_origin(&format!("{ORG}/{repo}"), &registry)?;
+            let continuity = entries
+                .get(crate::paper_targets::CONTINUITY_PATH)
+                .map(|entry| api.blob(repo, entry))
+                .transpose()?;
+            crate::paper_targets::authenticate_repository_origin(
+                &format!("{ORG}/{repo}"),
+                &registry,
+                &info,
+                &remote.parent,
+                continuity.as_deref(),
+            )?;
         }
         let migrated = entries.contains_key(".mathesis/book.json")
             && entries.contains_key(".mathesis/collection-history.json");
