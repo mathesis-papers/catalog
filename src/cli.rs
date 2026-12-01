@@ -2,7 +2,7 @@ use crate::{
     common::*,
     content, curation,
     github::{Github, Http, Ledger},
-    hosted, material_evidence,
+    hosted, material_evidence, paper_pipeline,
     provider::{self, Cma, Provider},
     publisher,
 };
@@ -27,6 +27,7 @@ impl Args {
             "source-only",
             "resume-only",
             "allow-request-registration",
+            "rehearsal",
         ];
         let mut i = 0;
         while i < raw.len() {
@@ -108,7 +109,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. Policy: existing pinned SDK JSON interfaces. prepare/plan are read-only; --apply, hosted reconcile/publish, and serial run explicitly authorize their existing effects.");
+        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources/plan/run/resume/status/publish reuse native source admission and existing publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -284,6 +285,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
         }
         "request-curation" => request_cli(&args),
         "curate-targets" => curate_cli(&args),
+        "paper-pipeline" => paper_pipeline_cli(&args),
         "hosted-materials" => hosted_cli(&args),
         "plan-content" => {
             let repo = args.path("repository")?;
@@ -346,6 +348,182 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
         "bootstrap" => bootstrap(&read(&args.path("spec")?)?),
         _ => Err(Error::Invalid(format!("unknown control {command}"))),
     }
+}
+fn paper_pipeline_cli(a: &Args) -> Result<()> {
+    use paper_pipeline::{Checkpoints, Phase};
+    let action = a.action()?;
+    if action == "resources" {
+        return print(&paper_pipeline::resources());
+    }
+    if action == "plan" {
+        let intake: paper_pipeline::Intake = serde_json::from_value(read(&a.path("intake")?)?)?;
+        let plan = paper_pipeline::plan(&a.path("paper-repository")?, &intake)?;
+        return print(
+            &json!({"key":plan["key"],"state":plan["phase"],"resources_sha256":plan["resources_sha256"],
+            "registry_sha256":plan["identity"]["registry_sha256"],"provider_calls":0,"proof_credit":false}),
+        );
+    }
+    ensure(
+        matches!(action, "run" | "resume" | "status" | "publish"),
+        "paper-pipeline action must be resources/plan/run/resume/status/publish",
+    )?;
+    let work = a.path("workspace")?;
+    let mut api = if a.flag("rehearsal") {
+        None
+    } else {
+        Some(Github::environment()?)
+    };
+    let config = if api.is_some() {
+        read(&a.root()?.join("production.json"))?
+    } else {
+        json!({})
+    };
+    let mut store: Box<dyn Checkpoints + '_> = if let Some(api) = api.as_mut() {
+        Box::new(Ledger::new(api, s(&config["state_repository"]))?)
+    } else {
+        Box::new(paper_pipeline::Rehearsal::open(&work.join("checkpoints"))?)
+    };
+    let mut run = if action == "run" {
+        ensure(
+            a.flag("apply") || a.flag("rehearsal"),
+            "live paper run requires --apply; use --rehearsal for isolated provider testing",
+        )?;
+        let intake: paper_pipeline::Intake = serde_json::from_value(read(&a.path("intake")?)?)?;
+        let planned = paper_pipeline::plan(&a.path("paper-repository")?, &intake)?;
+        let saved = store.get(s(&planned["key"]))?;
+        if let Some(saved) = saved {
+            ensure(
+                saved["kind"] == paper_pipeline::KIND
+                    && saved["identity"] == planned["identity"]
+                    && saved["source_bytes"] == planned["source_bytes"],
+                "saved paper intake/source drift",
+            )?;
+            saved
+        } else {
+            store.save(&planned)?;
+            planned
+        }
+    } else {
+        store
+            .get(a.get("key")?)?
+            .ok_or_else(|| Error::Invalid("original paper pipeline checkpoint absent".into()))?
+    };
+    ensure(
+        run["kind"] == paper_pipeline::KIND,
+        "not a paper pipeline checkpoint",
+    )?;
+    if action == "status" {
+        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+    }
+    if matches!(action, "run" | "resume") {
+        ensure(
+            a.flag("apply") || a.flag("rehearsal"),
+            "live paper resume requires --apply",
+        )?;
+        let backend = a.optional("provider").unwrap_or("local-codex");
+        ensure(
+            matches!(backend, "local-codex" | "cma"),
+            "provider must be local-codex or cma",
+        )?;
+        ensure(
+            !a.flag("rehearsal") || backend == "local-codex",
+            "rehearsal permits only sequential local Codex, no fresh CMA admissions",
+        )?;
+        let mut cma = if backend == "cma" {
+            Some(Cma::environment()?)
+        } else {
+            None
+        };
+        let workspace = if backend == "cma" {
+            hosted::workspaces()?["collection"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned()
+        } else {
+            "local".into()
+        };
+        if !a.flag("rehearsal") {
+            ensure(config["enabled"] == true, "producer disabled")?;
+        }
+        let execution = paper_pipeline::Execution {
+            backend,
+            workspace: &workspace,
+            work: &work,
+            capacity: (!a.flag("rehearsal"))
+                .then(|| config["authoring_concurrency"].as_u64().unwrap_or(1)),
+        };
+        let result = paper_pipeline::advance(
+            &mut run,
+            &mut *store,
+            cma.as_mut().map(|p| p as &mut dyn Provider),
+            &execution,
+        )?;
+        if result.state == Phase::AwaitingOwnerAdmission {
+            paper_pipeline::stage_bundle(&run, &mut *store, &work.join("owner-maintenance"))?;
+            let audit = paper_pipeline::original_audit(&run, &mut *store)?;
+            // Drop the ledger borrow before using its authenticated API. The
+            // next ledger reads current state and fences the final checkpoint.
+            if a.flag("apply") && !a.flag("rehearsal") {
+                let checkpoint = run.clone();
+                drop(store);
+                paper_pipeline::propose(&mut run, api.as_mut().unwrap(), &audit)?;
+                let mut ledger =
+                    Ledger::new(api.as_mut().unwrap(), s(&config["state_repository"]))?;
+                ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&checkpoint),
+                    "paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
+                ledger.save(&run)?;
+            }
+        }
+        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+    }
+    ensure(!a.flag("rehearsal"), "rehearsal cannot publish")?;
+    // Existing publisher prepares the whole admitted snapshot and seals its
+    // inputs. No new feed writer, owner validator or publication authority.
+    let root = a.root()?;
+    let stage = a.path("stage")?;
+    if !stage.exists() {
+        if let Err(error) = publisher::prepare(&a.path("catalog-binary")?, &root, &stage) {
+            run["phase"] = json!("needs_repair");
+            run["repair"]=json!("Inspect the original publisher preparation failure and incomplete stage. Preserve unique evidence, repair its input, and use a fresh sealed publisher stage; retain these source operations.");
+            run["last_error"] =
+                json!({"message":error.to_string(),"stage":"publication_prepare","at":now()});
+            store.save(&run)?;
+            return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+        }
+    }
+    if !stage.join("seal.json").is_file() {
+        run["phase"] = json!("needs_repair");
+        run["repair"]=json!("The original publisher stage is incomplete. Inspect its preparation diagnostics and retain unique evidence before preparing a fresh stage; do not replay source preparation.");
+        store.save(&run)?;
+        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+    }
+    paper_pipeline::observe_feed(
+        &mut run,
+        &read(&stage.join("output/site").join(crate::paper_targets::FEED))?,
+    )?;
+    store.save(&run)?;
+    if run["phase"] == "stale_source" {
+        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+    }
+    if a.flag("apply") {
+        let checkpoint = run.clone();
+        drop(store);
+        let mut receipts = json!({});
+        let published = publisher::apply(api.as_mut().unwrap(), &root, &stage, &mut receipts);
+        run["publication_receipts"] = receipts;
+        if let Err(error) = published {
+            run["phase"] = json!("awaiting_discovery");
+            run["repair"]=json!("Resume the original sealed publisher stage and inspect original publication receipts; do not regenerate provider work.");
+            run["last_error"] = json!({"message":error.to_string(),"at":now()});
+        } else if let Err(error) = paper_pipeline::readback(&mut run, &Http::new()?) {
+            run["last_error"] = json!({"message":error.to_string(),"at":now()});
+        }
+        let mut ledger = Ledger::new(api.as_mut().unwrap(), s(&config["state_repository"]))?;
+        ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&checkpoint),
+            "paper checkpoint advanced during publication; retain original stage/receipts and the other operator's update")?;
+        ledger.save(&run)?;
+    }
+    print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?)
 }
 fn request_cli(a: &Args) -> Result<()> {
     match a.action()? {

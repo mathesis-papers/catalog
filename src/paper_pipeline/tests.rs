@@ -1,0 +1,347 @@
+use super::*;
+
+fn run() -> Value {
+    let resource = resources();
+    let source="Synthetic rehearsal: for every natural number n, n + 0 = n. This fixture has no research credit.";
+    json!({"kind":KIND,"schema":KIND,"key":"a".repeat(64),"phase":"awaiting_preparation",
+        "identity":{"intake":{"repository":"fixture/paper","branch":"main","base_revision":"b".repeat(40),
+            "target_id":"add-zero","kind":"written-result","source":{"revision":"b".repeat(40),"path":"source.md",
+                "sha256":sha(source.as_bytes()),"locator":"Whole synthetic statement","authors":["Synthetic author"],"prior_credit":"Transport rehearsal; no research credit"}}},
+        "registry":{"environment":{"lean_toolchain":"leanprover/lean4:v4.35.0","mathlib_revision":"56a005855ea17e0b0958f73ec801ae140b0a1679"}},
+        "source_bytes":source,"resources_sha256":sha(&packed(&resource)),"resources":resource})
+}
+
+#[test]
+fn both_providers_receive_the_same_owned_policy_source_and_profile() {
+    let run = run();
+    let local = operation(
+        &run,
+        "proposal",
+        "local-codex",
+        "collection",
+        provider::ORIGIN,
+    )
+    .unwrap();
+    let hosted = operation(&run, "proposal", "cma", "collection", provider::ORIGIN).unwrap();
+    assert_eq!(local["request"], hosted["request"]);
+    assert_eq!(local["key"], hosted["key"]);
+    assert_eq!(local["request"]["profile"]["model"], "gpt-6.2-sol");
+    assert_eq!(local["request"]["profile"]["reasoning_effort"], "high");
+    let prompt = s(&local["request"]["initial_message"]);
+    assert!(prompt.contains(POLICY));
+    assert!(prompt.contains(&sha(POLICY.as_bytes())));
+    assert!(prompt.contains(s(&run["source_bytes"])));
+    assert!(!prompt.contains("/Users/macstudio/"));
+    assert_ne!(
+        operation_key(&run, "proposal"),
+        operation_key(&run, "audit")
+    );
+    let mut broken = run.clone();
+    broken["resources"]["policy"] = json!("changed without pin");
+    assert!(operation(&broken, "proposal", "cma", "collection", provider::ORIGIN).is_err());
+}
+
+#[test]
+fn material_recovery_does_not_take_paper_or_unknown_saved_jobs() {
+    let material = json!({"schema":"mathesis.cma-content.v1","phase":"intent","identity":{"paper":{"id":"legacy-work"}},"opaque":{"retain":true}});
+    assert!(crate::hosted::owns_material_job(&material));
+    for kind in [
+        KIND,
+        OPERATION,
+        "mathesis.target-preparation.v1",
+        "future-owner-protocol",
+    ] {
+        let mut separate = material.clone();
+        separate["kind"] = json!(kind);
+        assert!(!crate::hosted::owns_material_job(&separate));
+        assert_eq!(separate["opaque"], material["opaque"]);
+    }
+    assert!(!crate::hosted::owns_material_job(
+        &json!({"schema":"future.saved.v2","phase":"intent"})
+    ));
+    assert!(!crate::hosted::owns_material_job(&run()));
+}
+
+struct Uncertain {
+    calls: Vec<(String, String, Vec<u8>)>,
+}
+impl Provider for Uncertain {
+    fn facts(&mut self, _: &str, _: &str) -> Result<String> {
+        Ok("sandbox".into())
+    }
+    fn call(
+        &mut self,
+        _: &str,
+        method: &str,
+        path: &str,
+        body: Option<&[u8]>,
+        key: Option<&str>,
+        _: bool,
+    ) -> Result<Option<Value>> {
+        assert_eq!(method, "POST");
+        assert_eq!(path, "/api/v1/agents");
+        self.calls
+            .push((path.into(), key.unwrap().into(), body.unwrap().to_vec()));
+        Err(Error::Uncertain("synthetic lost create receipt".into()))
+    }
+}
+#[test]
+fn uncertain_create_keeps_original_request_identity_and_unknown_jobs() {
+    let root = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(root.path()).unwrap();
+    let unknown = json!({"key":"f".repeat(64),"kind":"future-owner-job","phase":"unknown","opaque":{"keep":[1,2]}});
+    store.save(&unknown).unwrap();
+    let mut run = run();
+    store.save(&run).unwrap();
+    let mut provider = Uncertain { calls: Vec::new() };
+    let execution = Execution {
+        backend: "cma",
+        workspace: "collection",
+        work: root.path(),
+        capacity: None,
+    };
+    assert_eq!(
+        advance(&mut run, &mut store, Some(&mut provider), &execution)
+            .unwrap()
+            .state,
+        Phase::ProviderUncertain
+    );
+    let original = store
+        .get(&operation_key(&run, "proposal"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(original["phase"], "intent");
+    assert_eq!(
+        advance(&mut run, &mut store, Some(&mut provider), &execution)
+            .unwrap()
+            .state,
+        Phase::ProviderUncertain
+    );
+    assert_eq!(provider.calls.len(), 2);
+    assert_eq!(provider.calls[0], provider.calls[1]);
+    assert_eq!(store.get(s(&unknown["key"])).unwrap().unwrap(), unknown);
+    assert!(run["proposal"].is_null());
+    assert_eq!(run["proof_credit"], Value::Null);
+}
+
+#[test]
+fn local_crash_without_completed_output_never_spawns_a_replacement() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let run = run();
+    let mut op = operation(&run, "proposal", "local-codex", "local", provider::ORIGIN).unwrap();
+    op["phase"] = json!("authoring");
+    op["local_started"] = json!(true);
+    op["unknown_saved_field"] = json!({"preserve":true});
+    store.save(&op).unwrap();
+    assert!(matches!(
+        local_codex(&mut op, &mut store, temp.path(), 1),
+        Err(Error::Uncertain(_))
+    ));
+    assert_eq!(op["phase"], "authoring");
+    assert!(op["local_pid"].is_null());
+    assert_eq!(op["unknown_saved_field"]["preserve"], true);
+}
+
+#[test]
+fn original_output_is_immutable_and_recovery_reads_it_without_provider_calls() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let run = run();
+    let mut op = operation(&run, "proposal", "local-codex", "local", provider::ORIGIN).unwrap();
+    let bytes = b"{this malformed original is evidence, not a reason for another paid operation}";
+    op["output_sha256"] = json!(sha(bytes));
+    op["phase"] = json!("awaiting_review");
+    let path = output_path(&op, "proposal");
+    store.preserve(&op, &path, bytes).unwrap();
+    assert!(store.preserve(&op, &path, b"replacement").is_err());
+    assert_eq!(
+        stage_output(
+            &run,
+            "proposal",
+            "local-codex",
+            "local",
+            &mut None,
+            &mut store,
+            temp.path(),
+            None
+        )
+        .unwrap()
+        .unwrap(),
+        bytes
+    );
+    assert!(serde_json::from_slice::<Value>(bytes).is_err());
+}
+
+#[test]
+fn compilation_or_model_ready_labels_cannot_produce_public_readiness() {
+    let mut run = run();
+    run["proposal"] = json!({"target":{"target_digest":"c".repeat(64)}});
+    let row = json!({"identity":"fixture/paper/add-zero","source_blob_sha256":run["identity"]["intake"]["source"]["sha256"],
+        "target_sha256":"c".repeat(64),"environment":run["registry"]["environment"],"state":"ready"});
+    observe_feed(
+        &mut run,
+        &json!({"schema":"mathesis.paper-targets-index.v1","targets":[row]}),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "awaiting_owner_admission");
+    assert!(run["readback"].is_null());
+    let mut row = run["publication"].clone();
+    row["admission"]["owner_admission"] = json!({"actual_owner_merge":"fixture only"});
+    row["state"] = json!("preparing");
+    observe_feed(
+        &mut run,
+        &json!({"schema":"mathesis.paper-targets-index.v1","targets":[row]}),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "awaiting_elaboration");
+    let mut row = run["publication"].clone();
+    row["source_blob_sha256"] = json!("0".repeat(64));
+    observe_feed(
+        &mut run,
+        &json!({"schema":"mathesis.paper-targets-index.v1","targets":[row]}),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "stale_source");
+}
+
+struct PublicReadback {
+    feed: Value,
+    snapshot: Value,
+}
+impl crate::doi::Fetch for PublicReadback {
+    fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+        if url.ends_with("paper-targets-index.json") {
+            Ok(packed(&self.feed))
+        } else if url.ends_with("/api/v1/formalization-requests") {
+            Ok(packed(&self.snapshot))
+        } else {
+            panic!("unexpected public read {url}")
+        }
+    }
+}
+#[test]
+fn public_completion_needs_both_exact_feed_and_existing_api_readback() {
+    let mut run = run();
+    run["proposal"] = json!({"target":{"target_digest":"c".repeat(64)}});
+    let row = json!({"identity":"fixture/paper/add-zero","source_blob_sha256":run["identity"]["intake"]["source"]["sha256"],
+        "target_sha256":"c".repeat(64),"environment":run["registry"]["environment"],"state":"ready",
+        "admission":{"owner_admission":{"fixture_only":true}},"elaboration":{"fixture_only":true},
+        "source_sha256":"d".repeat(64),"registry_revision":"e".repeat(40),"registry_sha256":"f".repeat(64),"harness_revision":"b".repeat(40)});
+    let mut public = PublicReadback {
+        feed: json!({"schema":"mathesis.paper-targets-index.v1","targets":[row]}),
+        snapshot: json!({"revision":1,"paper_targets":[]}),
+    };
+    assert!(readback(&mut run, &public).is_err());
+    assert_eq!(run["phase"], "awaiting_discovery");
+    public.snapshot["paper_targets"] = public.feed["targets"].clone();
+    readback(&mut run, &public).unwrap();
+    assert_eq!(run["phase"], "published");
+    public.snapshot["paper_targets"][0]["registry_sha256"] = json!("0".repeat(64));
+    assert!(readback(&mut run, &public).is_err());
+    assert_eq!(run["phase"], "awaiting_discovery");
+    public.feed["targets"] = json!([]);
+    readback(&mut run, &public).unwrap();
+    assert!(run["publication"].is_null());
+    assert_eq!(run["phase"], "awaiting_discovery");
+}
+
+#[test]
+fn missing_owner_admission_and_closed_maintenance_remain_gates() {
+    let mut run = run();
+    run["phase"] = json!("awaiting_owner_admission");
+    run["audit"] = json!({"disposition":"supported"});
+    assert!(bundle(&run, None, b"{}").is_err());
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let execution = Execution {
+        backend: "local-codex",
+        workspace: "local",
+        work: temp.path(),
+        capacity: None,
+    };
+    assert_eq!(
+        advance(&mut run, &mut store, None, &execution)
+            .unwrap()
+            .state,
+        Phase::AwaitingOwnerAdmission
+    );
+    assert!(store.jobs().unwrap().is_empty());
+}
+
+#[test]
+#[ignore = "requires caller-built native harness; executes core policy, no Lean or provider calls"]
+fn native_validator_rejects_live_packet_tampering() {
+    // The same preflight invoked by production is exercised against preserved
+    // output of the optional one-process-at-a-time product rehearsal.
+    let path =
+        std::env::var_os("MATHESIS_PAPER_REHEARSAL_RUN").expect("completed run checkpoint path");
+    let run = read(Path::new(&path)).unwrap();
+    let input = json!({"registry":run["registry"],"target_id":run["identity"]["intake"]["target_id"],
+        "proposal":run["proposal"],"audit":run["audit"],"source":run["source_bytes"]});
+    let valid = preparation("paper-validate", input.clone()).unwrap();
+    assert_eq!(valid["admitted"], false);
+    let mut weaker = input.clone();
+    weaker["proposal"]["target"]["lean"] =
+        json!("import Mathlib\ndef wishpool_target_prop : Prop := True\n");
+    assert!(preparation("paper-validate", weaker).is_err());
+    let mut drift = input.clone();
+    drift["source"] = json!("changed original manuscript");
+    assert!(preparation("paper-validate", drift).is_err());
+    let mut missing = input;
+    missing["audit"]["clauses"][0]["nonvacuity"] = json!("");
+    assert!(preparation("paper-validate", missing).is_err());
+}
+
+#[test]
+#[ignore = "requires caller-built native proof harness and retained live provider checkpoint; no model/Lean calls"]
+fn cli_resumes_live_outputs_through_native_preflight_without_reauthoring() {
+    let path = PathBuf::from(
+        std::env::var_os("MATHESIS_PAPER_REHEARSAL_RUN").expect("live run checkpoint"),
+    );
+    let original = read(&path).unwrap();
+    let checkpoints = path.parent().unwrap().parent().unwrap();
+    let temporary = tempfile::tempdir().unwrap();
+    crate::collection::copy_tree(checkpoints, &temporary.path().join("checkpoints")).unwrap();
+    let operations: Vec<_> = ["proposal", "audit"]
+        .into_iter()
+        .map(|stage| {
+            let key = operation_key(&original, stage);
+            let path = temporary
+                .path()
+                .join(format!("checkpoints/jobs/{key}.json"));
+            (path.clone(), fs::read(path).unwrap())
+        })
+        .collect();
+    crate::cli::execute(vec![
+        "paper-pipeline".into(),
+        "resume".into(),
+        "--key".into(),
+        s(&original["key"]).into(),
+        "--workspace".into(),
+        temporary.path().to_str().unwrap().into(),
+        "--provider".into(),
+        "local-codex".into(),
+        "--rehearsal".into(),
+    ])
+    .unwrap();
+    let current = read(
+        &temporary
+            .path()
+            .join(format!("checkpoints/jobs/{}.json", s(&original["key"]))),
+    )
+    .unwrap();
+    assert_eq!(current["phase"], "awaiting_owner_admission");
+    assert_eq!(
+        current["validation"]["state"],
+        "awaiting_pinned_elaboration_and_owner_review"
+    );
+    for (path, bytes) in operations {
+        assert_eq!(fs::read(path).unwrap(), bytes);
+    }
+    let registry = read(&temporary.path().join("owner-maintenance/lean/targets.json")).unwrap();
+    let id = s(&original["identity"]["intake"]["target_id"]);
+    assert_eq!(registry["targets"][id]["state"], "preparing");
+    assert!(registry["targets"][id]["review"]["evidence"].is_null());
+    assert_eq!(current["proof_credit"], false);
+}

@@ -20,6 +20,8 @@ pub mod hosted;
 pub mod material_evidence;
 pub mod pages;
 #[cfg(feature = "pipeline")]
+pub mod paper_pipeline;
+#[cfg(feature = "pipeline")]
 pub mod paper_targets;
 #[cfg(feature = "pipeline")]
 pub mod products;

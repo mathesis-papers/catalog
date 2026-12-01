@@ -443,12 +443,25 @@ pub fn material(action: &str, fields: Value) -> Result<Value> {
     )
 }
 pub fn capacity_phase(job: &Value) -> &str {
-    if job["kind"] == "mathesis.target-preparation.v1"
-        && matches!(
-            s(&job["phase"]),
-            "awaiting_review" | "awaiting_maintenance" | "stale" | "needs_attention"
-        )
-    {
+    // The paper run coordinates stages; only its original provider operations
+    // consume capacity. Keep their phases under the existing resource policy.
+    #[cfg(feature = "pipeline")]
+    if job["kind"] == "mathesis.paper-pipeline.v1" {
+        return if serde_json::from_value::<crate::paper_pipeline::Phase>(job["phase"].clone())
+            .is_ok()
+        {
+            "published"
+        } else {
+            s(&job["phase"])
+        };
+    }
+    if matches!(
+        s(&job["kind"]),
+        "mathesis.target-preparation.v1" | "mathesis.paper-preparation.v1"
+    ) && matches!(
+        s(&job["phase"]),
+        "awaiting_review" | "awaiting_maintenance" | "stale" | "needs_attention"
+    ) {
         if !s(&job["agent_id"]).is_empty() && job["cleanup_complete"] != true {
             "authoring"
         } else {

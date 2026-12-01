@@ -1,6 +1,6 @@
 use crate::{
     common::*,
-    content, curation,
+    content,
     github::{Api, Http, Ledger, APP, ORG, SITE},
     material_evidence,
     provider::{self, Provider},
@@ -413,6 +413,16 @@ pub fn reconcile_saved(
     )
 }
 
+pub(crate) fn owns_material_job(job: &Value) -> bool {
+    // Historical/current material intents have no kind discriminator. Do not
+    // send paper preparation or an unknown saved protocol into render recovery.
+    job["schema"] == "mathesis.cma-content.v1"
+        && job["kind"].is_null()
+        && job["identity"]["paper"]["id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty())
+}
+
 fn reconcile_with_readback(
     root: &Path,
     workspace: &Path,
@@ -427,10 +437,7 @@ fn reconcile_with_readback(
     let all = ledger.jobs()?;
     let capacity = config["authoring_concurrency"].as_u64().unwrap_or(1);
     admission(&all, capacity)?;
-    let mut jobs: Vec<_> = all
-        .into_iter()
-        .filter(|j| j["kind"] != curation::KIND)
-        .collect();
+    let mut jobs: Vec<_> = all.into_iter().filter(owns_material_job).collect();
     let mut ready = None;
     let works = read(&root.join("works.json"))?;
     let http = Http::new()?;
@@ -596,7 +603,7 @@ fn reconcile_with_readback(
     let slots = admission(&fresh, capacity)?;
     let known: BTreeSet<_> = fresh
         .iter()
-        .filter(|j| j["kind"] != curation::KIND)
+        .filter(|j| owns_material_job(j))
         .map(|j| {
             (
                 s(&j["identity"]["paper"]["id"]).to_owned(),
