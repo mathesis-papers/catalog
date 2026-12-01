@@ -39,6 +39,22 @@ fn evidence_path(key: &str, name: &str) -> String {
     format!("whole-paper/{key}/{name}.json")
 }
 
+fn child_context(
+    plan: &Plan,
+    handoff: &Handoff,
+    candidate: &source::Candidate,
+    path: &str,
+    digest: &Value,
+) -> Result<Value> {
+    let mut context = json!({"plan_key":plan.key,"handoff_sha256":digest,
+        "handoff_path":path,"candidate":candidate,"inventory":handoff.inventory,
+        "scope":"Discovery only; preserve exact prerequisites and original credit. No target/source/proof admission."});
+    if let Some(claimed_uses) = &handoff.claimed_uses {
+        context["claimed_uses"] = serde_json::to_value(claimed_uses)?;
+    }
+    Ok(context)
+}
+
 pub fn outcome(run: &Value) -> Result<Outcome> {
     Ok(Outcome {
         schema: KIND.into(),
@@ -243,9 +259,7 @@ fn advance_with_planner(
                 .iter()
                 .find(|c| &c.entry_id == entry_id)
                 .unwrap();
-            let context = json!({"plan_key":plan.key,"handoff_sha256":run["handoff_sha256"],
-                "handoff_path":path,"candidate":candidate,"inventory":handoff.inventory,
-                "scope":"Discovery only; preserve exact prerequisites and original credit. No target/source/proof admission."});
+            let context = child_context(&plan, &handoff, candidate, &path, &run["handoff_sha256"])?;
             let existing: Vec<_> = arr(&run["children"])
                 .iter()
                 .filter(|c| c["entry_id"] == *entry_id)

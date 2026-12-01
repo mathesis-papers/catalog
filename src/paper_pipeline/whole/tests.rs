@@ -1088,3 +1088,209 @@ fn cli_plan_reads_selected_real_paper_and_installed_registry() {
     assert_eq!(run["phase"], "awaiting_preparation");
     assert!(run["handoff"].is_null());
 }
+
+#[test]
+#[ignore = "caller-selected historical PRODUCT checkpoint roots, read-only replay; no model or audit creation"]
+fn original_hanna_v1_products_remain_rejected_before_future_audit() {
+    let roots: Vec<String> = serde_json::from_str(
+        &std::env::var("MATHESIS_V1_HANNA_PRODUCT_ROOTS")
+            .expect("JSON array of two original checkpoint roots"),
+    )
+    .unwrap();
+    assert_eq!(roots.len(), 2);
+    for (root, length, expected) in [
+        (
+            &roots[0],
+            87790,
+            "093cf7f4a02d1315fe08f38a48edafd771c108ad3a06dede8d3e2a1ecf4b01fd",
+        ),
+        (
+            &roots[1],
+            77416,
+            "932fea04c5eecf6ee9cbfc7a2323ab975646d7fabea51fb0f760d24fe2da5212",
+        ),
+    ] {
+        let root = Path::new(root);
+        let plans: Vec<_> = std::fs::read_dir(root.join("whole-paper"))
+            .unwrap()
+            .map(|e| e.unwrap().path().join("plan.json"))
+            .collect();
+        assert_eq!(plans.len(), 1);
+        let plan_bytes = std::fs::read(&plans[0]).unwrap();
+        let plan: Plan = serde_json::from_slice(&plan_bytes).unwrap();
+        assert_eq!(
+            plan.resources["schema"],
+            "mathesis.whole-paper-resources.v1"
+        );
+        source::validate_plan(&plan).unwrap();
+        let key = source::operation_key(&plan, Stage::Proposal);
+        let output_path = root
+            .join("paper-sources")
+            .join(&key)
+            .join("whole-paper-proposal.json");
+        let original = std::fs::read(&output_path).unwrap();
+        assert_eq!(original.len(), length);
+        assert_eq!(sha(&original), expected);
+        let saved: Value = serde_json::from_slice(
+            &std::fs::read(root.join("jobs").join(format!("{key}.json"))).unwrap(),
+        )
+        .unwrap();
+        let rebuilt = source::operation(
+            &plan,
+            Stage::Proposal,
+            None,
+            s(&saved["execution_backend"]),
+            s(&saved["request"]["workspace_id"]),
+            s(&saved["cma_origin"]),
+        )
+        .unwrap();
+        assert!(same_paper_request(&saved["request"], &rebuilt["request"]).unwrap());
+        assert_eq!(
+            provider::request_bytes(&saved).unwrap(),
+            s(&saved["request_serialized"]).as_bytes()
+        );
+        assert!(source::validate_proposal(&plan, &original)
+            .unwrap_err()
+            .to_string()
+            .contains("facet"));
+        assert!(source::operation(
+            &plan,
+            Stage::Audit,
+            Some(&original),
+            "local-codex",
+            "local",
+            crate::provider::ORIGIN
+        )
+        .is_err());
+        // Resume only copied PRODUCT JSON, never worker reasoning/log files.
+        let mut run: Value = serde_json::from_slice(
+            &fs::read(root.join("jobs").join(format!("{}.json", plan.key))).unwrap(),
+        )
+        .unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Rehearsal::open(temp.path()).unwrap();
+        store.save(&run).unwrap();
+        store
+            .preserve(
+                &saved,
+                &super::super::output_path(&saved, "whole-paper-proposal"),
+                &original,
+            )
+            .unwrap();
+        let before = fs::read(temp.path().join(format!("jobs/{key}.json"))).unwrap();
+        let local = Execution {
+            backend: "local-codex",
+            workspace: "local",
+            work: temp.path(),
+            capacity: None,
+        };
+        for _ in 0..2 {
+            let outcome = advance_with_planner(&mut run, &mut store, None, &local, |_| {
+                panic!("rejected V1 cannot start children")
+            })
+            .unwrap();
+            assert_eq!(outcome.state, Phase::NeedsRepair);
+            assert!(s(&run["last_error"]["message"]).contains("facet"));
+            assert!(store
+                .get(&source::operation_key(&plan, Stage::Audit))
+                .unwrap()
+                .is_none());
+            assert_eq!(
+                fs::read(temp.path().join(format!("jobs/{key}.json"))).unwrap(),
+                before
+            );
+            assert_eq!(
+                store
+                    .bytes(&super::super::output_path(&saved, "whole-paper-proposal"))
+                    .unwrap()
+                    .unwrap(),
+                original
+            );
+        }
+        assert_eq!(std::fs::read(output_path).unwrap(), original);
+        assert_eq!(std::fs::read(&plans[0]).unwrap(), plan_bytes);
+    }
+}
+
+#[test]
+fn frozen_v1_child_context_is_byte_identical_and_v2_index_tampering_fails_recovery() {
+    let frozen: Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/whole-paper/v1-replay.json"
+    ))
+    .unwrap();
+    let plan: Plan = serde_json::from_value(frozen["plan"].clone()).unwrap();
+    let handoff = source::validate(
+        &plan,
+        s(&frozen["proposal_utf8"]).as_bytes(),
+        s(&frozen["audit_utf8"]).as_bytes(),
+    )
+    .unwrap();
+    let context = child_context(
+        &plan,
+        &handoff,
+        &handoff.candidates[0],
+        &evidence_path(&plan.key, "handoff"),
+        &frozen["handoff_sha256"],
+    )
+    .unwrap();
+    assert_eq!(sha(&packed(&context)), frozen["child_context_sha256"]);
+    assert!(context.get("claimed_uses").is_none());
+
+    let plan = fixture();
+    let (proposal, audit) = packets(&plan);
+    let handoff = source::validate(&plan, &proposal, &audit).unwrap();
+    let canonical = serde_json::to_value(&handoff).unwrap();
+    assert_eq!(handoff.schema, "mathesis.whole-paper-handoff.v2");
+    let digest = json!(sha(&packed(&canonical)));
+    let context = child_context(
+        &plan,
+        &handoff,
+        &handoff.candidates[0],
+        &evidence_path(&plan.key, "handoff"),
+        &digest,
+    )
+    .unwrap();
+    assert_eq!(context["claimed_uses"], canonical["claimed_uses"]);
+    assert_eq!(context["claimed_uses"]["proposal_sha256"], sha(&proposal));
+    assert_eq!(context["inventory"], canonical["inventory"]);
+    for change in 0..4 {
+        let mut damaged = canonical.clone();
+        match change {
+            0 => damaged["claimed_uses"]["entries"]["least-extension"]["statement"] = json!([]),
+            1 => damaged["claimed_uses"]["proposal_sha256"] = json!("0".repeat(64)),
+            2 => damaged["claimed_uses"]["schema"] = json!("mathesis.whole-paper-claimed-uses.v3"),
+            _ => {
+                damaged.as_object_mut().unwrap().remove("claimed_uses");
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Rehearsal::open(temp.path()).unwrap();
+        let mut run = start(plan.clone()).unwrap();
+        run["handoff"] = damaged.clone();
+        run["handoff_path"] = json!(evidence_path(&plan.key, "handoff"));
+        run["handoff_sha256"] = json!(sha(&packed(&damaged)));
+        store
+            .preserve(&run, s(&run["handoff_path"]), &packed(&damaged))
+            .unwrap();
+        let mut provider = Replay::new(&plan, proposal.clone(), audit.clone());
+        for _ in 0..2 {
+            let result = advance_with_planner(
+                &mut run,
+                &mut store,
+                Some(&mut provider),
+                &execution(temp.path()),
+                |_| panic!("tampered handoff cannot start a child"),
+            )
+            .unwrap();
+            assert_eq!(result.state, Phase::NeedsRepair);
+            assert!(s(&run["last_error"]["message"]).contains("saved whole-paper handoff differs"));
+            assert_eq!(run["handoff"], damaged);
+            assert_eq!(
+                store.bytes(s(&run["handoff_path"])).unwrap().unwrap(),
+                packed(&damaged)
+            );
+            assert!(run["children"].as_array().unwrap().is_empty());
+        }
+        assert_eq!(provider.creates.len(), 2);
+    }
+}

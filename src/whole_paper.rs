@@ -17,8 +17,62 @@ pub const AUDIT_SCHEMA: &str = "mathesis.whole-paper-audit.v1";
 pub const SOURCE_LIMIT: usize = 2 * 1024 * 1024;
 const REGISTRY_LIMIT: usize = 32 * 1024 * 1024;
 const ENTRIES_LIMIT: usize = 64;
+#[cfg(test)]
 const POLICY: &str = include_str!("../resources/whole-paper-v1.md");
+#[cfg(test)]
 const SCHEMA: &str = include_str!("../contracts/whole-paper-v1.schema.json");
+const POLICY_V2: &str = include_str!("../resources/whole-paper-v2.md");
+const SCHEMA_V2: &str = include_str!("../contracts/whole-paper-v2.schema.json");
+
+/// Saved resources select semantics. Never infer a version from producer bytes
+/// or this executable's current defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Version {
+    V1,
+    V2,
+}
+impl Version {
+    fn proposal(self) -> &'static str {
+        match self {
+            Self::V1 => PROPOSAL_SCHEMA,
+            Self::V2 => "mathesis.whole-paper-decomposition.v2",
+        }
+    }
+    fn audit(self) -> &'static str {
+        match self {
+            Self::V1 => AUDIT_SCHEMA,
+            Self::V2 => "mathesis.whole-paper-audit.v2",
+        }
+    }
+    fn handoff(self) -> &'static str {
+        match self {
+            Self::V1 => "mathesis.whole-paper-handoff.v1",
+            Self::V2 => "mathesis.whole-paper-handoff.v2",
+        }
+    }
+}
+fn version(plan: &Plan) -> Result<Version> {
+    let contract: Value = serde_json::from_str(s(&plan.resources["contract"]))?;
+    match (s(&plan.resources["schema"]), s(&contract["$id"])) {
+        ("mathesis.whole-paper-resources.v1", "mathesis.whole-paper.v1") => Ok(Version::V1),
+        ("mathesis.whole-paper-resources.v2", "mathesis.whole-paper.v2")
+            if contract["$defs"]["decomposition"]["properties"]["schema"]["const"]
+                == Version::V2.proposal()
+                && contract["$defs"]["audit"]["properties"]["schema"]["const"]
+                    == Version::V2.audit()
+                && contract["$defs"]["handoff"]["properties"]["schema"]["const"]
+                    == Version::V2.handoff()
+                && contract["$defs"]["plan"]["properties"]["resources"]["properties"]["schema"]
+                    ["const"]
+                    == "mathesis.whole-paper-resources.v2" =>
+        {
+            Ok(Version::V2)
+        }
+        _ => Err(Error::Invalid(
+            "unknown or mismatched saved whole-paper contract version".into(),
+        )),
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -90,7 +144,7 @@ fn digest(text: &str) -> bool {
 
 /// The caller passes paper_pipeline::resources(). Model, effort, deadline and
 /// output cap are inherited verbatim; this is not a second execution policy.
-pub fn resources(execution: &Value) -> Result<Value> {
+fn validate_execution(execution: &Value) -> Result<()> {
     ensure(
         execution["schema"] == "mathesis.paper-execution-policy.v1"
             && prose(s(&execution["model"]))
@@ -107,9 +161,14 @@ pub fn resources(execution: &Value) -> Result<Value> {
             && prose(s(&execution["intake_schema"])),
         "complete current native paper execution policy required",
     )?;
-    Ok(json!({"schema":"mathesis.whole-paper-resources.v1",
-        "execution_policy":execution, "instructions":POLICY,"instructions_sha256":sha(POLICY.as_bytes()),
-        "contract":SCHEMA,"contract_sha256":sha(SCHEMA.as_bytes())}))
+    Ok(())
+}
+
+pub fn resources(execution: &Value) -> Result<Value> {
+    validate_execution(execution)?;
+    Ok(json!({"schema":"mathesis.whole-paper-resources.v2",
+        "execution_policy":execution, "instructions":POLICY_V2,"instructions_sha256":sha(POLICY_V2.as_bytes()),
+        "contract":SCHEMA_V2,"contract_sha256":sha(SCHEMA_V2.as_bytes())}))
 }
 
 /// Git reads only. No checkout, filters, hooks, candidate execution or writes.
@@ -268,6 +327,22 @@ pub fn plan_from_bytes(
     target_bytes: &BTreeMap<String, Vec<u8>>,
     execution: &Value,
 ) -> Result<Plan> {
+    plan_from_bytes_with_resources(
+        input,
+        source_bytes,
+        registry_bytes,
+        target_bytes,
+        resources(execution)?,
+    )
+}
+
+fn plan_from_bytes_with_resources(
+    input: &Input,
+    source_bytes: &BTreeMap<String, Vec<u8>>,
+    registry_bytes: &[u8],
+    target_bytes: &BTreeMap<String, Vec<u8>>,
+    resources: Value,
+) -> Result<Plan> {
     validate_input(input)?;
     ensure(
         source_bytes.len() == input.members.len()
@@ -354,7 +429,6 @@ pub fn plan_from_bytes(
         blocks.len() <= 2048,
         "too many source blocks; no silent truncated decomposition",
     )?;
-    let resources = resources(execution)?;
     let registry_sha256 = sha(registry_bytes);
     let key = sha(&packed(
         &json!({"schema":INPUT_SCHEMA,"input":input,"registry_sha256":registry_sha256,"registry":registry,
@@ -380,18 +454,16 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
     // Validate the retained contract intrinsically. Comparing to this binary's
     // current include_str! bytes would strand an original operation after a
     // documentation/policy deployment and would invite paid reauthoring.
-    resources(&plan.resources["execution_policy"])?;
-    let contract: Value = serde_json::from_str(s(&plan.resources["contract"]))?;
+    validate_execution(&plan.resources["execution_policy"])?;
+    version(plan)?;
     ensure(
         plan.schema == "mathesis.whole-paper-plan.v1"
             && digest(&plan.registry_sha256)
-            && plan.resources["schema"] == "mathesis.whole-paper-resources.v1"
             && prose(s(&plan.resources["instructions"]))
             && plan.resources["instructions_sha256"]
                 == sha(s(&plan.resources["instructions"]).as_bytes())
             && prose(s(&plan.resources["contract"]))
-            && plan.resources["contract_sha256"] == sha(s(&plan.resources["contract"]).as_bytes())
-            && contract["$id"] == "mathesis.whole-paper.v1",
+            && plan.resources["contract_sha256"] == sha(s(&plan.resources["contract"]).as_bytes()),
         "saved whole-paper resources differ",
     )?;
     let sources = plan
@@ -404,12 +476,12 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
         .iter()
         .map(|(id, text)| (id.clone(), text.as_bytes().to_vec()))
         .collect();
-    let rebuilt = plan_from_bytes(
+    let rebuilt = plan_from_bytes_with_resources(
         &plan.input,
         &sources,
         &packed(&plan.registry),
         &targets,
-        &plan.resources["execution_policy"],
+        plan.resources.clone(),
     )?;
     let key = sha(&packed(
         &json!({"schema":INPUT_SCHEMA,"input":plan.input,"registry_sha256":plan.registry_sha256,"registry":plan.registry,
@@ -469,10 +541,16 @@ pub fn operation(
         Stage::Audit => "whole-paper-audit",
     };
     let destination = format!("mathesis-content/{key}/{stage_name}.json");
-    let packet = json!({"stage":stage,"plan":plan,"producer_operation":operation_key(plan,Stage::Proposal),
+    let mut packet = json!({"stage":stage,"plan":plan,"producer_operation":operation_key(plan,Stage::Proposal),
         "auditor_operation":operation_key(plan,Stage::Audit),"proposal":proposal,
         "proposal_original_utf8":proposal_bytes.map(std::str::from_utf8).transpose().map_err(|_|Error::Invalid("proposal must be UTF-8".into()))?,
         "proposal_sha256":proposal_bytes.map(sha)});
+    if version(plan)? == Version::V2 {
+        if let (Some(proposal), Some(bytes)) = (&proposal, proposal_bytes) {
+            packet["claimed_uses"] =
+                serde_json::to_value(derive_claimed_uses(plan, proposal, bytes))?;
+        }
+    }
     let prompt = format!("{}\n\nComplete host packet:\n{}\n\nReturn only the prescribed JSON. For CMA save exactly those same output bytes to {destination} under the existing worktree (the sole allowed write). Local Codex returns them as its final answer for host preservation.",s(&plan.resources["instructions"]),serde_json::to_string(&packet)?);
     ensure(
         prompt.len() <= 3 * 1024 * 1024,
@@ -714,9 +792,10 @@ fn sourced(
 
 pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
     validate_plan(plan)?;
+    let version = version(plan)?;
     let output: Decomposition = parse(plan, bytes)?;
     ensure(
-        output.schema == PROPOSAL_SCHEMA
+        output.schema == version.proposal()
             && output.plan_key == plan.key
             && output.producer_operation == operation_key(plan, Stage::Proposal)
             && argument(&output.story)
@@ -750,7 +829,7 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
         for clause in &entry.clauses {
             ensure(
                 id(&clause.id)
-                    && !clause.facets.is_empty()
+                    && (version == Version::V2 || !clause.facets.is_empty())
                     && clause.facets.len() <= 11
                     && clauses.insert(clause.id.as_str(), clause).is_none(),
                 "duplicate/empty exact clause",
@@ -758,8 +837,13 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
             bounds.push(bind(plan, &clause.source)?);
         }
         entry_bounds.insert(entry.id.as_str(), bounds);
-        sourced(&entry.prerequisites, &clauses, Some(Facet::Prerequisites))?;
-        sourced(&entry.assessment, &clauses, Some(Facet::Credit))?;
+        let required_facet = |facet| (version == Version::V1).then_some(facet);
+        sourced(
+            &entry.prerequisites,
+            &clauses,
+            required_facet(Facet::Prerequisites),
+        )?;
+        sourced(&entry.assessment, &clauses, required_facet(Facet::Credit))?;
         ensure(
             entry.gaps.len() <= 32 && entry.gaps.iter().all(|g| argument(g)),
             "empty or excessive source gap",
@@ -805,7 +889,7 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
         )?;
         if let Some(brief) = &entry.brief {
             for (facet, text) in brief.fields() {
-                sourced(text, &clauses, Some(facet))?;
+                sourced(text, &clauses, required_facet(facet))?;
             }
         }
         if entry.disposition == Disposition::Candidate {
@@ -1028,7 +1112,7 @@ pub struct Audit {
 /// Validated discovery, never source admission. Original provider bytes must
 /// remain in the caller's ledger; digests here refer to those exact bytes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "Value")]
 pub struct Handoff {
     pub schema: String,
     pub plan_key: String,
@@ -1039,6 +1123,123 @@ pub struct Handoff {
     pub candidates: Vec<Candidate>,
     pub source_admitted: bool,
     pub proof_credit: bool,
+    /// Present only in v2. A deterministic citation index, never a source verdict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claimed_uses: Option<ClaimedUses>,
+}
+
+impl TryFrom<Value> for Handoff {
+    type Error = String;
+    fn try_from(value: Value) -> std::result::Result<Self, Self::Error> {
+        // Preserve V1's exact accepted shape, including rejection of a new key
+        // even if its value is null. No V1 index is ever synthesized on load.
+        match s(&value["schema"]) {
+            "mathesis.whole-paper-handoff.v1" if value.get("claimed_uses").is_none() => (),
+            "mathesis.whole-paper-handoff.v2" if value["claimed_uses"].is_object() => (),
+            _ => return Err("unknown or mismatched whole-paper handoff version".into()),
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Wire {
+            schema: String,
+            plan_key: String,
+            proposal_sha256: String,
+            audit_sha256: String,
+            inventory: Decomposition,
+            audit: Audit,
+            candidates: Vec<Candidate>,
+            source_admitted: bool,
+            proof_credit: bool,
+            #[serde(default)]
+            claimed_uses: Option<ClaimedUses>,
+        }
+        let wire: Wire = serde_json::from_value(value).map_err(|e| e.to_string())?;
+        if let Some(index) = &wire.claimed_uses {
+            if index.schema != "mathesis.whole-paper-claimed-uses.v2"
+                || index.plan_key != wire.plan_key
+                || index.proposal_schema != Version::V2.proposal()
+                || index.proposal_sha256 != wire.proposal_sha256
+                || wire.inventory.schema != Version::V2.proposal()
+                || wire.audit.schema != Version::V2.audit()
+            {
+                return Err("claimed uses version or original proposal binding differs".into());
+            }
+        }
+        Ok(Self {
+            schema: wire.schema,
+            plan_key: wire.plan_key,
+            proposal_sha256: wire.proposal_sha256,
+            audit_sha256: wire.audit_sha256,
+            inventory: wire.inventory,
+            audit: wire.audit,
+            candidates: wire.candidates,
+            source_admitted: wire.source_admitted,
+            proof_credit: wire.proof_credit,
+            claimed_uses: wire.claimed_uses,
+        })
+    }
+}
+
+/// Every entry/clause is retained, even when no typed field cites it. Facets
+/// remain source annotations in inventory and are never used to infer a claim.
+/// For every entry e, clause c and typed role r, r is in entries[e][c] iff
+/// the SourcedText at role r in e cites c. Proof annotations create no uses.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimedUses {
+    pub schema: String,
+    pub plan_key: String,
+    pub proposal_schema: String,
+    pub proposal_sha256: String,
+    pub entries: BTreeMap<String, BTreeMap<String, Vec<Facet>>>,
+}
+
+fn derive_claimed_uses(plan: &Plan, inventory: &Decomposition, bytes: &[u8]) -> ClaimedUses {
+    let entries = inventory
+        .entries
+        .iter()
+        .map(|entry| {
+            let mut clauses: BTreeMap<_, Vec<_>> = entry
+                .clauses
+                .iter()
+                .map(|clause| (clause.id.clone(), Vec::new()))
+                .collect();
+            let mut fields = Vec::new();
+            if let Some(brief) = &entry.brief {
+                fields.extend(brief.fields());
+            }
+            fields.extend([
+                (Facet::Prerequisites, &entry.prerequisites),
+                (Facet::Credit, &entry.assessment),
+            ]);
+            for (role, field) in fields {
+                for clause in &field.clauses {
+                    clauses
+                        .get_mut(clause)
+                        .expect("validated entry-local citation")
+                        .push(role);
+                }
+            }
+            (entry.id.clone(), clauses)
+        })
+        .collect();
+    ClaimedUses {
+        schema: "mathesis.whole-paper-claimed-uses.v2".into(),
+        plan_key: plan.key.clone(),
+        proposal_schema: inventory.schema.clone(),
+        proposal_sha256: sha(bytes),
+        entries,
+    }
+}
+
+/// Rebuild from original bytes so callers cannot supply an authoritative index.
+pub fn claimed_uses(plan: &Plan, bytes: &[u8]) -> Result<ClaimedUses> {
+    let inventory = validate_proposal(plan, bytes)?;
+    ensure(
+        version(plan)? == Version::V2,
+        "claimed uses requires saved v2 resources",
+    )?;
+    Ok(derive_claimed_uses(plan, &inventory, bytes))
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1056,9 +1257,10 @@ pub struct Candidate {
 /// IDs generated from the full clause map alone are not replay-compatible.
 pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Result<Handoff> {
     let inventory = validate_proposal(plan, proposal_bytes)?;
+    let version = version(plan)?;
     let audit: Audit = parse(plan, audit_bytes)?;
     ensure(
-        audit.schema == AUDIT_SCHEMA
+        audit.schema == version.audit()
             && audit.plan_key == plan.key
             && audit.proposal_sha256 == sha(proposal_bytes)
             && audit.reviewer_operation == operation_key(plan, Stage::Audit)
@@ -1190,10 +1392,12 @@ pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Resul
         }
     }
     Ok(Handoff {
-        schema: "mathesis.whole-paper-handoff.v1".into(),
+        schema: version.handoff().into(),
         plan_key: plan.key.clone(),
         proposal_sha256: sha(proposal_bytes),
         audit_sha256: sha(audit_bytes),
+        claimed_uses: (version == Version::V2)
+            .then(|| derive_claimed_uses(plan, &inventory, proposal_bytes)),
         inventory,
         audit,
         candidates,
