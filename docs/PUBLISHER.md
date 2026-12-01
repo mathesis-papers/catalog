@@ -529,10 +529,11 @@ allocation with an upstream DOI gap. A retained mapping remains supported;
 legacy `slug`, `objectid-v1` and `doi-v1` behavior remains available. This consumer
 neither deposits records nor treats a DOI-shaped string as verification.
 
-This source change does **not** enable the mode in production or replace any
-mapping. It also does not automatically migrate retained mixed names. The
-existing alias/relocation/redirect path is the only address adaptation path;
-the boundaries and outstanding cutover gates below apply before using it.
+Production selects `doi-title-v1` for newly allocated repositories. Existing
+entries in `repositories.json` retain their current addresses. Migrating a
+retained name uses the existing alias/relocation/redirect path and the protected
+owner continuity admission described below; changing this allocation mode does
+not rename a repository or rewrite its paper, proof or credit identities.
 
 ### Historical address adapter
 
