@@ -101,6 +101,7 @@ fn actual_tree_request_keeps_safe_422_evidence_without_retry_or_private_echo() {
     );
     for message in [
         "Validation Failed",
+        "Update is not a fast forward",
         "You have exceeded a secondary rate limit. Please wait a few minutes before you try again.",
         "private-filename-and-fixture-credential",
     ] {
