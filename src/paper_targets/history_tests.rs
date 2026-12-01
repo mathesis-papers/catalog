@@ -433,98 +433,112 @@ fn repository_location_history(
     )
     .unwrap();
     let head = commit(checkout);
-    let event = json!({"number":8,"repository":packet["repository"],"pull_request":{"number":8,
+    for number in [7, 8] {
+        let event = json!({"number":number,"repository":packet["repository"],"pull_request":{"number":number,
         "base":{"sha":enrolled,"ref":"main","repo":packet["repository"]},"head":{"sha":head},
         "user":{"id":42,"login":"fixture-contributor"}}});
-    let temp = tempfile::tempdir().unwrap();
-    let event_file = temp.path().join("event.json");
-    let plan_file = temp.path().join("plan.json");
-    write(&event_file, &event).unwrap();
-    harness_call(
-        binary,
-        &[
-            "paper-history-plan",
-            local_path(checkout).unwrap(),
-            local_path(&event_file).unwrap(),
-            s(&registry["harness_revision"]),
-            local_path(&plan_file).unwrap(),
-        ],
-    )
-    .unwrap();
-    let plan = read(&plan_file).unwrap();
-    assert_eq!(plan["repository_continuity"], packet["continuity"]);
-    assert_ne!(
-        plan["shards"][0]["input_digest"],
-        old_plan["shards"][0]["input_digest"]
-    );
-    let mut receipt: Value = serde_json::from_slice(&captured.assets["receipt.json"]).unwrap();
-    receipt["identity"] = plan["identity"].clone();
-    receipt["input_digest"] = plan["shards"][0]["input_digest"].clone();
-    receipt["receipt"]["checked_at"] = json!("2026-12-01T00:00:00Z");
-    let solution_hash = json!(sha(
-        s(&plan["shards"][0]["verification"]["solution"]).as_bytes()
-    ));
-    receipt["receipt"]["solution_digest"] = solution_hash.clone();
-    receipt["comparison"]["solution_digest"] = solution_hash;
-    let mut record: Value = serde_json::from_slice(&captured.assets["record.json"]).unwrap();
-    record["contribution"] = receipt.clone();
-    record["execution"]["run_id"] = json!(22);
-    record["execution"]["run_url"] = json!(format!("https://github.com/{current}/actions/runs/22"));
-    let tag = format!("paper-proof-pr-8-{head}");
-    let mut later_release = release.clone();
-    later_release["tag_name"] = json!(tag);
-    later_release["html_url"] = json!(format!("https://github.com/{current}/releases/tag/{tag}"));
-    later_release["body"] = json!(serde_json::to_string(&record).unwrap());
-    let mut later = captured.clone();
-    later
-        .assets
-        .insert("plan.json".into(), fs::read(plan_file).unwrap());
-    later.assets.insert("receipt.json".into(), packed(&receipt));
-    later.assets.insert("record.json".into(), packed(&record));
-    later.responses = captured
-        .responses
-        .iter()
-        .map(|(key, value)| {
-            (
-                key.replace("runs/21", "runs/22")
-                    .replace("pulls/7", "pulls/8"),
-                value.clone(),
-            )
-        })
-        .collect();
-    let run = later
-        .responses
-        .get_mut("actions/runs/22/attempts/1")
-        .unwrap();
-    run["id"] = json!(22);
-    run["head_sha"] = json!(head);
-    run["repository"] = packet["repository"].clone();
-    run["html_url"] = record["execution"]["run_url"].clone();
-    let pr = later.responses.get_mut("pulls/8").unwrap();
-    pr["number"] = json!(8);
-    pr["base"]["repo"] = packet["repository"].clone();
-    let later_assets = later.assets.clone();
-    for _ in 0..2 {
-        let proof = verified_release_with(
-            &mut later,
+        let temp = tempfile::tempdir().unwrap();
+        let event_file = temp.path().join("event.json");
+        let plan_file = temp.path().join("plan.json");
+        write(&event_file, &event).unwrap();
+        harness_call(
             binary,
-            checkout,
-            &origin,
-            "main",
-            registry,
-            &later_release,
+            &[
+                "paper-history-plan",
+                local_path(checkout).unwrap(),
+                local_path(&event_file).unwrap(),
+                s(&registry["harness_revision"]),
+                local_path(&plan_file).unwrap(),
+            ],
         )
-        .unwrap()
-        .1;
-        assert_eq!(proof["original_receipt"], receipt);
-        assert_eq!(
-            proof["pull_url"],
-            format!("https://github.com/{current}/pull/8")
+        .unwrap();
+        let plan = read(&plan_file).unwrap();
+        assert_eq!(plan["repository_continuity"], packet["continuity"]);
+        assert_ne!(
+            plan["shards"][0]["input_digest"],
+            old_plan["shards"][0]["input_digest"]
         );
-        assert_eq!(later.assets, later_assets);
-        let mut row = json!({"kind":"written_result","proofs":[original,proof]});
-        assert!(settle_proofs(&mut row));
-        assert_eq!(row["state"], "verified");
-        assert_eq!(row["proofs"][0], *original);
+        let mut receipt: Value = serde_json::from_slice(&captured.assets["receipt.json"]).unwrap();
+        receipt["identity"] = plan["identity"].clone();
+        receipt["input_digest"] = plan["shards"][0]["input_digest"].clone();
+        receipt["receipt"]["checked_at"] = json!("2026-12-01T00:00:00Z");
+        let solution_hash = json!(sha(
+            s(&plan["shards"][0]["verification"]["solution"]).as_bytes()
+        ));
+        receipt["receipt"]["solution_digest"] = solution_hash.clone();
+        receipt["comparison"]["solution_digest"] = solution_hash;
+        let mut record: Value = serde_json::from_slice(&captured.assets["record.json"]).unwrap();
+        record["contribution"] = receipt.clone();
+        record["execution"]["run_id"] = json!(22);
+        record["execution"]["run_url"] =
+            json!(format!("https://github.com/{current}/actions/runs/22"));
+        let tag = format!("paper-proof-pr-{number}-{head}");
+        let mut later_release = release.clone();
+        later_release["tag_name"] = json!(tag);
+        later_release["html_url"] =
+            json!(format!("https://github.com/{current}/releases/tag/{tag}"));
+        later_release["body"] = json!(serde_json::to_string(&record).unwrap());
+        let mut later = captured.clone();
+        later
+            .assets
+            .insert("plan.json".into(), fs::read(plan_file).unwrap());
+        later.assets.insert("receipt.json".into(), packed(&receipt));
+        later.assets.insert("record.json".into(), packed(&record));
+        later.responses = captured
+            .responses
+            .iter()
+            .map(|(key, value)| {
+                (
+                    key.replace("runs/21", "runs/22")
+                        .replace("pulls/7", &format!("pulls/{number}")),
+                    value.clone(),
+                )
+            })
+            .collect();
+        let run = later
+            .responses
+            .get_mut("actions/runs/22/attempts/1")
+            .unwrap();
+        run["id"] = json!(22);
+        run["head_sha"] = json!(head);
+        run["repository"] = packet["repository"].clone();
+        run["html_url"] = record["execution"]["run_url"].clone();
+        let pr = later.responses.get_mut(&format!("pulls/{number}")).unwrap();
+        pr["number"] = json!(number);
+        pr["base"]["repo"] = packet["repository"].clone();
+        let later_assets = later.assets.clone();
+        for _ in 0..2 {
+            let proof = verified_release_with(
+                &mut later,
+                binary,
+                checkout,
+                &origin,
+                "main",
+                registry,
+                &later_release,
+            )
+            .unwrap()
+            .1;
+            assert_eq!(proof["original_receipt"], receipt);
+            assert_eq!(
+                proof["pull_url"],
+                format!("https://github.com/{current}/pull/{number}")
+            );
+            assert_eq!(later.assets, later_assets);
+            // Every head is reconstructed and aggregated by the actual native
+            // checker above. Same-PR historical releases remain permanent, while
+            // the feed retains one exact original contribution in any list order.
+            let mut checked = proof_lineage::ProofLineages::default();
+            for candidate in [proof.clone(), original.clone(), proof.clone()] {
+                checked.insert("add-zero".into(), candidate).unwrap();
+            }
+            let proofs: Vec<_> = checked.into_proofs().map(|(_, proof)| proof).collect();
+            assert_eq!(proofs.len(), if number == 7 { 1 } else { 2 });
+            assert_eq!(proofs[0], *original);
+            let mut row = json!({"kind":"written_result","proofs":proofs});
+            assert!(settle_proofs(&mut row));
+            assert_eq!(row["state"], "verified");
+            assert_eq!(row["proofs"][0], *original);
+        }
     }
 }

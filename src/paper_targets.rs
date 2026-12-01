@@ -23,6 +23,7 @@ mod auth_tests;
 #[cfg(test)]
 mod history_tests;
 pub(crate) mod location;
+mod proof_lineage;
 mod source_admission;
 pub(crate) mod whole_source;
 use location::RepositoryOrigin;
@@ -1071,7 +1072,7 @@ fn inspect(
         ],
     )?;
     let mut preserved_solutions = BTreeSet::new();
-    let mut proof_prs = BTreeSet::new();
+    let mut proof_prs = proof_lineage::ProofLineages::default();
     let mut elaboration = None;
     let inspect = (|| -> Result<()> {
         protected_preparation_policy(http, repo, head, &manifest, &reference, config)?;
@@ -1109,21 +1110,7 @@ fn inspect(
                     http, &client, &bin, &checkout, &origin, branch, &manifest, config, release,
                 ) {
                     Ok((id, proof)) => {
-                        ensure(
-                            proof_prs.insert(
-                                proof["original_receipt"]["identity"]["pull_request"].as_u64(),
-                            ),
-                            "duplicate provider PR proof evidence",
-                        )?;
-                        if let Some(row) = rows.get_mut(&id) {
-                            let proofs = row["proofs"].as_array_mut().unwrap();
-                            if !proofs.iter().any(|p| {
-                                p["pull_url"] == proof["pull_url"]
-                                    && p["receipt_sha256"] == proof["receipt_sha256"]
-                            }) {
-                                proofs.push(proof);
-                            }
-                        }
+                        proof_prs.insert(id, proof)?;
                     }
                     Err(error) => eprintln!("paper proof evidence pending for {repo}: {error}"),
                 }
@@ -1138,6 +1125,15 @@ fn inspect(
     })();
     if let Err(error) = &inspect {
         eprintln!("paper target evidence pending for {repo}: {error}");
+    }
+    // The feed admits one original contribution per provider PR. A PR may
+    // have genuine permanent receipts for several historical heads. Conflicting
+    // lineages have no projection; ordinary interrupted discovery still retains
+    // already-authenticated evidence, as before.
+    for (id, proof) in proof_prs.into_proofs() {
+        if let Some(row) = rows.get_mut(&id) {
+            row["proofs"].as_array_mut().unwrap().push(proof);
+        }
     }
     for (id, row) in &mut rows {
         if let Some(evidence) = &elaboration {
