@@ -474,6 +474,109 @@ pub fn capacity_phase(job: &Value) -> &str {
         s(&job["phase"])
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdmissionScope {
+    pub origin: String,
+    pub workspace: String,
+}
+
+impl AdmissionScope {
+    pub fn new(origin: impl Into<String>, workspace: impl Into<String>) -> Result<Self> {
+        let scope = Self {
+            origin: origin.into(),
+            workspace: workspace.into(),
+        };
+        ensure(
+            !scope.origin.is_empty() && !scope.workspace.is_empty(),
+            "scoped admission requires a provider origin and workspace",
+        )?;
+        Ok(scope)
+    }
+}
+
+pub fn admission_scope(job: &Value) -> Option<AdmissionScope> {
+    if job["execution_backend"] == "local-codex"
+        || (!job["execution_backend"].is_null() && job["execution_backend"] != "cma")
+    {
+        return None;
+    }
+    #[cfg(feature = "pipeline")]
+    let origin = match job.get("cma_origin") {
+        None | Some(Value::Null) if job["schema"] == "mathesis.cma-content.v1" => {
+            // This is the owning provider's established pre-migration default,
+            // not a retrofit of the saved request or transport authority.
+            crate::provider::LEGACY
+        }
+        Some(Value::String(origin)) if crate::provider::validate_origin(origin).is_ok() => origin,
+        _ => return None,
+    };
+    #[cfg(not(feature = "pipeline"))]
+    let origin = job["cma_origin"]
+        .as_str()
+        .filter(|value| !value.is_empty())?;
+    let workspace = job["request"]["workspace_id"]
+        .as_str()
+        .filter(|value| !value.is_empty())?;
+    if job["execution_workspace"]
+        .as_str()
+        .is_some_and(|value| value != workspace)
+    {
+        return None;
+    }
+    Some(AdmissionScope {
+        origin: origin.into(),
+        workspace: workspace.into(),
+    })
+}
+
+/// Whether a durable job can consume this provider scope. A job with an
+/// explicit different workspace is isolated; an incomplete legacy job
+/// remains conservatively counted in every scope, including mixed/unknown
+/// backends whose physical allocation cannot be established from these bytes.
+fn in_admission_scope(job: &Value, scope: &AdmissionScope) -> bool {
+    match admission_scope(job) {
+        // Official CMA and its legacy proxy can address the same physical
+        // workspace. An origin migration does not create another resource pool.
+        Some(original) => original.workspace == scope.workspace,
+        None => true,
+    }
+}
+
+pub fn admission_for(jobs: &[Value], capacity: u64, intent: &Value) -> Result<u64> {
+    if let Some(scope) = admission_scope(intent) {
+        admission_scoped(jobs, capacity, &scope)
+    } else {
+        admission(jobs, capacity)
+    }
+}
+
+pub fn admission_scoped(jobs: &[Value], capacity: u64, scope: &AdmissionScope) -> Result<u64> {
+    admission_status(jobs, capacity, scope)?["slots"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("SDK admission response lacks scoped slots".into()))
+}
+
+pub fn admission_status(jobs: &[Value], capacity: u64, scope: &AdmissionScope) -> Result<Value> {
+    let selected: Vec<Value> = jobs
+        .iter()
+        .filter(|job| in_admission_scope(job, scope))
+        .map(|job| json!({"phase":capacity_phase(job)}))
+        .collect();
+    let mut result = material("admission", json!({"jobs":selected,"capacity":capacity}))?;
+    result["workspace"] = json!(scope.workspace);
+    result["provider_origin"] = json!(scope.origin);
+    result["capacity"] = json!(capacity);
+    result["unscoped_reservations"] = json!(jobs
+        .iter()
+        .filter(|job| admission_scope(job).is_none()
+            && matches!(
+                capacity_phase(job),
+                "intent" | "provisioning" | "authoring" | "sources_ready" | "sources_saved"
+            ))
+        .count());
+    Ok(result)
+}
+
 pub fn admission(jobs: &[Value], capacity: u64) -> Result<u64> {
     let result = material(
         "admission",

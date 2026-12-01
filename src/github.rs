@@ -822,7 +822,8 @@ impl<'a> Ledger<'a> {
     }
     /// Reserve shared paid capacity and create the immutable first intent in
     /// one conditional ledger transition. Policy reads EVERY job from this
-    /// exact Git snapshot, including other owners and unknown jobs. The same
+    /// exact Git snapshot, then selects the intent's original CMA workspace and
+    /// provider origin; unclassified jobs still count conservatively. The same
     /// snapshot is the parent of the non-force ref update; never rebase this
     /// decision onto a newer head. A conflict/uncertain write authorizes no
     /// provider call: the caller must reread/recover the original checkpoint.
@@ -836,7 +837,8 @@ impl<'a> Ledger<'a> {
             !current.entries.contains_key(&path),
             "production checkpoint advanced under another operator",
         )?;
-        if admission(&self.jobs_at(&current)?, capacity)? == 0 {
+        let jobs = self.jobs_at(&current)?;
+        if admission_for(&jobs, capacity, state)? == 0 {
             return Ok(false);
         }
         self.expected.insert(path, None);

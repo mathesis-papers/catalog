@@ -12,10 +12,15 @@ mod transition_tests;
 #[derive(Default)]
 struct Running {
     creates: Vec<(String, Vec<u8>, String)>,
+    aliased: bool,
 }
 impl Provider for Running {
     fn facts(&mut self, _: &str, workspace: &str) -> Result<String> {
-        Ok(format!("sandbox-{workspace}"))
+        Ok(if self.aliased {
+            "same-sandbox".into()
+        } else {
+            format!("sandbox-{workspace}")
+        })
     }
     fn call(
         &mut self,
@@ -120,6 +125,205 @@ fn production_capacity() -> u64 {
     config["authoring_concurrency"].as_u64().unwrap()
 }
 
+fn scoped_job(key: &str, workspace: &str, phase: &str) -> Value {
+    json!({"schema":"mathesis.cma-content.v1","key":key,"phase":phase,
+        "cma_origin":provider::ORIGIN,"request":{"workspace_id":workspace},
+        "request_serialized":"original opaque wire data","idempotency_key":"original-opaque-key"})
+}
+
+#[test]
+fn isolated_workspace_admission_preserves_other_lane_and_unknown_reservations() {
+    let capacity = production_capacity();
+    for (known_workspace, unknown, admitted) in [
+        ("external", capacity - 1, true),
+        ("collection", capacity - 1, false),
+        ("external", capacity, false),
+    ] {
+        let mut originals = initial(unknown);
+        originals.insert(
+            "jobs/known-original.json".into(),
+            packed(&scoped_job("known-original", known_workspace, "authoring")),
+        );
+        let mut git = Git::new(&originals);
+        let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+        let candidate = scoped_job("new-collection", "collection", "intent");
+        assert_eq!(ledger.admit(&candidate, capacity).unwrap(), admitted);
+        let after = git.objects.lock().unwrap().files();
+        for (path, bytes) in &originals {
+            assert_eq!(&after[path], bytes, "original reservation changed: {path}");
+        }
+        assert_eq!(after.contains_key("jobs/new-collection.json"), admitted);
+    }
+}
+
+#[test]
+fn same_workspace_material_and_source_jobs_share_capacity_across_origins() {
+    let capacity = production_capacity();
+    let mut originals = initial(0);
+    for i in 0..capacity {
+        let mut job = scoped_job(&format!("same-{i}"), "collection", "authoring");
+        if i % 2 == 0 {
+            job["kind"] = json!(OPERATION);
+            job["execution_backend"] = json!("cma");
+            job["cma_origin"] = json!(provider::LEGACY);
+        }
+        originals.insert(format!("jobs/same-{i}.json"), packed(&job));
+    }
+    let mut git = Git::new(&originals);
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    assert!(!ledger
+        .admit(&scoped_job("candidate", "collection", "intent"), capacity)
+        .unwrap());
+    assert!(ledger
+        .admit(&scoped_job("other-lane", "external", "intent"), capacity)
+        .unwrap());
+    let jobs = ledger.jobs().unwrap();
+    let scope = AdmissionScope::new(provider::ORIGIN, "collection").unwrap();
+    let status = admission_status(&jobs, capacity, &scope).unwrap();
+    assert_eq!(status["slots"], 0);
+    assert_eq!(status["in_flight"], capacity);
+    assert_eq!(status["unscoped_reservations"], 0);
+    assert_eq!(
+        git.objects.lock().unwrap().files()["jobs/same-0.json"],
+        originals["jobs/same-0.json"]
+    );
+}
+
+#[test]
+fn incomplete_or_conflicting_scopes_and_local_backends_keep_conservative_holds() {
+    let mut jobs = Vec::new();
+    for mutation in [
+        "invalid-origin",
+        "missing-workspace",
+        "conflicting-workspace",
+        "local",
+        "future",
+    ] {
+        let mut job = scoped_job(mutation, "external", "intent");
+        match mutation {
+            "invalid-origin" => {
+                job["cma_origin"] = json!("");
+            }
+            "missing-workspace" => {
+                job["request"] = json!({});
+            }
+            "conflicting-workspace" => {
+                job["execution_workspace"] = json!("collection");
+            }
+            "local" => {
+                job["execution_backend"] = json!("local-codex");
+            }
+            _ => {
+                job["execution_backend"] = json!("future-provider");
+            }
+        }
+        jobs.push(job);
+    }
+    let original = jobs.clone();
+    let scope = AdmissionScope::new(provider::ORIGIN, "collection").unwrap();
+    let status = admission_status(&jobs, 5, &scope).unwrap();
+    assert_eq!(status["slots"], 0);
+    assert_eq!(status["unscoped_reservations"], 5);
+    assert_eq!(jobs, original);
+}
+
+#[test]
+fn legacy_provider_default_and_explicit_workspace_keep_unknown_outcomes_in_their_own_pool() {
+    let mut original = scoped_job("legacy-unknown-create", "external", "intent");
+    original.as_object_mut().unwrap().remove("cma_origin");
+    let bytes = packed(&original);
+    let scope = AdmissionScope::new(provider::ORIGIN, "collection").unwrap();
+    assert_eq!(admission_scoped(&[original.clone()], 1, &scope).unwrap(), 1);
+    let external = AdmissionScope::new(provider::ORIGIN, "external").unwrap();
+    assert_eq!(
+        admission_scoped(&[original.clone()], 1, &external).unwrap(),
+        0
+    );
+    assert_eq!(provider::origin(&original), provider::LEGACY);
+    assert_eq!(packed(&original), bytes);
+}
+
+#[test]
+fn workspace_last_slot_race_keeps_the_conditional_git_fence() {
+    let capacity = production_capacity();
+    let mut originals = initial(capacity - 1);
+    originals.insert(
+        "jobs/other-lane.json".into(),
+        packed(&scoped_job("other-lane", "external", "authoring")),
+    );
+    let mut b = Git::new(&originals);
+    let mut a = b.peer();
+    let first = scoped_job("first", "collection", "intent");
+    b.at("PATCH", "/refs/heads/main", move || {
+        assert!(Ledger::new(&mut a, "production-state")
+            .unwrap()
+            .admit(&first, capacity)
+            .unwrap());
+    });
+    let mut ledger = Ledger::new(&mut b, "production-state").unwrap();
+    let second = scoped_job("second", "collection", "intent");
+    assert!(matches!(
+        ledger.admit(&second, capacity),
+        Err(Error::Conflict(_))
+    ));
+    assert!(!ledger.admit(&second, capacity).unwrap());
+    let files = b.objects.lock().unwrap().files();
+    assert!(files.contains_key("jobs/first.json"));
+    assert!(!files.contains_key("jobs/second.json"));
+    for (path, bytes) in originals {
+        assert_eq!(files[&path], bytes);
+    }
+}
+
+#[test]
+fn configured_source_and_curation_lanes_reject_a_shared_physical_sandbox_before_create() {
+    let config = json!({"execution_mode":"isolated"});
+    let lanes = BTreeMap::from([
+        ("collection".into(), "collection".into()),
+        ("external".into(), "external".into()),
+    ]);
+    let mut git = Git::new(&initial(0));
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    let mut provider = Running {
+        aliased: true,
+        ..Default::default()
+    };
+    let mut run = run();
+    assert!(ledger.get(s(&run["key"])).unwrap().is_none());
+    ledger.save(&run).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let execution = Execution {
+        backend: "cma",
+        workspace: "collection",
+        work: temp.path(),
+        capacity: Some(production_capacity()),
+        lanes: Some((&config, &lanes)),
+    };
+    let result = advance(&mut run, &mut ledger, Some(&mut provider), &execution).unwrap();
+    assert_eq!(result.state, Phase::NeedsRepair);
+    assert!(s(&run["last_error"]["message"]).contains("distinct sandboxes"));
+    assert!(provider.creates.is_empty());
+    let key = operation_key(&run, "proposal");
+    assert_eq!(ledger.get(&key).unwrap().unwrap()["phase"], "intent");
+
+    let records = [
+        json!({"request":78,"source_digest":"a".repeat(64),"state":"preparing","request_kind":"formalization"}),
+    ];
+    curation::reconcile(
+        &records,
+        &mut ledger,
+        &mut provider,
+        "collection",
+        production_capacity(),
+        &"c".repeat(40),
+        None,
+        &crate::github::Http::new().unwrap(),
+        Some((&config, &lanes)),
+    )
+    .unwrap();
+    assert!(provider.creates.is_empty());
+}
+
 fn paper_stage(
     whole: bool,
     audit: bool,
@@ -132,6 +336,7 @@ fn paper_stage(
         workspace: "collection",
         work: Path::new("unused-cma-fixture"),
         capacity: Some(capacity),
+        lanes: None,
     };
     let mut provider = Some(provider);
     if whole {
@@ -190,7 +395,7 @@ fn material(ledger: &mut Ledger<'_>, provider: &mut dyn Provider, capacity: u64)
             "identity":{"paper":{"id":"fixture-material","version":1,"repository":"mathesis-papers/fixture-material"},"template_commit":"a".repeat(40),"allow_request_registration":false}}),
         &"b".repeat(40),
         &"c".repeat(40),
-        "wks_collection",
+        "collection",
         "collection",
         None,
         provider::ORIGIN,
@@ -204,7 +409,7 @@ fn material(ledger: &mut Ledger<'_>, provider: &mut dyn Provider, capacity: u64)
         &mut |s| ledger.save(s),
         &json!({"execution_mode":"isolated"}),
         &BTreeMap::from([
-            ("collection".into(), "wks_collection".into()),
+            ("collection".into(), "collection".into()),
             ("external".into(), "wks_external".into()),
         ]),
     )?;
@@ -379,6 +584,7 @@ fn curation_uses_shared_admission_and_full_or_unknown_state_never_calls_provider
         &"c".repeat(40),
         None,
         &crate::github::Http::new().unwrap(),
+        None,
     )
     .unwrap();
     assert!(provider.creates.is_empty());
@@ -424,6 +630,7 @@ fn curation_admission_conflicts_with_a_late_material_start() {
         &"c".repeat(40),
         None,
         &crate::github::Http::new().unwrap(),
+        None,
     );
     assert!(matches!(result, Err(Error::Conflict(_))), "{result:?}");
     assert!(provider.creates.is_empty());

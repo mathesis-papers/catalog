@@ -35,6 +35,7 @@ fn execution(work: &Path) -> Execution<'_> {
         workspace: "collection",
         work,
         capacity: None,
+        lanes: None,
     }
 }
 fn child_plan(plan: &Plan, intake: &Intake) -> Result<Value> {
@@ -436,6 +437,7 @@ fn exact_saved_request_mismatch_and_local_uncertainty_do_not_start_replacements(
         workspace: "local",
         work: temp.path(),
         capacity: None,
+        lanes: None,
     };
     for _ in 0..2 {
         assert_eq!(
@@ -994,6 +996,7 @@ fn persisted_plan_recovers_original_proposal_audit_and_noncanonical_wire() {
         workspace: "local",
         work: temp.path(),
         capacity: None,
+        lanes: None,
     };
     for _ in 0..2 {
         let mut store = Rehearsal::open(temp.path()).unwrap();
@@ -1260,6 +1263,7 @@ fn original_hanna_v1_products_remain_rejected_before_future_audit() {
             workspace: "local",
             work: temp.path(),
             capacity: None,
+            lanes: None,
         };
         for _ in 0..2 {
             let outcome = advance_with_planner(&mut run, &mut store, None, &local, |_| {

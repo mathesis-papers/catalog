@@ -128,3 +128,27 @@ fn explicit_shared_mode_preserves_existing_recovery_contract() {
     assert_eq!(cma.creates, 1);
     assert_eq!(cma.facts, ["wks_collection"]);
 }
+
+#[test]
+fn source_operations_use_the_same_physical_fence_without_rewriting_their_request() {
+    let mut cma = Cma {
+        aliased: true,
+        ..Default::default()
+    };
+    let mut state = intent("collection");
+    state.as_object_mut().unwrap().remove("lane");
+    state["kind"] = json!("mathesis.paper-preparation.v1");
+    let original = state.clone();
+    let error = hosted::reconcile_provider(
+        &mut cma,
+        &mut state,
+        &mut |_| panic!("aliased source lane must not save or create"),
+        &json!({"execution_mode":"isolated"}),
+        &workspaces(),
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("distinct sandboxes"));
+    assert_eq!(cma.creates, 0);
+    assert_eq!(cma.facts, ["wks_collection", "wks_external"]);
+    assert_eq!(state, original);
+}

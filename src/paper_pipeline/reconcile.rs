@@ -221,6 +221,11 @@ fn advance_original(
         provider.is_some(),
         "original CMA adapter/configuration unavailable; retain the original intent and handles",
     )?;
+    let lanes = if config["execution_mode"] == "isolated" {
+        Some(crate::hosted::workspaces()?)
+    } else {
+        None
+    };
     let execution = Execution {
         backend: &backend,
         workspace: &workspace,
@@ -231,6 +236,7 @@ fn advance_original(
                 .filter(|n| *n > 0)
                 .ok_or_else(|| Error::Invalid("shared authoring capacity missing".into()))?,
         ),
+        lanes: lanes.as_ref().map(|lanes| (config, lanes)),
     };
     let repo = if run["kind"] == whole::KIND {
         Some(sources.repository(run)?)
