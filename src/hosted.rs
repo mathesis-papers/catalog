@@ -125,6 +125,11 @@ fn prepare(
     state: Option<&Value>,
     factory_stage: Option<&Path>,
 ) -> Result<(PathBuf, PathBuf, Value, String, Option<tempfile::TempDir>)> {
+    ensure(
+        state.is_none_or(|state| state.get("source_restore_recovery").is_none())
+            || factory_stage.is_some(),
+        "consumed source restore requires a freshly checked publisher stage",
+    )?;
     let p = json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))});
     // A saved source pack keeps its authoring identity, but renders with the
     // currently admitted template. Published jobs already reach this through
@@ -133,7 +138,9 @@ fn prepare(
     let production_pin = s(&config["template_commit"]);
     let production_template = workspace.join("templates").join(production_pin);
     let stage_selection = if let (Some(state), Some(stage)) = (
-        state.filter(|state| state["phase"] == "sources_saved"),
+        state.filter(|state| {
+            state["phase"] == "sources_saved" || stage_adaptation::pending_restore(state)
+        }),
         factory_stage,
     ) {
         content::checkout(
@@ -156,7 +163,7 @@ fn prepare(
         .map(|selected| s(&selected.binding["template_commit"]))
         .or_else(|| {
             state
-                .filter(|s| s["phase"] != "sources_saved")
+                .filter(|s| s["phase"] != "sources_saved" && !stage_adaptation::pending_restore(s))
                 .and_then(|s| {
                     s["template_adaptation"]["template_commit"]
                         .as_str()
@@ -262,6 +269,79 @@ fn prepare(
         write(&run.join("envelope.json"), &env)?;
     }
     Ok((repo, run, env, head, owned_attempt))
+}
+
+struct PreparedSource {
+    repo: PathBuf,
+    run: PathBuf,
+    attempt: Option<tempfile::TempDir>,
+}
+
+/// Prepare actual saved bytes and compare the complete publisher deployment.
+/// No provider is available here and this helper does not save a Ledger state.
+fn prepare_source_files(
+    root: &Path,
+    workspace: &Path,
+    work: Option<&Value>,
+    config: &Value,
+    state: &Value,
+    ledger: &mut Ledger<'_>,
+    factory_stage: Option<&Path>,
+) -> Result<PreparedSource> {
+    let work = work
+        .ok_or_else(|| Error::Invalid("saved work absent from current public inventory".into()))?;
+    ensure(
+        work["current_version"] == state["identity"]["paper"]["version"],
+        "public paper version changed",
+    )?;
+    public_detail(s(&config["api_base"]), work, &Http::new()?)?;
+    let (repo, run, _, _, attempt) =
+        prepare(root, workspace, work, config, Some(state), factory_stage)?;
+    restore_sources(ledger, state, &repo, &run)?;
+    stage_book_rebase(root, state, &repo, &run, ledger.api, factory_stage)?;
+    if run.join("source-template-adaptation.json").is_file() {
+        let path = run.join("source-template-adaptation.json");
+        let mut adaptation = read(&path)?;
+        adaptation["source_inventory_sha256"] = json!(digest(&content::source_inventory(&repo)?));
+        write(&path, &adaptation)?;
+    }
+    Ok(PreparedSource { repo, run, attempt })
+}
+
+fn ready_source(
+    workspace: &Path,
+    state: &Value,
+    prepared: PreparedSource,
+    factory_stage: Option<&Path>,
+) -> Result<Value> {
+    let PreparedSource { repo, run, attempt } = prepared;
+    let mut envelope = read(&run.join("envelope.json"))?;
+    envelope["hosted_job"] = material_evidence::job_binding(state);
+    write(&run.join("envelope.json"), &envelope)?;
+    write(
+        &workspace.join("ready.json"),
+        &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
+    )?;
+    if let Some(attempt) = attempt {
+        let _ = attempt.keep();
+    }
+    Ok(json!({"state":"ready_for_host_qa","run":run,"repository":repo}))
+}
+
+fn commit_source_restore(
+    workspace: &Path,
+    state: &mut Value,
+    prepared: PreparedSource,
+    ledger: &mut Ledger<'_>,
+    factory_stage: Option<&Path>,
+) -> Result<Value> {
+    let admitted = stage_adaptation::admit_restore(state, &prepared.repo, &prepared.run)?;
+    // One conditional write owns the SDK-authorized transition. A conflict
+    // drops this attempt and leaves both the original held state and ready
+    // marker untouched. No provider or host execution is available here.
+    ledger.save(&admitted)?;
+    *state = admitted;
+    ready_source(workspace, state, prepared, factory_stage)
 }
 pub fn recover_publication(ledger: &mut Ledger<'_>, state: &mut Value) -> Result<bool> {
     if state["publication_intent"].is_null() {
@@ -380,7 +460,8 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
         }
         Ok(data)
     };
-    let handoff: Value = serde_json::from_slice(&get("handoff.json")?)?;
+    let handoff_bytes = get("handoff.json")?;
+    let handoff: Value = serde_json::from_slice(&handoff_bytes)?;
     let pack = get("sources.tar.gz")?;
     let env = read(&run.join("envelope.json"))?;
     let mut expected = state["identity"].clone();
@@ -432,6 +513,9 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
             original,
         }),
     )?;
+    // The independent SDK consumes and hashes these exact saved JSON bytes.
+    // Preserve the original wire representation in the existing run artifact.
+    atomic(&run.join("cma-handoff.json"), &handoff_bytes)?;
     content::attach_history(
         &source,
         repo,
@@ -531,6 +615,7 @@ fn reconcile_with_readback(
     admission(&all, capacity)?;
     let mut jobs: Vec<_> = all.into_iter().filter(owns_material_job).collect();
     let mut ready = None;
+    let mut source_restores = Vec::new();
     let works = read(&root.join("works.json"))?;
     let http = Http::new()?;
     for state in &mut jobs {
@@ -588,6 +673,31 @@ fn reconcile_with_readback(
             }
         }
         if state["phase"] == "needs_attention" {
+            if ready.is_none()
+                && factory_stage.is_some()
+                && stage_adaptation::pending_restore(state)
+            {
+                let work = arr(&works["works"])
+                    .iter()
+                    .find(|work| work["work"] == state["identity"]["paper"]["id"]);
+                let outcome = (|| {
+                    stage_adaptation::available_restore(state)?;
+                    let prepared = prepare_source_files(
+                        root,
+                        workspace,
+                        work,
+                        config,
+                        state,
+                        ledger,
+                        factory_stage,
+                    )?;
+                    commit_source_restore(workspace, state, prepared, ledger, factory_stage)
+                })();
+                match outcome {
+                    Ok(value)=>{source_restores.push(json!({"key":state["key"],"state":"ready_for_host_qa"}));ready=Some(value);},
+                    Err(error)=>source_restores.push(json!({"key":state["key"],"state":"deferred","reason":error.to_string().chars().take(1000).collect::<String>()})),
+                }
+            }
             continue;
         }
         if state["phase"] == "sources_saved" {
@@ -634,48 +744,20 @@ fn reconcile_with_readback(
             let work = arr(&works["works"])
                 .iter()
                 .find(|w| w["work"] == state["identity"]["paper"]["id"]);
-            let result = (|| {
-                let w = work.ok_or_else(|| {
-                    Error::Invalid("saved work absent from current public inventory".into())
-                })?;
-                ensure(
-                    w["current_version"] == state["identity"]["paper"]["version"],
-                    "public paper version changed",
-                )?;
-                public_detail(s(&config["api_base"]), w, &http)?;
-                let (repo, run, _, _, attempt) =
-                    prepare(root, workspace, w, config, Some(state), factory_stage)?;
-                restore_sources(ledger, state, &repo, &run)?;
-                // Deployment advances belong in the inputs to host QA. Never
-                // graft new history or hooks onto an already checked build.
-                stage_book_rebase(root, state, &repo, &run, ledger.api, factory_stage)?;
-                if run.join("source-template-adaptation.json").is_file() {
-                    let path = run.join("source-template-adaptation.json");
-                    let mut adaptation = read(&path)?;
-                    adaptation["source_inventory_sha256"] =
-                        digest(&content::source_inventory(&repo)?).into();
-                    write(&path, &adaptation)?;
-                }
-                Ok((repo, run, attempt))
-            })();
+            let result =
+                prepare_source_files(root, workspace, work, config, state, ledger, factory_stage);
             match result {
-                Ok((repo, run, attempt)) => {
-                    if run.join("source-template-adaptation.json").is_file() {
+                Ok(prepared) => {
+                    if prepared
+                        .run
+                        .join("source-template-adaptation.json")
+                        .is_file()
+                    {
                         state["source_template_adaptation"] =
-                            read(&run.join("source-template-adaptation.json"))?;
+                            read(&prepared.run.join("source-template-adaptation.json"))?;
                         ledger.save(state)?;
                     }
-                    let mut envelope = read(&run.join("envelope.json"))?;
-                    envelope["hosted_job"] = material_evidence::job_binding(state);
-                    write(&run.join("envelope.json"), &envelope)?;
-                    write(
-                        &workspace.join("ready.json"),
-                        &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
-                    )?;
-                    if let Some(attempt) = attempt {
-                        let _ = attempt.keep();
-                    }
-                    ready = Some(json!({"state":"ready_for_host_qa","run":run,"repository":repo}));
+                    ready = Some(ready_source(workspace, state, prepared, factory_stage)?);
                 }
                 Err(e) => {
                     let transient = matches!(
@@ -782,6 +864,7 @@ fn reconcile_with_readback(
         lanes.insert(lane, admission_status(&latest, capacity, &scope)?);
     }
     result["lane_capacity"] = serde_json::to_value(lanes)?;
+    result["source_restores"] = json!(source_restores);
     let mut phases = json!({});
     for state in &jobs {
         let p = s(&state["phase"]);

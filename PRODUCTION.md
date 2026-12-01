@@ -155,6 +155,22 @@ still pass source, template and pin checks. Stage, template and source bindings
 must agree in fresh host QA, the adaptation and the publication receipt; an old
 QA record cannot be relabelled for a new template. Parked job transitions remain
 subject to the SDK's recovery policy.
+For an original legacy `needs_attention`/`source_restore` job, the pinned native
+SDK can admit one source-only recovery after the actual saved archive, raw
+handoff and complete remote deployment pass preflight. The SDK preserves the
+original request, model, source, failure and receipt fields; a conditional ledger
+write must succeed before a ready marker exists. This route has no provider
+operation. Failed preflight or a competing ledger update leaves the original job
+parked and removes its disposable source copy. A consumed capability is never
+granted again, including after a later host-build failure.
+A resumed `sources_saved` job may recheck a fresh sealed publisher stage in the
+same immutable source and environment scope. The original key, identity, archive,
+source revision, native template/manifest, production template, toolchain image
+and all eight renderer inputs must agree with the consumed capability. Current
+controls, mapping, allow-list and the complete remote tree are checked again.
+Fresh envelopes, adaptation and actual QA bind that unchanged capability by
+digest; old QA cannot acquire the new stage seal. A changed source or template
+scope remains held rather than consuming another capability.
 Failed core public readback is retained in `paper-factory-receipts` and makes
 the run fail after independent material work finishes. It does not mark a
 paper published, waive a file or version check, or prevent other preserved

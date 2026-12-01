@@ -1099,6 +1099,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
         "admitted",
         "admission_mode",
         "lane_capacity",
+        "source_restores",
     ]
     .iter()
     .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
