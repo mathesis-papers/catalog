@@ -118,7 +118,7 @@ fn target_run(audit: bool) -> Value {
     }
     run
 }
-fn original_intent(whole: bool, audit: bool) -> Value {
+pub(crate) fn original_intent(whole: bool, audit: bool) -> Value {
     let mut op = if whole {
         let plan = crate::whole_paper::tests::fixture();
         let proposal =
@@ -155,7 +155,7 @@ fn original_intent(whole: bool, audit: bool) -> Value {
     op["local_receipt"] = json!({"opaque":"original receipt retained verbatim"});
     op
 }
-fn ordinary_stage(
+pub(crate) fn ordinary_stage(
     whole: bool,
     audit: bool,
     store: &mut dyn Checkpoints,
@@ -213,9 +213,9 @@ fn ordinary_stage(
     }
 }
 
-const OUTPUT: &[u8] = b"Original opaque output bytes.\n";
-const EVENTS: &[u8] = b"{\"type\":\"thread.started\",\"thread_id\":\"original-thread\",\"opaque\":{\"z\":2,\"a\":1}}\n{\"type\":\"turn.completed\"}\n";
-const ERRORS: &[u8] = b"Original opaque stderr.\n";
+pub(crate) const OUTPUT: &[u8] = b"Original opaque output bytes.\n";
+pub(crate) const EVENTS: &[u8] = b"{\"type\":\"thread.started\",\"thread_id\":\"original-thread\",\"opaque\":{\"z\":2,\"a\":1}}\n{\"type\":\"turn.completed\"}\n";
+pub(crate) const ERRORS: &[u8] = b"Original opaque stderr.\n";
 
 fn exercise(work: &Path) {
     for whole in [false, true] {

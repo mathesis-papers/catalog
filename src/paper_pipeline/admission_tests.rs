@@ -6,6 +6,9 @@ use super::*;
 use crate::{curation, github::ORG, hosted};
 use std::sync::{Arc, Mutex};
 
+#[path = "transition_tests.rs"]
+mod transition_tests;
+
 #[derive(Default)]
 struct Objects {
     head: String,
@@ -39,6 +42,9 @@ struct Git {
     objects: Arc<Mutex<Objects>>,
     hook: Option<Hook>,
     lose_ref_response: bool,
+    // Negative control for ordinary saves before transition discrimination.
+    // Restore the fixed message, not a colliding entropy source.
+    legacy_save_message: bool,
 }
 impl Git {
     fn new(files: &BTreeMap<String, Vec<u8>>) -> Self {
@@ -58,6 +64,7 @@ impl Git {
             objects: Arc::new(Mutex::new(objects)),
             hook: None,
             lose_ref_response: false,
+            legacy_save_message: false,
         }
     }
     fn peer(&self) -> Self {
@@ -65,6 +72,7 @@ impl Git {
             objects: self.objects.clone(),
             hook: None,
             lose_ref_response: false,
+            legacy_save_message: self.legacy_save_message,
         }
     }
     fn at(&mut self, method: &str, suffix: &str, hook: impl FnOnce() + 'static) {
@@ -131,7 +139,16 @@ impl Api for Git {
                 json!({"sha":objects.tree(tree)})
             }
             ("POST", "/commits") => {
-                let commit = json!({"tree":{"sha":body["tree"]},"parents":body["parents"],"message":body["message"]});
+                // GitHub supplies timestamps at second precision. Holding
+                // author/committer/time fixed makes identical Git inputs
+                // deterministically coalesce, as in the ordinary race.
+                let message = if self.legacy_save_message {
+                    json!("Checkpoint exact-version material production")
+                } else {
+                    body["message"].clone()
+                };
+                let signature = json!({"name":"Fixture publisher","email":"fixture@example.invalid","date":"2026-12-01T00:00:00Z"});
+                let commit = json!({"tree":{"sha":body["tree"]},"parents":body["parents"],"message":message,"author":signature,"committer":signature});
                 json!({"sha":objects.commit(commit)})
             }
             ("PATCH", "/refs/heads/main") => {
