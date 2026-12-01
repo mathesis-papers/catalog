@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-12-01T01:28:08.741036382Z`.
+Snapshot: `2026-12-01T08:26:02.106603269Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -42,7 +42,7 @@ Snapshot: `2026-12-01T01:28:08.741036382Z`.
 | [Bounded-error asymptotics for Bernáth's conjecture: OEIS A400645, revision 21, COMMENTS, and its rounded-norm siblings](https://github.com/mathesis-papers/bernath-a400645-consecutive-ratio) | 2 | [DOI](https://doi.org/10.5281/zenodo.24369110) | en, zh | 0 / 0 / 0 | 9 no target yet |
 | [Resolving the double-root conjecture in Ballot–Kimberling–Moses (2017), Section 5, Table 5, p. 23](https://github.com/mathesis-papers/bkm-double-root) | 2 | [DOI](https://doi.org/10.5281/zenodo.23964155) |  | 0 / 0 / 0 | 5 no target yet |
 | [Modular recurrences and alternative proofs of Blitvić, Kammoun and Steingrímsson's 14325 packing congruences](https://github.com/mathesis-papers/bks11-14325-whole-event) | 2 | [DOI](https://doi.org/10.5281/zenodo.24445658) |  | 0 / 0 / 0 | 7 no target yet |
-| [Resolving Bohac's plus-count sufficiency question for exact-weight QRAM discrimination](https://github.com/mathesis-papers/bohac-2025-qram-count-statistic-insufficiency) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
+| [Resolving Bohac's plus-count sufficiency question for exact-weight QRAM discrimination](https://github.com/mathesis-papers/bohac-2025-qram-count-statistic-insufficiency) | 3 | [DOI](https://doi.org/10.5281/zenodo.24695148) |  | 0 / 0 / 0 | 2 no target yet |
 | [Boundary corrections and a length-three extension of Bóna–Maga–Richey's extremal-frequency analysis](https://github.com/mathesis-papers/bonamagarichey-2026-extremal-frequency) | 2 | [DOI](https://doi.org/10.5281/zenodo.24482905) |  | 0 / 0 / 0 | 5 no target yet |
 | [Negative answers to Bouafia's Open problem (arXiv:2605.03681v1, Section 4.1, p. 18): a five-point example and an exponential-similarity extension of Huntsman (2026)](https://github.com/mathesis-papers/bouafia-diversity-negative-type) | [2](https://github.com/mathesis-papers/bouafia-diversity-negative-type/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.24212421) | en, zh | 2 / 1 / 0 | 8 no target yet |
 | [Extending Brown and Cameron's classification of purely imaginary independence roots](https://github.com/mathesis-papers/brown-cameron-2020-irrational-imaginary-independence-root) | 2 | [DOI](https://doi.org/10.5281/zenodo.24445668) |  | 0 / 0 / 0 | 4 no target yet |
@@ -91,7 +91,7 @@ Snapshot: `2026-12-01T01:28:08.741036382Z`.
 | [Extending Han–Pedon (2026): proof of Conjecture C for metallic Hankel determinants (arXiv:2610.36132v1, p. 6)](https://github.com/mathesis-papers/han-pedon-metallic-hankel-quasipolynomial) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404938) |  | 0 / 0 / 0 | 8 no target yet |
 | [A direct proof and extensions of Hanna's floor-product root limit](https://github.com/mathesis-papers/hanna-a075885) | 2 | [DOI](https://doi.org/10.5281/zenodo.24663530) |  | 0 / 0 / 0 | 2 no target yet |
 | [Proving Hanna's conjecture in OEIS A181074, Comments (2 October 2010): extensions of Moree (2003) and Gossow (2024)](https://github.com/mathesis-papers/10.5281-zenodo.24408310) | [3](https://github.com/mathesis-papers/10.5281-zenodo.24408310/tree/main/versions/v3/publication/) | [DOI](https://doi.org/10.5281/zenodo.24408311) | en, zh | 1 / 1 / 0 | 12 no target yet |
-| [A sharp affine-exponent criterion for Hanna's binomial-power integrality conjectures](https://github.com/mathesis-papers/10.5281-zenodo.24407817) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 8 no target yet |
+| [A sharp affine-exponent criterion for Hanna's binomial-power integrality conjectures](https://github.com/mathesis-papers/10.5281-zenodo.24407817) | 3 | [DOI](https://doi.org/10.5281/zenodo.24701927) |  | 0 / 0 / 0 | 8 no target yet |
 | [Prime-index divisibility in Hanna's OEIS A381355: Revision 13, COMMENTS, and shifted-power siblings](https://github.com/mathesis-papers/hanna-a381355) | [2](https://github.com/mathesis-papers/hanna-a381355/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.24406600) | en, zh | 1 / 1 / 0 | 7 no target yet |
 | [Hanna's coefficient-positivity conjecture and the growth of its generating function](https://github.com/mathesis-papers/hanna-a382316) | 2 | [DOI](https://doi.org/10.5281/zenodo.24576360) |  | 0 / 0 / 0 | 4 no target yet |
 | [Integral-product extensions and an alternative proof of Dong's (2026) theorem on OEIS A389472, revision 7, COMMENT 3](https://github.com/mathesis-papers/hanna-a389472-congruences) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409465) |  | 0 / 0 / 0 | 6 no target yet |
@@ -103,7 +103,7 @@ Snapshot: `2026-12-01T01:28:08.741036382Z`.
 | [Hardin's recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235281-diagonal-recurrence) | 2 | [DOI](https://doi.org/10.5281/zenodo.24660343) |  | 0 / 0 / 0 | 3 no target yet |
 | [Hardin's alphabet comparisons and sharp recurrences for constant-stress arrays](https://github.com/mathesis-papers/hardin-a235310-alphabet-comparison) | 3 | [DOI](https://doi.org/10.5281/zenodo.24667235) |  | 0 / 0 / 0 | 5 no target yet |
 | [A general formula for Hardin's binary arrays proving Barker's conjectures](https://github.com/mathesis-papers/hardin-barker-a202330) | 2 | [DOI](https://doi.org/10.5281/zenodo.24486987) |  | 0 / 0 / 0 | 5 no target yet |
-| [Zeros and ones of A309019 − A002487: proof of Beck's conjectures](https://github.com/mathesis-papers/10.5281-zenodo.23903300) | [6](https://github.com/mathesis-papers/10.5281-zenodo.23903300/tree/main/versions/v6/publication/) | Awaiting DOI | Current materials pending; [historical version 2](https://papers.trureturing.org/10.5281-zenodo.23903300/) | 0 / 0 / 0 | 10 no target yet |
+| [Zeros and ones of A309019 − A002487: proof of Beck's conjectures](https://github.com/mathesis-papers/10.5281-zenodo.23903300) | [6](https://github.com/mathesis-papers/10.5281-zenodo.23903300/tree/main/versions/v6/publication/) | [DOI](https://doi.org/10.5281/zenodo.24692908) | Current materials pending; [historical version 2](https://papers.trureturing.org/10.5281-zenodo.23903300/) | 0 / 0 / 0 | 10 no target yet |
 | [Barker and Hardin's cyclic-repetition formulas and an extension of Fried's enumeration](https://github.com/mathesis-papers/10.5281-zenodo.24410604) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410605) |  | 0 / 0 / 0 | 5 no target yet |
 | [Hardin and Barker's strip-coloring formulas: an extension of Britnell and Wildon's enumeration](https://github.com/mathesis-papers/hardin-barker-six-column-colorings) | 2 | [DOI](https://doi.org/10.5281/zenodo.24484265) |  | 0 / 0 / 0 | 5 no target yet |
 | [Hardin–Barker's trace-array formulas: five states and Flajolet–Sedgewick's word enumeration](https://github.com/mathesis-papers/hardin-barker-trace-array-formulas) | 2 | [DOI](https://doi.org/10.5281/zenodo.24487246) |  | 0 / 0 / 0 | 5 no target yet |
