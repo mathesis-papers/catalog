@@ -41,12 +41,12 @@ fn plan(mapping: &Value, rows: &BTreeMap<String, Value>) -> Result<Value> {
         mapping,
         &rows.keys().cloned().collect::<Vec<_>>(),
         rows,
-        "title-zenodo-v1",
+        "doi-title-v1",
     )
 }
 
 #[test]
-fn title_zenodo_names_use_verified_concepts_and_readable_bounded_words() {
+fn doi_title_names_use_verified_concepts_and_readable_bounded_words() {
     let temp = tempfile::tempdir().unwrap();
     let row = verified_row(
         temp.path(),
@@ -55,22 +55,25 @@ fn title_zenodo_names_use_verified_concepts_and_readable_bounded_words() {
         100,
     );
     let rows = BTreeMap::from([("example".into(), row)]);
-    let expected = json!({"example":"renyi-s-bound-a-b-an-exact-result-zenodo-100"});
+    let expected = json!({"example":"10.5281-zenodo.100-renyi-s-bound-a-b-an-exact-result"});
     assert_eq!(plan(&json!({}), &rows).unwrap(), expected);
     assert_eq!(plan(&json!({}), &rows).unwrap(), expected);
     for title in ["Long readable theorem title ".repeat(20), "A".repeat(200)] {
         let row = verified_row(temp.path(), &title, 102, 100);
         let name = plan(&json!({}), &BTreeMap::from([("example".into(), row)])).unwrap();
         let name = s(&name["example"]);
-        assert!(name.len() <= 100 && name.ends_with("-zenodo-100"));
+        assert!(name.len() <= 100 && name.starts_with("10.5281-zenodo.100-"));
         assert!(!name.contains("--"));
     }
     let row = verified_row(temp.path(), "纯中文", 102, 100);
     assert!(plan(&json!({}), &BTreeMap::from([("example".into(), row)])).is_err());
+    assert!(
+        publisher::plan_repositories(&json!({}), &[], &BTreeMap::new(), "title-zenodo-v1").is_err()
+    );
 }
 
 #[test]
-fn title_zenodo_retains_names_after_ordinary_title_version_or_registry_changes() {
+fn doi_title_retains_names_after_ordinary_title_version_or_registry_changes() {
     let temp = tempfile::tempdir().unwrap();
     let original = verified_row(temp.path(), "A useful theorem", 102, 100);
     let mapping = plan(&json!({}), &BTreeMap::from([("example".into(), original)])).unwrap();
@@ -94,7 +97,7 @@ fn title_zenodo_retains_names_after_ordinary_title_version_or_registry_changes()
         .keys()
         .cloned()
         .collect::<Vec<_>>();
-    for mode in ["slug", "objectid-v1", "doi-v1", "title-zenodo-v1"] {
+    for mode in ["slug", "objectid-v1", "doi-v1", "doi-title-v1"] {
         assert_eq!(
             publisher::plan_repositories(&mapping, &allowed, &BTreeMap::new(), mode).unwrap(),
             mapping
@@ -103,7 +106,7 @@ fn title_zenodo_retains_names_after_ordinary_title_version_or_registry_changes()
 }
 
 #[test]
-fn title_zenodo_rejects_unverified_stale_or_inconsistent_evidence() {
+fn doi_title_rejects_unverified_stale_or_inconsistent_evidence() {
     let temp = tempfile::tempdir().unwrap();
     let row = verified_row(temp.path(), "A useful theorem", 102, 100);
     for (field, value) in [
@@ -159,7 +162,7 @@ fn title_zenodo_rejects_unverified_stale_or_inconsistent_evidence() {
 }
 
 #[test]
-fn title_zenodo_collisions_fail_without_order_dependent_alternative_names() {
+fn doi_title_collisions_fail_without_order_dependent_alternative_names() {
     let temp = tempfile::tempdir().unwrap();
     let one = verified_row(temp.path(), "A useful theorem", 102, 100);
     let mut two = verified_row(temp.path(), "Another title for the same deposit", 102, 100);
@@ -171,7 +174,7 @@ fn title_zenodo_collisions_fail_without_order_dependent_alternative_names() {
         vec!["second".into(), "example".into()],
     ] {
         assert!(
-            publisher::plan_repositories(&json!({}), &allowed, &rows, "title-zenodo-v1")
+            publisher::plan_repositories(&json!({}), &allowed, &rows, "doi-title-v1")
                 .unwrap_err()
                 .to_string()
                 .contains("collision")
@@ -185,21 +188,25 @@ fn title_zenodo_collisions_fail_without_order_dependent_alternative_names() {
     assert_ne!(names["example"], names["second"]);
     let allowed = vec!["second".into(), "example".into()];
     assert_eq!(
-        publisher::plan_repositories(&json!({}), &allowed, &distinct, "title-zenodo-v1").unwrap(),
+        publisher::plan_repositories(&json!({}), &allowed, &distinct, "doi-title-v1").unwrap(),
         names
     );
     for mapping in [
         json!({"retained":"A-USEFUL-THEOREM-ZENODO-100"}),
+        json!({"retained":"10.5281-ZENODO.100-OTHER-TITLE"}),
         json!({"retained":"10.5281-zenodo.100"}),
     ] {
         assert!(plan(&mapping, &BTreeMap::from([("example".into(), one.clone())])).is_err());
     }
-    collection::validate_aliases(&names, &json!({"example":["a-useful-theorem-zenodo-200"]}))
-        .unwrap_err();
+    collection::validate_aliases(
+        &names,
+        &json!({"example":["10.5281-zenodo.200-a-useful-theorem"]}),
+    )
+    .unwrap_err();
 }
 
 #[test]
-fn title_zenodo_aliases_relocate_navigation_and_preserve_scientific_and_proof_bytes() {
+fn doi_title_aliases_relocate_navigation_and_preserve_scientific_and_proof_bytes() {
     let temp = tempfile::tempdir().unwrap();
     let row = verified_row(temp.path(), "A useful theorem", 102, 100);
     let mapping = plan(&json!({}), &BTreeMap::from([("example".into(), row)])).unwrap();

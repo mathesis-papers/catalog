@@ -129,10 +129,7 @@ pub fn plan_repositories(
     naming: &str,
 ) -> Result<Value> {
     ensure(
-        matches!(
-            naming,
-            "slug" | "objectid-v1" | "doi-v1" | "title-zenodo-v1"
-        ),
+        matches!(naming, "slug" | "objectid-v1" | "doi-v1" | "doi-title-v1"),
         "unknown repository naming",
     )?;
     let mut planned = mapping.clone();
@@ -144,11 +141,12 @@ pub fn plan_repositories(
         let row = &selected[work];
         let name = if naming == "slug" {
             s(&row["repository_name"]).into()
-        } else if naming == "title-zenodo-v1" {
-            let name = naming::title_zenodo(work, row)?;
+        } else if naming == "doi-title-v1" {
+            let name = naming::doi_title(work, row)?;
             let concept = s(&row[naming::EVIDENCE]["concept_doi"]);
             let id = concept.trim_start_matches("10.5281/zenodo.");
             let doi_name = format!("10.5281-zenodo.{id}");
+            let doi_prefix = format!("{doi_name}-");
             let title_suffix = format!("-zenodo-{id}");
             ensure(
                 allocated_concepts.insert(concept.to_owned())
@@ -157,7 +155,7 @@ pub fn plan_repositories(
                     })
                     && !object(mapping)?.values().any(|n| {
                         let n = s(n).to_ascii_lowercase();
-                        n == doi_name || n.ends_with(&title_suffix)
+                        n == doi_name || n.starts_with(&doi_prefix) || n.ends_with(&title_suffix)
                     }),
                 "Zenodo identity collision with another work",
             )?;
@@ -409,7 +407,7 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
     let works = read(&output.join("catalog/works.json"))?;
     let (mut selected, eligible) = select_works(&config, &allowed, &works["works"])?;
     let http = Http::new()?;
-    if config["repository_naming"] == "title-zenodo-v1" {
+    if config["repository_naming"] == "doi-title-v1" {
         // Only allocate from freshly verified frozen artifacts. Archive metadata
         // cannot supply its own verification flag. Retained mappings need no
         // registry lookup and never change for a new title or manuscript version.
@@ -1567,9 +1565,17 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
                     .join("output/papers")
                     .join(s(&plan["mapping"][s(&row["work"])]));
                 if let Some(citation) = citation::publication_metadata(&projection)?.1 {
-                    r["citation"] = json!({"doi":citation["version_doi"],"status":"verified",
-                        "immutable_metadata_sha256":citation["immutable_publication"]["metadata_sha256"],
-                        "current_projection_metadata_sha256":citation["immutable_publication"]["current_metadata_sha256"]});
+                    let binding = &citation["immutable_publication"];
+                    if citation["schema"] == "mathesis.paper-doi-discovery.v1" {
+                        r["citation"] = json!({"doi":citation["version_doi"],"status":"verified",
+                            "immutable_metadata_sha256":binding["metadata_sha256"],
+                            "current_projection_metadata_sha256":binding["current_metadata_sha256"]});
+                    }
+                    if binding["repository_alias"].is_object() {
+                        r["navigation"] = json!({"repository_alias":binding["repository_alias"],
+                            "immutable_metadata_sha256":binding["metadata_sha256"],
+                            "current_projection_metadata_sha256":binding["current_metadata_sha256"]});
+                    }
                 }
             }
             Err(e) => r["error"] = json!(e.to_string()),

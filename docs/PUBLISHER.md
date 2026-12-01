@@ -465,13 +465,14 @@ it does not invoke CMA or change any queued proof work.
 
 ## Paper repository names and address migration
 
-The opt-in Rust `repository_naming: "title-zenodo-v1"` mode allocates
-`readable-title-words-zenodo-CONCEPT_ID` for a newly mapped paper. For example,
+The opt-in Rust `repository_naming: "doi-title-v1"` mode allocates
+`10.5281-zenodo.CONCEPT_ID-readable-title-words` for a newly mapped paper. The
+stable DOI comes first. For example,
 the synthetic title “Rényi's bound: A / B — an exact result” and verified
-concept ID 100 produce `renyi-s-bound-a-b-an-exact-result-zenodo-100`.
+concept ID 100 produce `10.5281-zenodo.100-renyi-s-bound-a-b-an-exact-result`.
 Unicode compatibility decomposition retains ASCII letters/digits and removes
 combining accents; punctuation and other scripts separate words. The title
-prefix is shortened at a word boundary where possible to fit GitHub's existing
+portion is shortened at a word boundary where possible to fit GitHub's existing
 100-byte ASCII name limit, retaining the whole stable identifier. A title with
 no supported words requires an admitted readable Latin title; no hash or
 invented translated title substitutes for it.
@@ -487,7 +488,10 @@ identifier. The planner uses the concept ID, never the version record ID.
 An existing catalog concept DOI, when present, must agree with the verifier.
 Different titles for the same newly allocated concept, retained concept names,
 case-insensitive name collisions and alias collisions fail rather than receive
-order-dependent suffixes. Arbitrary retained names without concept metadata
+order-dependent suffixes. Collision checks recognize the DOI-only name, the
+DOI-first prefix and the former unreleased title-first suffix. The unreleased
+`title-zenodo-v1` configuration is superseded and rejected. Arbitrary retained
+names without concept metadata
 cannot establish distinct deposit identity; reconcile that inventory before
 cutover.
 
@@ -540,9 +544,8 @@ protected by the existing ownership checks.
 
 ### Current migration boundaries and remaining cutover obligations
 
-The older adapter establishes navigation and legacy book compatibility, not
-compatibility for every newer identity contract. The following actual consumers
-still prevent a blanket rename:
+The older adapter establishes navigation and legacy book compatibility. The
+newer identity contracts have separate boundaries:
 
 - `paper_targets::inspect` requires the exact registry `repository` and actual
   GitHub `full_name`. Source admission binds the original proposal/audit hashes,
@@ -558,15 +561,25 @@ still prevent a blanket rename:
   origin. Core `api/crates/mathesis/src/review/paper_targets.rs` also requires
   each original receipt repository to equal the current feed repository. These
   are concrete incompatible consumers, not solved by GitHub redirects. This
-  task changes none of them. The read-only local inspection used core revision
+  task changes none of them. The prior read-only inspection used core revision
   `3e1873a56bcf5ea65c00bf4c2605dd96930fc70a`; production pins remain separate.
-- `publication_snapshot` verifies immutable
-  `versions/vN/publication/paper.json` byte-for-byte. A new SDK projection with
-  a renamed `repository_name` differs from that historical metadata. The
-  existing citation adapter permits only DOI enrichment, so it rejects this
-  same-version address change. A captured publication regression preserves
-  that refusal; historical metadata and history hashes must not be rewritten.
-  Address-only compatibility for this newer snapshot contract remains a gap.
+- `publisher/citation.rs::compatibility` now handles the catalog-owned
+  same-version address boundary through the existing sealed expectation at
+  `.mathesis/publication-citation.json`. It requires the old name in this
+  work's explicit `repository_aliases`, the destination in the sealed plan's
+  mapping, collision-free aliases, and exact equality of all remaining
+  metadata. It separately checks both frozen binaries and the original
+  history-owned metadata hash. The adapter returns the **original bytes** to
+  `publication_snapshot`; it never rewrites `versions/vN/publication/paper.json`,
+  history, root scientific metadata or proof records. The plan's authorization
+  is rechecked when the expectation is consumed. An address-only expectation
+  uses `mathesis.publication-navigation.v1`, reports navigation separately from
+  verified citation, and makes no new DOI claim. Simultaneous absent-DOI
+  enrichment still requires the existing registry/artifact verifier and archive
+  index binding. A plain renamed SDK projection without that expectation still
+  fails. Matching aliases alone cannot establish identity: work, version,
+  scientific/source/proof/attribution metadata, artifact bytes and history must
+  also agree. Physical GitHub repository-ID continuity remains a caller gate.
 - An archive's explicit `repository_url` takes precedence over the catalog
   mapping during paper-target discovery. It must continue to resolve to its
   authentic owner; changing only the generated mapping cannot migrate it.
@@ -574,9 +587,11 @@ still prevent a blanket rename:
   receipts retain their original repository and exact request bytes. A naming
   policy change does not authorize rewriting or restarting them.
 
-At catalog donor `1d2aaf9d60d1fd1f4a9c562399791a45fc36bc29`, the local published
-projection contains 266 mapped works: 254 declare Zenodo concepts and 12 do not.
-These are metadata counts, not fresh deposit verification. The four paper-owned
+At the finite implementation base `01aed9f`, all **266** durable mappings have a
+matching work row, distinct names ignoring case, and a factory entry: **203**
+paper-mode entries and **63** authored books. **257** now declare Zenodo concepts
+and **9** do not. These are metadata counts, not fresh deposit verification or
+266 rename approvals. All mappings remain unchanged. The four paper-owned
 targets belong to `mathesis-papers/hanna-a381355` (three ready) and
 `mathesis-papers/mccormack-zelinsky-2023-question-38` (one verified, one original
 proof). Both require a supported identity migration before renaming. The archive
@@ -585,15 +600,19 @@ repository while its generated mapping uses a DOI name. Inventory both addresses
 before selecting its destination. These observations are local snapshot facts,
 not a claim about current live remote state.
 
-The 12 works lacking a declared concept in that snapshot are
+The earlier `1d2aaf9` snapshot's **12** missing-concept works remain explicitly
+accounted for. Nine still lack a declared concept at `01aed9f`:
 `aks2610-twin-free-theta-separation`,
-`bohac-2025-qram-count-statistic-insufficiency`,
 `graffeo-gubbiotti-remark77-generic-nambu-cremona`,
 `granvik-2024-a292273-real-part`, `hagele-2026-refined-bmv-33-all-dimensions`,
-`hagele-2026-refined-bmv-84-all-dimensions`, `hanna-a181080-integrality`,
-`hardin-barker-a209723-edge-differences`,
+`hagele-2026-refined-bmv-84-all-dimensions`,
 `he-tubbenhauer-2025-null-tensor-summand`, `kurk396563`, `kurkov-a248667`, and
-`manna-mandal-tura-2026-cograph-distance-left-gap`. Their retained mappings
+`manna-mandal-tura-2026-cograph-distance-left-gap`. The other three now declare
+concepts: `bohac-2025-qram-count-statistic-insufficiency` declares
+`10.5281/zenodo.24695147`, `hanna-a181080-integrality` declares
+`10.5281/zenodo.24407817`, and `hardin-barker-a209723-edge-differences` declares
+`10.5281/zenodo.23903300`. Each still needs fresh exact-artifact verification
+before a new migration name is admitted. Their retained mappings
 remain usable; this observation establishes neither absence of a deposit nor
 authority to invent one. In particular, the existing captured Hardin–Barker
 citation test already shows why stale catalog absence cannot settle registry
@@ -601,19 +620,33 @@ existence.
 
 The caller's remaining live-cutover obligations are:
 
-1. Let publisher run `46600081609` at `c262028` finish or reach a verified safe
-   terminal boundary before changing its sources, mappings or resources. Check
-   durable active/recoverable provider operations at that boundary and retain
+1. Ordinary publisher `46600081609` succeeded; respect its successor
+   `46618157279`, reported pending/active by the caller. Let that run and any
+   successor reach a verified safe terminal boundary before changing sources,
+   mappings or resources. Check durable active/recoverable provider operations
+   at that boundary and retain
    their exact identities/receipts. This finite implementation did not inspect,
-   stop or alter that live run.
+   stop or alter either run, and makes no new remote-status claim.
 2. Obtain current exact artifacts, fresh verified concept identities and the
    complete physical repository/alias inventory, including explicit archive
    associations. Reconcile missing/non-Zenodo identities through the existing
    upstream DOI owner; retain supported mappings until then. Use
    `plan_repositories` for candidate names without deleting the durable mapping
    used by production. Reconcile concept/name/alias collisions before applying.
-3. Resolve the strict paper-origin and immutable-publication gaps with their
-   owners through existing contracts. Require evidence that original registry,
+3. Resolve the strict paper-origin gaps in the owning core/harness contracts
+   listed above: `paper.rs::plan_inner` needs an authenticated same-provider-
+   repository binding between historical registry origin and current event;
+   `paper/source_review.rs::check` and `paper/install.rs` need to retain and
+   validate original source-admission origin without rewriting packets; and
+   `api/crates/mathesis/src/review/paper_targets.rs` needs a compatible current
+   navigation/historical-receipt join and stable target/credit deduplication.
+   An alias string is insufficient for each of these. Catalog
+   `paper_targets::validate_repository_origin`/`inspect` and the pre-write
+   `publish apply` gate must remain strict until an admitted owner contract is
+   available. Both `hanna-a381355` and
+   `mccormack-zelinsky-2023-question-38` therefore remain blocked from physical
+   rename, including the latter's original proof release and receipt. Require
+   evidence that original registry,
    target/source/environment, source-admission packets, proof/provider receipts,
    CI/releases and eligible credit survive unchanged. Do not rename enrolled
    proof repositories merely because the legacy book helper succeeds.
@@ -627,7 +660,9 @@ The caller's remaining live-cutover obligations are:
    existing redirects; GitHub's repository redirect alone does not cover Pages.
 5. Run the existing native CI gates, then switch naming config and mapping only
    in the caller's separately authorized cutover. This task ran static checks;
-   new behavior tests still require execution in CI. No physical rename, mapping
+   new behavior tests still require execution in CI. The caller owns updating
+   the already-running draft CI's head and executing final behavior gates.
+   No physical rename, mapping
    update, DOI deposit, core/template edit or external mutation was performed.
 
 # Operational contribution guidance on existing papers

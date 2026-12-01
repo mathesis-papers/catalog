@@ -6,9 +6,9 @@ use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 pub(super) const EVIDENCE: &str = "repository_naming_evidence";
 
-pub(super) fn title_zenodo(work: &str, row: &Value) -> Result<String> {
+pub(super) fn doi_title(work: &str, row: &Value) -> Result<String> {
     let evidence = &row[EVIDENCE];
-    let gap = format!("{work}: title-zenodo-v1 requires an exact-version verified Zenodo concept identity; retain an existing mapping or resolve the upstream DOI gap");
+    let gap = format!("{work}: doi-title-v1 requires an exact-version verified Zenodo concept identity; retain an existing mapping or resolve the upstream DOI gap");
     ensure(
         evidence["schema"] == "mathesis.paper-doi-discovery.v1"
             && evidence["status"] == "verified"
@@ -53,11 +53,11 @@ pub(super) fn title_zenodo(work: &str, row: &Value) -> Result<String> {
             words.push('-');
         }
     }
-    let suffix = format!("-zenodo-{}", &captures[1]);
-    ensure(suffix.len() < 100, "Zenodo repository suffix too long")?;
-    let budget = 100 - suffix.len();
+    let prefix = format!("10.5281-zenodo.{}-", &captures[1]);
+    ensure(prefix.len() < 100, "Zenodo repository prefix too long")?;
+    let budget = 100 - prefix.len();
     let words = words.trim_end_matches('-');
-    let prefix = if words.len() > budget {
+    let title = if words.len() > budget {
         let cut = words[..budget]
             .rfind('-')
             .filter(|n| *n > 0)
@@ -67,8 +67,8 @@ pub(super) fn title_zenodo(work: &str, row: &Value) -> Result<String> {
         words
     };
     ensure(
-        !prefix.is_empty(),
+        !title.is_empty(),
         format!("{work}: title has no supported readable repository words; retain its mapping pending an admitted Latin title"),
     )?;
-    Ok(format!("{prefix}{suffix}"))
+    Ok(format!("{prefix}{title}"))
 }
