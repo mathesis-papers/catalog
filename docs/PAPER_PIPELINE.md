@@ -113,6 +113,12 @@ gaps, exact source clauses, prerequisite arguments and dependency IDs. `revise`
 advances zero candidates. Supported candidates deserialize directly into the
 existing `Intake` below, with stable source-derived target IDs. Both per-target
 operations receive the original handoff/candidate/dependency context. Candidates
+using the V2 contract must retain their selected conclusion's exact source bytes
+in the per-target proposal clauses; several exact excerpts may cover one anchor.
+A different result in the same manuscript cannot satisfy that selection merely
+by retaining its file hash and target ID. This is a byte-binding check; the
+independent auditor still judges the complete source-to-Lean correspondence.
+Original single-target and V1 jobs retain their saved contract. Candidates
 advance in prerequisite order, including dependencies through supporting/reused
 entries. A target or any transitive prerequisite spanning multiple members stays
 `source_incomplete`: the existing per-target source contract carries one member.

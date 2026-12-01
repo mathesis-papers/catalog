@@ -30,6 +30,14 @@ contribution. Explain a specific use and the actual proof contribution, with
 original and prior authorship; statement/motivation/credit/contribution each need
 substantive text (at least 20 UTF-8 bytes). A transport rehearsal earns no credit.
 
+When the host supplies a whole_paper inventory using
+mathesis.whole-paper-decomposition.v2, preserve the selected candidate's exact
+conclusion anchors in the proposal's source.md excerpts. Several excerpts may
+jointly cover an anchor. Another theorem in the same file is not the selected
+result merely because its file hash matches. Source-byte coverage remains a
+mechanical prerequisite; the auditor must independently check the intended
+conclusion, its complete definitions and hypotheses, and the Lean expression.
+
 review_scope binds source_sha256, target_digest, preparer:PRODUCER_OPERATION,
 reviewer:AUDITOR_OPERATION, domains, boundary_cases, nonvacuity, dependencies,
 correspondence:{reviewer:AUDITOR_OPERATION,source_statement,definitions,hypotheses,

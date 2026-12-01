@@ -575,9 +575,11 @@ newer identity contracts have separate boundaries:
   and whole-paper new intake resolve requested/original navigation before
   authenticating exact installed continuity and normalizing to the immutable
   registry origin; enrollment before physical rename is supported. Saved plans,
-  provider operations and receipts retain their original bytes. Current d349
-  owning-adapter/history validation remains pending remote CI; local captured
-  caller fixtures do not replace it. Physical rename, cohort/live cutover and
+  provider operations and receipts retain their original bytes. The d349
+  owning-adapter/history opt-ins passed in native CI
+  [46725353355](https://github.com/mathesis-papers/catalog/actions/runs/46725353355)
+  and [46725240310](https://github.com/mathesis-papers/catalog/actions/runs/46725240310),
+  with both ignored tests selected explicitly. Physical rename, cohort/live cutover and
   actual post-enrollment elaboration remain caller gates.
 - `publisher/citation.rs::compatibility` now handles the catalog-owned
   same-version address boundary through the existing sealed expectation at
@@ -677,9 +679,9 @@ The caller's remaining live-cutover obligations are:
 5. Run the existing native CI gates, then switch naming config and mapping only
    in the caller's separately authorized cutover. Local ordinary caller
    regressions cover pre-rename enrollment, external old-address navigation,
-   repeated reads and failure recovery. Current admitted owning-adapter/history
-   opt-ins remain pending remote CI; captured local fixtures do not establish
-   those gates. The caller owns updating the CI source and final behavior gates.
+   repeated reads and failure recovery. The admitted owning-adapter/history
+   opt-ins passed in the native CI runs linked above; captured provider execution
+   does not replace the actual live cutover and final behavior gates.
    No physical rename, mapping
    update, DOI deposit, core/template edit or external mutation was performed.
 

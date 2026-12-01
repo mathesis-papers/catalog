@@ -105,8 +105,11 @@ The ordinary caller regressions exercise actual intake resolution and complete
 discovery/feed generation before rename and through an external old-address
 navigation result, including repeated reads and missing, foreign and stale facts.
 Their captured command responses do not establish native owning-adapter or live
-provider acceptance. The d349 owning-adapter and history opt-ins remain pending
-remote CI; the older local fixture harness is not a substitute.
+provider acceptance. The d349 owning-adapter and history opt-ins passed in native
+CI [46725353355](https://github.com/mathesis-papers/catalog/actions/runs/46725353355)
+and [46725240310](https://github.com/mathesis-papers/catalog/actions/runs/46725240310),
+with each ignored test selected explicitly. Those executions use captured
+provider reads and historical assets; they do not establish live cutover.
 Actual current native/remote gates, fresh provider-ID/owner-admission checks,
 post-enrollment elaboration, old/current/old-proof link and receipt/credit readback,
 active publisher reconciliation and repeated recovery remain required before

@@ -833,6 +833,7 @@ fn finalize_proposal(run: &Value, bytes: &[u8]) -> Result<Value> {
             "producer target digest differs",
         )?;
     }
+    whole::selected_conclusion(run, &proposal)?;
     Ok(proposal)
 }
 
@@ -914,6 +915,11 @@ pub fn advance(
         return outcome(run);
     }
     let result = (|| -> Result<()> {
+        if !run["proposal"].is_null() {
+            // A retained V2 proposal may predate this deployment. Check its
+            // selected source bytes before scheduling the separate auditor.
+            whole::selected_conclusion(run, &run["proposal"])?;
+        }
         if run["proposal"].is_null() {
             let bytes = stage_output(
                 run,
