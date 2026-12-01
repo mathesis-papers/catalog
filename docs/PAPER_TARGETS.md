@@ -70,7 +70,14 @@ original targets are refused. Each original historical-head release is fully
 authenticated before projection. Several valid heads from the same provider PR
 remain one contribution: they must agree on the exact target, source, kind,
 contributor's numeric provider ID and outcome. Conflicting lineages, or divergent
-assets for the same head, leave the projection pending. The feed retains the
+assets for the same head, leave the affected target pending. Every release page
+must be available before choosing representatives. A failed historical-head
+authentication holds that PR's entire known target, including other PRs for
+that target, so a later proof cannot inherit the original winning credit. If
+the failed PR has no authenticated sibling, its target is unknown and the
+repository's proof projection remains pending. These holds grant no authority
+from a release tag, preserve complete independent targets, and close proof
+intake until the missing evidence is restored. The feed retains the
 exact original proof with the lowest authenticated Actions run ID and attempt;
 release ordering and receipt timestamps cannot replace it. Original historical
 releases and assets remain unchanged and accessible on GitHub. Repeated successful

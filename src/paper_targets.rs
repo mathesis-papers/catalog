@@ -58,6 +58,15 @@ fn exact_statement(original: &Value, current: &Value) -> bool {
 fn revision(value: &Value) -> bool {
     full_sha(s(value)).is_ok()
 }
+
+/// Only identifies a negative hold group. The release still has to pass every
+/// authentication and original-plan check before it can supply proof evidence.
+fn proof_release_pr(release: &Value) -> Option<u64> {
+    let tag = release["tag_name"].as_str()?;
+    let (number, head) = tag.strip_prefix("paper-proof-pr-")?.split_once('-')?;
+    let number = number.parse::<u64>().ok().filter(|n| *n > 0)?;
+    (full_sha(head).is_ok() && tag == format!("paper-proof-pr-{number}-{head}")).then_some(number)
+}
 fn text(value: &Value) -> bool {
     value
         .as_str()
@@ -1074,6 +1083,8 @@ fn inspect(
     let mut preserved_solutions = BTreeSet::new();
     let mut proof_prs = proof_lineage::ProofLineages::default();
     let mut elaboration = None;
+    let mut inventory_started = false;
+    let mut inventory_complete = false;
     let inspect = (|| -> Result<()> {
         protected_preparation_policy(http, repo, head, &manifest, &reference, config)?;
         for id in rows.keys() {
@@ -1086,6 +1097,7 @@ fn inspect(
         }
         let client = release_client()?;
         let elaboration_tag = format!("paper-elaboration-{head}");
+        inventory_started = true;
         for page in 1..=20 {
             let releases = api(http, repo, &format!("releases?per_page=100&page={page}"))?;
             let list = releases
@@ -1103,19 +1115,25 @@ fn inspect(
                     }
                     continue;
                 }
-                if !s(&release["tag_name"]).starts_with("paper-proof-pr-") {
+                let Some(number) = proof_release_pr(release) else {
                     continue;
-                }
+                };
                 match verified_release(
                     http, &client, &bin, &checkout, &origin, branch, &manifest, config, release,
                 ) {
                     Ok((id, proof)) => {
-                        proof_prs.insert(id, proof)?;
+                        if let Err(error) = proof_prs.insert(id, proof) {
+                            eprintln!("paper proof evidence pending for {repo}: {error}");
+                        }
                     }
-                    Err(error) => eprintln!("paper proof evidence pending for {repo}: {error}"),
+                    Err(error) => {
+                        proof_prs.withhold(number);
+                        eprintln!("paper proof evidence pending for {repo}: {error}");
+                    }
                 }
             }
             if list.len() < 100 {
+                inventory_complete = true;
                 return Ok(());
             }
         }
@@ -1126,13 +1144,15 @@ fn inspect(
     if let Err(error) = &inspect {
         eprintln!("paper target evidence pending for {repo}: {error}");
     }
-    // The feed admits one original contribution per provider PR. A PR may
-    // have genuine permanent receipts for several historical heads. Conflicting
-    // lineages have no projection; ordinary interrupted discovery still retains
-    // already-authenticated evidence, as before.
-    for (id, proof) in proof_prs.into_proofs() {
-        if let Some(row) = rows.get_mut(&id) {
-            row["proofs"].as_array_mut().unwrap().push(proof);
+    let withheld: Vec<_> = proof_prs.withheld_prs().map(|n| n.to_string()).collect();
+    let held_targets = proof_prs.held_targets();
+    // Partial inventories cannot establish the original successful execution:
+    // an unavailable earlier release must not change evidence or credit identity.
+    if inventory_complete {
+        for (id, proof) in proof_prs.into_proofs() {
+            if let Some(row) = rows.get_mut(&id) {
+                row["proofs"].as_array_mut().unwrap().push(proof);
+            }
         }
     }
     for (id, row) in &mut rows {
@@ -1153,7 +1173,18 @@ fn inspect(
                 repo,
                 work,
                 Some(id),
-                "restore the protected checker policy and original evidence",
+                if inventory_started {
+                    "complete the original proof release inventory before reopening proof intake"
+                } else {
+                    "restore the protected checker policy and original evidence"
+                },
+            ));
+        } else if held_targets.as_ref().is_none_or(|scope| scope.contains(id)) {
+            diagnostics.push(pending(
+                repo,
+                work,
+                Some(id),
+                &format!("recover all original proof releases for provider PR {} before reopening proof intake", withheld.join(", ")),
             ));
         } else if preserved_solutions.contains(id) {
             diagnostics.push(pending(
@@ -1303,6 +1334,25 @@ mod caller_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_complete_canonical_proof_tags_identify_negative_hold_groups() {
+        let head = "a".repeat(40);
+        assert_eq!(
+            proof_release_pr(&json!({"tag_name":format!("paper-proof-pr-7-{head}")})),
+            Some(7)
+        );
+        for tag in [
+            format!("paper-proof-pr-0-{head}"),
+            format!("paper-proof-pr-07-{head}"),
+            format!("paper-proof-pr-7-{head}-extra"),
+            format!("paper-proof-pr-7-{}", "a".repeat(39)),
+            "paper-proof-pr-7".into(),
+            format!("unrelated-7-{head}"),
+        ] {
+            assert_eq!(proof_release_pr(&json!({"tag_name":tag})), None);
+        }
+    }
 
     #[test]
     fn repository_address_alias_cannot_reassign_a_paper_target_origin() {

@@ -55,6 +55,12 @@ fn ordinary_intake_and_complete_external_discovery_preserve_original_evidence() 
         "missing-owner",
         "missing-credential",
         "missing-metadata",
+        "proof-heads",
+        "proof-old-missing",
+        "proof-old-missing-preserved",
+        "proof-new-missing",
+        "proof-unknown-missing",
+        "proof-pages-missing",
     ] {
         let temp = tempfile::tempdir().unwrap();
         let output = Command::new(std::env::current_exe().unwrap())
@@ -88,6 +94,8 @@ fn isolated_caller_fixture() {
     };
     let root = PathBuf::from(root);
     let scenario = std::env::var("MATHESIS_CALLER_SCENARIO").unwrap();
+    let multiple_heads = scenario.starts_with("proof-");
+    let interrupted = multiple_heads && scenario != "proof-heads";
     let fixture: Value = serde_json::from_str(include_str!(
         "../../tests/fixtures/paper-targets/inputs.json"
     ))
@@ -111,6 +119,9 @@ fn isolated_caller_fixture() {
     let head = "e".repeat(40);
     let mut registry = fixture["registry"].clone();
     registry["targets"]["example"]["state"] = json!("ready");
+    if multiple_heads {
+        registry["targets"]["independent"] = registry["targets"]["example"].clone();
+    }
     let registry_bytes = packed(&registry);
     let installed = s(&packet["merged_continuity"]).as_bytes().to_vec();
     let checker = s(&registry["harness_revision"]).to_owned();
@@ -178,10 +189,92 @@ fn isolated_caller_fixture() {
         }
         releases.push(release);
     }
+    let mut history_cases = Vec::new();
+    if multiple_heads {
+        for (name, number, run, target, proof_head, user) in [
+            ("new", 7, 23, "example", "a".repeat(40), 42),
+            ("independent", 8, 24, "independent", "f".repeat(40), 43),
+        ] {
+            let mut historical_plan = plan.clone();
+            historical_plan["identity"]["head"] = json!(proof_head);
+            historical_plan["identity"]["pull_request"] = json!(number);
+            historical_plan["identity"]["contributor_id"] = json!(user);
+            historical_plan["shards"][0]["id"] = json!(target);
+            historical_plan["shards"][0]["target"] = registry["targets"][target].clone();
+            let mut historical_receipt = receipt.clone();
+            historical_receipt["identity"] = historical_plan["identity"].clone();
+            historical_receipt["target"] = json!(target);
+            historical_receipt["receipt"]["checked_at"] = json!("2026-12-01T00:00:00Z");
+            let historical_record = json!({"schema":"mathesis.paper-accepted-proof.v1","contribution":historical_receipt,"outcome":"proved","execution":execution(run,&old)});
+            let tag = format!("paper-proof-pr-{number}-{proof_head}");
+            let mut release = json!({"author":{"login":"github-actions[bot]","type":"Bot"},"draft":false,"prerelease":false,
+                "tag_name":tag,"html_url":format!("https://github.com/{old}/releases/tag/{tag}"),"body":serde_json::to_string(&historical_record).unwrap(),"assets":[]});
+            for (asset, bytes) in [
+                ("plan.json", packed(&historical_plan)),
+                ("receipt.json", packed(&historical_receipt)),
+                ("record.json", packed(&historical_record)),
+                ("kernel.log", kernel.to_vec()),
+            ] {
+                let url = format!("https://github.com/{old}/releases/download/{tag}/{asset}");
+                release["assets"].as_array_mut().unwrap().push(json!({"name":asset,"browser_download_url":url,
+                    "uploader":{"login":"github-actions[bot]"},"state":"uploaded","size":bytes.len(),"digest":format!("sha256:{}",sha(&bytes))}));
+                responses.insert(
+                    format!("/public/{}", url.strip_prefix("https://").unwrap()),
+                    (200, bytes),
+                );
+            }
+            // GitHub normally returns the newest release first.
+            if scenario != "proof-unknown-missing" || number != 7 {
+                releases.insert(0, release);
+            }
+            write(&root.join(format!("{name}-plan.json")), &historical_plan).unwrap();
+            write(
+                &root.join(format!("{name}-receipt.json")),
+                &historical_receipt,
+            )
+            .unwrap();
+            history_cases.push((name, proof_head.clone()));
+            let run_value = json!({"id":run,"run_attempt":1,"workflow_id":9,"event":"pull_request_target","status":"completed",
+                "conclusion":"success","path":WORKFLOW,"head_sha":proof_head,"head_branch":"main","repository":packet["repository"],
+                "html_url":format!("https://github.com/{current}/actions/runs/{run}")});
+            responses.insert(
+                format!("/repos/{current}/actions/runs/{run}/attempts/1"),
+                (200, packed(&run_value)),
+            );
+            responses.insert(format!("/repos/{current}/actions/runs/{run}/attempts/1/jobs?per_page=100"), (200, packed(&json!({"jobs":[{"name":"Paper contribution checks","conclusion":"success","steps":[
+                {"name":"Read candidate Git objects and select the target","conclusion":"success"},
+                {"name":"Check the exact proof in the offline sandbox","conclusion":"success"},
+                {"name":"Preserve actual inputs and receipts","conclusion":"success"}]}]}))));
+            responses.insert(
+                format!("/repos/{current}/actions/runs/{run}/artifacts?per_page=100"),
+                (200, packed(&json!({"artifacts":[]}))),
+            );
+            responses.insert(format!("/repos/{current}/pulls/{number}"), (200, packed(&json!({"number":number,"base":{"repo":packet["repository"],"ref":"main"},"user":{"id":user,"login":"renamed-author","type":"User"}}))));
+        }
+    }
+    if scenario == "proof-pages-missing" {
+        while releases.len() < 100 {
+            releases.push(json!({"tag_name":format!("unrelated-release-{}", releases.len())}));
+        }
+        responses.insert(
+            format!("/repos/{current}/releases?per_page=100&page=2"),
+            (503, vec![]),
+        );
+    }
     responses.insert(
         format!("/repos/{current}/releases?per_page=100&page=1"),
         (200, packed(&json!(releases))),
     );
+    let mut restore = None;
+    if interrupted && scenario != "proof-pages-missing" {
+        let missing_tag = if scenario == "proof-new-missing" {
+            format!("paper-proof-pr-7-{}", "a".repeat(40))
+        } else {
+            proof_tag.clone()
+        };
+        let path = format!("/public/github.com/{old}/releases/download/{missing_tag}/receipt.json");
+        restore = Some((path.clone(), responses.insert(path, (503, vec![])).unwrap()));
+    }
     for id in [21, 22] {
         let mut run = json!({"id":id,"run_attempt":1,"workflow_id":9,"event":"pull_request_target","status":"completed",
             "conclusion":"success","path":WORKFLOW,"head_sha":head,"head_branch":"main","repository":packet["repository"],
@@ -226,6 +319,12 @@ fn isolated_caller_fixture() {
         responses.insert(
             format!("/public/raw.githubusercontent.com/{current}/{reference}/{REGISTRY}"),
             (200, registry_bytes.clone()),
+        );
+    }
+    if scenario == "proof-old-missing-preserved" {
+        responses.insert(
+            format!("/public/raw.githubusercontent.com/{current}/{revision}/lean/proofs/example/Solution.lean"),
+            (200, b"preserved proof bytes are not a verification receipt\n".to_vec()),
         );
     }
     if !matches!(scenario.as_str(), "ordinary" | "missing-continuity") {
@@ -303,7 +402,9 @@ fn isolated_caller_fixture() {
     } else {
         ":"
     };
-    executable(&root.join("harness"), &format!("#!/bin/sh\nset -eu\nroot={}\ncase \"$1\" in\npaper-location) [ \"$GH_TOKEN\" = fixture-only ]; [ \"$GH_HOST\" = github.com ]; [ -z \"${{GITHUB_TOKEN+x}}\" ]; [ \"$2\" = {} ]; [ \"$3\" = {} ]; {}; /bin/cp \"$root/location.json\" \"$4\" ;;\npaper-targets) [ \"$3\" = {} ]; mkdir -p \"$4\"; /bin/cp \"$root/environment.json\" \"$root/environment-files.json\" \"$4/\" ;;\npaper-history-plan) /bin/cp \"$root/plan.json\" \"$5\" ;;\npaper-aggregate) /usr/bin/cmp \"$root/plan.json\" \"$2\"; /usr/bin/cmp \"$root/receipt.json\" \"$3\" ;;\n*) exit 93 ;;\nesac\n", quote(local_path(&root).unwrap()), quote(current), quote(&revision), owner, quote(&revision)));
+    let history_steps = history_cases.iter().map(|(name, head)| format!("if /usr/bin/grep -F -q {} \"$3\"; then /bin/cp \"$root/{name}-plan.json\" \"$5\"; exit 0; fi; ", quote(head))).collect::<String>();
+    let aggregate_steps = history_cases.iter().map(|(name, _)| format!("if /usr/bin/cmp -s \"$root/{name}-plan.json\" \"$2\"; then /usr/bin/cmp \"$root/{name}-receipt.json\" \"$3\"; exit 0; fi; ")).collect::<String>();
+    executable(&root.join("harness"), &format!("#!/bin/sh\nset -eu\nroot={}\ncase \"$1\" in\npaper-location) [ \"$GH_TOKEN\" = fixture-only ]; [ \"$GH_HOST\" = github.com ]; [ -z \"${{GITHUB_TOKEN+x}}\" ]; [ \"$2\" = {} ]; [ \"$3\" = {} ]; {}; /bin/cp \"$root/location.json\" \"$4\" ;;\npaper-targets) [ \"$3\" = {} ]; mkdir -p \"$4\"; /bin/cp \"$root/environment.json\" \"$root/environment-files.json\" \"$4/\" ;;\npaper-history-plan) {history_steps}/bin/cp \"$root/plan.json\" \"$5\" ;;\npaper-aggregate) {aggregate_steps}/usr/bin/cmp \"$root/plan.json\" \"$2\"; /usr/bin/cmp \"$root/receipt.json\" \"$3\" ;;\n*) exit 93 ;;\nesac\n", quote(local_path(&root).unwrap()), quote(current), quote(&revision), owner, quote(&revision)));
     let path = std::env::join_paths(std::iter::once(root.clone()).chain(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
@@ -328,7 +429,7 @@ fn isolated_caller_fixture() {
     let valid = matches!(
         scenario.as_str(),
         "ordinary" | "enrolled" | "renamed" | "destination-association"
-    );
+    ) || multiple_heads;
     if valid
         || matches!(
             scenario.as_str(),
@@ -373,8 +474,11 @@ fn isolated_caller_fixture() {
     let observed = Arc::new(Mutex::new(Vec::new()));
     let server_stop = stop.clone();
     let server_observed = observed.clone();
+    let responses = Arc::new(Mutex::new(responses));
+    let server_responses = responses.clone();
+    let expects_credential = scenario != "missing-credential";
     let server = std::thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(25);
+        let deadline = Instant::now() + Duration::from_secs(45);
         while !server_stop.load(Ordering::Relaxed) {
             assert!(
                 Instant::now() < deadline,
@@ -401,10 +505,15 @@ fn isolated_caller_fixture() {
             let headers = request.to_ascii_lowercase();
             assert_eq!(
                 headers.contains("authorization: bearer fixture-only\r\n"),
-                path.starts_with("/repos/") && scenario != "missing-credential"
+                path.starts_with("/repos/") && expects_credential
             );
             server_observed.lock().unwrap().push(path.clone());
-            let (status, body) = responses.get(&path).cloned().unwrap_or((404, vec![]));
+            let (status, body) = server_responses
+                .lock()
+                .unwrap()
+                .get(&path)
+                .cloned()
+                .unwrap_or((404, vec![]));
             write!(
                 stream,
                 "HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -439,18 +548,76 @@ fn isolated_caller_fixture() {
     let selected = BTreeMap::from([("example".into(), work)]);
     let mapping = json!({"example":"example"});
     let mut previous = None;
-    for _ in 0..2 {
+    for pass in 0..if multiple_heads { 3 } else { 2 } {
+        if pass == 1 && interrupted {
+            if let Some((path, original)) = &restore {
+                responses
+                    .lock()
+                    .unwrap()
+                    .insert(path.clone(), original.clone());
+            } else {
+                responses.lock().unwrap().insert(
+                    format!("/repos/{current}/releases?per_page=100&page=2"),
+                    (200, packed(&json!([]))),
+                );
+            }
+        }
         discover(&output, &mapping, &selected, &config, &http).unwrap();
         let feed_bytes = fs::read(output.join("catalog").join(FEED)).unwrap();
         assert_eq!(
             fs::read(output.join("site").join(FEED)).unwrap(),
             feed_bytes
         );
-        if let Some(previous) = &previous {
-            assert_eq!(&feed_bytes, previous);
+        if !(pass == 1 && interrupted) {
+            if let Some(previous) = &previous {
+                assert_eq!(&feed_bytes, previous);
+            }
         }
         let feed: Value = serde_json::from_slice(&feed_bytes).unwrap();
-        if valid {
+        if multiple_heads {
+            assert_eq!(arr(&feed["targets"]).len(), 2, "{feed}");
+            let affected = interrupted && pass == 0;
+            for row in arr(&feed["targets"]) {
+                let withheld = affected
+                    && (row["id"] == "example"
+                        || scenario == "proof-pages-missing"
+                        || scenario == "proof-unknown-missing");
+                if withheld {
+                    assert_eq!(row["state"], "preparing", "{feed}");
+                    assert!(arr(&row["proofs"]).is_empty(), "{feed}");
+                    assert!(row["contribution_url"].is_null(), "{feed}");
+                    assert!(row["solution_path"].is_null(), "{feed}");
+                    let gap = arr(&feed["pending"])
+                        .iter()
+                        .find(|gap| gap["target"] == row["id"])
+                        .unwrap();
+                    assert!(
+                        s(&gap["reason"]).contains(if scenario == "proof-pages-missing" {
+                            "inventory"
+                        } else {
+                            "provider PR 7"
+                        }),
+                        "{feed}"
+                    );
+                } else {
+                    assert_eq!(row["state"], "verified", "{feed}");
+                    assert_eq!(arr(&row["proofs"]).len(), 1, "{feed}");
+                    if row["id"] == "example" {
+                        assert_eq!(row["proofs"][0]["original_receipt"], receipt);
+                        assert_eq!(row["proofs"][0]["receipt_sha256"], sha(&packed(&receipt)));
+                        assert_eq!(row["proofs"][0]["execution"], execution(21, &old));
+                    } else {
+                        assert_eq!(
+                            row["proofs"][0]["original_receipt"]["identity"]["pull_request"],
+                            8
+                        );
+                    }
+                }
+            }
+            if !affected {
+                assert!(arr(&feed["pending"]).is_empty(), "{feed}");
+            }
+        } else if valid {
             assert!(arr(&feed["pending"]).is_empty(), "{feed}");
             assert_eq!(arr(&feed["targets"]).len(), 1, "{feed}");
             let row = &feed["targets"][0];

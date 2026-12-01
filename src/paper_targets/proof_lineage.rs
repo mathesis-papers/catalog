@@ -8,7 +8,8 @@ use super::*;
 #[derive(Default)]
 pub(super) struct ProofLineages {
     prs: BTreeMap<u64, Lineage>,
-    rejected: BTreeSet<u64>,
+    withheld: BTreeSet<u64>,
+    affected_targets: BTreeSet<String>,
 }
 
 struct Lineage {
@@ -34,18 +35,22 @@ impl ProofLineages {
             .as_u64()
             .filter(|n| *n > 0)
             .ok_or_else(|| Error::Invalid("missing checked proof PR".into()))?;
-        ensure(
-            !self.rejected.contains(&number),
-            "conflicting historical proof evidence for provider PR",
-        )?;
-        let result = self.insert_checked(number, target, proof);
+        let result = self.insert_checked(number, target.clone(), proof);
         if result.is_err() {
-            // An ambiguous PR cannot publish its previously seen winner. Keep
-            // unrelated authenticated contributions, even on interrupted reads.
-            self.prs.remove(&number);
-            self.rejected.insert(number);
+            self.withhold(number);
+            self.affected_targets.insert(target);
         }
         result
+    }
+
+    /// A tag can identify a pending group, never a checked proof. A failed
+    /// original release must not let another head replace its credit receipt.
+    pub(super) fn withhold(&mut self, number: u64) {
+        self.withheld.insert(number);
+    }
+
+    pub(super) fn withheld_prs(&self) -> impl Iterator<Item = u64> + '_ {
+        self.withheld.iter().copied()
     }
 
     fn insert_checked(&mut self, number: u64, target: String, proof: Value) -> Result<()> {
@@ -98,10 +103,31 @@ impl ProofLineages {
         Ok(())
     }
 
+    pub(super) fn held_targets(&self) -> Option<BTreeSet<String>> {
+        // Credit belongs to the target's first proof. Withholding only one PR
+        // would let a later PR inherit that winning receipt. A failed PR with
+        // no authenticated sibling has no known target, so the scope must stay
+        // conservatively unresolved for this repository.
+        let mut affected = self.affected_targets.clone();
+        for number in &self.withheld {
+            if let Some(lineage) = self.prs.get(number) {
+                affected.insert(lineage.target.clone());
+            } else {
+                return None;
+            }
+        }
+        Some(affected)
+    }
+
     pub(super) fn into_proofs(self) -> impl Iterator<Item = (String, Value)> {
+        let held = self.held_targets();
         self.prs
-            .into_values()
-            .map(|lineage| (lineage.target, lineage.first))
+            .into_iter()
+            .filter(move |(_, lineage)| {
+                held.as_ref()
+                    .is_some_and(|scope| !scope.contains(&lineage.target))
+            })
+            .map(|(_, lineage)| (lineage.target, lineage.first))
     }
 }
 
@@ -226,18 +252,69 @@ mod tests {
         let original = proof('a', 21);
         let mut independent = proof('c', 23);
         independent["original_receipt"]["identity"]["pull_request"] = json!(5);
+        independent["original_receipt"]["target"] = json!("independent");
         let mut checked = ProofLineages::default();
         checked.insert("example".into(), original.clone()).unwrap();
         checked
-            .insert("example".into(), independent.clone())
+            .insert("independent".into(), independent.clone())
             .unwrap();
         let mut conflict = proof('b', 22);
         conflict["outcome"] = json!("disproved");
         assert!(checked.insert("example".into(), conflict).is_err());
-        assert!(checked.insert("example".into(), original).is_err());
+        checked.insert("example".into(), original).unwrap();
         assert_eq!(
             checked.into_proofs().collect::<Vec<_>>(),
-            vec![("example".into(), independent)]
+            vec![("independent".into(), independent)]
         );
+    }
+
+    #[test]
+    fn withheld_original_cannot_transfer_winning_credit_to_another_pr() {
+        let mut checked = ProofLineages::default();
+        checked.insert("example".into(), proof('a', 21)).unwrap();
+        let mut later_pr = proof('c', 23);
+        later_pr["original_receipt"]["identity"]["pull_request"] = json!(5);
+        checked.insert("example".into(), later_pr).unwrap();
+        checked.withhold(4);
+        assert!(checked.into_proofs().next().is_none());
+    }
+
+    #[test]
+    fn unknown_failed_pr_does_not_infer_a_target_from_its_tag() {
+        let mut checked = ProofLineages::default();
+        checked.insert("example".into(), proof('a', 21)).unwrap();
+        checked.withhold(99);
+        assert!(checked.into_proofs().next().is_none());
+    }
+
+    #[test]
+    fn contradictory_target_associations_hold_both_targets_without_transferring_credit() {
+        let mut checked = ProofLineages::default();
+        checked.insert("example".into(), proof('a', 21)).unwrap();
+        let mut independent = proof('c', 23);
+        independent["original_receipt"]["identity"]["pull_request"] = json!(5);
+        independent["original_receipt"]["target"] = json!("independent");
+        checked.insert("independent".into(), independent).unwrap();
+        let mut conflict = proof('b', 22);
+        conflict["original_receipt"]["target"] = json!("independent");
+        assert!(checked.insert("independent".into(), conflict).is_err());
+        assert!(checked.into_proofs().next().is_none());
+    }
+
+    #[test]
+    fn unreadable_historical_head_holds_its_pr_in_both_discovery_orders() {
+        for blocked_first in [false, true] {
+            let mut checked = ProofLineages::default();
+            if blocked_first {
+                checked.withhold(4);
+            }
+            checked.insert("example".into(), proof('b', 22)).unwrap();
+            if !blocked_first {
+                checked.withhold(4);
+            }
+            checked.insert("example".into(), proof('a', 21)).unwrap();
+            assert_eq!(checked.withheld_prs().collect::<Vec<_>>(), vec![4]);
+            assert!(checked.into_proofs().next().is_none());
+        }
     }
 }
