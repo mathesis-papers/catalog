@@ -1,0 +1,237 @@
+use super::*;
+use std::io::Write;
+
+fn zipped(entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, bytes) in entries {
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        writer.start_file(*name, options).unwrap();
+        writer.write_all(bytes).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+
+fn projection(root: &Path, bytes: &[u8]) -> PathBuf {
+    let projection = root.join("projection");
+    atomic(&projection.join("source.archive"), bytes).unwrap();
+    write(
+        &projection.join("paper.json"),
+        &json!({
+            "work":{"current_version":2,"source":{"sha256":sha(bytes),"bytes":bytes.len()}},
+            "files":{"source":{"path":"source.archive","sha256":sha(bytes)}}
+        }),
+    )
+    .unwrap();
+    projection
+}
+
+#[test]
+fn complete_zip_stages_exact_members_and_retries_without_changing_archive_or_report() {
+    let temp = tempfile::tempdir().unwrap();
+    let archive = zipped(&[
+        (
+            "manuscript/main.tex",
+            b"\\documentclass{article}\n\\input{appendix/proof}",
+        ),
+        (
+            "manuscript/appendix/proof.tex",
+            b"Every supporting argument is retained.\n",
+        ),
+        (
+            "manuscript/references.bib",
+            b"@article{example,title={A reference}}\n",
+        ),
+    ]);
+    let projection = projection(temp.path(), &archive);
+    let dest = temp.path().join("publication");
+    let report = materialize(&projection, &dest).unwrap();
+    assert_eq!(report.state, "available");
+    assert_eq!(report.format.as_deref(), Some("zip"));
+    assert_eq!(report.members.len(), 3);
+    for (path, member) in &report.members {
+        assert!(path.starts_with("versions/v2/manuscript/"));
+        let data = fs::read(dest.join(path)).unwrap();
+        assert_eq!(member["sha256"], sha(&data));
+        assert_eq!(member["bytes"], data.len());
+        assert!(member["archive_path"]
+            .as_str()
+            .unwrap()
+            .starts_with("manuscript/"));
+    }
+    let first = fs::read(dest.join(REPORT)).unwrap();
+    materialize(&projection, &dest).unwrap();
+    assert_eq!(fs::read(dest.join(REPORT)).unwrap(), first);
+    assert_eq!(
+        fs::read(projection.join("source.archive")).unwrap(),
+        archive
+    );
+}
+
+#[test]
+fn unsafe_incomplete_or_oversized_packages_leave_zero_source_members_and_an_explicit_gap() {
+    let excessive = (0..17)
+        .map(|n| (format!("{n}.tex"), b"text".as_slice()))
+        .collect::<Vec<_>>();
+    let oversized = vec![b'x'; EXPANDED + 1];
+    let archives = vec![
+        zipped(&[("../escape.tex", b"text")]),
+        zipped(&[("main.tex", b"text"), ("figure.pdf", b"%PDF-1.4")]),
+        zipped(&[("main.tex", b"text"), ("nul.tex", b"bad\0input")]),
+        zipped(&[("main.tex", b"text"), ("empty.tex", b"")]),
+        zipped(&[("main.tex", b"text"), ("invalid.tex", &[0xff])]),
+        zipped(&[("A.tex", b"text"), ("a.tex", b"other")]),
+        zipped(&[("e\u{301}.tex", b"text"), ("é.tex", b"other")]),
+        zipped(&[("folder", b"text"), ("FOLDER/child.tex", b"other")]),
+        zipped(&[("manuscript/a.tex", b"text"), ("a.tex", b"other")]),
+        zipped(&[("versions/v1/manuscript/main.tex", b"text")]),
+        zipped(
+            &excessive
+                .iter()
+                .map(|(name, data)| (name.as_str(), *data))
+                .collect::<Vec<_>>(),
+        ),
+        zipped(&[("main.tex", &oversized)]),
+        b"This package has no supported source format".to_vec(),
+    ];
+    for bytes in archives {
+        let temp = tempfile::tempdir().unwrap();
+        let projection = projection(temp.path(), &bytes);
+        let dest = temp.path().join("publication");
+        let report = materialize(&projection, &dest).unwrap();
+        assert_eq!(report.state, "unavailable");
+        assert!(report.members.is_empty());
+        assert!(report.gap.as_deref().is_some_and(|g| !g.is_empty()));
+        assert!(!dest.join("versions").exists());
+        assert_eq!(fs::read(projection.join("source.archive")).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn duplicate_zip_directory_entries_and_links_are_rejected() {
+    let mut duplicate = zipped(&[("main.tex", b"text")]);
+    let footer = duplicate.len() - 22;
+    let size = u32::from_le_bytes(duplicate[footer + 12..footer + 16].try_into().unwrap()) as usize;
+    let start =
+        u32::from_le_bytes(duplicate[footer + 16..footer + 20].try_into().unwrap()) as usize;
+    let directory = duplicate[start..start + size].to_vec();
+    duplicate.splice(footer..footer, directory);
+    let footer = footer + size;
+    duplicate[footer + 8..footer + 10].copy_from_slice(&2_u16.to_le_bytes());
+    duplicate[footer + 10..footer + 12].copy_from_slice(&2_u16.to_le_bytes());
+    duplicate[footer + 12..footer + 16].copy_from_slice(&(2 * size as u32).to_le_bytes());
+    assert!(parse(&duplicate)
+        .unwrap_err()
+        .to_string()
+        .contains("inventory"));
+
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    writer
+        .add_symlink(
+            "linked.tex",
+            "../outside",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    assert!(parse(&writer.finish().unwrap().into_inner()).is_err());
+}
+
+#[test]
+fn destination_conflicts_fail_before_any_new_member_or_report_is_written() {
+    for bad in ["member", "parent", "report-parent", "report"] {
+        let temp = tempfile::tempdir().unwrap();
+        let bytes = zipped(&[("a.tex", b"first"), ("nested/z.tex", b"last")]);
+        let projection = projection(temp.path(), &bytes);
+        let dest = temp.path().join("publication");
+        match bad {
+            "member" => atomic(
+                &dest.join("versions/v2/manuscript/nested/z.tex"),
+                b"changed",
+            )
+            .unwrap(),
+            "parent" => atomic(
+                &dest.join("versions/v2/manuscript/nested"),
+                b"not a directory",
+            )
+            .unwrap(),
+            "report-parent" => atomic(&dest.join(".mathesis"), b"not a directory").unwrap(),
+            _ => atomic(&dest.join(REPORT), b"retained original report").unwrap(),
+        }
+        let before = files(&dest, &[]).unwrap();
+        assert!(materialize(&projection, &dest).is_err(), "{bad}");
+        assert_eq!(files(&dest, &[]).unwrap(), before, "{bad}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn symlink_destinations_and_executable_existing_members_are_rejected_without_writes() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    for bad in ["symlink", "executable"] {
+        let temp = tempfile::tempdir().unwrap();
+        let projection = projection(
+            temp.path(),
+            &zipped(&[("a.tex", b"first"), ("z.tex", b"last")]),
+        );
+        let dest = temp.path().join("publication");
+        let existing = dest.join("versions/v2/manuscript/z.tex");
+        fs::create_dir_all(existing.parent().unwrap()).unwrap();
+        if bad == "symlink" {
+            let external = temp.path().join("outside");
+            atomic(&external, b"last").unwrap();
+            symlink(&external, &existing).unwrap();
+        } else {
+            atomic(&existing, b"last").unwrap();
+            fs::set_permissions(&existing, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        assert!(materialize(&projection, &dest).is_err());
+        assert!(!dest.join("versions/v2/manuscript/a.tex").exists());
+        assert!(!dest.join(REPORT).exists());
+    }
+}
+
+#[test]
+fn descriptor_hash_or_length_mismatch_is_a_hard_failure() {
+    let temp = tempfile::tempdir().unwrap();
+    let projection = projection(temp.path(), &zipped(&[("main.tex", b"text")]));
+    let original = crate::common::read(&projection.join("paper.json")).unwrap();
+    for field in ["sha256", "bytes"] {
+        let mut paper = original.clone();
+        paper["work"]["source"][field] = json!("incorrect");
+        write(&projection.join("paper.json"), &paper).unwrap();
+        let dest = temp.path().join("publication");
+        assert!(materialize(&projection, &dest).is_err());
+        assert!(!dest.exists());
+    }
+}
+
+#[test]
+fn raw_tex_and_regular_tar_members_are_materialized_without_claiming_whole_plan_readiness() {
+    let tex = b"\\documentclass{article}\n\\begin{document}Text.\\end{document}";
+    let mut builder = tar::Builder::new(Vec::new());
+    let mut header = tar::Header::new_ustar();
+    header.set_size(tex.len() as u64);
+    header.set_mode(0o644);
+    header.set_cksum();
+    builder
+        .append_data(&mut header, "main.tex", tex.as_slice())
+        .unwrap();
+    let tar = builder.into_inner().unwrap();
+    let mut gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gzip.write_all(&tar).unwrap();
+    let gzip = gzip.finish().unwrap();
+    for (bytes, format) in [(tex.to_vec(), "tex"), (tar, "tar"), (gzip, "tar.gz")] {
+        let package = parse(&bytes).unwrap();
+        assert_eq!(package.format, format);
+        assert_eq!(package.members.len(), 1);
+        assert_eq!(package.members.values().next().unwrap().as_slice(), tex);
+        let temp = tempfile::tempdir().unwrap();
+        let projection = projection(temp.path(), &bytes);
+        let report = materialize(&projection, &temp.path().join("publication")).unwrap();
+        assert_eq!(report.state, "available");
+        assert_eq!(report.format.as_deref(), Some(format));
+    }
+    let mut oversized = b"\\documentclass{article}".to_vec();
+    oversized.resize(EXPANDED + 1, b'x');
+    assert!(parse(&oversized).is_err());
+}

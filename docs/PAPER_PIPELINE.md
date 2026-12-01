@@ -33,6 +33,27 @@ independent whole-source reasoning and protected admission remain necessary.
 Binary/unsupported/oversized sources fail explicitly; use the existing source
 extraction boundary, not a fabricated complete reading.
 
+For newly allocated collections, the Rust `source_members` adapter retains the
+original source archive and stages its complete readable members as
+`versions/vN/manuscript/<relative-path>` before the collection ownership snapshot.
+`.mathesis/manuscript-members.json` records the original archive SHA-256 and
+length, format, every original member path and each immutable member's hash and
+length. The source descriptor must match before extraction. Decoding is bounded
+to a 32-MiB archive, 256 inventory entries, 16 readable files and 2 MiB of expanded
+text. Traversal, links, duplicate or case/Unicode-colliding names, binary or empty
+members and file/directory collisions are rejected as a complete package. A
+rejected package retains the PDF and original source archive with an explicit
+`unavailable` gap; it contributes no partial manuscript member set. Existing
+immutable destinations must match before any member or report is written.
+
+ZIP members can then enter the existing whole-source selector through their real
+Git blobs. Bounded raw UTF-8 TeX, tar and tar.gz materialization is also available,
+but materialization alone does not confer whole-paper selection: the current
+whole-source acquisition contract still requires ZIP. Other formats retain an
+explicit selection gap. Existing mapped collections and saved V1/V2 plans keep
+their original source acquisition, exact input, resource bytes and operation
+identities; this adapter does not backfill or replan them.
+
 New plans explicitly use `mathesis.whole-paper-resources.v2` and the V2
 proposal/audit/handoff contract. Typed `SourcedText.clauses` citations are the
 sole authoritative **claimed uses**: all eight brief fields, prerequisites and
