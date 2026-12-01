@@ -6,8 +6,8 @@ use std::{cell::Cell, path::PathBuf};
 
 #[derive(Default)]
 pub(crate) struct Objects {
-    head: String,
-    blobs: BTreeMap<String, Vec<u8>>,
+    pub(crate) head: String,
+    pub(crate) blobs: BTreeMap<String, Vec<u8>>,
     trees: BTreeMap<String, BTreeMap<String, Value>>,
     commits: BTreeMap<String, Value>,
     pub(crate) rejected_refs: usize,
