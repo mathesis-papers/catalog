@@ -108,6 +108,12 @@ completion is authorized by discovery or its fixtures.
 
 Caller integration (Rust, existing runtime only)
 
+The executable entry is paper-pipeline resources --whole-paper, plan/run --input
+WHOLE_INPUT --paper-repository REPO, and resume/status --key SAVED_KEY with the
+original --workspace. See docs/PAPER_PIPELINE.md for rehearsal/live flags and
+the per-child publish command. The runtime below reuses the existing provider
+adapter and private ledger; no scheduler is added.
+
 1. Pass current paper_pipeline::resources() to whole_paper::plan(repo,&input,
    &execution_resources), or plan_from_bytes with the existing immutable loader's
    complete exact maps. Persist the returned Plan in the original private ledger.
@@ -130,10 +136,17 @@ Caller integration (Rust, existing runtime only)
    dependency IDs. Deserialize each candidate.intake as paper_pipeline::Intake;
    call its existing plan/advance flow in prerequisite order. Keep the handoff
    digest and entry linkage in the existing operation's preserved evidence.
-5. CLI/runtime dispatch, owner-installed registry validation, original per-target
-   source audit, real pinned elaboration, protected admission/discovery and actual
-   backend rehearsal remain caller responsibilities. This resource does not
-   claim they have run. Binary acquisition/extraction uses existing boundaries;
+5. paper_pipeline::whole dispatches these stages, invokes owner-installed registry
+   validation, preserves the full plan/raw outputs/handoff, and advances original
+   per-target jobs in prerequisite order. It pauses at each existing owner/CI/
+   discovery gate; after validated publication the next intake uses that registry
+   revision without changing the original handoff/source. CLI/API callers select
+   complete sources/credit and resume saved keys; owner authentication, real
+   pinned CI, protected admission, existing publisher enrollment/readback and a
+   composed real backend exercise remain their responsibility. Neither this
+   resource nor the runtime claims those effects have run. The ordinary hourly
+   publisher/material bootstrap does not invoke whole-paper discovery.
+   Binary acquisition/extraction uses existing boundaries;
    incomplete/multi-member/oversized cases must be retained explicitly, never
    silently truncated or published as ready. Optional upstream remains optional.
 

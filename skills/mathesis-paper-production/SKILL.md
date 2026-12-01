@@ -57,7 +57,18 @@ and comparison record. Exact existing coverage, partial coverage, written proof
 awaiting formalization, genuinely open mathematics and uninspected correspondence
 are different states. Never infer whole-paper coverage from a Lean link, CI,
 issue closure or a book's completion stage. Do not invent GIDs or receipts.
-Search existing open and closed shared requests before registering a real gap.
+For an owner-installed paper target registry, the operator can use the native
+`paper-pipeline plan/run --input WHOLE_INPUT --paper-repository REPO` route in
+`docs/PAPER_PIPELINE.md`. Its input selects complete immutable source members
+and credit; Rust discovers results/questions, audits the full inventory and
+feeds original per-target preparation. It does not require shared-request
+registration. This material-authoring worker must not start another provider
+operation; report that executable handoff to the operator. The hourly material
+bootstrap does not schedule the whole-paper entry. Existing request-backed
+work keeps its original canonical identity and authority.
+
+For an authorized shared-request gap, search existing open and closed requests
+before registering it.
 On Mathesis layer 0.6.2 or later, retain an uncovered result's registered
 `formalization_request` (`label` and canonical `url`) in its existing mapping
 row, including for unbadged remarks without a DOI. The written-proof request,

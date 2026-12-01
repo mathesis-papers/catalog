@@ -28,6 +28,7 @@ impl Args {
             "resume-only",
             "allow-request-registration",
             "rehearsal",
+            "whole-paper",
         ];
         let mut i = 0;
         while i < raw.len() {
@@ -109,7 +110,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources/plan/run/resume/status/publish reuse native source admission and existing publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
+        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -350,12 +351,25 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     }
 }
 fn paper_pipeline_cli(a: &Args) -> Result<()> {
-    use paper_pipeline::{Checkpoints, Phase};
+    use paper_pipeline::{whole, Checkpoints, Phase};
     let action = a.action()?;
+    let whole_requested = a.flag("whole-paper") || a.optional("input").is_some();
+    ensure(
+        !whole_requested || a.optional("intake").is_none(),
+        "choose --input (whole paper) or --intake (existing fixed target)",
+    )?;
     if action == "resources" {
-        return print(&paper_pipeline::resources());
+        return print(&if whole_requested {
+            whole::resources()?
+        } else {
+            paper_pipeline::resources()
+        });
     }
     if action == "plan" {
+        if whole_requested {
+            let input = serde_json::from_value(read(&a.path("input")?)?)?;
+            return print(&whole::plan(&a.path("paper-repository")?, &input)?);
+        }
         let intake: paper_pipeline::Intake = serde_json::from_value(read(&a.path("intake")?)?)?;
         let plan = paper_pipeline::plan(&a.path("paper-repository")?, &intake)?;
         return print(
@@ -388,14 +402,23 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             a.flag("apply") || a.flag("rehearsal"),
             "live paper run requires --apply; use --rehearsal for isolated provider testing",
         )?;
-        let intake: paper_pipeline::Intake = serde_json::from_value(read(&a.path("intake")?)?)?;
-        let planned = paper_pipeline::plan(&a.path("paper-repository")?, &intake)?;
+        let planned = if whole_requested {
+            let input = serde_json::from_value(read(&a.path("input")?)?)?;
+            whole::plan(&a.path("paper-repository")?, &input)?
+        } else {
+            let intake = serde_json::from_value(read(&a.path("intake")?)?)?;
+            paper_pipeline::plan(&a.path("paper-repository")?, &intake)?
+        };
         let saved = store.get(s(&planned["key"]))?;
         if let Some(saved) = saved {
             ensure(
-                saved["kind"] == paper_pipeline::KIND
-                    && saved["identity"] == planned["identity"]
-                    && saved["source_bytes"] == planned["source_bytes"],
+                saved["kind"] == planned["kind"]
+                    && if planned["kind"] == whole::KIND {
+                        saved["plan"] == planned["plan"]
+                    } else {
+                        saved["identity"] == planned["identity"]
+                            && saved["source_bytes"] == planned["source_bytes"]
+                    },
                 "saved paper intake/source drift",
             )?;
             saved
@@ -409,20 +432,35 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             .ok_or_else(|| Error::Invalid("original paper pipeline checkpoint absent".into()))?
     };
     ensure(
-        run["kind"] == paper_pipeline::KIND,
+        run["kind"] == paper_pipeline::KIND || run["kind"] == whole::KIND,
         "not a paper pipeline checkpoint",
     )?;
+    let whole_run = run["kind"] == whole::KIND;
     if action == "status" {
-        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+        return print(&serde_json::to_value(if whole_run {
+            whole::outcome(&run)?
+        } else {
+            paper_pipeline::outcome(&run)?
+        })?);
     }
     if matches!(action, "run" | "resume") {
         ensure(
             a.flag("apply") || a.flag("rehearsal"),
             "live paper resume requires --apply",
         )?;
-        let backend = a.optional("provider").unwrap_or("local-codex");
+        let backend = a
+            .optional("provider")
+            .or_else(|| {
+                if whole_run {
+                    run["execution_backend"].as_str()
+                } else {
+                    None
+                }
+            })
+            .unwrap_or("local-codex")
+            .to_owned();
         ensure(
-            matches!(backend, "local-codex" | "cma"),
+            matches!(backend.as_str(), "local-codex" | "cma"),
             "provider must be local-codex or cma",
         )?;
         ensure(
@@ -443,36 +481,77 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             ensure(config["enabled"] == true, "producer disabled")?;
         }
         let execution = paper_pipeline::Execution {
-            backend,
+            backend: &backend,
             workspace: &workspace,
             work: &work,
             capacity: (!a.flag("rehearsal"))
                 .then(|| config["authoring_concurrency"].as_u64().unwrap_or(1)),
         };
-        let result = paper_pipeline::advance(
-            &mut run,
-            &mut *store,
-            cma.as_mut().map(|p| p as &mut dyn Provider),
-            &execution,
-        )?;
+        let result = if whole_run {
+            let repo = a
+                .optional("paper-repository")
+                .map(|_| a.path("paper-repository"))
+                .transpose()?;
+            whole::advance(
+                &mut run,
+                repo.as_deref(),
+                &mut *store,
+                cma.as_mut().map(|p| p as &mut dyn Provider),
+                &execution,
+            )?
+        } else {
+            paper_pipeline::advance(
+                &mut run,
+                &mut *store,
+                cma.as_mut().map(|p| p as &mut dyn Provider),
+                &execution,
+            )?
+        };
         if result.state == Phase::AwaitingOwnerAdmission {
-            paper_pipeline::stage_bundle(&run, &mut *store, &work.join("owner-maintenance"))?;
-            let audit = paper_pipeline::original_audit(&run, &mut *store)?;
+            let mut target = if whole_run {
+                store.get(s(&run["active_child"]))?.ok_or_else(|| {
+                    Error::Dependency("original candidate checkpoint absent".into())
+                })?
+            } else {
+                run.clone()
+            };
+            let destination = if whole_run {
+                work.join("owner-maintenance")
+                    .join(s(&target["identity"]["intake"]["target_id"]))
+            } else {
+                work.join("owner-maintenance")
+            };
+            paper_pipeline::stage_bundle(&target, &mut *store, &destination)?;
+            let audit = paper_pipeline::original_audit(&target, &mut *store)?;
             // Drop the ledger borrow before using its authenticated API. The
             // next ledger reads current state and fences the final checkpoint.
             if a.flag("apply") && !a.flag("rehearsal") {
-                let checkpoint = run.clone();
+                let checkpoint = target.clone();
+                let parent_checkpoint = run.clone();
                 drop(store);
-                paper_pipeline::propose(&mut run, api.as_mut().unwrap(), &audit)?;
+                paper_pipeline::propose(&mut target, api.as_mut().unwrap(), &audit)?;
                 let mut ledger =
                     Ledger::new(api.as_mut().unwrap(), s(&config["state_repository"]))?;
-                ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&checkpoint),
+                ensure(ledger.get(s(&target["key"]))?.as_ref() == Some(&checkpoint),
                     "paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
-                ledger.save(&run)?;
+                ledger.save(&target)?;
+                if whole_run {
+                    whole::observe_child(&mut run, &target)?;
+                    ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&parent_checkpoint),
+                        "whole-paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
+                    ledger.save(&run)?;
+                } else {
+                    run = target;
+                }
             }
         }
-        return print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?);
+        return print(&serde_json::to_value(if whole_run {
+            whole::outcome(&run)?
+        } else {
+            paper_pipeline::outcome(&run)?
+        })?);
     }
+    ensure(!whole_run,"publish uses the active per-target child key from whole-paper status; original owner/CI/discovery gates apply to each target")?;
     ensure(!a.flag("rehearsal"), "rehearsal cannot publish")?;
     // Existing publisher prepares the whole admitted snapshot and seals its
     // inputs. No new feed writer, owner validator or publication authority.

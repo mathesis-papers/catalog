@@ -6,6 +6,13 @@ paper target needs no shared-request number. The paper owner retains the target,
 source, trusted CI and proof evidence; Mathesis retains discovery and its existing
 eligible-credit policy.
 
+The whole-paper entry accepts **source selection and credit**, rather than a
+preselected theorem ID and hand-filled mathematical brief. It reads every pinned
+UTF-8 manuscript member and appendix, asks for the main result, useful lemmas,
+definitions and explicit open questions, then independently audits the complete
+inventory. Supported candidates enter the same per-target preparation and audit
+below. Discovery does not grant source/target admission or proof credit.
+
 Install the existing `mathesis-proof-harness paper-init` assets in the paper
 repository first and preserve them through its ordinary owner maintenance. This
 uses the checker-pinned Lean/Mathlib profile and real proof/elaboration/publisher
@@ -13,7 +20,87 @@ workflows. The optional Trureturing profile remains the existing native interfac
 This catalog change does not replace or update that template lane, its upstream
 Chrono Harness adoption, checker revision, required checks or repository naming.
 
-Supply `mathesis.paper-intake.v1` as specified in
+For a whole paper, supply `whole_paper::Input` /
+`mathesis.whole-paper-input.v1` from
+[`whole-paper-v1.schema.json`](../contracts/whole-paper-v1.schema.json):
+`repository`, protected `branch`, exact `base_revision`, complete `members`
+(`revision`, `path`, SHA-256), `authors` and `prior_credit`. All source members
+must be ordinary Git blobs in that base's history; all installed registry targets
+are read with their exact `Target.lean` bytes. Include the full paper and
+appendices. An excerpt with the full member's hash is rejected. A partial package
+cannot be called a complete paper merely because its byte coverage passes:
+independent whole-source reasoning and protected admission remain necessary.
+Binary/unsupported/oversized sources fail explicitly; use the existing source
+extraction boundary, not a fabricated complete reading.
+
+With the caller-built native binaries available:
+
+```sh
+export MATHESIS_PROOF_HARNESS_BINARY=/path/to/mathesis-proof-harness
+export MATHESIS_CATALOG_CONTROL_BINARY=/path/to/mathesis-catalog-control
+
+scripts/catalog-control paper-pipeline resources --whole-paper
+scripts/catalog-control paper-pipeline plan \
+  --input /path/to/whole-paper-input.json --paper-repository /path/to/paper
+scripts/catalog-control paper-pipeline run \
+  --input /path/to/whole-paper-input.json --paper-repository /path/to/paper \
+  --workspace /path/to/paper-run --provider local-codex --rehearsal
+scripts/catalog-control paper-pipeline status --key WHOLE_RUN_KEY \
+  --workspace /path/to/paper-run --rehearsal
+scripts/catalog-control paper-pipeline resume --key WHOLE_RUN_KEY \
+  --paper-repository /path/to/paper --workspace /path/to/paper-run --rehearsal
+```
+
+`--input` selects the whole-paper route; resume/status infer it from the saved
+key. `plan` returns the full source-bound plan and makes no provider calls. The
+same native registry validator is required. Live run/resume use the existing
+`--root ... --apply`, credentials and shared capacity; `--provider cma` selects
+the existing adapter for every discovery and candidate operation. Rehearsal
+retains the existing local-only restriction. One invocation advances immediately
+available stages and returns a typed wait/repair state; it is not a polling daemon.
+
+The original private ledger retains `whole-paper/KEY/plan.json`, exact raw
+`paper-sources/OP_KEY/whole-paper-proposal.json` and `whole-paper-audit.json`,
+their original provider handles/requests/receipts, and
+`whole-paper/KEY/handoff.json`. The saved plan includes exact policy/schema bytes,
+all source bytes and registry/target pins. Audit digests bind the **original raw
+producer bytes**, including whitespace. Even malformed/uncertain output is kept;
+resume reads those originals and never starts a replacement author. Saved jobs
+continue using their retained policy after a catalog deployment.
+
+The handoff retains the complete inventory, incomplete entries with actionable
+gaps, exact source clauses, prerequisite arguments and dependency IDs. `revise`
+advances zero candidates. Supported candidates deserialize directly into the
+existing `Intake` below, with stable source-derived target IDs. Both per-target
+operations receive the original handoff/candidate/dependency context. Candidates
+advance in prerequisite order, including dependencies through supporting/reused
+entries. A target or any transitive prerequisite spanning multiple members stays
+`source_incomplete`: the existing per-target source contract carries one member.
+This limitation is explicit rather than dropping an appendix or adding a lemma
+as a weakening hypothesis.
+
+Only one candidate advances at a time. Its bundle is staged at
+`owner-maintenance/TARGET_ID/lean/...`; live `--apply` reuses the existing draft
+maintenance PR operation. At `awaiting_owner_admission`, `awaiting_elaboration`
+or `awaiting_discovery`, use the **child key** in `active_child`/`children` with
+the existing `paper-pipeline publish` command below after protected review/CI.
+Resume the whole-paper key afterward. Only the preceding child's validated
+published registry revision can become the next candidate's base; the original
+handoff intake/source/policy remains unchanged and the derived base is recorded
+in the child link. Make that Git object available in `--paper-repository` through
+the ordinary checkout/update process. Missing objects or source/environment drift
+retain the original job and require repair. Serialization avoids sibling
+maintenance bundles overwriting one another's registry targets. There is no
+automatic owner authentication, approval or merge of target maintenance.
+
+`awaiting_candidate_intake` and `candidate_intake_complete` describe this
+coordination. The latter means every supported candidate completed the existing
+discovery route, or the complete audited inventory contained no candidates;
+incomplete questions still remain visible. It does not mean the paper is fully
+formalized or every question solved. Normal exact-target proof CI and original
+receipts remain the proof/eligible-credit authority.
+
+For the existing single-target route, continue supplying `mathesis.paper-intake.v1` as specified in
 [`paper-intake-v1.schema.json`](../contracts/paper-intake-v1.schema.json): repository,
 protected branch, exact base commit, new stable target ID, written-result versus
 open-question kind, exact manuscript Git revision/path/SHA-256/locator/authors/prior
@@ -24,7 +111,7 @@ primary and every existing target. The complete UTF-8 manuscript member must be
 an ordinary blob in the base history. A PDF/URL alone is an explicit source-reader
 gap; this version does not pretend copied model text is host-read source.
 
-With the caller-built native binaries available:
+The original commands remain available:
 
 ```sh
 export MATHESIS_PROOF_HARNESS_BINARY=/path/to/mathesis-proof-harness
@@ -146,6 +233,7 @@ Validation commands for the caller's bounded sequential native slot:
 
 ```sh
 cargo test --locked paper_pipeline
+cargo test --locked whole_paper
 cargo clippy --locked --all-targets --all-features -- -D warnings
 # In the existing core sdk/proof-harness package:
 cargo test --locked paper::source_review::preflight_tests
@@ -163,3 +251,44 @@ Actual positive/wrong-proof/statement-tampering CI, original receipt, auto-merge
 and production readback still require the existing real remote Lean workflow and
 protected owner gates. Formatting/metadata/static checks or a live model response
 do not establish those outcomes.
+
+`paper_pipeline::whole` tests compose full-source producer/auditor intents with
+the original provider lifecycle, original-byte handoff, per-target caller,
+dependency ordering, serialized owner gates, uncertainty and CLI recovery. Their
+provider and planner fixtures confer no mathematical admission or real-backend
+evidence. For retained compatible whole-paper/local outputs, the opt-in replay is:
+
+```sh
+MATHESIS_WHOLE_PAPER_REHEARSAL_RUN=/path/to/checkpoints/jobs/WHOLE_RUN_KEY.json \
+  cargo test --locked paper_pipeline::whole::tests::cli_resumes_retained_whole_paper_without_reauthoring \
+  -- --ignored --nocapture --test-threads=1
+```
+
+It requires a saved whole-paper handoff and original child checkpoints already at
+owner admission; it never generates discovery packets from single-target model
+outputs. In this implementation assignment no native build/test, fresh provider
+operation, pinned Lean/CI, protected maintenance, publication or production
+readback was executed. Those checks and a composed real full-source exercise
+remain caller-owned after the native slot is released.
+
+The read-only real-source plan/CLI check uses the same native registry validator:
+
+```sh
+MATHESIS_WHOLE_PAPER_INPUT=/path/to/whole-paper-input.json \
+MATHESIS_WHOLE_PAPER_REPOSITORY=/path/to/paper \
+  cargo test --locked paper_pipeline::whole::tests::cli_plan_reads_selected_real_paper_and_installed_registry \
+  -- --ignored --nocapture --test-threads=1
+```
+
+This reads the full selected Git members and all installed target bytes, with no
+model or Lean process. It does not substitute for the composed real provider
+source exercise or actual owner/CI/publication evidence.
+
+Ordinary-caller boundary: the existing hourly/manual publisher invokes material
+and shared-request lanes; neither it nor the generated material bootstrap invokes
+whole-paper discovery. This change provides the executable Rust operator/API
+entry and durable per-target progression. Scheduling source selection/credit,
+enrolling exact paper archive editions, authenticating owner maintenance, running
+real CI and publishing/readback remain existing caller/owner responsibilities.
+No scheduled automatic whole-paper production or full GoalArtifact completion
+is claimed, and no workflow/runner/upstream change is introduced here.

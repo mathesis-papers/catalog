@@ -446,7 +446,10 @@ pub fn capacity_phase(job: &Value) -> &str {
     // The paper run coordinates stages; only its original provider operations
     // consume capacity. Keep their phases under the existing resource policy.
     #[cfg(feature = "pipeline")]
-    if job["kind"] == "mathesis.paper-pipeline.v1" {
+    if matches!(
+        s(&job["kind"]),
+        "mathesis.paper-pipeline.v1" | "mathesis.whole-paper-pipeline.v1"
+    ) {
         return if serde_json::from_value::<crate::paper_pipeline::Phase>(job["phase"].clone())
             .is_ok()
         {

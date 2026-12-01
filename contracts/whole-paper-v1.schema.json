@@ -1,11 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "mathesis.whole-paper.v1",
-  "description": "Whole-paper discovery packets. The Rust validator additionally checks exact source/identity/coverage, DAG, complete deduplication and audit bindings. Structural success is not mathematical source admission.",
+  "description": "Whole-paper discovery packets and durable plan/handoff. CLI: paper-pipeline resources --whole-paper; plan/run --input INPUT --paper-repository REPO; resume/status --key KEY --workspace WORKSPACE. Publish uses each existing per-target child key. Rust additionally checks exact bytes/identity/coverage, DAG, complete deduplication and audit bindings. Structural success is not mathematical source admission or scheduled production.",
   "oneOf": [
     {"$ref": "#/$defs/input"},
     {"$ref": "#/$defs/decomposition"},
-    {"$ref": "#/$defs/audit"}
+    {"$ref": "#/$defs/audit"},
+    {"$ref": "#/$defs/plan"},
+    {"$ref": "#/$defs/handoff"}
   ],
   "$defs": {
     "text": {"type": "string", "minLength": 1, "maxLength": 60000},
@@ -29,6 +31,53 @@
         "authors": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/text"}},
         "prior_credit": {"$ref": "#/$defs/text"}
       }
+    },
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "key", "input", "sources", "blocks", "registry", "registry_sha256", "existing_targets", "resources"],
+      "properties": {
+        "schema": {"const": "mathesis.whole-paper-plan.v1"}, "key": {"$ref": "#/$defs/digest"},
+        "input": {"$ref": "#/$defs/input"},
+        "sources": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+          "type": "object", "additionalProperties": false, "required": ["member", "text"],
+          "properties": {"member": {"$ref": "#/$defs/member"}, "text": {"type": "string", "minLength": 1}}
+        }},
+        "blocks": {"type": "array", "minItems": 1, "maxItems": 2048, "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "member", "start", "end", "sha256"],
+          "properties": {"id": {"$ref": "#/$defs/id"}, "member": {"$ref": "#/$defs/text"},
+            "start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 1}, "sha256": {"$ref": "#/$defs/digest"}}
+        }},
+        "registry": {"type": "object"}, "registry_sha256": {"$ref": "#/$defs/digest"},
+        "existing_targets": {"type": "object", "maxProperties": 128, "additionalProperties": {"type": "string"}},
+        "resources": {"type": "object", "additionalProperties": false,
+          "required": ["schema", "execution_policy", "instructions", "instructions_sha256", "contract", "contract_sha256"],
+          "properties": {"schema": {"const": "mathesis.whole-paper-resources.v1"}, "execution_policy": {"type": "object"},
+            "instructions": {"$ref": "#/$defs/text"}, "instructions_sha256": {"$ref": "#/$defs/digest"},
+            "contract": {"$ref": "#/$defs/text"}, "contract_sha256": {"$ref": "#/$defs/digest"}}
+        }
+      }
+    },
+    "boundClause": {
+      "type": "object", "additionalProperties": false, "required": ["source", "start", "end", "quote_sha256", "quote"],
+      "properties": {"source": {"$ref": "#/$defs/member"}, "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}, "quote_sha256": {"$ref": "#/$defs/digest"}, "quote": {"$ref": "#/$defs/text"}}
+    },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entry_id", "intake", "clauses", "prerequisites", "dependency_entries"],
+      "properties": {"entry_id": {"$ref": "#/$defs/id"}, "intake": {"$ref": "paper-intake-v1.schema.json"},
+        "clauses": {"type": "object", "minProperties": 1, "maxProperties": 1024, "additionalProperties": {"$ref": "#/$defs/boundClause"}},
+        "prerequisites": {"$ref": "#/$defs/sourced"},
+        "dependency_entries": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}}
+    },
+    "handoff": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "plan_key", "proposal_sha256", "audit_sha256", "inventory", "audit", "candidates", "source_admitted", "proof_credit"],
+      "properties": {"schema": {"const": "mathesis.whole-paper-handoff.v1"}, "plan_key": {"$ref": "#/$defs/digest"},
+        "proposal_sha256": {"$ref": "#/$defs/digest"}, "audit_sha256": {"$ref": "#/$defs/digest"},
+        "inventory": {"$ref": "#/$defs/decomposition"}, "audit": {"$ref": "#/$defs/audit"},
+        "candidates": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/candidate"}},
+        "source_admitted": {"const": false}, "proof_credit": {"const": false}}
     },
     "anchor": {
       "type": "object", "additionalProperties": false,

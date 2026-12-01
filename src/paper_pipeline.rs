@@ -22,6 +22,7 @@ use wait_timeout::ChildExt;
 mod maintenance;
 #[cfg(test)]
 mod tests;
+pub mod whole;
 
 pub const KIND: &str = "mathesis.paper-pipeline.v1";
 pub const OPERATION: &str = "mathesis.paper-preparation.v1";
@@ -70,6 +71,8 @@ pub struct Brief {
 pub enum Phase {
     AwaitingPreparation,
     AwaitingAudit,
+    AwaitingCandidateIntake,
+    CandidateIntakeComplete,
     RequiresSourceRevision,
     AwaitingOwnerAdmission,
     AwaitingElaboration,
@@ -203,8 +206,17 @@ pub fn plan(repo: &Path, intake: &Intake) -> Result<Value> {
         registry["targets"].get(&intake.target_id).is_none(),
         "target ID already exists; preserve its original statement and evidence",
     )?;
+    loaded_plan(intake, source, registry, &registry_bytes)
+}
+
+fn loaded_plan(
+    intake: &Intake,
+    source: String,
+    registry: Value,
+    registry_bytes: &[u8],
+) -> Result<Value> {
     let input = serde_json::to_value(intake)?;
-    let identity = json!({"intake":input,"registry_sha256":sha(&registry_bytes)});
+    let identity = json!({"intake":input,"registry_sha256":sha(registry_bytes)});
     let key = sha(&packed(&identity));
     let resource = resources();
     Ok(
@@ -329,10 +341,15 @@ pub fn operation(
     )?;
     let input = &run["identity"]["intake"];
     let key = operation_key(run, stage);
-    let packet = json!({"stage":stage,"intake":input,"source_bytes":run["source_bytes"],
+    let mut packet = json!({"stage":stage,"intake":input,"source_bytes":run["source_bytes"],
         "environment":run["registry"]["environment"],"producer_operation":operation_key(run,"proposal"),
         "auditor_operation":operation_key(run,"audit"),"proposal":run["proposal"],
         "proposal_digest":run.get("proposal").map(|p|sha(&packed(p))),"resources":run["resources"]});
+    // Add discovery provenance only for the new route. Existing single-target
+    // request bytes and operation handles remain unchanged.
+    if let Some(context) = run.get("whole_paper") {
+        packet["whole_paper"] = context.clone();
+    }
     let destination = format!("mathesis-content/{key}/{stage}.json");
     let prompt = format!("{}\n\nThis is the {stage} operation. Return exactly the JSON packet described by policy. For CMA file handoff also save those SAME JSON bytes to {destination} under the worktree; this is the only permitted file write. All other tool use remains prohibited. Local Codex returns the JSON as its final answer; the host saves it.\n\nComplete host packet:\n{}", s(&run["resources"]["policy"]), serde_json::to_string(&packet)?);
     ensure(
@@ -517,7 +534,49 @@ fn stage_output(
     capacity: Option<u64>,
 ) -> Result<Option<Vec<u8>>> {
     let key = operation_key(run, stage);
-    let saved = store.get(&key)?;
+    let execution = Execution {
+        backend,
+        workspace,
+        work,
+        capacity,
+    };
+    stage_output_with(
+        &key,
+        stage,
+        &run["resources"],
+        provider,
+        store,
+        &execution,
+        |origin| operation(run, stage, backend, workspace, origin),
+    )
+}
+
+/// One provider lifecycle for per-target and whole-paper intents. Intent
+/// construction is the only varying part; recovery, capacity, original bytes,
+/// receipts and cleanup stay here.
+fn stage_output_with(
+    key: &str,
+    stage: &str,
+    resources: &Value,
+    provider: &mut Option<&mut dyn Provider>,
+    store: &mut dyn Checkpoints,
+    execution: &Execution<'_>,
+    intent: impl FnOnce(&str) -> Result<Value>,
+) -> Result<Option<Vec<u8>>> {
+    let Execution {
+        backend,
+        work,
+        capacity,
+        ..
+    } = *execution;
+    let saved = store.get(key)?;
+    let origin = saved.as_ref().map(provider::origin).unwrap_or_else(|| {
+        provider
+            .as_ref()
+            .map(|p| p.new_operation_origin())
+            .unwrap_or(provider::ORIGIN)
+    });
+    let expected = intent(origin)?;
     let mut op = if let Some(saved) = saved {
         saved
     } else {
@@ -526,21 +585,21 @@ fn stage_output(
                 return Ok(None);
             }
         }
-        let origin = provider
-            .as_ref()
-            .map(|p| p.new_operation_origin())
-            .unwrap_or(provider::ORIGIN);
-        let intent = operation(run, stage, backend, workspace, origin)?;
-        store.save(&intent)?;
-        intent
+        store.save(&expected)?;
+        expected.clone()
     };
     ensure(
-        op["kind"] == OPERATION
-            && op["execution_backend"] == backend
-            && op["identity"]["run"] == run["key"]
-            && op["identity"]["stage"] == stage,
-        "saved paper operation identity/backend differs; do not replace it",
+        op["schema"] == expected["schema"]
+            && op["kind"] == OPERATION
+            && op["key"] == key
+            && op["key"] == expected["key"]
+            && op["execution_backend"] == expected["execution_backend"]
+            && op["identity"] == expected["identity"]
+            && op["request"] == expected["request"]
+            && op["idempotency_key"] == expected["idempotency_key"],
+        "saved paper operation request/identity/backend differs; do not replace it",
     )?;
+    provider::request_bytes(&op)?;
     let path = output_path(&op, stage);
     if let Some(bytes) = store.bytes(&path)? {
         ensure(
@@ -555,13 +614,18 @@ fn stage_output(
         }
         return Ok(Some(bytes));
     }
+    if op["output_saved"] == true || op["output_sha256"].is_string() {
+        return Err(Error::Retryable(
+            "original provider output missing from checkpoint storage; recover its exact bytes and receipt, do not reauthor".into(),
+        ));
+    }
     if matches!(s(&op["phase"]), "intent" | "provisioning" | "authoring") {
         if backend == "local-codex" {
             local_codex(
                 &mut op,
                 store,
                 work,
-                run["resources"]["deadline_seconds"].as_u64().unwrap_or(900),
+                resources["deadline_seconds"].as_u64().unwrap_or(900),
             )?;
         } else {
             provider::reconcile(
@@ -586,7 +650,7 @@ fn stage_output(
         let path = work.join(s(&op["key"])).join("response.json");
         let mut bytes = Vec::new();
         fs::File::open(path)?
-            .take(CAP as u64 + 1)
+            .take(resources["output_bytes"].as_u64().unwrap_or(CAP as u64) + 1)
             .read_to_end(&mut bytes)?;
         bytes
     } else {
@@ -595,7 +659,10 @@ fn stage_output(
             &format!("{}{stage}.json", provider::artifact_prefix(&op)?),
         )?
     };
-    ensure(bytes.len() <= CAP, "provider paper output exceeds bound")?;
+    ensure(
+        bytes.len() as u64 <= resources["output_bytes"].as_u64().unwrap_or(CAP as u64),
+        "provider paper output exceeds bound",
+    )?;
     // Save original bytes BEFORE parsing/validation, including malformed output.
     op["output_sha256"] = json!(sha(&bytes));
     op["output_digest"] = op["output_sha256"].clone();

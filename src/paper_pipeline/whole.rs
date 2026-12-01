@@ -1,0 +1,383 @@
+//! Full-source entry to the existing paper pipeline. Discovery is not admission.
+//! This coordinator stores only its plan/handoff and links to original per-target
+//! jobs; stage_output_with remains the sole provider/recovery/capacity path.
+use super::*;
+use crate::whole_paper::{self as source, AuditDisposition, Handoff, Input, Plan, Stage};
+use std::collections::BTreeSet;
+
+pub const KIND: &str = "mathesis.whole-paper-pipeline.v1";
+
+pub fn resources() -> Result<Value> {
+    source::resources(&super::resources())
+}
+
+pub fn plan(repo: &Path, input: &Input) -> Result<Value> {
+    let plan = source::plan(repo, input, &super::resources())?;
+    preparation("paper-registry", json!({"registry":plan.registry}))?;
+    start(plan)
+}
+
+/// Also used by tests/immutable loaders. No admission is inferred here; every
+/// child still uses the existing owner-registry and source-review validator.
+pub fn start(plan: Plan) -> Result<Value> {
+    source::validate_plan(&plan)?;
+    Ok(json!({"schema":KIND,"kind":KIND,"key":plan.key,"plan":plan,
+        "phase":"awaiting_preparation","children":[],"proof_credit":false}))
+}
+
+fn saved_plan(run: &Value) -> Result<Plan> {
+    let plan: Plan = serde_json::from_value(run["plan"].clone())?;
+    source::validate_plan(&plan)?;
+    ensure(
+        run["kind"] == KIND && run["schema"] == KIND && run["key"] == plan.key,
+        "saved whole-paper plan/identity differs",
+    )?;
+    Ok(plan)
+}
+
+fn evidence_path(key: &str, name: &str) -> String {
+    format!("whole-paper/{key}/{name}.json")
+}
+
+pub fn outcome(run: &Value) -> Result<Outcome> {
+    Ok(Outcome {
+        schema: KIND.into(),
+        key: s(&run["key"]).into(),
+        state: serde_json::from_value(run["phase"].clone())?,
+        repair: s(&run["repair"]).into(),
+        evidence: json!({"plan_path":evidence_path(s(&run["key"]),"plan"),
+            "plan_sha256":sha(&packed(&run["plan"])),"operations":run["operations"],
+            "handoff_path":run["handoff_path"],"handoff_sha256":run["handoff_sha256"],
+            "handoff":run["handoff"],"candidate_order":run["candidate_order"],
+            "children":run["children"],"active_child":run["active_child"],"last_error":run["last_error"]}),
+        proof_credit: false,
+    })
+}
+
+/// Reflect the existing owner-maintenance operation without claiming owner
+/// authentication or advancing another candidate before publication.
+pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
+    ensure(
+        run["active_child"] == child["key"],
+        "not the active original candidate",
+    )?;
+    let result = super::outcome(child)?;
+    let links = run["children"]
+        .as_array_mut()
+        .ok_or_else(|| Error::Invalid("invalid child links".into()))?;
+    let link = links
+        .iter_mut()
+        .find(|c| c["key"] == child["key"])
+        .ok_or_else(|| Error::Invalid("missing original candidate link".into()))?;
+    link["outcome"] = serde_json::to_value(&result)?;
+    phase(
+        run,
+        result.state,
+        &format!("Original candidate {}: {}", result.key, result.repair),
+    )
+}
+
+/// Topological traversal includes supporting/reused entries. Filtering only
+/// after traversal preserves dependencies through noncandidate intermediates.
+fn candidate_order(handoff: &Handoff) -> Vec<String> {
+    fn visit(id: &str, h: &Handoff, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
+        if !seen.insert(id.into()) {
+            return;
+        }
+        let entry = h.inventory.entries.iter().find(|e| e.id == id).unwrap();
+        for dependency in &entry.dependencies {
+            visit(dependency, h, seen, order);
+        }
+        if h.candidates.iter().any(|c| c.entry_id == id) {
+            order.push(id.into());
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut order = Vec::new();
+    for entry in &handoff.inventory.entries {
+        visit(&entry.id, handoff, &mut seen, &mut order);
+    }
+    order
+}
+
+fn operations(plan: &Plan, store: &mut dyn Checkpoints) -> Result<Value> {
+    let mut rows = Vec::new();
+    for (stage, name) in [
+        (Stage::Proposal, "whole-paper-proposal"),
+        (Stage::Audit, "whole-paper-audit"),
+    ] {
+        if let Some(op) = store.get(&source::operation_key(plan, stage))? {
+            rows.push(json!({"stage":name,"key":op["key"],"phase":op["phase"],
+                "output_sha256":op["output_sha256"],"local_receipt":op["local_receipt"],
+                "lifecycle_id":op["lifecycle_id"],"agent_id":op["agent_id"],
+                "cleanup_complete":op["cleanup_complete"],"cleanup_error":op["cleanup_error"]}));
+        }
+    }
+    Ok(json!(rows))
+}
+
+pub fn advance(
+    run: &mut Value,
+    repo: Option<&Path>,
+    store: &mut dyn Checkpoints,
+    provider: Option<&mut dyn Provider>,
+    execution: &Execution<'_>,
+) -> Result<Outcome> {
+    advance_with_planner(run, store, provider, execution, |intake| {
+        super::plan(repo.ok_or_else(|| Error::Dependency(
+            "--paper-repository required to read the next immutable candidate registry/source; retain the original whole-paper run".into()))?, intake)
+    })
+}
+
+fn advance_with_planner(
+    run: &mut Value,
+    store: &mut dyn Checkpoints,
+    mut provider: Option<&mut dyn Provider>,
+    execution: &Execution<'_>,
+    mut planner: impl FnMut(&Intake) -> Result<Value>,
+) -> Result<Outcome> {
+    let plan = saved_plan(run)?;
+    let result = (|| -> Result<()> {
+        if run["execution_backend"].is_null() {
+            run["execution_backend"] = json!(execution.backend);
+            run["execution_workspace"] = json!(execution.workspace);
+        }
+        ensure(
+            run["execution_backend"] == execution.backend
+                && run["execution_workspace"] == execution.workspace,
+            "resume with the original provider/workspace; do not change saved operations",
+        )?;
+        store.preserve(
+            run,
+            &evidence_path(&plan.key, "plan"),
+            &packed(&serde_json::to_value(&plan)?),
+        )?;
+        phase(
+            run,
+            Phase::AwaitingPreparation,
+            "Resume original full-source producer; no source admission has occurred.",
+        )?;
+        // Read saved originals even after handoff: request/byte bindings and
+        // cleanup use the same adapter. Never start another author on recovery.
+        let Some(proposal) = stage_output_with(
+            &source::operation_key(&plan, Stage::Proposal),
+            "whole-paper-proposal",
+            &plan.resources["execution_policy"],
+            &mut provider,
+            store,
+            execution,
+            |origin| {
+                source::operation(
+                    &plan,
+                    Stage::Proposal,
+                    None,
+                    execution.backend,
+                    execution.workspace,
+                    origin,
+                )
+            },
+        )?
+        else {
+            return Ok(());
+        };
+        source::validate_proposal(&plan, &proposal)?;
+        run["proposal_sha256"] = json!(sha(&proposal));
+        phase(
+            run,
+            Phase::AwaitingAudit,
+            "Resume the separate original full-source auditor; discovery does not admit targets.",
+        )?;
+        store.save(run)?;
+        let Some(audit) = stage_output_with(
+            &source::operation_key(&plan, Stage::Audit),
+            "whole-paper-audit",
+            &plan.resources["execution_policy"],
+            &mut provider,
+            store,
+            execution,
+            |origin| {
+                source::operation(
+                    &plan,
+                    Stage::Audit,
+                    Some(&proposal),
+                    execution.backend,
+                    execution.workspace,
+                    origin,
+                )
+            },
+        )?
+        else {
+            return Ok(());
+        };
+        let handoff = source::validate(&plan, &proposal, &audit)?;
+        let handoff_bytes = packed(&serde_json::to_value(&handoff)?);
+        let path = evidence_path(&plan.key, "handoff");
+        if !run["handoff"].is_null() {
+            ensure(
+                run["handoff"] == serde_json::to_value(&handoff)?
+                    && run["handoff_sha256"] == sha(&handoff_bytes)
+                    && run["handoff_path"] == path,
+                "saved whole-paper handoff differs from original provider bytes",
+            )?;
+        }
+        run["handoff"] = serde_json::to_value(&handoff)?;
+        run["handoff_sha256"] = json!(sha(&handoff_bytes));
+        run["handoff_path"] = json!(path);
+        store.preserve(run, &path, &handoff_bytes)?;
+        if handoff.audit.disposition == AuditDisposition::Revise {
+            ensure(
+                arr(&run["children"]).is_empty(),
+                "revise cannot retain advancing candidates",
+            )?;
+            phase(run,Phase::RequiresSourceRevision,"Read the complete retained inventory/audit and omitted clauses. No candidate advances. Revise the source/input explicitly; do not replay the original provider operations.")?;
+            return Ok(());
+        }
+        phase(run,Phase::AwaitingCandidateIntake,"Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery.")?;
+        let order = candidate_order(&handoff);
+        run["candidate_order"] = json!(order);
+        let mut base = plan.input.base_revision.clone();
+        let mut completed = Vec::<Value>::new();
+        for entry_id in &order {
+            let candidate = handoff
+                .candidates
+                .iter()
+                .find(|c| &c.entry_id == entry_id)
+                .unwrap();
+            let context = json!({"plan_key":plan.key,"handoff_sha256":run["handoff_sha256"],
+                "handoff_path":path,"candidate":candidate,"inventory":handoff.inventory,
+                "scope":"Discovery only; preserve exact prerequisites and original credit. No target/source/proof admission."});
+            let existing: Vec<_> = arr(&run["children"])
+                .iter()
+                .filter(|c| c["entry_id"] == *entry_id)
+                .cloned()
+                .collect();
+            ensure(existing.len() <= 1, "duplicate whole-paper child linkage")?;
+            let mut child = if let Some(link) = existing.first() {
+                let child = store.get(s(&link["key"]))?.ok_or_else(|| {
+                    Error::Dependency(
+                        "original candidate checkpoint absent; recover it, do not replace it"
+                            .into(),
+                    )
+                })?;
+                let mut intake = candidate.intake.clone();
+                intake["base_revision"] = json!(base);
+                ensure(
+                    child["kind"] == super::KIND
+                        && child["identity"]["intake"] == intake
+                        && child["whole_paper"] == context
+                        && link["intake"] == intake,
+                    "saved candidate source/base/handoff linkage differs",
+                )?;
+                child
+            } else {
+                let mut intake: Intake = serde_json::from_value(candidate.intake.clone())?;
+                // Only a preceding child's validated existing publication can
+                // advance the registry base. Original handoff remains immutable.
+                intake.base_revision = base.clone();
+                let mut planned = planner(&intake)?;
+                // A delayed candidate inherits this run's retained execution
+                // policy, even if the catalog default changed since discovery.
+                planned["resources"] = plan.resources["execution_policy"].clone();
+                planned["resources_sha256"] = json!(sha(&packed(&planned["resources"])));
+                ensure(
+                    planned["kind"] == super::KIND
+                        && planned["identity"]["intake"] == serde_json::to_value(&intake)?
+                        && planned["source_bytes"]
+                            == plan
+                                .sources
+                                .iter()
+                                .find(|s| s.member.path == intake.source.path)
+                                .unwrap()
+                                .text
+                        && planned["registry"]["environment"] == plan.registry["environment"],
+                    "candidate plan changed original source, intake or pinned environment",
+                )?;
+                for (id, original) in object(&plan.registry["targets"])? {
+                    for field in ["target_digest", "source", "kind"] {
+                        ensure(
+                            planned["registry"]["targets"][id][field] == original[field],
+                            "candidate registry changed an original target binding",
+                        )?;
+                    }
+                }
+                for prior in &completed {
+                    let id = s(&prior["identity"]["intake"]["target_id"]);
+                    ensure(
+                        planned["registry"]["targets"][id]["target_digest"]
+                            == prior["proposal"]["target"]["target_digest"]
+                            && planned["registry"]["targets"][id]["source"]
+                                == prior["identity"]["intake"]["source"],
+                        "next candidate registry omits/changes preceding published target",
+                    )?;
+                }
+                planned["whole_paper"] = context;
+                let child = if let Some(saved) = store.get(s(&planned["key"]))? {
+                    ensure(
+                        saved["kind"] == super::KIND
+                            && saved["identity"] == planned["identity"]
+                            && saved["source_bytes"] == planned["source_bytes"]
+                            && saved["whole_paper"] == planned["whole_paper"],
+                        "original candidate checkpoint has different provenance",
+                    )?;
+                    saved
+                } else {
+                    store.save(&planned)?;
+                    planned
+                };
+                run["children"].as_array_mut().ok_or_else(|| Error::Invalid("invalid child links".into()))?
+                    .push(json!({"entry_id":entry_id,"key":child["key"],"intake":child["identity"]["intake"],
+                        "dependency_entries":candidate.dependency_entries}));
+                store.save(run)?;
+                child
+            };
+            run["active_child"] = child["key"].clone();
+            store.save(run)?;
+            let state = if let Some(ref mut p) = provider {
+                super::advance(&mut child, store, Some(&mut **p), execution)?
+            } else {
+                super::advance(&mut child, store, None, execution)?
+            };
+            for link in run["children"].as_array_mut().unwrap() {
+                if link["entry_id"] == *entry_id {
+                    link["outcome"] = serde_json::to_value(&state)?;
+                }
+            }
+            if state.state != Phase::Published {
+                phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume this whole-paper key for preparation/maintenance; use paper-pipeline publish with the child key for existing owner/CI/discovery gates.",state.key,state.repair))?;
+                return Ok(());
+            }
+            ensure(
+                matches!(
+                    s(&child["publication"]["state"]),
+                    "ready" | "verified" | "disproved"
+                ),
+                "preceding candidate publication has a source conflict; repair original admission",
+            )?;
+            base = s(&child["publication"]["registry_revision"]).into();
+            full_sha(&base)?;
+            completed.push(child);
+        }
+        run["active_child"] = Value::Null;
+        phase(run,Phase::CandidateIntakeComplete,"All supported candidates passed through the existing per-target publication route, or the complete inventory has no candidates. Inspect retained incomplete/uncertain entries; this is not a whole-paper proof/coverage or credit claim.")
+    })();
+    if let Err(error) = result {
+        let uncertain = matches!(
+            error,
+            Error::Uncertain(_)
+                | Error::Retryable(_)
+                | Error::Http {
+                    status: 404 | 408 | 429 | 500 | 502 | 503 | 504,
+                    ..
+                }
+        );
+        phase(run,if uncertain {Phase::ProviderUncertain} else {Phase::NeedsRepair},
+            "Inspect original plan/request/output/receipts and candidate links. Resume this same key/handles after repair; never regenerate an uncertain author or authenticate an owner from model output.")?;
+        run["last_error"] = json!({"message":error.to_string(),"at":now(),"uncertain":uncertain});
+    }
+    run["operations"] = operations(&plan, store)?;
+    store.save(run)?;
+    outcome(run)
+}
+
+#[cfg(test)]
+mod tests;

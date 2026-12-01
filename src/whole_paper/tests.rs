@@ -18,7 +18,7 @@ fn execution() -> Value {
         "policy":policy,"policy_sha256":sha(policy.as_bytes()),"intake_schema":schema,
         "intake_schema_sha256":sha(schema.as_bytes())})
 }
-fn fixture() -> Plan {
+pub(crate) fn fixture() -> Plan {
     let input = Input {
         schema: INPUT_SCHEMA.into(),
         repository: "fixture-owner/closure-paper".into(),
@@ -89,7 +89,7 @@ fn entry(
             }.into()}],
         assessment:reading("This is a teaching fixture; it creates no research proof, authorship or publication credit.",&["credit"]),gaps:vec![]}
 }
-fn proposal(plan: &Plan) -> Decomposition {
+pub(crate) fn proposal(plan: &Plan) -> Decomposition {
     let definitions = entry(
         "closure-definition",
         "Closure operators and fixed sets",
@@ -209,7 +209,7 @@ fn proposal(plan: &Plan) -> Decomposition {
 fn bytes<T: Serialize>(value: &T) -> Vec<u8> {
     serde_json::to_vec(value).unwrap()
 }
-fn audit(plan: &Plan, proposal_bytes: &[u8]) -> Audit {
+pub(crate) fn audit(plan: &Plan, proposal_bytes: &[u8]) -> Audit {
     let proposal: Decomposition = serde_json::from_slice(proposal_bytes).unwrap();
     Audit {schema:AUDIT_SCHEMA.into(),plan_key:plan.key.clone(),proposal_sha256:sha(proposal_bytes),reviewer_operation:operation_key(plan,Stage::Audit),
         disposition:AuditDisposition::Supported,
@@ -243,6 +243,10 @@ fn prose_paper_yields_one_complete_intake_and_explicit_other_results() {
         .unwrap()
         .contains("every fixed set"));
     assert_eq!(candidate.intake["brief"].as_object().unwrap().len(), 8);
+    let intake: crate::paper_pipeline::Intake =
+        serde_json::from_value(candidate.intake.clone()).unwrap();
+    assert_eq!(intake.source.sha256, sha(PAPER.as_bytes()));
+    assert!(intake.primary);
     assert!(!result.source_admitted && !result.proof_credit);
     assert_eq!(
         result.inventory.entries[5].mathematics,
@@ -424,6 +428,12 @@ fn cross_member_definition_is_retained_as_an_integration_gap() {
     output.coverage.push(Coverage {block_id:multi.blocks.last().unwrap().id.clone(),kind:CoverageKind::Uncertain,
         entries:vec!["least-extension".into()],argument:"The prerequisite definition is supplied in a second pinned source member; the existing single-member Intake cannot carry both.".into()});
     assert!(validate_proposal(&multi, &bytes(&output)).is_err());
+    // Moving the appendix anchor into a supporting dependency cannot hide the
+    // same per-target reader limitation.
+    let appendix_clause = output.entries[2].clauses.pop().unwrap();
+    output.entries[0].clauses.push(appendix_clause);
+    output.coverage.last_mut().unwrap().entries = vec!["closure-definition".into()];
+    assert!(validate_proposal(&multi, &bytes(&output)).is_err());
     output.entries[2].disposition = Disposition::SourceIncomplete;
     output.entries[2].gaps.push("The current per-target source reader accepts one member; its prerequisite would require an explicit multi-member source contract.".into());
     let output = bytes(&output);
@@ -492,4 +502,47 @@ fn real_hanna_oracle_excerpts_cannot_masquerade_as_the_complete_pinned_member() 
         &execution()
     )
     .is_err());
+}
+
+#[test]
+fn retained_policy_is_used_verbatim_after_a_catalog_policy_deployment() {
+    let mut plan = fixture();
+    let instructions = "A retained previous compatible v1 discovery instruction bundle. Preserve this original request exactly.";
+    plan.resources["instructions"] = json!(instructions);
+    plan.resources["instructions_sha256"] = json!(sha(instructions.as_bytes()));
+    plan.key = sha(&packed(&json!({"schema":INPUT_SCHEMA,"input":plan.input,
+        "registry_sha256":plan.registry_sha256,"registry":plan.registry,
+        "existing_targets":plan.existing_targets,"resources":plan.resources})));
+    let op = operation(
+        &plan,
+        Stage::Proposal,
+        None,
+        "local-codex",
+        "local",
+        crate::provider::ORIGIN,
+    )
+    .unwrap();
+    assert!(s(&op["request"]["initial_message"]).starts_with(instructions));
+    assert!(validate_proposal(&plan, &bytes(&proposal(&plan))).is_ok());
+}
+
+#[test]
+fn binary_documents_are_not_readable_whole_papers_even_when_bytes_are_utf8() {
+    let plan = fixture();
+    for source in [
+        b"%PDF-1.4\nASCII PDF is not extracted manuscript text".as_slice(),
+        b"PK\x03\x04archive",
+        b"text\0binary",
+    ] {
+        let mut input = plan.input.clone();
+        input.members[0].sha256 = sha(source);
+        assert!(plan_from_bytes(
+            &input,
+            &BTreeMap::from([("paper.txt".into(), source.to_vec())]),
+            &packed(&plan.registry),
+            &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
+            &execution()
+        )
+        .is_err());
+    }
 }
