@@ -1069,6 +1069,11 @@ fn stage_book_rebase(
         )?;
         adaptation["template_manifest_sha256"] =
             env["publisher_stage"]["template_manifest_sha256"].clone();
+        adaptation["checked_remote_revision"] = json!(remote.parent);
+        adaptation["checked_remote_tree"] = json!(remote.tree);
+        adaptation["retained_originals_sha256"] =
+            json!(sha(&packed(&adaptation["retained_originals"])));
+        adaptation["source_inventory_sha256"] = json!(digest(&content::source_inventory(repo)?));
         write(&path, &adaptation)?;
     }
     Ok(())

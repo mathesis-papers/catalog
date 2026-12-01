@@ -432,6 +432,19 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         adaptation["retained_source_revision"],
         state["publication_base"]
     );
+    assert_eq!(
+        adaptation["checked_remote_revision"],
+        "1a4cebbcc68e3a43f66e77614fe82a6f506c4568"
+    );
+    assert_eq!(adaptation["checked_remote_tree"], current["sha"]);
+    assert_eq!(
+        adaptation["retained_originals_sha256"],
+        sha(&packed(&adaptation["retained_originals"]))
+    );
+    assert_eq!(
+        adaptation["source_inventory_sha256"],
+        digest(&content::source_inventory(&authored).unwrap())
+    );
     let retained = object(&adaptation["retained_originals"]).unwrap();
     assert!(retained.contains_key(".mathesis/collection-history.json"));
     for (path, receipt) in retained {
@@ -459,5 +472,23 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         read(&run.join("checkpoint.json")).unwrap()["state"],
         "sources_prepared",
         "source recovery still requires fresh host QA"
+    );
+    let checked_source = content::source_inventory(&authored).unwrap();
+    api.book.entries.insert("lean/targets/new/Target.lean".into(),json!({"path":"lean/targets/new/Target.lean","type":"blob","mode":"100644","sha":blob_sha(b"independent owner target") }));
+    assert!(super::super::stage_book_rebase(
+        &root,
+        &state,
+        &authored,
+        &run,
+        &mut api,
+        Some(&stage)
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("outside exact publisher book deployment"));
+    assert_eq!(
+        content::source_inventory(&authored).unwrap(),
+        checked_source,
+        "new remote proof/target paths cannot be adopted by saved-source adaptation"
     );
 }
