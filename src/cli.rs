@@ -351,6 +351,12 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     }
 }
 fn paper_pipeline_cli(a: &Args) -> Result<()> {
+    paper_pipeline_cli_with_readback(a, None)
+}
+fn paper_pipeline_cli_with_readback(
+    a: &Args,
+    readback: Option<&dyn crate::doi::Fetch>,
+) -> Result<()> {
     use paper_pipeline::{whole, Checkpoints, Phase};
     let action = a.action()?;
     if action == "reconcile" {
@@ -381,8 +387,11 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         );
     }
     ensure(
-        matches!(action, "run" | "resume" | "status" | "revise" | "publish"),
-        "paper-pipeline action must be resources/plan/run/resume/status/revise/publish",
+        matches!(
+            action,
+            "run" | "resume" | "status" | "revise" | "observe" | "publish"
+        ),
+        "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish",
     )?;
     let work = a.path("workspace")?;
     let mut api = if a.flag("rehearsal") {
@@ -459,6 +468,28 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         } else {
             paper_pipeline::outcome(&run)?
         })?);
+    }
+    if action == "observe" {
+        ensure(
+            !whole_run,
+            "observe uses the original per-target child key; resume the whole-paper key afterward",
+        )?;
+        ensure(
+            a.flag("rehearsal") || a.flag("apply"),
+            "live observation updates its original checkpoint and requires --apply",
+        )?;
+        let http;
+        let public = if let Some(public) = readback {
+            public
+        } else {
+            http = Http::new()?;
+            &http
+        };
+        return print(&serde_json::to_value(paper_pipeline::observe_publication(
+            &mut run,
+            &mut *store,
+            public,
+        )?)?);
     }
     if matches!(action, "run" | "resume") {
         ensure(
@@ -627,6 +658,10 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
     }
     print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?)
 }
+
+#[cfg(test)]
+#[path = "cli/paper_observe_tests.rs"]
+mod paper_observe_tests;
 fn whole_reconcile_cli(a: &Args) -> Result<()> {
     ensure(
         a.optional("input").is_none()
