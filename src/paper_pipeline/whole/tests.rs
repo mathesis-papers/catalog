@@ -531,6 +531,125 @@ fn dependencies_order_candidates_and_owner_gate_prevents_sibling_registry_overwr
 }
 
 #[test]
+fn persisted_plan_recovers_original_proposal_audit_and_noncanonical_wire() {
+    let plan = fixture();
+    let (proposal, _) = packets(&plan);
+    let mut audit = source::tests::audit(&plan, &proposal);
+    audit.disposition = AuditDisposition::Revise;
+    let audit = serde_json::to_vec_pretty(&audit).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let run = start(plan.clone()).unwrap();
+    store.save(&run).unwrap();
+    let recovered = saved_plan(&store.get(&plan.key).unwrap().unwrap()).unwrap();
+    assert_eq!(recovered, plan);
+    assert_ne!(
+        serde_json::to_string(&recovered.resources).unwrap(),
+        serde_json::to_string(&plan.resources).unwrap()
+    );
+    let mut originals = Vec::new();
+    for (stage, name, bytes) in [
+        (Stage::Proposal, "whole-paper-proposal", &proposal),
+        (Stage::Audit, "whole-paper-audit", &audit),
+    ] {
+        let producer = (stage == Stage::Audit).then_some(proposal.as_slice());
+        let mut op = source::operation(
+            &plan,
+            stage,
+            producer,
+            "local-codex",
+            "local",
+            provider::ORIGIN,
+        )
+        .unwrap();
+        let rebuilt = source::operation(
+            &recovered,
+            stage,
+            producer,
+            "local-codex",
+            "local",
+            provider::ORIGIN,
+        )
+        .unwrap();
+        // Preserve the actual defect: equal Plan values re-encode their nested
+        // Value maps differently, making the old exact request check fail.
+        assert_eq!(op["identity"], rebuilt["identity"]);
+        assert_ne!(op["request"], rebuilt["request"]);
+        assert!(same_paper_request(&op["request"], &rebuilt["request"]).unwrap());
+        let mut changed = op["request"].clone();
+        changed["initial_message"] = json!(format!(
+            "{}\nChanged trailing instructions",
+            s(&changed["initial_message"])
+        ));
+        assert!(!same_paper_request(&changed, &rebuilt["request"]).unwrap());
+        if stage == Stage::Audit {
+            let (prefix, tail) = s(&op["request"]["initial_message"])
+                .rsplit_once("\n\nComplete host packet:\n")
+                .unwrap();
+            let mut stream = serde_json::Deserializer::from_str(tail).into_iter::<Value>();
+            let mut packet = stream.next().unwrap().unwrap();
+            let suffix = &tail[stream.byte_offset()..];
+            packet["proposal_original_utf8"] =
+                json!(format!("{}\n", s(&packet["proposal_original_utf8"])));
+            changed["initial_message"] = json!(format!(
+                "{prefix}\n\nComplete host packet:\n{}{suffix}",
+                serde_json::to_string(&packet).unwrap()
+            ));
+            assert!(!same_paper_request(&changed, &rebuilt["request"]).unwrap());
+        }
+        let wire = format!(
+            " \n{}\n ",
+            serde_json::to_string_pretty(&sorted(&op["request"])).unwrap()
+        );
+        assert_ne!(op["request_serialized"], wire);
+        op["request_serialized"] = json!(wire);
+        op["phase"] = json!("awaiting_review");
+        op["output_saved"] = json!(true);
+        op["output_sha256"] = json!(sha(bytes));
+        op["output_digest"] = op["output_sha256"].clone();
+        op["cleanup_complete"] = json!(true);
+        op["opaque_original_receipt"] = json!({"fixture":["original",1]});
+        op["local_receipt"] = json!({"fixture":"original-local-receipt"});
+        let path = output_path(&op, name);
+        store.preserve(&op, &path, bytes).unwrap();
+        let job_path = temp.path().join(format!("jobs/{}.json", s(&op["key"])));
+        let job_bytes = fs::read(&job_path).unwrap();
+        originals.push((op, path, bytes.to_vec(), job_path, job_bytes));
+    }
+    drop(store);
+    let local = Execution {
+        backend: "local-codex",
+        workspace: "local",
+        work: temp.path(),
+        capacity: None,
+    };
+    for _ in 0..2 {
+        let mut store = Rehearsal::open(temp.path()).unwrap();
+        let mut run = store.get(&plan.key).unwrap().unwrap();
+        assert_eq!(
+            advance_with_planner(&mut run, &mut store, None, &local, |_| {
+                panic!("a retained revise audit cannot start a candidate")
+            })
+            .unwrap()
+            .state,
+            Phase::RequiresSourceRevision
+        );
+        assert_eq!(run["proposal_sha256"], sha(&proposal));
+        assert_eq!(run["handoff"]["audit_sha256"], sha(&audit));
+        for (op, path, bytes, job_path, job_bytes) in &originals {
+            let saved = store.get(s(&op["key"])).unwrap().unwrap();
+            assert_eq!(saved, *op);
+            assert_eq!(
+                provider::request_bytes(&saved).unwrap(),
+                s(&op["request_serialized"]).as_bytes()
+            );
+            assert_eq!(store.bytes(path).unwrap().unwrap(), *bytes);
+            assert_eq!(fs::read(job_path).unwrap(), *job_bytes);
+        }
+    }
+}
+
+#[test]
 fn cli_resume_and_status_use_saved_full_source_and_original_operations_only() {
     let plan = fixture();
     let (proposal, _) = packets(&plan);
