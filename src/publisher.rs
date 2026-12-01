@@ -937,17 +937,13 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     previous["schema"] == collection::SCHEMA && previous["work"] == work.as_str(),
                     "collection ownership differs",
                 )?;
-                ensure(
-                    object(&previous["sha256"])?.keys().collect::<BTreeSet<_>>()
-                        == object(&previous["git_blobs"])?.keys().collect(),
-                    "collection inventory differs",
+                previous = checked_collection_ownership(
+                    api,
+                    repo,
+                    &remote,
+                    &previous,
+                    &output.join("papers").join(repo),
                 )?;
-                for (n, _) in object(&previous["sha256"])? {
-                    ensure(
-                        entries.get(n).map(|e| &e["sha"]) == Some(&previous["git_blobs"][n]),
-                        format!("collection edited outside publisher: {repo}/{n}"),
-                    )?;
-                }
             } else {
                 ensure(
                     entries.contains_key(".mathesis/book.json"),
@@ -1181,6 +1177,109 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     )?;
     Ok(())
 }
+/// Reconcile only the existing native owner's exact operational guide plan.
+/// The collection's recorded blobs remain the independent base: a self-updated
+/// generated manifest alone cannot authorize edits to science or policy.
+fn checked_collection_ownership(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    previous: &Value,
+    projection: &Path,
+) -> Result<Value> {
+    ensure(
+        object(&previous["sha256"])?.keys().collect::<BTreeSet<_>>()
+            == object(&previous["git_blobs"])?.keys().collect(),
+        "collection inventory differs",
+    )?;
+    let mut changed = BTreeSet::new();
+    for name in object(&previous["sha256"])?.keys() {
+        safe_path(name)?;
+        let entry = remote.entries.get(name).ok_or_else(|| {
+            Error::Conflict(format!("collection-owned file missing: {repo}/{name}"))
+        })?;
+        ensure(
+            entry["type"] == "blob" && (entry["mode"] == "100644" || entry["mode"] == "100755"),
+            format!("collection-owned file mode/type differs: {repo}/{name}"),
+        )?;
+        ensure(
+            !["README.md", "CONTRIBUTING.md", ".mathesis/generated.json"].contains(&name.as_str())
+                || entry["mode"] == "100644",
+            format!("collection guide mode differs: {repo}/{name}"),
+        )?;
+        if entry["sha"] != previous["git_blobs"][name] {
+            ensure(
+                ["README.md", "CONTRIBUTING.md", ".mathesis/generated.json"]
+                    .contains(&name.as_str()),
+                format!("collection edited outside publisher: {repo}/{name}"),
+            )?;
+            changed.insert(name.clone());
+        }
+    }
+    if changed.is_empty() {
+        return Ok(previous.clone());
+    }
+    let mut base = remote.clone();
+    let mut originals = BTreeMap::new();
+    for name in ["README.md", "CONTRIBUTING.md", ".mathesis/generated.json"] {
+        let recorded = s(&previous["git_blobs"][name]);
+        ensure(
+            matches(r"^[a-f0-9]{40}$", recorded)
+                && remote
+                    .entries
+                    .get(name)
+                    .is_some_and(|e| e["mode"] == "100644" && e["type"] == "blob"),
+            "collection guide ownership incomplete or mode differs",
+        )?;
+        let entry = json!({"path":name,"sha":recorded,"type":"blob","mode":"100644"});
+        let data = api.blob(repo, &entry)?;
+        ensure(
+            blob_sha(&data) == recorded && previous["sha256"][name] == sha(&data),
+            "original collection guide receipt differs",
+        )?;
+        base.entries.insert(name.into(), entry);
+        originals.insert(recorded.to_owned(), data);
+    }
+    struct OriginalGuides<'a> {
+        api: &'a mut dyn Api,
+        blobs: BTreeMap<String, Vec<u8>>,
+    }
+    impl Api for OriginalGuides<'_> {
+        fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
+            Err(Error::Invalid("guide reconciliation is read-only".into()))
+        }
+        fn blob(&mut self, repo: &str, entry: &Value) -> Result<Vec<u8>> {
+            match self.blobs.get(s(&entry["sha"])) {
+                Some(bytes) => Ok(bytes.clone()),
+                None => self.api.blob(repo, entry),
+            }
+        }
+    }
+    let expected = crate::guidance::plan(
+        &mut OriginalGuides {
+            api,
+            blobs: originals,
+        },
+        repo,
+        &base,
+        projection,
+    )?;
+    ensure(
+        changed == expected.keys().cloned().collect(),
+        "collection changes differ from native owner guidance plan",
+    )?;
+    let mut reconciled = previous.clone();
+    for (name, bytes) in expected {
+        let entry = &remote.entries[&name];
+        ensure(
+            entry["sha"] == blob_sha(&bytes) && api.blob(repo, entry)? == bytes,
+            format!("collection guide differs from native owner plan: {repo}/{name}"),
+        )?;
+        reconciled["sha256"][&name] = json!(sha(&bytes));
+        reconciled["git_blobs"][&name] = entry["sha"].clone();
+    }
+    Ok(reconciled)
+}
 /// Publish the already checked SDK manuscript at the existing immutable version
 /// address. Root book/source/receipt identities and every product stay intact.
 /// History inventories are extended only with verified owned bytes.
@@ -1230,17 +1329,21 @@ pub fn publication_snapshot(
         .get(collection::MARKER)
         .map(|entry| api.blob(repo, entry))
         .transpose()?;
-    let mut collection = if let Some(bytes) = &collection_bytes {
-        let marker: Value = serde_json::from_slice(bytes)?;
+    let original_collection = collection_bytes
+        .as_ref()
+        .map(|bytes| serde_json::from_slice::<Value>(bytes))
+        .transpose()?;
+    let mut collection = if let Some(marker) = &original_collection {
         ensure(
             marker["schema"] == collection::SCHEMA && marker["work"] == work,
             "collection snapshot identity differs",
         )?;
-        Some(marker)
+        Some(checked_collection_ownership(
+            api, repo, remote, marker, projection,
+        )?)
     } else {
         None
     };
-    let original_collection = collection.clone();
     // Also cover legacy collections that have an ownership marker but no
     // collection-history record yet. Never adopt unowned human version paths.
     if let Some(marker) = &collection {
