@@ -740,19 +740,13 @@ impl<'a> Ledger<'a> {
     pub fn put(&mut self, state: &Value, files: BTreeMap<String, Vec<u8>>) -> Result<()> {
         safe_path(s(&state["key"]))?;
         let current = self.api.state("production-state")?;
-        self.put_at(
-            state,
-            files,
-            current,
-            "Checkpoint exact-version material production",
-        )
+        self.put_at(state, files, current)
     }
     fn put_at(
         &mut self,
         state: &Value,
         mut files: BTreeMap<String, Vec<u8>>,
         current: State,
-        message: &str,
     ) -> Result<()> {
         let key = s(&state["key"]);
         safe_path(key)?;
@@ -774,11 +768,27 @@ impl<'a> Ledger<'a> {
                 }
             }
         }
+        // Non-force ref updates accept the current commit itself. EVERY
+        // competing data-changing transition must therefore produce sibling
+        // commits, even with identical bytes, parent and GitHub timestamps.
+        // In particular, saved local intents use save, not fresh admission,
+        // to acquire launch ownership before touching their original logs.
+        // Keep this discriminator ONLY in Git metadata: checkpoint, request,
+        // provider/idempotency and immutable artifact identities stay intact.
+        // Api::sync retains its byte-identical no-op behavior; a no-op does not
+        // acquire exclusive transition ownership or authorize a fresh launch.
+        let mut attempt = [0u8; 32];
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut attempt)
+            .map_err(|_| Error::Dependency("ledger transition entropy unavailable".into()))?;
+        let message = format!(
+            "Checkpoint exact-version material production\n\nState transition: {}",
+            sha(&attempt)
+        );
         self.api.sync(
             "production-state",
             &files,
             &|p| files.contains_key(p),
-            message,
+            &message,
             Some(current),
             &BTreeMap::new(),
         )?;
@@ -816,20 +826,8 @@ impl<'a> Ledger<'a> {
         if admission(&self.jobs_at(&current)?, capacity)? == 0 {
             return Ok(false);
         }
-        // A non-force ref update also accepts the current commit itself. Two
-        // identical intents at the same parent must produce sibling commits,
-        // even if GitHub assigns identical author/committer timestamps. This
-        // attempt discriminator belongs ONLY to the Git commit message; it is
-        // not a new operation/idempotency identity or checkpoint field.
-        let mut attempt = [0u8; 32];
-        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut attempt)
-            .map_err(|_| Error::Dependency("ledger admission entropy unavailable".into()))?;
-        let message = format!(
-            "Checkpoint exact-version material production\n\nAdmission transition: {}",
-            sha(&attempt)
-        );
         self.expected.insert(path, None);
-        self.put_at(state, BTreeMap::new(), current, &message)?;
+        self.put_at(state, BTreeMap::new(), current)?;
         Ok(true)
     }
 }
