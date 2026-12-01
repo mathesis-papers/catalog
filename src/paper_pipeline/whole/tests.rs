@@ -142,6 +142,80 @@ impl Provider for Replay {
 }
 
 #[test]
+fn v2_child_keeps_selected_conclusion_even_when_another_theorem_shares_its_source() {
+    let plan = fixture();
+    let (proposal, audit) = packets(&plan);
+    let handoff = source::validate(&plan, &proposal, &audit).unwrap();
+    let candidate = &handoff.candidates[0];
+    let intake: Intake = serde_json::from_value(candidate.intake.clone()).unwrap();
+    let mut run = child_plan(&plan, &intake).unwrap();
+    run["whole_paper"] = child_context(
+        &plan,
+        &handoff,
+        candidate,
+        "fixture/original-handoff.json",
+        &json!("e".repeat(64)),
+    )
+    .unwrap();
+    let conclusion = &candidate.clauses["statement"].quote;
+    let different_result = &handoff.inventory.entries[1].clauses[0].source.quote;
+    assert_ne!(conclusion, different_result);
+    // This is only a packet/source-selection fixture. The placeholder Lean is
+    // deliberately unchanged: byte coverage does not establish correspondence.
+    let mut child_proposal = json!({
+        "producer_operation":super::super::operation_key(&run,"proposal"),
+        "repository":intake.repository,"target_id":intake.target_id,"kind":intake.kind,
+        "source":intake.source,"source_digest":intake.source.sha256,
+        "environment":plan.registry["environment"],
+        "target":{"lean":"import Mathlib\ndef wishpool_target_prop : Prop := True\n","target_digest":"HOST_SHA256"},
+        "review_scope":{"target_digest":"HOST_SHA256"},
+        "clauses":[{"source":"source.md","excerpt":different_result}]
+    });
+    let wrong = serde_json::to_vec_pretty(&child_proposal).unwrap();
+    let error = super::super::finalize_proposal(&run, &wrong).unwrap_err();
+    assert!(error.to_string().contains("omits selected conclusion"));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&wrong).unwrap(),
+        child_proposal
+    );
+    let mut retained = run.clone();
+    retained["proposal"] = child_proposal.clone();
+    retained["phase"] = json!("awaiting_audit");
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let outcome =
+        super::super::advance(&mut retained, &mut store, None, &execution(temp.path())).unwrap();
+    assert_eq!(outcome.state, Phase::NeedsRepair);
+    assert_eq!(retained["proposal"], child_proposal);
+    assert!(store
+        .get(&super::super::operation_key(&retained, "audit"))
+        .unwrap()
+        .is_none());
+
+    // Several exact source clauses may jointly cover one selected conclusion;
+    // no single-excerpt or producer clause-label convention is imposed.
+    let split = conclusion.len() / 2;
+    assert!(conclusion.is_char_boundary(split));
+    child_proposal["clauses"] = json!([
+        {"source":"source.md","excerpt":&conclusion[..split]},
+        {"source":"source.md","excerpt":&conclusion[split..]}
+    ]);
+    let correct = serde_json::to_vec_pretty(&child_proposal).unwrap();
+    super::super::finalize_proposal(&run, &correct).unwrap();
+    child_proposal["clauses"][1]["excerpt"] = json!(&conclusion[split + 1..]);
+    assert!(super::super::finalize_proposal(&run, &packed(&child_proposal)).is_err());
+    child_proposal["clauses"] = json!([{"source":"other.md","excerpt":conclusion}]);
+    assert!(super::super::finalize_proposal(&run, &packed(&child_proposal)).is_err());
+
+    // A saved V1 child and the original single-target route keep their contract
+    // and do not gain a retrospective V2 source-selection requirement.
+    run["whole_paper"]["inventory"]["schema"] = json!("mathesis.whole-paper-decomposition.v1");
+    super::super::finalize_proposal(&run, &wrong).unwrap();
+    run.as_object_mut().unwrap().remove("whole_paper");
+    super::super::finalize_proposal(&run, &wrong).unwrap();
+}
+
+#[test]
 fn full_source_caller_runs_producer_then_auditor_then_existing_candidate_intake() {
     let plan = fixture();
     let (proposal, audit) = packets(&plan);

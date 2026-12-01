@@ -55,6 +55,79 @@ fn child_context(
     Ok(context)
 }
 
+/// Keep a V2 child's selected source conclusion attached to its generated
+/// proposition. File identity alone cannot distinguish two results in one
+/// paper. This checks byte coverage only; the independent source auditor must
+/// still decide whether the Lean proposition faithfully expresses those bytes.
+pub(super) fn selected_conclusion(run: &Value, proposal: &Value) -> Result<()> {
+    let context = &run["whole_paper"];
+    if context["inventory"]["schema"] != "mathesis.whole-paper-decomposition.v2" {
+        // Original single-target/V1 jobs retain their saved validation contract.
+        return Ok(());
+    }
+    let candidate: source::Candidate = serde_json::from_value(context["candidate"].clone())?;
+    let inventory: source::Decomposition = serde_json::from_value(context["inventory"].clone())?;
+    let entry = inventory
+        .entries
+        .iter()
+        .find(|entry| entry.id == candidate.entry_id)
+        .ok_or_else(|| Error::Invalid("V2 child has no selected source entry".into()))?;
+    let brief = entry
+        .brief
+        .as_ref()
+        .ok_or_else(|| Error::Invalid("V2 child lacks its selected source brief".into()))?;
+    let input = &run["identity"]["intake"];
+    ensure(
+        candidate.intake["target_id"] == input["target_id"]
+            && candidate.intake["source"] == input["source"],
+        "V2 child changed its selected source/target identity",
+    )?;
+    let manuscript = s(&run["source_bytes"]);
+    let excerpts: Vec<_> = arr(&proposal["clauses"])
+        .iter()
+        .filter(|clause| clause["source"] == "source.md")
+        .map(|clause| s(&clause["excerpt"]))
+        .filter(|excerpt| !excerpt.is_empty())
+        .collect();
+    ensure(
+        !brief.conclusions.clauses.is_empty(),
+        "V2 child has no selected conclusion anchors",
+    )?;
+    for id in &brief.conclusions.clauses {
+        let bound = candidate
+            .clauses
+            .get(id)
+            .ok_or_else(|| Error::Invalid("V2 child lost a selected conclusion anchor".into()))?;
+        ensure(
+            bound.source.revision == s(&input["source"]["revision"])
+                && bound.source.path == s(&input["source"]["path"])
+                && bound.source.sha256 == s(&input["source"]["sha256"])
+                && !bound.quote.is_empty()
+                && bound.quote.len() <= 60000
+                && manuscript.get(bound.start..bound.end) == Some(bound.quote.as_str())
+                && sha(bound.quote.as_bytes()) == bound.quote_sha256,
+            "V2 child's selected conclusion differs from its pinned source",
+        )?;
+        // Bound memory by the selected source clause, rather than collecting
+        // every occurrence of possibly tiny excerpts in a long manuscript.
+        let mut covered = vec![false; bound.end - bound.start];
+        for excerpt in &excerpts {
+            for (start, _) in manuscript.match_indices(*excerpt) {
+                let end = (start + excerpt.len()).min(bound.end);
+                let start = start.max(bound.start);
+                if start < end {
+                    covered[start - bound.start..end - bound.start].fill(true);
+                }
+            }
+        }
+        ensure(
+            covered.iter().all(|covered| *covered),
+            "V2 target proposal omits selected conclusion source bytes; preserve the original output and repair the explicit intake",
+        )?;
+    }
+    Ok(())
+}
+
 pub fn outcome(run: &Value) -> Result<Outcome> {
     Ok(Outcome {
         schema: KIND.into(),
