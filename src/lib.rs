@@ -8,6 +8,8 @@ pub mod common;
 #[cfg(feature = "pipeline")]
 pub mod content;
 #[cfg(feature = "pipeline")]
+pub mod control_pin;
+#[cfg(feature = "pipeline")]
 pub mod curation;
 #[cfg(feature = "pipeline")]
 pub mod doi;
