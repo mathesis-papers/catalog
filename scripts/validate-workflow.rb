@@ -46,6 +46,26 @@ raise 'source credential must feed only scoped staging reader' unless
   raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
     publisher_steps[index]['if'].include?('!inputs.dry_run') && !publisher_steps[index]['if'].include?('always()')
 end
+projection = publisher_steps.find { |step| step['id'] == 'projection' }
+renewal_env = {
+  'PUBLISHER_APP_ID' => '${{ vars.MATHESIS_APP_ID }}',
+  'PUBLISHER_APP_INSTALLATION_ID' => '${{ steps.app.outputs.installation-id || steps.app_no_issues.outputs.installation-id }}',
+  'PUBLISHER_APP_PRIVATE_KEY' => '${{ secrets.MATHESIS_APP_PRIVATE_KEY }}'
+}
+raise 'projection must pass the existing App identity only to its Rust renewing client' unless
+  projection['run'] == 'scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"' &&
+  projection.fetch('env') == renewal_env.merge(
+    'PUBLISHER_TOKEN' => '${{ steps.app.outputs.token || steps.app_no_issues.outputs.token }}',
+    'PUBLISHER_ISSUES' => "${{ steps.app.outcome == 'success' && '1' || '0' }}"
+  ) && publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('PUBLISHER_APP_') } } == [projection]
+write_permissions = {'permission-administration' => 'write', 'permission-contents' => 'write',
+                     'permission-pull-requests' => 'write', 'permission-pages' => 'write', 'permission-workflows' => 'write'}
+%w[app app_no_issues].each do |id|
+  expected = token_inputs.merge(write_permissions)
+  expected['permission-issues'] = 'write' if id == 'app'
+  raise 'projection renewal must preserve the existing App permission selection' unless
+    publisher_steps.find { |step| step['id'] == id }.fetch('with') == expected
+end
 raise 'probe job must remain token-free' if workflow['jobs']['material-access']['steps'].any? { |step|
   step.fetch('uses', '').include?('create-github-app-token') || step.fetch('env', {}).key?('MATHESIS_PAPER_SOURCE_TOKEN')
 }
