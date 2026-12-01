@@ -970,6 +970,7 @@ fn actual_saved_replay(job_file: &str, job_blob: &str, expected_key: &str, archi
         true,
         original["validated_handoff"].is_object(),
         None,
+        None,
     )
     .unwrap_err();
     assert!(

@@ -691,6 +691,38 @@ pub fn unpack(data: &[u8]) -> Result<BTreeMap<String, (Vec<u8>, String)>> {
     }
     Ok(files)
 }
+/// The host verified this exact original Git tree and admitted native template
+/// before restoring the saved pack. Missing old-pack paths may be retained only
+/// when their current bytes and mode still equal this immutable original.
+pub struct SourceRecovery<'a> {
+    pub native_template: &'a Path,
+    pub original: &'a crate::content::Tree,
+}
+
+fn retained_originals(
+    original: Option<&crate::content::Tree>,
+    before: &Value,
+    incoming: &crate::content::Tree,
+) -> Result<BTreeMap<String, Value>> {
+    let mut retained = BTreeMap::new();
+    if let Some(original) = original {
+        for (name, (data, mode)) in original {
+            safe_path(name)?;
+            if incoming.contains_key(name) {
+                continue;
+            }
+            ensure(
+                matches!(mode.as_str(), "100644" | "100755" | "120000")
+                    && before[name]["sha256"] == sha(data)
+                    && before[name]["mode"] == *mode,
+                format!("omitted saved-source original changed: {name}"),
+            )?;
+            retained.insert(name.clone(), json!({"sha256":sha(data),"mode":mode}));
+        }
+    }
+    Ok(retained)
+}
+
 pub fn import_sources(
     handoff: &Value,
     pack: &[u8],
@@ -700,7 +732,8 @@ pub fn import_sources(
     approved_template: bool,
     approved_operator: bool,
     approved_pin: Option<&Value>,
-) -> Result<()> {
+    recovery: Option<SourceRecovery<'_>>,
+) -> Result<BTreeMap<String, Value>> {
     ensure(
         handoff["schema"] == "mathesis.cma-content-handoff.v1"
             && handoff["identity"] == state["identity"]
@@ -717,6 +750,12 @@ pub fn import_sources(
         "source pack inventory differs",
     )?;
     let before = crate::content::source_inventory(repo)?;
+    let native_template = recovery.as_ref().map(|context| context.native_template);
+    let retained = retained_originals(
+        recovery.as_ref().map(|context| context.original),
+        &before,
+        &files,
+    )?;
     let frozen = read(&repo.join(".mathesis/generated.json"))?;
     // During source recovery the admitted template owns its machinery. An
     // older operator-approved pack can repair content, but cannot put retired
@@ -769,6 +808,9 @@ pub fn import_sources(
         .cloned()
         .collect();
     for n in &names {
+        if retained.contains_key(n) {
+            continue;
+        }
         if matches!(n.as_str(), "README.md" | "trureturing.lock.json") && before[n] != actual[n] {
             let (proposed, m) = files
                 .get(n)
@@ -815,7 +857,11 @@ pub fn import_sources(
         } else if !editable(n)
             && (!approved_template
                 || !frozen["sha256"][n].is_null()
-                || n == ".mathesis/generated.json")
+                || n == ".mathesis/generated.json"
+                || (recovery
+                    .as_ref()
+                    .is_some_and(|context| context.original.contains_key(n))
+                    && !template_paths.contains(n)))
         {
             ensure(
                 before[n] == actual[n],
@@ -834,10 +880,10 @@ pub fn import_sources(
     )?;
     for n in object(&before)?.keys() {
         if !files.contains_key(n) {
-            if template_paths.contains(n) {
+            if template_paths.contains(n) || retained.contains_key(n) {
                 continue;
             }
-            ensure(editable(n), "refusing managed deletion")?;
+            ensure(editable(n), format!("refusing managed deletion: {n}"))?;
             fs::remove_file(confined(repo, n)?)?;
         }
     }
@@ -847,13 +893,23 @@ pub fn import_sources(
         }
     }
     if approved_template {
-        crate::content::paper(repo, &["migrate", "--version", "0.8.0"])?;
+        crate::common::run(
+            &crate::content::paper_args_at(
+                repo,
+                &["migrate", "--version", "0.8.0"],
+                native_template,
+            )?,
+            Some(repo),
+        )?;
     }
     for n in generated {
         if n == "trureturing.lock.json" {
             run_external(repo, &["./tbook", "pin", "--refresh"])?
         } else {
-            crate::content::paper(repo, &["front"])?
+            crate::common::run(
+                &crate::content::paper_args_at(repo, &["front"], native_template)?,
+                Some(repo),
+            )?
         }
         ensure(
             fs::read(repo.join(&n))? == files[&n].0,
@@ -866,7 +922,8 @@ pub fn import_sources(
     write(
         &run.join("checkpoint.json"),
         &json!({"state":"sources_prepared","provider":"cma","key":state["key"],"publication":"not_performed"}),
-    )
+    )?;
+    Ok(retained)
 }
 fn run_external(repo: &Path, args: &[&str]) -> Result<()> {
     crate::common::run(
@@ -874,3 +931,6 @@ fn run_external(repo: &Path, args: &[&str]) -> Result<()> {
         Some(repo),
     )
 }
+
+#[cfg(test)]
+mod source_recovery_tests;

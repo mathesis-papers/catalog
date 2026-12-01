@@ -970,6 +970,17 @@ pub fn checked_run(repo: &Path, run: &Path) -> Result<Value> {
         "checked inputs/outputs changed; rebuild without new authoring",
     )?;
     let r = read(&run.join("checkpoint.json"))?;
+    let env = if run.join("envelope.json").is_file() {
+        read(&run.join("envelope.json"))?
+    } else {
+        Value::Null
+    };
+    if env["publisher_stage"].is_object() || r["publisher_stage"].is_object() {
+        ensure(
+            env["publisher_stage"].is_object() && r["publisher_stage"] == env["publisher_stage"],
+            "checked publisher stage changed; rebuild without new authoring",
+        )?;
+    }
     let completed: BTreeSet<_> = arr(&r["completed_checks"])
         .iter()
         .filter(|c| c["finished_at"].is_string())
@@ -1400,7 +1411,10 @@ pub fn validate_run(repo: &Path, run: &Path, build: bool) -> Result<Value> {
     write(&run.join("site-sha256.json"), &site_inventory(repo)?)?;
     let sources = source_inventory(repo)?;
     write(&run.join("source-sha256.json"), &sources)?;
-    let complete = json!({"state":"local_checks_passed","finished_at":now(),"publication":"not_performed","proof_certification":"not_performed","visualization":result["visualization"],"source_sha256":digest(&sources),"completed_checks":read(&run.join("checkpoint.json"))?["completed_checks"]});
+    let mut complete = json!({"state":"local_checks_passed","finished_at":now(),"publication":"not_performed","proof_certification":"not_performed","visualization":result["visualization"],"source_sha256":digest(&sources),"completed_checks":read(&run.join("checkpoint.json"))?["completed_checks"]});
+    if env["publisher_stage"].is_object() {
+        complete["publisher_stage"] = env["publisher_stage"].clone();
+    }
     write(&run.join("checkpoint.json"), &complete)?;
     Ok(complete)
 }

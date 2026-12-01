@@ -11,6 +11,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+mod stage_adaptation;
 pub fn workspaces() -> Result<BTreeMap<String, String>> {
     let shared = std::env::var("CMA_COLLECTION_WORKSPACE")
         .or_else(|_| std::env::var("CMA_EXTERNAL_WORKSPACE"))
@@ -129,16 +130,48 @@ fn prepare(
     // currently admitted template. Published jobs already reach this through
     // adapt_template; first-publication recoveries must take the same import
     // path after resume_build, without another provider operation.
-    let pin = state
-        .filter(|s| s["phase"] != "sources_saved")
-        .and_then(|s| {
-            s["template_adaptation"]["template_commit"]
-                .as_str()
-                .or_else(|| s["identity"]["template_commit"].as_str())
+    let production_pin = s(&config["template_commit"]);
+    let production_template = workspace.join("templates").join(production_pin);
+    let stage_selection = if let (Some(state), Some(stage)) = (
+        state.filter(|state| state["phase"] == "sources_saved"),
+        factory_stage,
+    ) {
+        content::checkout(
+            "mathesis-papers/paper-template",
+            &production_template,
+            Some(production_pin),
+        )?;
+        Some(stage_adaptation::select(
+            root,
+            stage,
+            state,
+            &production_template,
+            config,
+        )?)
+    } else {
+        None
+    };
+    let pin = stage_selection
+        .as_ref()
+        .map(|selected| s(&selected.binding["template_commit"]))
+        .or_else(|| {
+            state
+                .filter(|s| s["phase"] != "sources_saved")
+                .and_then(|s| {
+                    s["template_adaptation"]["template_commit"]
+                        .as_str()
+                        .or_else(|| s["identity"]["template_commit"].as_str())
+                })
         })
-        .unwrap_or_else(|| s(&config["template_commit"]));
-    let template = workspace.join("templates").join(pin);
-    content::checkout("mathesis-papers/paper-template", &template, Some(pin))?;
+        .unwrap_or(production_pin)
+        .to_owned();
+    let template = if let Some(selected) = &stage_selection {
+        selected.template.clone()
+    } else {
+        let template = workspace.join("templates").join(&pin);
+        content::checkout("mathesis-papers/paper-template", &template, Some(&pin))?;
+        template
+    };
     let folder = workspace.join(format!(
         "job-{}",
         digest(&json!({"work":p["id"],"version":p["version"]}))
@@ -192,7 +225,7 @@ fn prepare(
     let allow = state
         .map(|s| s["identity"]["allow_request_registration"] == true)
         .unwrap_or(config["allow_request_registration"] == true);
-    let (repo, run, env) = content::prepare(
+    let (mut repo, run, mut env) = content::prepare(
         &folder,
         &p,
         &template,
@@ -208,6 +241,23 @@ fn prepare(
             env["identity"] == expected,
             "saved production input changed",
         )?;
+    }
+    if let Some(selected) = stage_selection {
+        // A book's ordinary content workspace can be its original checkout.
+        // Keep that source base pristine while a saved recovery imports and
+        // checks a newer admitted runtime in a disposable authored clone.
+        if repo == source {
+            let authored = folder
+                .join("publisher-recovery")
+                .join(&pin)
+                .join(s(&p["id"]));
+            repo = stage_adaptation::authored_copy(&source, &authored, &head)?;
+            env["repository_path"] = json!(repo);
+            env["paper_control"] = json!(content::paper_args_at(&repo, &[], Some(&template))?);
+        }
+        env["publisher_stage"] = selected.binding;
+        env["production_template_path"] = json!(production_template);
+        write(&run.join("envelope.json"), &env)?;
     }
     Ok((repo, run, env, head))
 }
@@ -341,11 +391,24 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
     if adapted {
         full_sha(s(&env["identity"]["template_commit"]))?;
         ensure(
-            repo.join("docs/layer-mathesis/mathesis").is_file(),
+            Path::new(s(&env["template_path"]))
+                .join("docs/layer-mathesis/mathesis")
+                .is_file(),
             "saved recovery requires an admitted native template",
         )?;
     }
-    provider::import_sources(
+    let source = PathBuf::from(s(&env["source_repository_path"]));
+    let original = if env["publisher_stage"].is_object() {
+        ensure(
+            cmd(&["git", "rev-parse", "HEAD"], Some(&source))?
+                == env["publisher_stage"]["source_revision"],
+            "publisher recovery original source revision changed",
+        )?;
+        Some(content::tracked_tree(&source)?)
+    } else {
+        None
+    };
+    let retained_originals = provider::import_sources(
         &handoff,
         &pack,
         state,
@@ -354,8 +417,11 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
         adapted,
         approved.is_object(),
         manifest.get("formalization_pin"),
+        original.as_ref().map(|original| provider::SourceRecovery {
+            native_template: Path::new(s(&env["template_path"])),
+            original,
+        }),
     )?;
-    let source = PathBuf::from(s(&env["source_repository_path"]));
     content::attach_history(
         &source,
         repo,
@@ -363,7 +429,7 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
         &state["identity"]["paper"]["version"],
         s(&state["paper_commit"]),
     )?;
-    if adapted {
+    if adapted || env["publisher_stage"].is_object() {
         write(
             &run.join("source-template-adaptation.json"),
             &json!({"schema":"mathesis.saved-source-template-adaptation.v1",
@@ -373,6 +439,10 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
                 "validated_handoff":state["validated_handoff"],
                 "template_commit":env["identity"]["template_commit"],
                 "template_manifest_sha256":sha(&fs::read(repo.join("template.d/mathesis.manifest.json"))?),
+                "publisher_stage":env["publisher_stage"],
+                "retained_source_revision":env["publisher_stage"]["source_revision"],
+                "retained_originals":retained_originals,
+                "retained_originals_scope":"original_git_source_at_import",
                 "source_inventory_sha256":digest(&content::source_inventory(repo)?)}),
         )?;
     }
@@ -568,7 +638,7 @@ fn reconcile_with_readback(
                 restore_sources(ledger, state, &repo, &run)?;
                 // Deployment advances belong in the inputs to host QA. Never
                 // graft new history or hooks onto an already checked build.
-                stage_book_rebase(state, &repo, &run, ledger.api, factory_stage)?;
+                stage_book_rebase(root, state, &repo, &run, ledger.api, factory_stage)?;
                 if run.join("source-template-adaptation.json").is_file() {
                     let path = run.join("source-template-adaptation.json");
                     let mut adaptation = read(&path)?;
@@ -932,6 +1002,7 @@ pub fn checked_book_rebase(
 }
 
 fn stage_book_rebase(
+    root: &Path,
     state: &Value,
     repo: &Path,
     run: &Path,
@@ -939,6 +1010,11 @@ fn stage_book_rebase(
     factory_stage: Option<&Path>,
 ) -> Result<()> {
     let env = read(&run.join("envelope.json"))?;
+    if env["publisher_stage"].is_object() {
+        let stage = factory_stage
+            .ok_or_else(|| Error::Invalid("checked publisher stage is missing".into()))?;
+        stage_adaptation::verify_environment(root, stage, state, &env)?;
+    }
     let source = Path::new(s(&env["source_repository_path"]));
     let original = content::tracked_tree(source)?;
     if !original.contains_key(".mathesis/book.json") {
@@ -958,7 +1034,7 @@ fn stage_book_rebase(
         .nth(1)
         .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
     let remote = api.state(name)?;
-    if remote.parent == base {
+    if remote.parent == base && !env["publisher_stage"].is_object() {
         return Ok(());
     }
     ensure(
@@ -982,6 +1058,18 @@ fn stage_book_rebase(
         } else if fs::symlink_metadata(&path).is_ok() {
             fs::remove_file(path)?;
         }
+    }
+    if env["publisher_stage"].is_object() {
+        stage_adaptation::verify_installed(repo, &env["publisher_stage"])?;
+        let path = run.join("source-template-adaptation.json");
+        let mut adaptation = read(&path)?;
+        ensure(
+            adaptation["publisher_stage"] == env["publisher_stage"],
+            "source adaptation lost the checked publisher stage",
+        )?;
+        adaptation["template_manifest_sha256"] =
+            env["publisher_stage"]["template_manifest_sha256"].clone();
+        write(&path, &adaptation)?;
     }
     Ok(())
 }
@@ -1135,6 +1223,13 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     let env = read(&run.join("envelope.json"))?;
     let repo = Path::new(s(&env["repository_path"]));
     let source = Path::new(s(&env["source_repository_path"]));
+    if env["publisher_stage"].is_object() {
+        let stage = ready["factory_stage"]
+            .as_str()
+            .ok_or_else(|| Error::Invalid("checked publisher stage is missing".into()))?;
+        stage_adaptation::verify_environment(root, Path::new(stage), &state, &env)?;
+        stage_adaptation::verify_installed(repo, &env["publisher_stage"])?;
+    }
     content::checked_run(repo, run)?;
     // Capture the current build before any publication-side fence can fail.
     // Historical products/build_receipt fields are never used as this evidence.
@@ -1172,8 +1267,9 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
             ensure(
                 cmd(&["git", "rev-parse", "HEAD"], Some(template))?
                     == env["identity"]["template_commit"]
-                    && env["identity"]["template_commit"]
-                        == read(&root.join("production.json"))?["template_commit"],
+                    && (env["publisher_stage"].is_object()
+                        || env["identity"]["template_commit"]
+                            == read(&root.join("production.json"))?["template_commit"]),
                 "checked template differs from admitted production pin",
             )?;
             let expected = book_publication_tree(&original, &base, &p, projection, template)?;
@@ -1250,6 +1346,9 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         .map(|(n, (_, m))| (n.clone(), m.clone()))
         .collect();
     state["build_receipt"] = json!({"checkpoint":read(&run.join("checkpoint.json"))?,"source_inventory_sha256":digest(&content::source_inventory(repo)?),"toolchain_image":read(&root.join("production.json"))?["toolchain_image"]});
+    if env["publisher_stage"].is_object() {
+        state["build_receipt"]["publisher_stage"] = env["publisher_stage"].clone();
+    }
     if run.join("source-template-adaptation.json").is_file() {
         state["build_receipt"]["source_template_adaptation"] =
             read(&run.join("source-template-adaptation.json"))?;
@@ -1282,6 +1381,7 @@ fn run_git(repo: &Path, args: &[&str]) -> Result<()> {
 fn checked_publication_template(state: &Value) -> Result<Option<&str>> {
     let receipt = &state["build_receipt"];
     let adaptation = &receipt["source_template_adaptation"];
+    stage_adaptation::verify_receipt(state, adaptation, receipt)?;
     if adaptation.is_null() {
         return Ok(None); // Older receipts retain their existing legacy fallback.
     }

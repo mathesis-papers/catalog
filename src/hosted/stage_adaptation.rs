@@ -1,0 +1,234 @@
+//! Saved-source adaptation to the exact, checked publisher stage.
+use super::*;
+
+const RENDERER_INPUTS: [&str; 8] = [
+    "requirements.txt",
+    "package.json",
+    "package-lock.json",
+    "theme/film/requirements.txt",
+    "theme/film/setup.sh",
+    "tools/fetch-fonts.sh",
+    "theme/typst/fonts.sha256",
+    "tools/install-tectonic.sh",
+];
+
+pub(super) struct Selection {
+    pub template: PathBuf,
+    pub binding: Value,
+}
+
+fn checked_template(path: &Path, revision: &str) -> Result<PathBuf> {
+    full_sha(revision)?;
+    let path = path.canonicalize()?;
+    ensure(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&path))? == revision
+            && cmd(
+                &["git", "status", "--porcelain", "--untracked-files=all"],
+                Some(&path),
+            )?
+            .is_empty(),
+        "publisher adaptation requires the exact clean admitted template",
+    )?;
+    ensure(
+        path.join("docs/layer-mathesis/mathesis").is_file(),
+        "publisher adaptation requires the admitted native template",
+    )?;
+    Ok(path)
+}
+
+/// GET/local inspection only. Selection grants no job transition, provider
+/// effect, publication or reuse of an earlier host QA receipt.
+pub(super) fn select(
+    root: &Path,
+    stage: &Path,
+    state: &Value,
+    production_template: &Path,
+    config: &Value,
+) -> Result<Selection> {
+    let seal_bytes = fs::read(stage.join("seal.json"))?;
+    let seal: Value = serde_json::from_slice(&seal_bytes)?;
+    ensure(
+        seal == crate::publisher::seal_files(stage)?,
+        "publisher adaptation stage changed after validation",
+    )?;
+    let plan_bytes = fs::read(stage.join("plan.json"))?;
+    let plan: Value = serde_json::from_slice(&plan_bytes)?;
+    let controls = read(&root.join("publisher.json"))?;
+    ensure(
+        plan["config"] == controls,
+        "publisher adaptation controls differ from the checked stage",
+    )?;
+    let paper = &state["identity"]["paper"];
+    let work = s(&paper["id"]);
+    let repo = s(&paper["repository"])
+        .strip_prefix(&format!("{ORG}/"))
+        .ok_or_else(|| Error::Invalid("publisher adaptation repository differs".into()))?;
+    ensure(
+        plan["mapping"][work] == repo,
+        "publisher adaptation mapping differs from the original paper",
+    )?;
+    let projection = read(&stage.join("output/papers").join(repo).join("paper.json"))?;
+    ensure(
+        projection["work"]["work"] == work
+            && projection["work"]["current_version"] == paper["version"]
+            && projection["work"]["repository_name"] == repo,
+        "publisher adaptation requires the exact saved paper version",
+    )?;
+    let template = checked_template(&stage.join("template"), s(&controls["template_commit"]))?;
+    let production_template = checked_template(production_template, s(&config["template_commit"]))?;
+    let mut inputs = serde_json::Map::new();
+    for name in RENDERER_INPUTS {
+        let data = fs::read(template.join(name))?;
+        ensure(
+            data == fs::read(production_template.join(name))?,
+            format!("publisher adaptation changes renderer input {name}; retain saved sources until its image is admitted"),
+        )?;
+        inputs.insert(name.into(), json!(sha(&data)));
+    }
+    let manifest = fs::read(template.join("template.d/mathesis.manifest.json"))?;
+    let source_revision = state["publication_base"]
+        .as_str()
+        .or_else(|| state["paper_commit"].as_str())
+        .unwrap_or("");
+    full_sha(source_revision)?;
+    ensure(
+        matches(r"^[a-f0-9]{64}$", s(&state["source_archive_sha256"]))
+            && matches(r"^[a-f0-9]{64}$", s(&state["key"])),
+        "publisher adaptation requires the original saved source identity",
+    )?;
+    Ok(Selection {
+        template,
+        binding: json!({
+            "schema":"mathesis.saved-source-publisher-stage.v1",
+            "key":state["key"],"identity":state["identity"],
+            "source_archive_sha256":state["source_archive_sha256"],
+            "source_revision":source_revision,
+            "stage_seal_sha256":sha(&seal_bytes),"stage_plan_sha256":sha(&plan_bytes),
+            "template_commit":controls["template_commit"],
+            "template_manifest_sha256":sha(&manifest),
+            "production_template_commit":config["template_commit"],
+            "toolchain_image":config["toolchain_image"],"renderer_inputs":inputs,
+        }),
+    })
+}
+
+pub(super) fn verify_installed(repo: &Path, binding: &Value) -> Result<()> {
+    ensure(
+        binding["template_manifest_sha256"]
+            == sha(&fs::read(repo.join("template.d/mathesis.manifest.json"))?),
+        "saved source has not installed the checked publisher template; rebuild before QA",
+    )?;
+    for (name, hash) in object(&binding["renderer_inputs"])? {
+        ensure(
+            *hash == sha(&fs::read(confined(repo, name)?)?),
+            format!("saved source renderer input differs from the checked publisher stage: {name}"),
+        )?;
+    }
+    Ok(())
+}
+
+pub(super) fn authored_copy(source: &Path, authored: &Path, revision: &str) -> Result<PathBuf> {
+    full_sha(revision)?;
+    ensure(
+        cmd(&["git", "rev-parse", "HEAD"], Some(source))? == revision
+            && cmd(
+                &["git", "status", "--porcelain", "--untracked-files=all"],
+                Some(source),
+            )?
+            .is_empty(),
+        "publisher recovery needs the pristine original source base",
+    )?;
+    if !authored.exists() {
+        fs::create_dir_all(
+            authored
+                .parent()
+                .ok_or_else(|| Error::Invalid("invalid authored recovery path".into()))?,
+        )?;
+        run(
+            &[
+                "git".into(),
+                "clone".into(),
+                "--shared".into(),
+                "--no-checkout".into(),
+                source.to_string_lossy().into_owned(),
+                authored.to_string_lossy().into_owned(),
+            ],
+            None,
+        )?;
+        run_git(authored, &["checkout", "--detach", revision])?;
+    }
+    ensure(
+        cmd(&["git", "rev-parse", "HEAD"], Some(authored))? == revision,
+        "publisher recovery authored base changed; retain its original work",
+    )?;
+    Ok(authored.into())
+}
+
+pub(super) fn verify_environment(
+    root: &Path,
+    stage: &Path,
+    state: &Value,
+    env: &Value,
+) -> Result<()> {
+    let config = read(&root.join("production.json"))?;
+    let selected = select(
+        root,
+        stage,
+        state,
+        Path::new(s(&env["production_template_path"])),
+        &config,
+    )?;
+    ensure(
+        selected.binding == env["publisher_stage"]
+            && selected.template == Path::new(s(&env["template_path"])).canonicalize()?
+            && env["identity"]["template_commit"] == selected.binding["template_commit"],
+        "saved source publisher-stage binding changed; rebuild before QA",
+    )
+}
+
+pub(super) fn verify_receipt(state: &Value, adaptation: &Value, receipt: &Value) -> Result<()> {
+    let binding = &adaptation["publisher_stage"];
+    if binding.is_null() && receipt["publisher_stage"].is_null() {
+        return Ok(());
+    }
+    ensure(
+        binding["schema"] == "mathesis.saved-source-publisher-stage.v1"
+            && binding["key"] == state["key"]
+            && binding["identity"] == state["identity"]
+            && binding["source_archive_sha256"] == state["source_archive_sha256"]
+            && binding["template_commit"] == adaptation["template_commit"]
+            && binding["template_manifest_sha256"] == adaptation["template_manifest_sha256"]
+            && binding["toolchain_image"] == receipt["toolchain_image"]
+            && binding == &receipt["publisher_stage"]
+            && binding == &receipt["checkpoint"]["publisher_stage"]
+            && adaptation["retained_source_revision"] == binding["source_revision"]
+            && adaptation["retained_originals_scope"] == "original_git_source_at_import"
+            && object(&adaptation["retained_originals"]).is_ok_and(|originals| {
+                originals.iter().all(|(path, row)| {
+                    safe_path(path).is_ok()
+                        && matches(r"^[a-f0-9]{64}$", s(&row["sha256"]))
+                        && matches!(s(&row["mode"]), "100644" | "100755" | "120000")
+                })
+            })
+            && [
+                "stage_seal_sha256",
+                "stage_plan_sha256",
+                "template_manifest_sha256",
+            ]
+            .iter()
+            .all(|key| matches(r"^[a-f0-9]{64}$", s(&binding[key])))
+            && matches(r"^[a-f0-9]{40}$", s(&binding["source_revision"]))
+            && object(&binding["renderer_inputs"]).is_ok_and(|inputs| {
+                inputs.len() == RENDERER_INPUTS.len()
+                    && RENDERER_INPUTS.iter().all(|name| {
+                        inputs
+                            .get(*name)
+                            .is_some_and(|hash| matches(r"^[a-f0-9]{64}$", s(hash)))
+                    })
+            }),
+        "checked publisher-stage receipt differs from the actual saved-source build",
+    )
+}
+
+#[cfg(test)]
+mod tests;

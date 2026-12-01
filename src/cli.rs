@@ -340,7 +340,9 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     false,
                     false,
                     None,
+                    None,
                 )
+                .map(|_| ())
             }
             _ => Err(Error::Invalid(
                 "cma-content action must be export/import/bootstrap".into(),
