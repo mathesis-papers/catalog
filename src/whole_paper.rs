@@ -199,7 +199,33 @@ pub fn plan(repo: &Path, input: &Input, execution: &Value) -> Result<Plan> {
         )?;
         targets.insert(target_id.clone(), bytes);
     }
-    plan_from_bytes(input, &sources, &registry, &targets, execution)
+    let installed = crate::paper_pipeline::installed_continuity(repo, &input.base_revision)?;
+    let origin = crate::paper_targets::location::intake_origin(
+        &input.repository,
+        &parsed,
+        &input.base_revision,
+        installed.as_deref(),
+    )?;
+    plan_from_bytes_at_origin(input, &sources, &registry, &targets, execution, &origin)
+}
+
+fn plan_from_bytes_at_origin(
+    input: &Input,
+    sources: &BTreeMap<String, Vec<u8>>,
+    registry: &[u8],
+    targets: &BTreeMap<String, Vec<u8>>,
+    execution: &Value,
+    origin: &crate::paper_targets::location::RepositoryOrigin,
+) -> Result<Plan> {
+    ensure(
+        origin.contains(&input.repository),
+        "whole paper is outside authenticated location",
+    )?;
+    // New input only: retained whole-paper plans, handoffs, candidate identities
+    // and selected-conclusion derivation keep their exact original bytes.
+    let mut input = input.clone();
+    input.repository = origin.origin().into();
+    plan_from_bytes(&input, sources, registry, targets, execution)
 }
 
 fn validate_input(input: &Input) -> Result<()> {

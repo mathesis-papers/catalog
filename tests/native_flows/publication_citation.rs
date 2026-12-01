@@ -58,7 +58,9 @@ fn ordinary_publisher_refuses_a_paper_target_origin_rename_before_paper_writes()
     )
     .unwrap_err();
     assert!(
-        error.to_string().contains("aliases cannot migrate"),
+        error
+            .to_string()
+            .contains("requires installed owner-admitted continuity"),
         "{error}"
     );
     assert_eq!(replay.git.files, before);

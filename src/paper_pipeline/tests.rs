@@ -1,5 +1,113 @@
 use super::*;
 
+#[test]
+fn new_current_name_intake_keeps_origin_identity_and_recovers_original_provider_bytes() {
+    use crate::paper_targets::location::RepositoryOrigin;
+    let packet: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/paper-targets/repository-location.json"
+    ))
+    .unwrap();
+    let registry: Value = serde_json::from_str(s(&packet["anchor_registry"])).unwrap();
+    let origin_name = s(&registry["repository"]);
+    let current = s(&packet["repository"]["full_name"]);
+    let source = "Synthetic original manuscript bytes; no mathematical or proof credit.";
+    let brief = json!({"definitions":"Fixture definitions","domains":"Fixture domains","quantifiers":"Fixture quantifiers",
+        "assumptions":"Fixture assumptions","conclusions":"Fixture conclusion","boundaries":"Fixture boundaries",
+        "nonvacuity":"Fixture nonvacuity","why_useful":"Fixture transport only"});
+    let mut intake: Intake = serde_json::from_value(json!({"schema":"mathesis.paper-intake.v1",
+        "repository":origin_name,"branch":"main","base_revision":packet["checked_revision"],"target_id":"new-target",
+        "kind":"written-result","source":{"revision":"b".repeat(40),"path":"source.md","sha256":sha(source.as_bytes()),
+        "locator":"Synthetic whole source","authors":["Fixture author"],"prior_credit":"Original fixture credit"},"brief":brief})).unwrap();
+    let bytes = packed(&registry);
+    let legacy = loaded_plan(&intake, source.into(), registry.clone(), &bytes).unwrap();
+    assert!(crate::paper_targets::location::intake_origin(
+        current,
+        &registry,
+        s(&packet["checked_revision"]),
+        None
+    )
+    .is_err());
+    assert_eq!(
+        crate::paper_targets::location::intake_origin(
+            origin_name,
+            &registry,
+            s(&packet["checked_revision"]),
+            None
+        )
+        .unwrap()
+        .origin(),
+        origin_name
+    );
+    assert_eq!(
+        loaded_plan_at_origin(
+            &intake,
+            source.into(),
+            registry.clone(),
+            &bytes,
+            &RepositoryOrigin::strict(origin_name)
+        )
+        .unwrap(),
+        legacy
+    );
+    let origin = RepositoryOrigin::captured(
+        current,
+        &registry,
+        &packet["repository"],
+        s(&packet["checked_revision"]),
+        Some(s(&packet["merged_continuity"]).as_bytes()),
+        &packet,
+    )
+    .unwrap();
+    intake.repository = current.into();
+    assert!(loaded_plan(&intake, source.into(), registry.clone(), &bytes).is_err());
+    let migrated =
+        loaded_plan_at_origin(&intake, source.into(), registry.clone(), &bytes, &origin).unwrap();
+    assert_eq!(migrated, legacy);
+    assert_eq!(intake.repository, current); // caller's input was not rewritten
+    assert_eq!(migrated["registry"]["repository"], origin_name);
+    assert_eq!(
+        migrated["identity"]["intake"]["source"]["prior_credit"],
+        "Original fixture credit"
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut operation =
+        super::operation(&legacy, "proposal", "cma", "collection", provider::ORIGIN).unwrap();
+    let original_request = operation["request_serialized"].clone();
+    let original_key = operation["key"].clone();
+    let output = b"Original pre-rename provider handoff bytes\n";
+    operation["phase"] = json!("awaiting_review");
+    operation["output_saved"] = json!(true);
+    operation["output_sha256"] = json!(sha(output));
+    operation["cleanup_complete"] = json!(true);
+    operation["original_receipt"] = json!({"agent_id":"original-agent","credit":"original-author"});
+    store
+        .preserve(&operation, &output_path(&operation, "proposal"), output)
+        .unwrap();
+    for _ in 0..2 {
+        assert_eq!(
+            stage_output(
+                &migrated,
+                "proposal",
+                "cma",
+                "collection",
+                &mut None,
+                &mut store,
+                temp.path(),
+                None
+            )
+            .unwrap()
+            .unwrap(),
+            output
+        );
+        let saved = store.get(s(&original_key)).unwrap().unwrap();
+        assert_eq!(saved, operation);
+        assert_eq!(saved["request_serialized"], original_request);
+    }
+    intake.repository = "foreign/copied-paper".into();
+    assert!(loaded_plan_at_origin(&intake, source.into(), registry, &bytes, &origin).is_err());
+}
+
 #[path = "admission_tests.rs"]
 mod admission_tests;
 #[path = "intent_tests.rs"]

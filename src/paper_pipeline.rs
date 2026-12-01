@@ -166,6 +166,15 @@ fn blob(repo: &Path, revision: &str, path: &str, cap: usize) -> Result<Vec<u8>> 
     Ok(data)
 }
 
+pub(crate) fn installed_continuity(repo: &Path, revision: &str) -> Result<Option<Vec<u8>>> {
+    full_sha(revision)?;
+    let path = crate::paper_targets::CONTINUITY_PATH;
+    if cmd(&["git", "ls-tree", revision, "--", path], Some(repo))?.is_empty() {
+        return Ok(None);
+    }
+    blob(repo, revision, path, CAP).map(Some)
+}
+
 pub fn plan(repo: &Path, intake: &Intake) -> Result<Value> {
     validate_intake(intake)?;
     cmd(
@@ -197,16 +206,37 @@ pub fn plan(repo: &Path, intake: &Intake) -> Result<Value> {
         32 * 1024 * 1024,
     )?;
     let registry: Value = serde_json::from_slice(&registry_bytes)?;
-    ensure(
-        registry["repository"] == intake.repository && registry["branch"] == intake.branch,
-        "intake differs from owner-installed paper registry",
+    let installed = installed_continuity(repo, &intake.base_revision)?;
+    let origin = crate::paper_targets::location::intake_origin(
+        &intake.repository,
+        &registry,
+        &intake.base_revision,
+        installed.as_deref(),
     )?;
     preparation("paper-registry", json!({"registry":registry}))?;
     ensure(
         registry["targets"].get(&intake.target_id).is_none(),
         "target ID already exists; preserve its original statement and evidence",
     )?;
-    loaded_plan(intake, source, registry, &registry_bytes)
+    loaded_plan_at_origin(intake, source, registry, &registry_bytes, &origin)
+}
+
+fn loaded_plan_at_origin(
+    intake: &Intake,
+    source: String,
+    registry: Value,
+    registry_bytes: &[u8],
+    origin: &crate::paper_targets::location::RepositoryOrigin,
+) -> Result<Value> {
+    ensure(
+        origin.contains(&intake.repository),
+        "intake is outside authenticated paper location",
+    )?;
+    // Canonicalize only a newly loaded intake, before its first durable identity
+    // or provider request exists. Saved operations/handoffs are never rewritten.
+    let mut intake = intake.clone();
+    intake.repository = origin.origin().into();
+    loaded_plan(&intake, source, registry, registry_bytes)
 }
 
 fn loaded_plan(
@@ -215,6 +245,10 @@ fn loaded_plan(
     registry: Value,
     registry_bytes: &[u8],
 ) -> Result<Value> {
+    ensure(
+        registry["repository"] == intake.repository && registry["branch"] == intake.branch,
+        "intake differs from owner-installed paper registry origin",
+    )?;
     let input = serde_json::to_value(intake)?;
     let identity = json!({"intake":input,"registry_sha256":sha(registry_bytes)});
     let key = sha(&packed(&identity));

@@ -8,7 +8,7 @@ The existing paper proof publisher preserves the original `plan.json`, `receipt.
 
 Source admission follows core `docs/contract/36-paper-target-contributions.md`: preserve the actual independent source proposal/audit packets, their hashes and their real protected owner maintenance PR. Discovery invokes `paper-source-review` against the current Git source and checks the provider's actual owner merge, permission, original PR head/registry/packet bytes and merge ancestry. Review labels and elaboration are insufficient. A missing or stale source admission leaves the target preparing. This uses each author's own repository and requires no shared issue. Ordinary conforming proofs after admission preserve evidence automatically.
 
-Live organization authority checks require authentication: the collaborator-permission endpoint is not an anonymous public fact. After trusted builds/tests and immediately before staging, the normal publisher mints a separate short-lived, read-only installation token from the existing Mathesis App. Only the stage step receives its declared `token` output as `MATHESIS_PAPER_SOURCE_TOKEN`. The native reader selects and validates this optional credential in Rust and sends it only on literal GET fact requests at `https://api.github.com`; redirects are refused. Public/raw source, manuscript archives, DOI reads and release-asset downloads remain unauthenticated. No publisher-write-token or general GitHub-token fallback is selected. An absent, expired, inaccessible or rejected credential confers no source authority; unavailable permission facts leave the target preparing under the existing admission checks. Dry runs mint no token and may therefore retain organization targets as preparing.
+Live organization authority checks require authentication: the collaborator-permission endpoint is not an anonymous public fact. After trusted builds/tests and immediately before staging, the normal publisher mints a separate short-lived, read-only installation token from the existing Mathesis App. Staging and apply receive its declared `token` output as `MATHESIS_PAPER_SOURCE_TOKEN` and the same source installation's `MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews only contents read and implicit metadata read before expiry. The native fact reader permits only literal GET requests at `https://api.github.com`; redirects are refused. Public/raw source, manuscript archives, DOI reads and release-asset downloads remain unauthenticated. No publisher-write-token or general GitHub-token fallback is selected. An absent, expired, inaccessible or rejected credential confers no source authority; unavailable permission facts leave the target preparing under the existing admission checks. Dry runs mint no token and supply no source App authority.
 
 GitHub documents installation-token **Metadata: read** for [Get repository permissions for a user](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user). The pinned token action requests only `contents: read`, with metadata read implicit; no administration or write permission is requested for this reader. This workflow mints a token for the `mathesis-papers` installation, which grants no restricted authority access in another organization. An external organization would need to install/authorize the App on its opted-in repository and supply a token for that separate installation through the scoped credential interface; installing the App elsewhere does not expand this workflow's existing installation token. Such multi-installation credential provisioning is outside this repair. Public visibility or OWNER/MEMBER labels do not grant that access. A personal repository retains the existing validated public owner-ID shortcut. This transport change adds no per-proof approval gate and changes no source, target, checker, artifact or historical proof policy. Actual hosted admission with a real installation token remains a separate acceptance check; native HTTP fixtures do not establish installation access.
 
@@ -24,18 +24,96 @@ See `tests/fixtures/paper-targets/inputs.json` and `feed.json` for a synthetic p
 
 The ordinary template updater owns the Mathesis layer controls. The opt-in `lean/` tree and its CI workflows remain paper-owned. The publisher's captured-book replay has a preservation regression case covering these paths and immutable manuscript files. The runtime replay requires the matching admitted native template helper.
 
-Repository-address aliases do not migrate paper-owned proof identity. The registry,
-original source-admission packets, elaboration and proof receipts bind the repository
-name, as do the harness event checks and core feed validator. Discovery and ordinary
-publication refuse an origin mismatch; neither rewrites those records. See
-[the naming cutover boundaries](PUBLISHER.md#current-migration-boundaries-and-remaining-cutover-obligations)
-before planning a same-repository rename of an enrolled paper. The catalog's
-sealed same-version publication-navigation adapter preserves the original
-`publication/paper.json` and checks explicit alias authorization plus exact
-work/edition/metadata/binary/history identity. That adapter does not migrate
-`lean/targets.json`, source-admission packets, CI events, target identifiers or
-receipts. In the 266-work snapshot at `01aed9f`, the enrolled repositories
-`mathesis-papers/hanna-a381355` and
-`mathesis-papers/mccormack-zelinsky-2023-question-38` still require the owning
-core/harness migration contract before physical rename; the strict discovery
-and pre-write publication guards remain in force.
+Repository-address aliases do not authenticate paper-owned proof identity. The
+catalog consumes the owning Core `PaperRepositoryContinuity` /
+`PaperRepositoryLocation` contract through the existing read-only
+`mathesis-proof-harness paper-location` command. It implements no replacement
+continuity validator. Ordinary repositories without an installed continuity file
+retain the exact-name route and unchanged feed shape. An installed continuity
+file, including enrollment before rename, requires fresh authentication at the
+actual current provider revision. Discovery and `publish apply` use the same
+boundary. The current metadata ID, original registry origin and exact installed
+continuity bytes must match the adapter result. A missing command, scoped
+credential, owner admission or revision match closes the gate.
+
+An archive's explicit repository association remains authoritative. Discovery
+uses the existing scoped `source_repository` navigation reader to resolve actual
+provider metadata before reading the current raw registry, including for external
+owners whose archive still names the original address. The existing Mathesis
+mapping remains a same-owner fallback hint; hints and redirects grant no identity. The actual
+provider metadata, owning adapter and archive association must all resolve to
+the exact admitted origin or destination. External authors retain their explicit
+repository association. No alias map is added to the scientific protocol.
+
+The additive feed field `repository_location` carries the unmodified authenticated
+packet. `identity` remains `ORIGIN/TARGET`; source and target URLs keep the origin
+spelling and exact source/current-registry revisions. `repository_url` and the
+open proof action use the actual current location. Source admission still checks
+the original proposal/audit bytes and original protected owner PR, using the
+current authenticated provider repository to read the facts; the exposed source
+admission PR link keeps its origin. Existing source/audit/harness checks remain
+necessary. Deserializing a contributor's location object never grants authority.
+
+The active elaboration must be the original successful execution at the exact
+current registry revision, with that same `repository_location.checked_revision`.
+The first active migrated projection therefore needs real post-enrollment
+elaboration. An old elaboration at R cannot be relabelled M or made current by
+changing navigation. Its original record and execution links remain original.
+Proof recovery instead reads each original base registry, event repository,
+checker/environment, plan and receipt, replays `paper-history-plan` and checks
+`paper-aggregate`. Original plans with continuity restore both repository IDs;
+pre-enrollment plans keep their original input format. Current provider PR/run
+facts must have the admitted repository ID; original proof/receipt/release/run
+links remain bound to that proof's own receipt repository. No historical asset,
+provider operation, target, proof or credit identity is rewritten. Duplicate
+original targets and duplicate provider PR evidence are refused. Repeated
+successful recovery preserves the same bytes and eligible contribution identity.
+
+Both staging and migrated prewrite require scoped source authority. The same
+Rust App client now renews the source installation using
+`MATHESIS_PAPER_SOURCE_APP_ID`, `MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID` and
+`MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY`; an existing source token remains usable
+for callers without App inputs. Partial/invalid App configuration or failed
+renewal fails explicitly and never falls back to that seed or a publisher/login
+token. The child owning adapter receives the selected source credential as
+`GH_TOKEN` with host `github.com`. The publish workflow exposes these inputs only
+to staging and apply. The publisher does not reinstall `lean/` assets;
+if owner template maintenance is needed, the owning `paper-init-at-location`
+interface retains the original registry and exact installed continuity bytes.
+
+The integrated owning contract is admitted Core revision
+`d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, specifically
+`docs/contract/36-paper-target-contributions.md`,
+`api/crates/layer2-core/src/model/paper_origin.rs` and the harness's
+`publisher.rs`, `paper.rs`, and `paper/install.rs`, including the admitted URL
+boundary. Unsupported installed harnesses fail closed.
+The two enrolled repositories `mathesis-papers/hanna-a381355` and
+`mathesis-papers/mccormack-zelinsky-2023-question-38` have not been renamed or
+cut over by this consumer implementation.
+
+Caller validation uses the existing single native slot/cache: run the catalog
+`paper_targets` tests, then the ignored
+`owning_adapter_authenticates_provider_owner_admission_and_rejects_bad_facts`
+and `original_release_survives_unmerged_reading_checker_and_environment_maintenance`
+tests with `MATHESIS_PROOF_HARNESS_BINARY` and
+`MATHESIS_PROOF_HARNESS_SOURCE` from that admitted revision. The ignored cases
+compose the real owning CLI with captured provider reads and actual Git-history
+plan/aggregate recovery; they run no Lean and confer no mathematical credit.
+Ordinary source/archive and elaboration consumer tests also compose exact ZIP
+members, active revision/environment checks, feed readback and repeated recovery.
+The ordinary caller regressions exercise actual intake resolution and complete
+discovery/feed generation before rename and through an external old-address
+navigation result, including repeated reads and missing, foreign and stale facts.
+Their captured command responses do not establish native owning-adapter or live
+provider acceptance. The d349 owning-adapter and history opt-ins remain pending
+remote CI; the older local fixture harness is not a substitute.
+Actual current native/remote gates, fresh provider-ID/owner-admission checks,
+post-enrollment elaboration, old/current/old-proof link and receipt/credit readback,
+active publisher reconciliation and repeated recovery remain required before
+cutover. Single-target and whole-paper intake now resolve requested/original
+navigation through the existing scoped reader, authenticate the installed
+continuity at the exact base revision, and normalize only new input to the
+immutable registry origin. Enrollment before physical rename is supported;
+the admitted destination need not exist yet. Saved plans and provider request
+bytes retain their original repository and identity. Physical rename, cohort
+cutover and live post-enrollment elaboration remain pending.

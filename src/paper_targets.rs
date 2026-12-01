@@ -22,7 +22,10 @@ const CAP: usize = 32 * 1024 * 1024;
 mod auth_tests;
 #[cfg(test)]
 mod history_tests;
+pub(crate) mod location;
 mod source_admission;
+use location::RepositoryOrigin;
+pub(crate) use location::CONTINUITY_PATH;
 
 /// Address aliases do not authorize reassignment of authenticated paper proof
 /// origins. Also used by publication before changing an enrolled paper's tree.
@@ -75,7 +78,27 @@ fn discovered_repository(work: &Value, mapping: &Value) -> Option<String> {
     repository(&name).then_some(name)
 }
 
+fn discovery_candidates(work: &Value, mapping: &Value) -> Vec<String> {
+    let Some(associated) = discovered_repository(work, mapping) else {
+        return vec![];
+    };
+    let mut candidates = vec![associated.clone()];
+    // The durable mapping is a location hint only. The archive association
+    // must still match the authenticated immutable origin. No redirect grants
+    // identity, and an external author's explicit repository stays primary.
+    let mapped = format!("{ORG}/{}", s(&mapping[s(&work["work"])]));
+    if associated.split_once('/').map(|v| v.0) == Some(ORG)
+        && mapped != associated
+        && repository(&mapped)
+    {
+        candidates.push(mapped);
+    }
+    candidates
+}
+
 fn public_get(http: &Http, url: &str, cap: usize) -> Result<Option<Vec<u8>>> {
+    #[cfg(test)]
+    let url = &caller_tests::public_url(url);
     http.request("public", "GET", url, None, None, None, cap, true)
 }
 fn api(http: &Http, repo: &str, path: &str) -> Result<Value> {
@@ -274,10 +297,11 @@ fn target_row(
 
 fn asset_bytes(
     client: &reqwest::blocking::Client,
-    repo: &str,
+    origin: &RepositoryOrigin,
     release: &Value,
     name: &str,
 ) -> Result<Vec<u8>> {
+    let repo = origin.release_repository(release)?;
     let assets: Vec<_> = arr(&release["assets"])
         .iter()
         .filter(|a| a["name"] == name)
@@ -301,6 +325,8 @@ fn asset_bytes(
         .as_u64()
         .filter(|n| *n <= CAP as u64)
         .ok_or_else(|| Error::Invalid("release asset exceeds bound".into()))?;
+    #[cfg(test)]
+    let expected = caller_tests::public_url(&expected);
     let response = client
         .get(expected)
         .send()
@@ -346,6 +372,7 @@ fn proof_run_matches(
     workflow: &Value,
     repo: &str,
     head: &str,
+    origin: &RepositoryOrigin,
 ) -> bool {
     execution["workflow_id"].as_u64().is_some_and(|id| id > 0)
         && execution["workflow_id"] == workflow["id"]
@@ -357,8 +384,16 @@ fn proof_run_matches(
         && run["status"] == "completed"
         && run["path"] == WORKFLOW
         && run["head_sha"] == head
-        && run["repository"]["full_name"] == repo
-        && run["html_url"] == execution["run_url"]
+        && origin.provider_matches(&run["repository"])
+        && origin.provider_url(
+            &run["html_url"],
+            &format!("/actions/runs/{}", execution["run_id"]),
+        )
+        && execution["run_url"]
+            == format!(
+                "https://github.com/{repo}/actions/runs/{}",
+                execution["run_id"]
+            )
 }
 
 fn proof_job_matches(jobs: &Value) -> bool {
@@ -386,6 +421,7 @@ fn elaboration_run_matches(
     repo: &str,
     branch: &str,
     head: &str,
+    origin: &RepositoryOrigin,
 ) -> bool {
     execution["workflow_id"].as_u64().is_some_and(|id| id > 0)
         && execution["run_id"].as_u64().is_some_and(|id| id > 0)
@@ -401,8 +437,11 @@ fn elaboration_run_matches(
         && run["path"] == WORKFLOW
         && run["head_sha"] == head
         && run["head_branch"] == branch
-        && run["repository"]["full_name"] == repo
-        && run["html_url"] == execution["run_url"]
+        && origin.provider_matches(&run["repository"])
+        && origin.provider_url(
+            &run["html_url"],
+            &format!("/actions/runs/{}", execution["run_id"]),
+        )
         && execution["run_url"]
             == format!(
                 "https://github.com/{repo}/actions/runs/{}",
@@ -461,13 +500,40 @@ fn elaboration_matches(
 fn elaboration_release(
     http: &Http,
     client: &reqwest::blocking::Client,
-    repo: &str,
+    origin: &RepositoryOrigin,
     head: &str,
     branch: &str,
     registry: &Value,
     checked: &Path,
     release: &Value,
 ) -> Result<Value> {
+    let mut reader = GithubProofReader {
+        http,
+        client,
+        config: &Value::Null,
+        origin,
+    };
+    elaboration_release_with(
+        &mut reader,
+        origin,
+        head,
+        branch,
+        registry,
+        checked,
+        release,
+    )
+}
+
+fn elaboration_release_with(
+    reader: &mut impl ProofReader,
+    origin: &RepositoryOrigin,
+    head: &str,
+    branch: &str,
+    registry: &Value,
+    checked: &Path,
+    release: &Value,
+) -> Result<Value> {
+    origin.check_revision(head)?;
     let tag = format!("paper-elaboration-{head}");
     ensure(
         release["author"]["login"] == "github-actions[bot]"
@@ -475,14 +541,15 @@ fn elaboration_release(
             && release["draft"] == false
             && release["prerelease"] == false
             && release["tag_name"] == tag
-            && release["html_url"] == format!("https://github.com/{repo}/releases/tag/{tag}"),
+            && origin.provider_url(&release["html_url"], &format!("/releases/tag/{tag}")),
         "untrusted elaboration release identity",
     )?;
-    let bytes = asset_bytes(client, repo, release, "elaboration.json")?;
-    let record_bytes = asset_bytes(client, repo, release, "admission.json")?;
+    let bytes = reader.asset(release, "elaboration.json")?;
+    let record_bytes = reader.asset(release, "admission.json")?;
     let record: Value = serde_json::from_slice(&record_bytes)?;
+    let repo = s(&record["repository"]);
     ensure(
-        serde_json::from_str::<Value>(s(&release["body"]))? == record,
+        origin.contains(repo) && serde_json::from_str::<Value>(s(&release["body"]))? == record,
         "elaboration release record differs from original admission metadata",
     )?;
     let elaboration = elaboration_matches(&record, &bytes, repo, head, registry, checked)?;
@@ -493,30 +560,20 @@ fn elaboration_release(
     let attempt = execution["run_attempt"]
         .as_u64()
         .ok_or_else(|| Error::Invalid("missing elaboration run attempt".into()))?;
-    let workflow = api(http, repo, "actions/workflows/paper-proof.yml")?;
-    let run = api(
-        http,
-        repo,
-        &format!("actions/runs/{run_id}/attempts/{attempt}"),
-    )?;
+    let workflow = reader.api("actions/workflows/paper-proof.yml")?;
+    let run = reader.api(&format!("actions/runs/{run_id}/attempts/{attempt}"))?;
     ensure(
-        elaboration_run_matches(execution, &run, &workflow, repo, branch, head),
+        elaboration_run_matches(execution, &run, &workflow, repo, branch, head, origin),
         "elaboration is missing its trusted protected-branch workflow execution",
     )?;
-    let jobs = api(
-        http,
-        repo,
-        &format!("actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"),
-    )?;
+    let jobs = reader.api(&format!(
+        "actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+    ))?;
     ensure(
         elaboration_job_matches(&jobs),
         "trusted run did not execute and preserve elaboration",
     )?;
-    let artifacts = api(
-        http,
-        repo,
-        &format!("actions/runs/{run_id}/artifacts?per_page=100"),
-    )?;
+    let artifacts = reader.api(&format!("actions/runs/{run_id}/artifacts?per_page=100"))?;
     let name = format!("paper-proof-catalog-{attempt}");
     let matching: Vec<_> = artifacts["artifacts"]
         .as_array()
@@ -532,7 +589,7 @@ fn elaboration_release(
         "original elaboration artifact identity differs",
     )?;
     Ok(
-        json!({"release_url": release["html_url"], "record": record, "original_elaboration": elaboration}),
+        json!({"release_url": format!("https://github.com/{repo}/releases/tag/{tag}"), "record": record, "original_elaboration": elaboration}),
     )
 }
 
@@ -541,7 +598,7 @@ fn verified_release(
     client: &reqwest::blocking::Client,
     binary: &Path,
     checkout: &Path,
-    repo: &str,
+    origin: &RepositoryOrigin,
     branch: &str,
     registry: &Value,
     config: &Value,
@@ -551,13 +608,13 @@ fn verified_release(
         http,
         client,
         config,
-        repo,
+        origin,
     };
     verified_release_with(
         &mut reader,
         binary,
         checkout,
-        repo,
+        origin,
         branch,
         registry,
         release,
@@ -574,15 +631,15 @@ struct GithubProofReader<'a> {
     http: &'a Http,
     client: &'a reqwest::blocking::Client,
     config: &'a Value,
-    repo: &'a str,
+    origin: &'a RepositoryOrigin,
 }
 
 impl ProofReader for GithubProofReader<'_> {
     fn asset(&mut self, release: &Value, name: &str) -> Result<Vec<u8>> {
-        asset_bytes(self.client, self.repo, release, name)
+        asset_bytes(self.client, self.origin, release, name)
     }
     fn api(&mut self, path: &str) -> Result<Value> {
-        api(self.http, self.repo, path)
+        api(self.http, self.origin.current(), path)
     }
     fn checker(&mut self, revision: &Value) -> Result<bool> {
         admitted_checker(self.http, self.config, revision)
@@ -593,7 +650,7 @@ fn verified_release_with(
     reader: &mut impl ProofReader,
     binary: &Path,
     checkout: &Path,
-    repo: &str,
+    origin: &RepositoryOrigin,
     branch: &str,
     registry: &Value,
     release: &Value,
@@ -614,6 +671,7 @@ fn verified_release_with(
     let record: Value = serde_json::from_slice(&record_bytes)?;
     let release_record: Value = serde_json::from_str(s(&release["body"]))?;
     let identity = &receipt["identity"];
+    let repo = s(&identity["repository"]);
     let run = &record["execution"];
     let id = s(&receipt["target"]);
     // Historical evidence is joined to its original registry, never to current
@@ -653,7 +711,8 @@ fn verified_release_with(
             && plan["maintenance"] == false
             && arr(&plan["shards"]).len() == 1
             && identity == &plan["identity"]
-            && identity["repository"] == repo
+            && origin.contains(repo)
+            && original_registry["repository"] == origin.origin()
             && plan["branch"] == branch
             && revision(&identity["head"])
             && revision(&identity["base"])
@@ -670,13 +729,13 @@ fn verified_release_with(
     let tag = s(&release["tag_name"]);
     ensure(
         tag == format!("paper-proof-pr-{number}-{head}")
-            && release["html_url"] == format!("https://github.com/{repo}/releases/tag/{tag}"),
+            && origin.provider_url(&release["html_url"], &format!("/releases/tag/{tag}")),
         "release identity differs",
     )?;
     let workflow = reader.api("actions/workflows/paper-proof.yml")?;
     let actual_run = reader.api(&format!("actions/runs/{run_id}/attempts/{run_attempt}"))?;
     ensure(
-        proof_run_matches(run, &actual_run, &workflow, repo, head),
+        proof_run_matches(run, &actual_run, &workflow, repo, head, origin),
         "run is not the successful trusted fixed-target workflow",
     )?;
     let jobs = reader.api(&format!(
@@ -706,7 +765,7 @@ fn verified_release_with(
     let pr = reader.api(&format!("pulls/{number}"))?;
     ensure(
         pr["number"] == number
-            && pr["base"]["repo"]["full_name"] == repo
+            && origin.provider_matches(&pr["base"]["repo"])
             && pr["base"]["ref"] == branch
             && pr["user"]["id"] == identity["contributor_id"],
         "proof author or PR identity differs",
@@ -735,7 +794,8 @@ fn verified_release_with(
     // Provider IDs authenticate continuity; logins are mutable. Replay the
     // original identity without rewriting the accepted input or receipt.
     let historical_user = json!({"id":identity["contributor_id"],"login":identity["contributor"]});
-    let event = json!({"repository":{"full_name":repo,"default_branch":branch},"pull_request":{"number":number,"base":{"sha":identity["base"],"ref":branch,"repo":{"full_name":repo}},"head":{"sha":head},"user":historical_user},"number":number});
+    let mut event = json!({"repository":{"full_name":repo,"default_branch":branch},"pull_request":{"number":number,"base":{"sha":identity["base"],"ref":branch,"repo":{"full_name":repo}},"head":{"sha":head},"user":historical_user},"number":number});
+    origin.historical_event(&plan, &mut event)?;
     write(&event_file, &event)?;
     harness_call(
         binary,
@@ -780,7 +840,7 @@ fn verified_release_with(
     let url = format!("https://github.com/{repo}");
     Ok((
         id.into(),
-        json!({"contributor":{"id":identity["contributor_id"],"login":login,"url":format!("https://github.com/{login}"),"agent":pr["user"]["type"]=="Bot"},"pull_url":format!("{url}/pull/{number}"),"proof_url":format!("{url}/blob/{head}/lean/proofs/{id}/Solution.lean"),"receipt_url":release["html_url"],"receipt_sha256":sha(&receipt_bytes),"run_url":run["run_url"],"checked_at":receipt["receipt"]["checked_at"],"outcome":outcome,"ranked":ranked,"original_receipt":receipt,"original_plan_sha256":sha(&plan_bytes),"original_record_sha256":sha(&record_bytes),"original_kernel_sha256":sha(&kernel_bytes),"execution":run,"github_user":pr["user"],"original_registry_revision":identity["base"],"original_harness_revision":identity["harness_revision"],"original_environment":plan["shards"][0]["environment"]}),
+        json!({"contributor":{"id":identity["contributor_id"],"login":login,"url":format!("https://github.com/{login}"),"agent":pr["user"]["type"]=="Bot"},"pull_url":format!("{url}/pull/{number}"),"proof_url":format!("{url}/blob/{head}/lean/proofs/{id}/Solution.lean"),"receipt_url":format!("{url}/releases/tag/{tag}"),"receipt_sha256":sha(&receipt_bytes),"run_url":run["run_url"],"checked_at":receipt["receipt"]["checked_at"],"outcome":outcome,"ranked":ranked,"original_receipt":receipt,"original_plan_sha256":sha(&plan_bytes),"original_record_sha256":sha(&record_bytes),"original_kernel_sha256":sha(&kernel_bytes),"execution":run,"github_user":pr["user"],"original_registry_revision":identity["base"],"original_harness_revision":identity["harness_revision"],"original_environment":plan["shards"][0]["environment"]}),
     ))
 }
 
@@ -837,6 +897,7 @@ fn source_bound_rows(
 fn inspect(
     http: &Http,
     repo: &str,
+    info: &Value,
     work: &Value,
     archive: &Path,
     config: &Value,
@@ -844,7 +905,10 @@ fn inspect(
     diagnostics: &mut Vec<Value>,
 ) -> Result<Vec<Value>> {
     let manifest: Value = serde_json::from_slice(observed)?;
-    validate_repository_origin(repo, &manifest)?;
+    ensure(
+        manifest["schema"] == "mathesis.paper-targets.v1" && repository(s(&manifest["repository"])),
+        "invalid paper registry origin",
+    )?;
     let branch = s(&manifest["branch"]);
     ensure(
         !branch.is_empty()
@@ -853,26 +917,42 @@ fn inspect(
             && !branch.contains(".."),
         "invalid paper branch",
     )?;
-    let info = api(http, repo, "")?;
     ensure(
-        info["full_name"] == repo
+        repository(s(&info["full_name"]))
             && info["private"] == false
             && info["archived"] == false
             && info["default_branch"] == branch,
         "paper repository is not its published origin",
     )?;
-    let reference = api(http, repo, &format!("branches/{}", urlpart(branch)))?;
+    let current = s(&info["full_name"]);
+    let reference = api(http, current, &format!("branches/{}", urlpart(branch)))?;
     let head = s(&reference["commit"]["sha"]);
     full_sha(head)?;
-    let pinned = raw(http, repo, head, REGISTRY)?
+    let pinned = raw(http, current, head, REGISTRY)?
         .ok_or_else(|| Error::Invalid("registry disappeared from pinned revision".into()))?;
     ensure(
         pinned == observed,
         "paper registry advanced during discovery",
     )?;
+    let installed = raw(http, current, head, CONTINUITY_PATH)?;
+    let origin = location::authenticate_repository_origin_using(
+        http,
+        repo,
+        &manifest,
+        info,
+        head,
+        installed.as_deref(),
+    )?;
+    if let Some(associated) = discovered_repository(work, &Value::Null) {
+        ensure(
+            origin.contains(&associated),
+            "published archive association is outside authenticated paper origin",
+        )?;
+    }
+    let repo = origin.current();
     let targets = object(&manifest["targets"])?;
     let mut rows = source_bound_rows(
-        repo,
+        origin.origin(),
         head,
         work,
         archive,
@@ -880,6 +960,9 @@ fn inspect(
         &sha(&pinned),
         diagnostics,
     )?;
+    for row in rows.values_mut() {
+        origin.project(row)?;
+    }
     if rows.is_empty() {
         return Ok(vec![]);
     }
@@ -888,7 +971,7 @@ fn inspect(
     let bin = harness()?;
     let temp = tempfile::tempdir()?;
     let checkout = temp.path().join("repo.git");
-    let origin = format!("https://github.com/{repo}.git");
+    let clone_url = format!("https://github.com/{repo}.git");
     git(
         temp.path(),
         &[
@@ -896,7 +979,7 @@ fn inspect(
             "--bare",
             "--filter=blob:none",
             "--no-tags",
-            &origin,
+            &clone_url,
             local_path(&checkout)?,
         ],
     )?;
@@ -920,6 +1003,7 @@ fn inspect(
         ],
     )?;
     let mut preserved_solutions = BTreeSet::new();
+    let mut proof_prs = BTreeSet::new();
     let mut elaboration = None;
     let inspect = (|| -> Result<()> {
         ensure(
@@ -967,7 +1051,7 @@ fn inspect(
             for release in list {
                 if release["tag_name"] == elaboration_tag {
                     match elaboration_release(
-                        http, &client, repo, head, branch, &manifest, &checked, release,
+                        http, &client, &origin, head, branch, &manifest, &checked, release,
                     ) {
                         Ok(evidence) => elaboration = Some(evidence),
                         Err(error) => {
@@ -980,9 +1064,15 @@ fn inspect(
                     continue;
                 }
                 match verified_release(
-                    http, &client, &bin, &checkout, repo, branch, &manifest, config, release,
+                    http, &client, &bin, &checkout, &origin, branch, &manifest, config, release,
                 ) {
                     Ok((id, proof)) => {
+                        ensure(
+                            proof_prs.insert(
+                                proof["original_receipt"]["identity"]["pull_request"].as_u64(),
+                            ),
+                            "duplicate provider PR proof evidence",
+                        )?;
                         if let Some(row) = rows.get_mut(&id) {
                             let proofs = row["proofs"].as_array_mut().unwrap();
                             if !proofs.iter().any(|p| {
@@ -1035,7 +1125,7 @@ fn inspect(
                 "recover the original receipt for the preserved solution",
             ));
         } else if let Ok(owner) =
-            source_admission::authenticate(http, &checkout, repo, branch, head, &manifest, id)
+            source_admission::authenticate(http, &checkout, &origin, branch, head, &manifest, id)
         {
             row["admission"]["owner_admission"] = owner;
             if elaboration.is_none() {
@@ -1094,54 +1184,67 @@ pub fn discover(
     let mut seen = BTreeSet::new();
     let mut diagnostics = Vec::new();
     for (work_id, work) in selected {
-        let Some(repo) = discovered_repository(work, mapping) else {
+        let candidates = discovery_candidates(work, mapping);
+        let Some(first) = candidates.first() else {
             continue;
         };
-        // Missing optional feature is ordinary absence. Only enrolled repos
-        // consume GitHub API and checker work; ordinary archive publishing is independent.
-        match raw(http, &repo, "HEAD", REGISTRY) {
-            Ok(None) => continue,
-            Ok(Some(bytes)) => {
+        // Resolve navigation before reading raw content: an immutable archive
+        // association may be the old address of an external author's repository.
+        // Provider metadata remains untrusted until inspect authenticates the
+        // exact installed continuity, revision and archive association.
+        let mut failed = false;
+        for repo in &candidates {
+            let attempt = (|| -> Result<Option<Vec<Value>>> {
+                let info = location::source_repository(http, repo)?;
+                let current = s(&info["full_name"]);
+                ensure(repository(current), "invalid current paper repository")?;
+                let Some(bytes) = raw(http, current, "HEAD", REGISTRY)? else {
+                    return Ok(None);
+                };
                 let archive = output
                     .join("papers")
                     .join(s(&mapping[work_id]))
                     .join("source.archive");
-                match inspect(
+                let mut attempt_diagnostics = vec![];
+                let targets = inspect(
                     http,
-                    &repo,
+                    repo,
+                    &info,
                     work,
                     &archive,
                     config,
                     &bytes,
-                    &mut diagnostics,
-                ) {
-                    Ok(targets) => {
-                        for target in targets {
-                            if seen.insert(s(&target["identity"]).to_ascii_lowercase()) {
-                                rows.push(target);
-                            }
-                        }
+                    &mut attempt_diagnostics,
+                )?;
+                diagnostics.extend(attempt_diagnostics);
+                Ok(Some(targets))
+            })();
+            match attempt {
+                Ok(None) => continue,
+                Ok(Some(targets)) => {
+                    for target in targets {
+                        ensure(
+                            seen.insert(s(&target["identity"]).to_ascii_lowercase()),
+                            "duplicate original paper target identity",
+                        )?;
+                        rows.push(target);
                     }
-                    Err(error) => {
-                        eprintln!("paper target registry pending for {repo}: {error}");
-                        diagnostics.push(pending(
-                            &repo,
-                            work,
-                            None,
-                            "restore the pinned registry and published source bindings",
-                        ));
-                    }
+                    failed = false;
+                    break;
+                }
+                Err(error) => {
+                    failed = true;
+                    eprintln!("paper target discovery pending for {repo}: {error}");
                 }
             }
-            Err(error) => {
-                eprintln!("paper target discovery pending for {repo}: {error}");
-                diagnostics.push(pending(
-                    &repo,
-                    work,
-                    None,
-                    "resolve the unavailable paper registry",
-                ));
-            }
+        }
+        if failed {
+            diagnostics.push(pending(
+                first,
+                work,
+                None,
+                "restore the pinned registry, authenticated location and published source bindings",
+            ));
         }
     }
     rows.sort_by_key(|row| s(&row["identity"]).to_owned());
@@ -1155,6 +1258,9 @@ pub fn discover(
     atomic(&output.join("catalog").join(FEED), &bytes)?;
     atomic(&output.join("site").join(FEED), &bytes)
 }
+
+#[cfg(test)]
+mod caller_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1172,19 +1278,6 @@ mod tests {
         validate_repository_origin(old, manifest).unwrap();
         let error = validate_repository_origin(new, manifest).unwrap_err();
         assert!(error.to_string().contains("aliases cannot migrate"));
-        // This is the first actual inspection boundary, before any network,
-        // Git checkout, source admission, harness or proof receipt processing.
-        let error = inspect(
-            &Http::new().unwrap(),
-            new,
-            &fixture["work"],
-            Path::new("does-not-exist"),
-            &json!({}),
-            &original,
-            &mut Vec::new(),
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("paper registry origin differs"));
         assert_eq!(packed(manifest), original);
         let mut malformed = manifest.clone();
         malformed["schema"] = json!("unsupported");
@@ -1375,7 +1468,13 @@ mod tests {
         let run = json!({"workflow_id":1,"id":2,"run_attempt":1,"event":"push","conclusion":"success","status":"completed","path":WORKFLOW,"head_sha":head,"head_branch":"main","repository":{"full_name":repo},"html_url":execution["run_url"]});
         let workflow = json!({"id":1});
         assert!(elaboration_run_matches(
-            &execution, &run, &workflow, repo, "main", &head
+            &execution,
+            &run,
+            &workflow,
+            repo,
+            "main",
+            &head,
+            &RepositoryOrigin::strict(repo)
         ));
         for (key, value) in [
             ("head_sha", json!("b".repeat(40))),
@@ -1388,7 +1487,13 @@ mod tests {
             let mut changed = run.clone();
             changed[key] = value;
             assert!(!elaboration_run_matches(
-                &execution, &changed, &workflow, repo, "main", &head
+                &execution,
+                &changed,
+                &workflow,
+                repo,
+                "main",
+                &head,
+                &RepositoryOrigin::strict(repo)
             ));
         }
         let mut jobs = json!({"jobs":[{"name":"Paper contribution checks","conclusion":"success","steps":[{"name":"Extract target statements for maintenance validation","conclusion":"success"},{"name":"Preserve actual inputs and receipts","conclusion":"success"}]}]});
@@ -1404,7 +1509,14 @@ mod tests {
         let execution = json!({"workflow_id":1,"run_id":2,"run_attempt":1,"run_url":"https://github.com/fixture-owner/example/actions/runs/2"});
         let run = json!({"workflow_id":1,"id":2,"run_attempt":1,"event":"pull_request_target","conclusion":"success","status":"completed","path":WORKFLOW,"head_sha":head,"repository":{"full_name":repo},"html_url":execution["run_url"]});
         let workflow = json!({"id":1});
-        assert!(proof_run_matches(&execution, &run, &workflow, repo, &head));
+        assert!(proof_run_matches(
+            &execution,
+            &run,
+            &workflow,
+            repo,
+            &head,
+            &RepositoryOrigin::strict(repo)
+        ));
         for (key, value) in [
             ("path", json!(".github/workflows/arbitrary.yml")),
             ("event", json!("push")),
@@ -1416,7 +1528,14 @@ mod tests {
             let mut altered = run.clone();
             altered[key] = value;
             assert!(
-                !proof_run_matches(&execution, &altered, &workflow, repo, &head),
+                !proof_run_matches(
+                    &execution,
+                    &altered,
+                    &workflow,
+                    repo,
+                    &head,
+                    &RepositoryOrigin::strict(repo)
+                ),
                 "{key}"
             );
         }

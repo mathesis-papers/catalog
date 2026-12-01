@@ -10,15 +10,22 @@ The workflow's phase-boundary App mints use `actions/create-github-app-token` pi
 `fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
 owner `mathesis-papers` with access to all repositories in that installation.
 After trusted builds/tests, a separate source-reader token is minted immediately
-before staging with only contents read (metadata read is implicit). The stage
-receives its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`; Rust restricts it
-to literal GET fact reads at `https://api.github.com`, refuses redirects, and
-leaves all public/raw/archive/DOI reads unauthenticated. Missing or unusable
+before staging with only contents read (metadata read is implicit). Staging and
+apply receive its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`, plus the same
+source installation ID, App ID and key through step-local
+`MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews this
+separate read-only permission profile before expiry, including during a staging
+or projection longer than one hour. Its fact reader permits only GET requests
+at `https://api.github.com` and refuses redirects. The existing scoped `gh`
+transport may resolve repository metadata navigation; only the owning
+`paper-location` check admits continuity. Public/raw/archive/DOI reads remain
+unauthenticated. Missing or unusable
 authority facts keep paper targets preparing. The collaborator-permission API
 requires metadata read, not administration; see [paper target admission](PAPER_TARGETS.md).
 This token covers only its `mathesis-papers` installation. Restricted authority
 facts in another organization require that organization's separate installation
-token; this workflow does not provision those credentials. Dry-run skips this mint.
+token; this workflow does not provision those credentials. Dry-run skips this
+mint and receives empty source App inputs, with no renewal or publication authority.
 
 The publication write token is minted **after** staging succeeds. It requests administration,
 contents, pull-requests, pages, workflows and issues write; metadata read is
@@ -547,22 +554,23 @@ protected by the existing ownership checks.
 The older adapter establishes navigation and legacy book compatibility. The
 newer identity contracts have separate boundaries:
 
-- `paper_targets::inspect` requires the exact registry `repository` and actual
-  GitHub `full_name`. Source admission binds the original proposal/audit hashes,
-  protected owner PR and registry. Original elaboration records and proof
-  plans/receipts, release URLs, workflow runs and PR evidence bind that name too.
-  `publish apply` now checks an installed `lean/targets.json` before mutating
-  that paper, refusing an origin mismatch. Address aliases confer no authority
-  to change authenticated proof identity.
-- The inspected Mathesis harness `sdk/proof-harness/src/paper.rs::plan_inner`
-  checks the base registry against the provider event and rejects reassignment
-  even in a maintenance PR. `paper/source_review.rs::check` binds the proposal's
-  repository to that registry; `paper/install.rs` refuses a different existing
-  origin. Core `api/crates/mathesis/src/review/paper_targets.rs` also requires
-  each original receipt repository to equal the current feed repository. These
-  are concrete incompatible consumers, not solved by GitHub redirects. This
-  task changes none of them. The prior read-only inspection used core revision
-  `3e1873a56bcf5ea65c00bf4c2605dd96930fc70a`; production pins remain separate.
+- `paper_targets::inspect` and the `publish apply` pre-write guard consume the
+  owning authenticated repository-location adapter described in
+  [paper targets](PAPER_TARGETS.md). Ordinary origins remain exact-name strict;
+  enrolled locations require the exact current provider ID/revision, installed
+  continuity and protected owner admission. Registry/source/proof/receipt identity
+  stays original. Current provider URLs are read separately from original evidence.
+- The integrated owning contract is admitted Core revision
+  `d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, including
+  its admitted URL boundary. The publish workflow supplies the scoped source
+  token and source App renewal inputs to both staging and apply. Single-target
+  and whole-paper new intake resolve requested/original navigation before
+  authenticating exact installed continuity and normalizing to the immutable
+  registry origin; enrollment before physical rename is supported. Saved plans,
+  provider operations and receipts retain their original bytes. Current d349
+  owning-adapter/history validation remains pending remote CI; local captured
+  caller fixtures do not replace it. Physical rename, cohort/live cutover and
+  actual post-enrollment elaboration remain caller gates.
 - `publisher/citation.rs::compatibility` now handles the catalog-owned
   same-version address boundary through the existing sealed expectation at
   `.mathesis/publication-citation.json`. It requires the old name in this
@@ -581,8 +589,11 @@ newer identity contracts have separate boundaries:
   scientific/source/proof/attribution metadata, artifact bytes and history must
   also agree. Physical GitHub repository-ID continuity remains a caller gate.
 - An archive's explicit `repository_url` takes precedence over the catalog
-  mapping during paper-target discovery. It must continue to resolve to its
-  authentic owner; changing only the generated mapping cannot migrate it.
+  mapping during paper-target discovery. The existing scoped navigation reader
+  resolves actual metadata and current raw source for all owners, including an
+  external archive's original address after rename. The exact archive
+  association must belong to the authenticated origin or admitted destination;
+  changing only the generated mapping cannot migrate it.
   Saved provider operations, bootstraps, source-tree/publication intents and
   receipts retain their original repository and exact request bytes. A naming
   policy change does not authorize rewriting or restarting them.
@@ -633,23 +644,20 @@ The caller's remaining live-cutover obligations are:
    upstream DOI owner; retain supported mappings until then. Use
    `plan_repositories` for candidate names without deleting the durable mapping
    used by production. Reconcile concept/name/alias collisions before applying.
-3. Resolve the strict paper-origin gaps in the owning core/harness contracts
-   listed above: `paper.rs::plan_inner` needs an authenticated same-provider-
-   repository binding between historical registry origin and current event;
-   `paper/source_review.rs::check` and `paper/install.rs` need to retain and
-   validate original source-admission origin without rewriting packets; and
-   `api/crates/mathesis/src/review/paper_targets.rs` needs a compatible current
-   navigation/historical-receipt join and stable target/credit deduplication.
-   An alias string is insufficient for each of these. Catalog
-   `paper_targets::validate_repository_origin`/`inspect` and the pre-write
-   `publish apply` gate must remain strict until an admitted owner contract is
-   available. Both `hanna-a381355` and
-   `mccormack-zelinsky-2023-question-38` therefore remain blocked from physical
-   rename, including the latter's original proof release and receipt. Require
-   evidence that original registry,
-   target/source/environment, source-admission packets, proof/provider receipts,
-   CI/releases and eligible credit survive unchanged. Do not rename enrolled
-   proof repositories merely because the legacy book helper succeeds.
+3. Use the admitted pinned d349227 Core/harness repository-location contract,
+   then run the catalog consumer's remaining native/remote gates and actual provider checks
+   described in [paper targets](PAPER_TARGETS.md). The consumer implementation
+   authenticates through `paper-location`; an alias string or serialized packet
+   supplied by a contributor never grants continuity. Validate real
+   post-enrollment elaboration at the active registry revision, original source
+   admission, unchanged historical target/proof/environment bytes, original
+   receipts/provider operations and credit readback. Supply the existing scoped
+   fact-reader capability at migrated prewrite. The integrated intake resolver
+   authenticates requested/original navigation without rewriting saved plans,
+   the registry or original source packets. Both `hanna-a381355` and
+   `mccormack-zelinsky-2023-question-38` remain
+   on their current physical names until these gates pass. Legacy book helper
+   success establishes no paper migration acceptance.
 4. After those gates, review one same-repository mapping/alias change preserving
    all earlier aliases and record provider repository IDs before/after physical
    renames. Never create replacements. Exercise collection, authored-book and
@@ -659,9 +667,11 @@ The caller's remaining live-cutover obligations are:
    bytes and contribution deduplication/credit before global cutover. Use the
    existing redirects; GitHub's repository redirect alone does not cover Pages.
 5. Run the existing native CI gates, then switch naming config and mapping only
-   in the caller's separately authorized cutover. This task ran static checks;
-   new behavior tests still require execution in CI. The caller owns updating
-   the already-running draft CI's head and executing final behavior gates.
+   in the caller's separately authorized cutover. Local ordinary caller
+   regressions cover pre-rename enrollment, external old-address navigation,
+   repeated reads and failure recovery. Current admitted owning-adapter/history
+   opt-ins remain pending remote CI; captured local fixtures do not establish
+   those gates. The caller owns updating the CI source and final behavior gates.
    No physical rename, mapping
    update, DOI deposit, core/template edit or external mutation was performed.
 

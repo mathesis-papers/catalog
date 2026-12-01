@@ -246,6 +246,126 @@ fn both_github_pem_formats_work_and_bad_keys_do_not_leak() {
     assert_eq!(error.to_string(), "invalid publisher App private key");
 }
 
+fn source_mint(token: &'static str, expires: i64) -> Exchange {
+    let mut exchange = mint(false, token, expires);
+    exchange.body = json!({"permissions":{"contents":"read"}});
+    exchange
+}
+fn source_reader(github: &Github) -> Http {
+    let mut reader = github
+        .http
+        .with_paper_source_token(Some("expired-stage-seed".into()))
+        .unwrap();
+    reader.paper_source_app = Some(std::sync::Arc::new(std::sync::Mutex::new(
+        Installation::source("123", "456", KEY).unwrap(),
+    )));
+    reader
+}
+
+#[test]
+fn source_staging_and_apply_renew_the_same_read_only_installation_after_an_hour() {
+    let (github, server) = fixture(
+        vec![
+            source_mint("source-first", START + 3600),
+            source_mint("source-renewed", START + 6900),
+        ],
+        false,
+    );
+    let stage = source_reader(&github);
+    let apply = stage.paper_source_reader().unwrap();
+    for (time, token) in [
+        (START, "source-first"),
+        (START + 3299, "source-first"),
+        (START + 3300, "source-renewed"),
+        (START + 5100, "source-renewed"),
+    ] {
+        let caller = if time < START + 3300 { &stage } else { &apply };
+        assert_eq!(
+            caller
+                .paper_source_credential_at(&github.base, time)
+                .unwrap()
+                .as_deref(),
+            Some(token)
+        );
+    }
+    assert_eq!(github.token, "unused-seed-secret");
+    server.join().unwrap();
+}
+
+#[test]
+fn source_renewal_expired_rejected_and_malformed_responses_never_use_seed_or_publisher_credentials()
+{
+    for response in [
+        json!({"token":"private-source","expires_at":chrono::DateTime::from_timestamp(START-1,0).unwrap().to_rfc3339()}),
+        json!({"token":"private-source","expires_at":"unknown"}),
+        json!({"message":"Bad credentials","private":"private-source"}),
+    ] {
+        let mut exchange = source_mint("unused", START + 3600);
+        exchange.status = if response["message"].is_string() {
+            401
+        } else {
+            201
+        };
+        exchange.response = response;
+        let (github, server) = fixture(vec![exchange], false);
+        let reader = source_reader(&github);
+        let error = reader
+            .paper_source_credential_at(&github.base, START)
+            .unwrap_err();
+        assert!(!error.to_string().contains("private-source"));
+        assert!(reader
+            .paper_source_app
+            .as_ref()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .cached
+            .is_none());
+        server.join().unwrap();
+    }
+    assert!(Http::new()
+        .unwrap()
+        .required_paper_source_credential()
+        .is_err());
+}
+
+#[test]
+fn source_configuration_is_optional_only_when_absent_or_empty_for_dry_run() {
+    assert!(Installation::source_values(std::array::from_fn(|_| Err(
+        std::env::VarError::NotPresent
+    )))
+    .unwrap()
+    .is_none());
+    assert!(
+        Installation::source_values(std::array::from_fn(|_| Ok(String::new())))
+            .unwrap()
+            .is_none()
+    );
+    for values in [
+        [
+            Ok("123".into()),
+            Err(std::env::VarError::NotPresent),
+            Ok(KEY.into()),
+        ],
+        [Ok("123".into()), Ok(String::new()), Ok(KEY.into())],
+        [
+            Ok("123".into()),
+            Ok("456".into()),
+            Ok("private-source".into()),
+        ],
+    ] {
+        let error = Installation::source_values(values).err().unwrap();
+        assert!(!error.to_string().contains("private-source"));
+    }
+    assert_eq!(
+        Installation::source_values([Ok("123".into()), Ok("456".into()), Ok(KEY.into())])
+            .unwrap()
+            .unwrap()
+            .permissions,
+        json!({"contents":"read"})
+    );
+}
+
 #[test]
 #[cfg(unix)]
 fn fixture_reader_blocks_for_split_input_after_nonblocking_accept() {
