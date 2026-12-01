@@ -155,6 +155,22 @@ fn actual_collection_manuscript_gets_native_harness_and_recovers_a_lost_final_ma
         serde_json::from_slice::<Value>(&api.inner.git.files["catalog/repositories.json"]).unwrap(),
         json!({})
     );
+    let version_prefix = format!("{prefix}versions/v{version}/");
+    let frozen_edition: BTreeMap<_, _> = api
+        .inner
+        .git
+        .files
+        .iter()
+        .filter(|(path, _)| path.starts_with(&version_prefix))
+        .map(|(path, bytes)| (path.clone(), bytes.clone()))
+        .collect();
+    // The complete readable manuscript and its one versioned extraction
+    // receipt remain immutable after ownership passes to the paper repository.
+    let source_report = format!("{version_prefix}.mathesis/manuscript-members.json");
+    assert!(frozen_edition.contains_key(&source_report));
+    let report: Value = serde_json::from_slice(&frozen_edition[&source_report]).unwrap();
+    assert_eq!(report["state"], "available");
+    assert!(report["members"].as_object().is_some_and(|m| !m.is_empty()));
 
     let owner_paths = BTreeMap::from([
         (
@@ -231,6 +247,12 @@ fn actual_collection_manuscript_gets_native_harness_and_recovers_a_lost_final_ma
         assert_eq!(
             &api.inner.git.files[path], bytes,
             "periodic refresh preserves {path}"
+        );
+    }
+    for (path, bytes) in frozen_edition {
+        assert_eq!(
+            api.inner.git.files[&path], bytes,
+            "versioned source/receipt survives periodic refresh: {path}"
         );
     }
 }
