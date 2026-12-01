@@ -1,0 +1,303 @@
+use super::*;
+
+const REGISTRY: &str = "https://zenodo.org/api/records/24626946";
+
+fn capture() -> Value {
+    serde_json::from_str(include_str!("../fixtures/doi-declared-version.json")).unwrap()
+}
+
+fn verify(paper: &Value, record: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
+    doi::verify_record(record, &paper["work"], &paper["files"], fetch)
+}
+
+// Retain the actual metadata shape, authors, labels and DOI relations, but bind
+// small synthetic payloads explicitly. These bytes are not the published paper.
+fn replay() -> (tempfile::TempDir, Value, Value, PublicationFetch) {
+    let fixture = capture();
+    let mut paper = fixture["paper"].clone();
+    let mut record = fixture["record"].clone();
+    let root = tempfile::tempdir().unwrap();
+    let mut fetch = PublicationFetch::default();
+    for (index, kind, key, bytes) in [
+        (0, "pdf", "paper.pdf", b"frozen regression PDF".as_slice()),
+        (
+            1,
+            "source",
+            "source-v1.zip",
+            b"frozen regression source archive".as_slice(),
+        ),
+    ] {
+        paper["work"][kind]["bytes"] = json!(bytes.len());
+        paper["work"][kind]["sha256"] = json!(sha(bytes));
+        paper["work"]["versions"][0][kind]["bytes"] = json!(bytes.len());
+        paper["work"]["versions"][0][kind]["sha256"] = json!(sha(bytes));
+        paper["files"][kind]["bytes"] = json!(bytes.len());
+        paper["files"][kind]["sha256"] = json!(sha(bytes));
+        paper["files"][kind]["public_sha256"] = json!(sha(bytes));
+        record["files"][index]["size"] = json!(bytes.len());
+        atomic(&root.path().join(s(&paper["files"][kind]["path"])), bytes).unwrap();
+        fetch
+            .0
+            .insert(format!("{REGISTRY}/files/{key}/content"), bytes.to_vec());
+    }
+    write(&root.path().join("paper.json"), &paper).unwrap();
+    fetch.0.insert(REGISTRY.into(), packed(&record));
+    (root, paper, record, fetch)
+}
+
+#[test]
+fn actual_v1_0_metadata_reaches_artifact_verification_without_claiming_missing_bytes() {
+    let fixture = capture();
+    let paper = &fixture["paper"];
+    assert_eq!(paper["work"]["current_version"], 1);
+    assert_eq!(paper["work"]["versions"][0]["revision"], "1");
+    assert_eq!(paper["work"]["version_label"], "v1.0");
+    assert_eq!(fixture["record"]["metadata"]["version"], "v1.0");
+    for (kind, bytes, hash) in [
+        (
+            "pdf",
+            896517,
+            "e3c392b39a07ec9d60c55753d9ff5140bd24a830343c83e139c94fbb350c9794",
+        ),
+        (
+            "source",
+            312433,
+            "0da223c03ce19fdb473b6c5b9a8b4be65effc647bc8817e67e7d607ca96ff3d0",
+        ),
+    ] {
+        assert_eq!(paper["files"][kind]["bytes"], bytes);
+        assert_eq!(paper["files"][kind]["sha256"], hash);
+    }
+    // No network or large frozen payload fixture: reaching this existing fetch
+    // error proves the actual metadata passed, while missing bytes still fail.
+    let error = verify(paper, &fixture["record"], &PublicationFetch::default()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        format!("retryable read: unpublished: {REGISTRY}/files/paper.pdf/content")
+    );
+}
+
+#[test]
+#[ignore = "requires caller-selected read-only Zenodo artifact access; no local source-only run"]
+fn actual_v1_0_published_artifacts_verify_with_native_adapter() {
+    let fixture = capture();
+    let http = mathesis_catalog_control::github::Http::new().unwrap();
+    let bytes = doi::Fetch::fetch(&http, REGISTRY, 2 * 1024 * 1024).unwrap();
+    let record: Value = serde_json::from_slice(&bytes).unwrap();
+    let paper = &fixture["paper"];
+    let report = verify(paper, &record, &http).unwrap();
+    assert_eq!(report["status"], "verified");
+    assert_eq!(report["doi"], paper["work"]["doi"]);
+    assert_eq!(report["concept_doi"], paper["work"]["concept_doi"]);
+    for kind in ["pdf", "source"] {
+        assert_eq!(
+            report["files"][kind]["sha256"],
+            paper["files"][kind]["sha256"]
+        );
+        assert_eq!(
+            report["files"][kind]["bytes"],
+            paper["files"][kind]["bytes"]
+        );
+    }
+}
+
+#[test]
+fn declared_v1_0_discovery_keeps_numeric_identity_and_frozen_projection() {
+    let (root, paper, _, fetch) = replay();
+    let before = files(root.path(), &[]).unwrap();
+    let report = doi::discover(root.path(), &fetch).unwrap();
+    assert_eq!(report["status"], "verified");
+    assert_eq!(report["version"], 1);
+    assert_eq!(report["version_doi"], paper["work"]["doi"]);
+    assert_eq!(report["concept_doi"], paper["work"]["concept_doi"]);
+    for kind in ["pdf", "source"] {
+        assert_eq!(
+            report["files"][kind]["sha256"],
+            paper["files"][kind]["sha256"]
+        );
+    }
+    assert_eq!(files(root.path(), &[]).unwrap(), before);
+}
+
+#[test]
+fn absent_empty_or_similar_labels_do_not_infer_registry_versions() {
+    let (_, paper, record, fetch) = replay();
+    let mut absent = paper.clone();
+    absent["work"]
+        .as_object_mut()
+        .unwrap()
+        .remove("version_label");
+    assert!(verify(&absent, &record, &fetch).is_err());
+    for label in [
+        Value::Null,
+        json!(""),
+        json!(" "),
+        json!("1.0"),
+        json!("V1.0"),
+        json!("v1"),
+        json!("v1.0 "),
+        json!("v2.0"),
+    ] {
+        let mut changed = paper.clone();
+        changed["work"]["version_label"] = label.clone();
+        assert!(
+            verify(&changed, &record, &fetch).is_err(),
+            "accepted label {label}"
+        );
+        let mut changed = record.clone();
+        changed["metadata"]["version"] = label.clone();
+        assert!(
+            verify(&paper, &changed, &fetch).is_err(),
+            "accepted registry version {label}"
+        );
+    }
+    let mut changed = paper.clone();
+    changed["work"]["version_label"] = json!(1);
+    assert!(verify(&changed, &record, &fetch).is_err());
+}
+
+#[test]
+fn label_must_belong_to_one_exact_numeric_source_edition() {
+    let (_, paper, record, fetch) = replay();
+    for edition in [
+        Value::Null,
+        json!(0),
+        json!(-1),
+        json!("1"),
+        json!(1.5),
+        json!(2),
+    ] {
+        let mut changed = paper.clone();
+        changed["work"]["current_version"] = edition.clone();
+        assert!(
+            verify(&changed, &record, &fetch).is_err(),
+            "accepted edition {edition}"
+        );
+    }
+    for (pointer, value) in [
+        ("/work/versions", Value::Null),
+        ("/work/versions", json!([])),
+        ("/work/versions/0/version_label", Value::Null),
+        ("/work/versions/0/version_label", json!("")),
+        ("/work/versions/0/version_label", json!("v2.0")),
+        ("/work/versions/0/revision", json!("2")),
+        ("/work/versions/0/revision", json!("01")),
+    ] {
+        let mut changed = paper.clone();
+        *changed.pointer_mut(pointer).unwrap() = value;
+        assert!(
+            verify(&changed, &record, &fetch).is_err(),
+            "accepted {pointer}"
+        );
+    }
+    let mut duplicate = paper.clone();
+    duplicate["work"]["versions"]
+        .as_array_mut()
+        .unwrap()
+        .push(paper["work"]["versions"][0].clone());
+    assert!(verify(&duplicate, &record, &fetch).is_err());
+    let mut conflicting = paper.clone();
+    conflicting["work"]["versions"][0]["version"] = json!(2);
+    assert!(verify(&conflicting, &record, &fetch).is_err());
+    // Other editions are not label authorities for this edition.
+    let mut other = paper["work"]["versions"][0].clone();
+    other["revision"] = json!("2");
+    other["version_label"] = json!("v2.0");
+    let mut history = paper.clone();
+    history["work"]["versions"]
+        .as_array_mut()
+        .unwrap()
+        .push(other);
+    assert!(verify(&history, &record, &fetch).is_ok());
+}
+
+#[test]
+fn source_history_and_current_artifacts_and_archive_cannot_be_relabelled() {
+    let (_, paper, record, fetch) = replay();
+    for owner in ["/work", "/work/versions/0"] {
+        for kind in ["pdf", "source"] {
+            for (field, value) in [("bytes", json!(1)), ("sha256", json!("a".repeat(64)))] {
+                let pointer = format!("{owner}/{kind}/{field}");
+                let mut changed = paper.clone();
+                *changed.pointer_mut(&pointer).unwrap() = value;
+                assert!(
+                    verify(&changed, &record, &fetch).is_err(),
+                    "accepted {pointer}"
+                );
+            }
+        }
+    }
+    for owner in ["/work", "/work/versions/0/archive"] {
+        for field in ["doi", "concept_doi"] {
+            let pointer = format!("{owner}/{field}");
+            let mut changed = paper.clone();
+            *changed.pointer_mut(&pointer).unwrap() = json!("10.5281/zenodo.999");
+            assert!(
+                verify(&changed, &record, &fetch).is_err(),
+                "accepted {pointer}"
+            );
+        }
+    }
+}
+
+#[test]
+fn exact_label_cannot_bypass_registry_identity_or_either_artifact_hash() {
+    let (root, paper, record, fetch) = replay();
+    for pointer in [
+        "/id",
+        "/metadata/doi",
+        "/metadata/title",
+        "/metadata/creators/0/name",
+        "/metadata/creators/15/affiliation",
+        "/metadata/license/id",
+        "/metadata/relations/version/0/parent/pid_value",
+        "/files/0/size",
+        "/files/1/size",
+    ] {
+        let mut changed = record.clone();
+        *changed.pointer_mut(pointer).unwrap() = json!("wrong registry identity");
+        assert!(
+            verify(&paper, &changed, &fetch).is_err(),
+            "accepted {pointer}"
+        );
+    }
+    for key in ["paper.pdf", "source-v1.zip"] {
+        let mut changed = PublicationFetch(fetch.0.clone());
+        changed
+            .0
+            .get_mut(&format!("{REGISTRY}/files/{key}/content"))
+            .unwrap()[0] ^= 1;
+        assert!(
+            verify(&paper, &record, &changed).is_err(),
+            "accepted altered {key}"
+        );
+    }
+    for kind in ["pdf", "source"] {
+        let path = root.path().join(s(&paper["files"][kind]["path"]));
+        let original = std::fs::read(&path).unwrap();
+        atomic(&path, b"changed frozen file").unwrap();
+        let report = doi::discover(root.path(), &fetch).unwrap();
+        assert_eq!(report["status"], "unconfirmed");
+        assert_eq!(report["limitation"], format!("frozen {kind} hash differs"));
+        atomic(&path, &original).unwrap();
+    }
+}
+
+#[test]
+fn existing_numeric_registry_versions_remain_exact_without_label_history() {
+    let (_, mut paper, mut record, fetch) = replay();
+    paper["work"]
+        .as_object_mut()
+        .unwrap()
+        .remove("version_label");
+    paper["work"].as_object_mut().unwrap().remove("versions");
+    for edition in [1_u64, 2, 6] {
+        paper["work"]["current_version"] = json!(edition);
+        for version in [json!(edition), json!(edition.to_string())] {
+            record["metadata"]["version"] = version;
+            assert!(verify(&paper, &record, &fetch).is_ok());
+        }
+        record["metadata"]["version"] = json!(edition + 1);
+        assert!(verify(&paper, &record, &fetch).is_err());
+    }
+}

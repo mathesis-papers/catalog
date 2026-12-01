@@ -492,6 +492,14 @@ sealed stage's `repository-naming-evidence.json`. `plan_repositories` requires
 that report's work/title/version/catalog DOI and both artifact hashes/sizes to
 match the selected work. Catalog metadata alone does not establish a verified
 identifier. The planner uses the concept ID, never the version record ID.
+The DOI adapter also accepts an exact declared `version_label`, such as `v1.0`
+for numeric edition 1, when the unique matching source-history edition declares
+the same label and both its artifact descriptors and the current work's match
+the frozen files. Declared archive DOIs must agree with the registry. A label
+alone cannot verify a deposit; absent, conflicting or stale bindings fail.
+Labels are never inferred or normalized, and numeric versions retain their
+existing comparison. Work/version identity and rendered labels stay with the
+source model and renderer.
 An existing catalog concept DOI, when present, must agree with the verifier.
 Different titles for the same newly allocated concept, retained concept names,
 case-insensitive name collisions and alias collisions fail rather than receive

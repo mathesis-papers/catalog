@@ -13,6 +13,8 @@ use std::{collections::BTreeMap, path::Path};
 #[path = "support/loopback.rs"]
 mod loopback;
 
+#[path = "native_flows/doi_version_label.rs"]
+mod doi_version_label;
 #[path = "native_flows/owner_guidance.rs"]
 mod owner_guidance;
 #[path = "native_flows/publication_citation.rs"]
