@@ -38,9 +38,19 @@ raise 'source token must be read-only, default-revoked and absent in dry-run' un
   source_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
   source_mint['if'] == '${{ !inputs.dry_run }}' && !source_mint['continue-on-error'] &&
   source_mint['with'] == token_inputs.merge('permission-contents' => 'read')
-raise 'source credential must feed only scoped staging reader' unless
-  publisher_steps.fetch(stage_index).fetch('env') == {'MATHESIS_PAPER_SOURCE_TOKEN' => '${{ steps.paper_source_app.outputs.token }}'} &&
-  publisher_steps.count { |step| step.fetch('env', {}).key?('MATHESIS_PAPER_SOURCE_TOKEN') } == 1
+source_env = {
+  'MATHESIS_PAPER_SOURCE_TOKEN' => '${{ steps.paper_source_app.outputs.token }}',
+  'MATHESIS_PAPER_SOURCE_APP_ID' => '${{ vars.MATHESIS_APP_ID }}',
+  'MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID' => '${{ steps.paper_source_app.outputs.installation-id }}',
+  'MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY' => '${{ secrets.MATHESIS_APP_PRIVATE_KEY }}'
+}
+stage_source_env = source_env.merge(
+  'MATHESIS_PAPER_SOURCE_APP_ID' => "${{ !inputs.dry_run && vars.MATHESIS_APP_ID || '' }}",
+  'MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY' => "${{ !inputs.dry_run && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}"
+)
+raise 'source credentials must be scoped to staging/apply and absent in dry-run' unless
+  publisher_steps.fetch(stage_index).fetch('env') == stage_source_env &&
+  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection]
 %w[app app_no_issues].each do |id|
   index = publisher_steps.index { |step| step['id'] == id }
   raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
@@ -54,7 +64,7 @@ renewal_env = {
 }
 raise 'projection must pass the existing App identity only to its Rust renewing client' unless
   projection['run'] == 'scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"' &&
-  projection.fetch('env') == renewal_env.merge(
+  projection.fetch('env') == renewal_env.merge(source_env).merge(
     'PUBLISHER_TOKEN' => '${{ steps.app.outputs.token || steps.app_no_issues.outputs.token }}',
     'PUBLISHER_ISSUES' => "${{ steps.app.outcome == 'success' && '1' || '0' }}"
   ) && publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('PUBLISHER_APP_') } } == [projection]
@@ -67,7 +77,8 @@ write_permissions = {'permission-administration' => 'write', 'permission-content
     publisher_steps.find { |step| step['id'] == id }.fetch('with') == expected
 end
 raise 'probe job must remain token-free' if workflow['jobs']['material-access']['steps'].any? { |step|
-  step.fetch('uses', '').include?('create-github-app-token') || step.fetch('env', {}).key?('MATHESIS_PAPER_SOURCE_TOKEN')
+  step.fetch('uses', '').include?('create-github-app-token') ||
+    step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') }
 }
 fresh_callers = {
   'curation_app' => ['Prepare the whole canonical queue and resume target operations',

@@ -1,4 +1,4 @@
-//! Short-lived publisher credentials. Source-fact readers never use this state.
+//! Short-lived installation credentials with explicit caller permissions.
 use super::Http;
 use crate::common::*;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -16,7 +16,7 @@ pub(super) struct Installation {
     app_id: String,
     installation_id: String,
     key: RsaKeyPair,
-    issues: bool,
+    permissions: Value,
     cached: Option<(String, i64)>,
 }
 impl Installation {
@@ -48,7 +48,46 @@ impl Installation {
         };
         Self::new(&values[0], &values[1], &values[2], issues).map(Some)
     }
+    pub(super) fn paper_source_environment() -> Result<Option<Self>> {
+        let values = [
+            "MATHESIS_PAPER_SOURCE_APP_ID",
+            "MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID",
+            "MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY",
+        ]
+        .map(std::env::var);
+        Self::source_values(values)
+    }
+    fn source_values(
+        values: [std::result::Result<String, std::env::VarError>; 3],
+    ) -> Result<Option<Self>> {
+        if values.iter().all(|v| {
+            matches!(v, Err(std::env::VarError::NotPresent))
+                || matches!(v, Ok(value) if value.is_empty())
+        }) {
+            return Ok(None);
+        }
+        let values: Vec<_> = values
+            .into_iter()
+            .collect::<std::result::Result<_, _>>()
+            .map_err(|_| Error::Invalid("incomplete paper source App credentials".into()))?;
+        Self::source(&values[0], &values[1], &values[2]).map(Some)
+    }
+    fn source(app_id: &str, installation_id: &str, pem: &str) -> Result<Self> {
+        Self::with_permissions(app_id, installation_id, pem, json!({"contents":"read"}))
+    }
     fn new(app_id: &str, installation_id: &str, pem: &str, issues: bool) -> Result<Self> {
+        let mut permissions = json!({"administration":"write","contents":"write","pull_requests":"write","pages":"write","workflows":"write"});
+        if issues {
+            permissions["issues"] = json!("write");
+        }
+        Self::with_permissions(app_id, installation_id, pem, permissions)
+    }
+    fn with_permissions(
+        app_id: &str,
+        installation_id: &str,
+        pem: &str,
+        permissions: Value,
+    ) -> Result<Self> {
         for id in [app_id, installation_id] {
             ensure(
                 id.parse::<u64>().is_ok_and(|n| n > 0),
@@ -90,7 +129,7 @@ impl Installation {
             app_id: app_id.into(),
             installation_id: installation_id.into(),
             key,
-            issues,
+            permissions,
             cached: None,
         })
     }
@@ -117,11 +156,7 @@ impl Installation {
                 return Ok(token.clone());
             }
         }
-        let mut permissions = json!({"administration":"write","contents":"write","pull_requests":"write","pages":"write","workflows":"write"});
-        if self.issues {
-            permissions["issues"] = json!("write");
-        }
-        let body = packed(&json!({"permissions":permissions}));
+        let body = packed(&json!({"permissions":self.permissions}));
         // No repository restriction: matches the existing organization App mint,
         // including newly generated paper repositories. No implicit permissions.
         let response = http

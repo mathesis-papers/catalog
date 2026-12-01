@@ -10,6 +10,81 @@ def wishpool_target_prop : Prop :=
     ∀ (F : Set (Set X)), (∀ S ∈ F, C S = S) → C (sInter F) = sInter F
 "#;
 
+#[test]
+fn new_whole_paper_navigation_preserves_origin_plan_requests_and_strict_pure_loader() {
+    use crate::paper_targets::location::RepositoryOrigin;
+    let mut original = fixture();
+    let packet: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/paper-targets/repository-location.json"
+    ))
+    .unwrap();
+    original.input.repository = s(&packet["continuity"]["origin_repository"]).into();
+    original.registry["repository"] = json!(original.input.repository);
+    let sources = original
+        .sources
+        .iter()
+        .map(|s| (s.member.path.clone(), s.text.as_bytes().to_vec()))
+        .collect();
+    let targets = original
+        .existing_targets
+        .iter()
+        .map(|(id, text)| (id.clone(), text.as_bytes().to_vec()))
+        .collect();
+    let registry = packed(&original.registry);
+    let plan =
+        plan_from_bytes(&original.input, &sources, &registry, &targets, &execution()).unwrap();
+    let origin = RepositoryOrigin::captured(
+        &original.input.repository,
+        &original.registry,
+        &packet["repository"],
+        s(&packet["checked_revision"]),
+        Some(s(&packet["merged_continuity"]).as_bytes()),
+        &packet,
+    )
+    .unwrap();
+    let before = operation(
+        &plan,
+        Stage::Proposal,
+        None,
+        "cma",
+        "collection",
+        crate::provider::ORIGIN,
+    )
+    .unwrap();
+    let mut input = original.input.clone();
+    input.repository = origin.current().into();
+    assert!(plan_from_bytes(&input, &sources, &registry, &targets, &execution()).is_err());
+    for _ in 0..2 {
+        let migrated =
+            plan_from_bytes_at_origin(&input, &sources, &registry, &targets, &execution(), &origin)
+                .unwrap();
+        assert_eq!(migrated, plan);
+        assert_eq!(
+            operation(
+                &migrated,
+                Stage::Proposal,
+                None,
+                "cma",
+                "collection",
+                crate::provider::ORIGIN
+            )
+            .unwrap(),
+            before
+        );
+        validate_plan(&migrated).unwrap();
+    }
+    input.repository = "foreign/copied-source".into();
+    assert!(plan_from_bytes_at_origin(
+        &input,
+        &sources,
+        &registry,
+        &targets,
+        &execution(),
+        &origin
+    )
+    .is_err());
+}
+
 fn execution() -> Value {
     let policy = "Fixture of the caller-owned native execution policy; no backend is invoked.";
     let schema = r#"{"$id":"mathesis.paper-intake.v1"}"#;

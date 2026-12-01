@@ -18,7 +18,7 @@ pub(crate) struct RepositoryOrigin {
 }
 
 impl RepositoryOrigin {
-    pub(super) fn strict(repo: &str) -> Self {
+    pub(crate) fn strict(repo: &str) -> Self {
         Self {
             current: repo.into(),
             origin: repo.into(),
@@ -73,15 +73,34 @@ impl RepositoryOrigin {
         })
     }
 
-    pub(super) fn current(&self) -> &str {
+    #[cfg(test)]
+    pub(crate) fn captured(
+        requested: &str,
+        manifest: &Value,
+        provider: &Value,
+        revision: &str,
+        installed: Option<&[u8]>,
+        packet: &Value,
+    ) -> Result<Self> {
+        Self::resolve_with(
+            requested,
+            manifest,
+            provider,
+            revision,
+            installed,
+            |_, _| Ok(packet.clone()),
+        )
+    }
+
+    pub(crate) fn current(&self) -> &str {
         &self.current
     }
 
-    pub(super) fn origin(&self) -> &str {
+    pub(crate) fn origin(&self) -> &str {
         &self.origin
     }
 
-    pub(super) fn contains(&self, repo: &str) -> bool {
+    pub(crate) fn contains(&self, repo: &str) -> bool {
         repo == self.origin || repo == self.destination()
     }
 
@@ -91,7 +110,7 @@ impl RepositoryOrigin {
         })
     }
 
-    pub(super) fn provider_matches(&self, provider: &Value) -> bool {
+    pub(crate) fn provider_matches(&self, provider: &Value) -> bool {
         self.contains(s(&provider["full_name"]))
             && self
                 .location
@@ -190,32 +209,8 @@ fn read_location_using(
     Ok(serde_json::from_slice(&read_cap(&output, CAP)?)?)
 }
 
-/// Shared discovery/publication pre-write boundary. Ordinary repositories never
-/// invoke the location adapter; a migrated repository must authenticate afresh
-/// at this exact provider revision, even when a sealed feed already has a packet.
-pub(crate) fn authenticate_repository_origin(
-    requested: &str,
-    manifest: &Value,
-    provider: &Value,
-    revision: &str,
-    installed: Option<&[u8]>,
-) -> Result<RepositoryOrigin> {
-    full_sha(revision)?;
-    RepositoryOrigin::resolve_with(
-        requested,
-        manifest,
-        provider,
-        revision,
-        installed,
-        |repo, head| {
-            let token = std::env::var(crate::github::PAPER_SOURCE_TOKEN).map_err(|_| {
-                Error::Dependency(
-                    "paper-location requires the scoped paper source credential".into(),
-                )
-            })?;
-            // Reuse the existing credential validator without another transport.
-            Http::new()?.with_paper_source_token(Some(token.clone()))?;
-            read_location(&harness()?, &token, repo, head)
-        },
-    )
-}
+mod callers;
+pub(crate) use callers::{
+    authenticate_repository_origin, authenticate_repository_origin_using, intake_origin,
+    source_repository,
+};

@@ -1,7 +1,12 @@
 use crate::common::*;
 use reqwest::{blocking::Client, header::HeaderMap, redirect::Policy, Method};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, io::Read, time::Duration};
+use std::{
+    collections::BTreeMap,
+    io::Read,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 mod app;
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
@@ -177,6 +182,7 @@ fn cma_diagnostic(headers: &HeaderMap, parsed: &Value, status: u16, code: Option
 pub struct Http {
     client: Client,
     paper_source_token: Option<String>,
+    paper_source_app: Option<Arc<Mutex<app::Installation>>>,
     #[cfg(test)]
     pub(crate) paper_source_fixture: Option<String>,
 }
@@ -190,6 +196,7 @@ impl Http {
                 .build()
                 .map_err(|_| Error::Invalid("HTTP setup failed".into()))?,
             paper_source_token: None,
+            paper_source_app: None,
             #[cfg(test)]
             paper_source_fixture: None,
         })
@@ -197,13 +204,19 @@ impl Http {
     /// Only paper-source fact reads select this credential. Public fetches and
     /// existing authenticated callers retain their original transport policy.
     pub fn paper_source_reader(&self) -> Result<Self> {
+        if self.paper_source_app.is_some() || self.paper_source_token.is_some() {
+            return Ok(self.clone());
+        }
         let token = match std::env::var(PAPER_SOURCE_TOKEN) {
             Ok(token) if token.is_empty() => None, // skipped dry-run mint
             Ok(token) => Some(token),
             Err(std::env::VarError::NotPresent) => None,
             Err(_) => return Err(Error::Invalid("invalid paper source credential".into())),
         };
-        self.with_paper_source_token(token)
+        let mut reader = self.with_paper_source_token(token)?;
+        reader.paper_source_app =
+            app::Installation::paper_source_environment()?.map(|app| Arc::new(Mutex::new(app)));
+        Ok(reader)
     }
     pub(crate) fn with_paper_source_token(&self, token: Option<String>) -> Result<Self> {
         if let Some(token) = &token {
@@ -218,7 +231,29 @@ impl Http {
         }
         let mut reader = self.clone();
         reader.paper_source_token = token;
+        reader.paper_source_app = None;
         Ok(reader)
+    }
+    /// The configured source installation always takes precedence over a seed
+    /// token. A failed renewal never falls back to a publisher or login token.
+    pub(crate) fn paper_source_credential(&self) -> Result<Option<String>> {
+        self.paper_source_credential_at("https://api.github.com", chrono::Utc::now().timestamp())
+    }
+    fn paper_source_credential_at(&self, base: &str, now: i64) -> Result<Option<String>> {
+        if let Some(app) = &self.paper_source_app {
+            let token = app
+                .lock()
+                .map_err(|_| Error::Invalid("paper source App state unavailable".into()))?
+                .token(self, base, now)?;
+            return Ok(Some(token));
+        }
+        Ok(self.paper_source_token.clone())
+    }
+    #[cfg(any(feature = "pipeline", test))]
+    pub(crate) fn required_paper_source_credential(&self) -> Result<String> {
+        self.paper_source_credential()?.ok_or_else(|| {
+            Error::Dependency("paper-location requires the scoped paper source credential".into())
+        })
     }
     pub fn paper_source_json(&self, url: &str, cap: usize) -> Result<Value> {
         let bytes = self
@@ -237,6 +272,7 @@ impl Http {
         cap: usize,
         missing: bool,
     ) -> Result<Option<Vec<u8>>> {
+        let source_token;
         let token = if service == PAPER_SOURCE {
             let parsed = url::Url::parse(url)
                 .map_err(|_| Error::Invalid("invalid paper source API URL".into()))?;
@@ -252,7 +288,8 @@ impl Http {
                     && parsed.fragment().is_none(),
                 "paper source facts require GET at the fixed GitHub API origin",
             )?;
-            self.paper_source_token.as_deref()
+            source_token = self.paper_source_credential()?;
+            source_token.as_deref()
         } else {
             token
         };

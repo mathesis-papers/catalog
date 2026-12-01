@@ -22,9 +22,8 @@ const CAP: usize = 32 * 1024 * 1024;
 mod auth_tests;
 #[cfg(test)]
 mod history_tests;
-mod location;
+pub(crate) mod location;
 mod source_admission;
-pub(crate) use location::authenticate_repository_origin;
 use location::RepositoryOrigin;
 pub(crate) use location::CONTINUITY_PATH;
 
@@ -932,8 +931,14 @@ fn inspect(
         "paper registry advanced during discovery",
     )?;
     let installed = raw(http, current, head, CONTINUITY_PATH)?;
-    let origin =
-        authenticate_repository_origin(repo, &manifest, &info, head, installed.as_deref())?;
+    let origin = location::authenticate_repository_origin_using(
+        http,
+        repo,
+        &manifest,
+        &info,
+        head,
+        installed.as_deref(),
+    )?;
     if let Some(associated) = discovered_repository(work, &Value::Null) {
         ensure(
             origin.contains(&associated),

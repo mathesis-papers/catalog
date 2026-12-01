@@ -93,6 +93,11 @@ jobs:
         id: stage
         env:
           MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
+          # The existing Rust App client renews only contents:read + implicit
+          # metadata for this installation. Dry-run receives no App authority.
+          MATHESIS_PAPER_SOURCE_APP_ID: ${{ !inputs.dry_run && vars.MATHESIS_APP_ID || '' }}
+          MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
+          MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ !inputs.dry_run && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}
         run: |
           set -euo pipefail
           scripts/catalog-control publish prepare \
@@ -140,6 +145,12 @@ jobs:
           PUBLISHER_APP_ID: ${{ vars.MATHESIS_APP_ID }}
           PUBLISHER_APP_INSTALLATION_ID: ${{ steps.app.outputs.installation-id || steps.app_no_issues.outputs.installation-id }}
           PUBLISHER_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          # Apply reauthenticates migrated paper locations before writing. Its
+          # source reader shares staging's installation, never publisher scopes.
+          MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
+          MATHESIS_PAPER_SOURCE_APP_ID: ${{ vars.MATHESIS_APP_ID }}
+          MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
+          MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
         run: scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Check deployed pages and frozen files
         id: public_readback

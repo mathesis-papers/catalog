@@ -8,7 +8,7 @@ The existing paper proof publisher preserves the original `plan.json`, `receipt.
 
 Source admission follows core `docs/contract/36-paper-target-contributions.md`: preserve the actual independent source proposal/audit packets, their hashes and their real protected owner maintenance PR. Discovery invokes `paper-source-review` against the current Git source and checks the provider's actual owner merge, permission, original PR head/registry/packet bytes and merge ancestry. Review labels and elaboration are insufficient. A missing or stale source admission leaves the target preparing. This uses each author's own repository and requires no shared issue. Ordinary conforming proofs after admission preserve evidence automatically.
 
-Live organization authority checks require authentication: the collaborator-permission endpoint is not an anonymous public fact. After trusted builds/tests and immediately before staging, the normal publisher mints a separate short-lived, read-only installation token from the existing Mathesis App. Only the stage step receives its declared `token` output as `MATHESIS_PAPER_SOURCE_TOKEN`. The native reader selects and validates this optional credential in Rust and sends it only on literal GET fact requests at `https://api.github.com`; redirects are refused. Public/raw source, manuscript archives, DOI reads and release-asset downloads remain unauthenticated. No publisher-write-token or general GitHub-token fallback is selected. An absent, expired, inaccessible or rejected credential confers no source authority; unavailable permission facts leave the target preparing under the existing admission checks. Dry runs mint no token and may therefore retain organization targets as preparing.
+Live organization authority checks require authentication: the collaborator-permission endpoint is not an anonymous public fact. After trusted builds/tests and immediately before staging, the normal publisher mints a separate short-lived, read-only installation token from the existing Mathesis App. Staging and apply receive its declared `token` output as `MATHESIS_PAPER_SOURCE_TOKEN` and the same source installation's `MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews only contents read and implicit metadata read before expiry. The native fact reader permits only literal GET requests at `https://api.github.com`; redirects are refused. Public/raw source, manuscript archives, DOI reads and release-asset downloads remain unauthenticated. No publisher-write-token or general GitHub-token fallback is selected. An absent, expired, inaccessible or rejected credential confers no source authority; unavailable permission facts leave the target preparing under the existing admission checks. Dry runs mint no token and supply no source App authority.
 
 GitHub documents installation-token **Metadata: read** for [Get repository permissions for a user](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user). The pinned token action requests only `contents: read`, with metadata read implicit; no administration or write permission is requested for this reader. This workflow mints a token for the `mathesis-papers` installation, which grants no restricted authority access in another organization. An external organization would need to install/authorize the App on its opted-in repository and supply a token for that separate installation through the scoped credential interface; installing the App elsewhere does not expand this workflow's existing installation token. Such multi-installation credential provisioning is outside this repair. Public visibility or OWNER/MEMBER labels do not grant that access. A personal repository retains the existing validated public owner-ID shortcut. This transport change adds no per-proof approval gate and changes no source, target, checker, artifact or historical proof policy. Actual hosted admission with a real installation token remains a separate acceptance check; native HTTP fixtures do not establish installation access.
 
@@ -67,17 +67,20 @@ provider operation, target, proof or credit identity is rewritten. Duplicate
 original targets and duplicate provider PR evidence are refused. Repeated
 successful recovery preserves the same bytes and eligible contribution identity.
 
-Both staging and migrated prewrite require the existing scoped
-`MATHESIS_PAPER_SOURCE_TOKEN`. The child owning adapter receives it as `GH_TOKEN`
-with host `github.com`, without a publisher/login-token fallback. The current
-workflow supplies the fact-reader token only to staging; provisioning this same
-scoped capability for apply is a caller integration gate. This change does not
-edit workflow or App settings. The publisher does not reinstall `lean/` assets;
+Both staging and migrated prewrite require scoped source authority. The same
+Rust App client now renews the source installation using
+`MATHESIS_PAPER_SOURCE_APP_ID`, `MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID` and
+`MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY`; an existing source token remains usable
+for callers without App inputs. Partial/invalid App configuration or failed
+renewal fails explicitly and never falls back to that seed or a publisher/login
+token. The child owning adapter receives the selected source credential as
+`GH_TOKEN` with host `github.com`. The publish workflow exposes these inputs only
+to staging and apply. The publisher does not reinstall `lean/` assets;
 if owner template maintenance is needed, the owning `paper-init-at-location`
 interface retains the original registry and exact installed continuity bytes.
 
 The inspected owning contract is Core PR189 at immutable
-`cb5b77b6453942661fe34415fb21833e302534af`, specifically
+`a4b2a6f292829ecd8d0ea8bd5faa7902c2b46c6e`, specifically
 `docs/contract/36-paper-target-contributions.md`,
 `api/crates/layer2-core/src/model/paper_origin.rs` and the harness's
 `publisher.rs`, `paper.rs`, and `paper/install.rs`. It remains a candidate:

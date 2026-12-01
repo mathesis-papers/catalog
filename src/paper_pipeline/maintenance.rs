@@ -2,7 +2,37 @@
 //! The content-addressed branch and actual PR are recovery handles. No merge,
 //! approval, shared-request registration or credit authority lives here.
 use super::*;
+use crate::paper_targets::location::{self, RepositoryOrigin};
 type Entries = BTreeMap<String, (String, String)>;
+
+fn content(
+    api: &mut dyn Api,
+    repo: &str,
+    revision: &str,
+    path: &str,
+    missing: bool,
+) -> Result<Option<Vec<u8>>> {
+    let value = api.call(
+        "GET",
+        &format!("/repos/{repo}/contents/{path}?ref={revision}"),
+        None,
+        missing,
+    )?;
+    value
+        .map(|value| {
+            ensure(
+                value["type"] == "file" && value["encoding"] == "base64" && value["path"] == path,
+                "owner registry/continuity must be an ordinary Git blob",
+            )?;
+            let bytes = unb64(s(&value["content"]))?;
+            ensure(
+                bytes.len() <= 32 * 1024 * 1024 && value["sha"] == blob_sha(&bytes),
+                "owner registry/continuity blob differs",
+            )?;
+            Ok(bytes)
+        })
+        .transpose()
+}
 
 fn call(
     api: &mut dyn Api,
@@ -69,6 +99,15 @@ fn commit(
     base_tree: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<String> {
+    commit_with_parents(api, prefix, &[parent], base_tree, files)
+}
+fn commit_with_parents(
+    api: &mut dyn Api,
+    prefix: &str,
+    parents: &[&str],
+    base_tree: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+) -> Result<String> {
     let mut entries = Vec::new();
     for (path, bytes) in files {
         safe_path(path)?;
@@ -97,23 +136,86 @@ fn commit(
     )?
     .unwrap();
     full_sha(s(&tree["sha"]))?;
-    let commit=call(api,"POST",prefix,"git/commits",Some(&json!({"message":"Prepare exact paper target and independent source audit","tree":tree["sha"],"parents":[parent]})),false)?.unwrap();
+    let commit=call(api,"POST",prefix,"git/commits",Some(&json!({"message":"Prepare exact paper target and independent source audit","tree":tree["sha"],"parents":parents})),false)?.unwrap();
     full_sha(s(&commit["sha"]))?;
     Ok(s(&commit["sha"]).into())
 }
 
 pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Value> {
+    propose_using(api, run, audit, location::authenticate_repository_origin)
+}
+
+fn propose_using(
+    api: &mut dyn Api,
+    run: &Value,
+    audit: &[u8],
+    authenticate: impl FnOnce(&str, &Value, &Value, &str, Option<&[u8]>) -> Result<RepositoryOrigin>,
+) -> Result<Value> {
     let input = &run["identity"]["intake"];
-    let repo = s(&input["repository"]);
-    let prefix = format!("/repos/{repo}");
-    let info = api.call("GET", &prefix, None, false)?.unwrap();
+    let requested = s(&input["repository"]);
+    let info = match api.call("GET", &format!("/repos/{requested}"), None, false) {
+        Ok(Some(info)) => info,
+        // GitHub may redirect the original name to its numeric repository URL.
+        // Resolve that navigation with the scoped existing gh transport, then
+        // authenticate the installed continuity before using any write route.
+        Err(Error::Http {
+            status: 301 | 308, ..
+        }) => location::source_repository(
+            &crate::github::Http::new()?.paper_source_reader()?,
+            requested,
+        )?,
+        Ok(None) => return Err(Error::Invalid("missing paper repository".into())),
+        Err(error) => return Err(error),
+    };
     ensure(
-        info["full_name"] == repo
-            && info["default_branch"] == input["branch"]
+        info["default_branch"] == input["branch"]
             && info["private"] == false
             && info["archived"] == false,
         "paper maintenance requires its public active protected origin",
     )?;
+    let current = s(&info["full_name"]);
+    ensure(
+        matches(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", current),
+        "invalid paper maintenance navigation",
+    )?;
+    let reference = api
+        .call(
+            "GET",
+            &format!(
+                "/repos/{current}/git/ref/heads/{}",
+                urlpart(s(&input["branch"]))
+            ),
+            None,
+            false,
+        )?
+        .unwrap();
+    let revision = s(&reference["object"]["sha"]);
+    full_sha(revision)?;
+    let registry_bytes = content(
+        api,
+        current,
+        revision,
+        crate::paper_targets::REGISTRY,
+        false,
+    )?
+    .ok_or_else(|| Error::Invalid("missing installed paper registry".into()))?;
+    let registry: Value = serde_json::from_slice(&registry_bytes)?;
+    let installed = content(
+        api,
+        current,
+        revision,
+        crate::paper_targets::CONTINUITY_PATH,
+        true,
+    )?;
+    let origin = authenticate(requested, &registry, &info, revision, installed.as_deref())?;
+    ensure(
+        origin.origin() == requested
+            && registry["repository"] == run["registry"]["repository"]
+            && registry["branch"] == input["branch"],
+        "saved paper preparation differs from authenticated registry origin",
+    )?;
+    let repo = origin.current();
+    let prefix = format!("/repos/{repo}");
     let base = s(&input["base_revision"]);
     let branch = format!("mathesis/source-{}", &s(&run["key"])[..32]);
     let owner = repo.split('/').next().unwrap();
@@ -132,7 +234,7 @@ pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Va
     )?;
     if let Some(pr) = arr(&pulls).first() {
         ensure(
-            pr["base"]["repo"]["full_name"] == repo
+            origin.provider_matches(&pr["base"]["repo"])
                 && pr["base"]["ref"] == input["branch"]
                 && pr["head"]["ref"] == branch,
             "original maintenance PR identity differs",
@@ -143,13 +245,41 @@ pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Va
         }
     }
     let (base_tree, base_entries) = tree(api, &prefix, base)?;
+    // The owning checker requires maintenance ancestry at the trusted base.
+    // Only authenticated continuity permits integrating a retained pre-rename
+    // branch here. Arbitrary registry drift requires an explicit source repair.
+    let integrate = installed.is_some() && revision != base;
+    if integrate {
+        ensure(registry == run["registry"],
+            "paper registry advanced since original preparation; preserve the original operation and repair explicitly")?;
+    }
+    let (active_tree, active_entries) = if integrate {
+        tree(api, &prefix, revision)?
+    } else {
+        (base_tree.clone(), base_entries.clone())
+    };
+    if integrate {
+        ensure(
+            active_entries.get(crate::paper_targets::REGISTRY)
+                == Some(&("100644".into(), blob_sha(&registry_bytes)))
+                && active_entries.get(crate::paper_targets::CONTINUITY_PATH)
+                    == Some(&("100644".into(), blob_sha(installed.as_ref().unwrap()))),
+            "current maintenance tree differs from authenticated registry/continuity",
+        )?;
+    }
     let initial = bundle(run, None, audit)?;
     let path = format!("git/ref/heads/{branch}");
     let reference = call(api, "GET", &prefix, &path, None, true)?;
     let mut head = if let Some(reference) = reference {
         s(&reference["object"]["sha"]).to_owned()
     } else {
-        let head = commit(api, &prefix, base, &base_tree, &initial)?;
+        let head = commit(
+            api,
+            &prefix,
+            if integrate { revision } else { base },
+            &active_tree,
+            &initial,
+        )?;
         call(
             api,
             "POST",
@@ -168,7 +298,8 @@ pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Va
         // final review evidence can name that PR. Neither commit is admitted.
         let (_, entries) = tree(api, &prefix, &head)?;
         ensure(
-            entries == expected(&base_entries, &initial),
+            entries == expected(&base_entries, &initial)
+                || entries == expected(&active_entries, &initial),
             "existing preparation branch differs; preserve it",
         )?;
         call(api,"POST",&prefix,"pulls",Some(&json!({"title":format!("Prepare paper target {}",s(&input["target_id"])),
@@ -180,7 +311,7 @@ pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Va
         .filter(|n| *n > 0)
         .ok_or_else(|| Error::Invalid("missing actual maintenance PR number".into()))?;
     ensure(
-        pr["base"]["repo"]["full_name"] == repo
+        origin.provider_matches(&pr["base"]["repo"])
             && pr["base"]["ref"] == input["branch"]
             && pr["head"]["ref"] == branch
             && pr["head"]["sha"] == head,
@@ -193,12 +324,20 @@ pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Va
     }
     let final_files = bundle(run, Some(number), audit)?;
     let (head_tree, entries) = tree(api, &prefix, &head)?;
-    if entries != expected(&base_entries, &final_files) {
-        ensure(
-            entries == expected(&base_entries, &initial),
-            "owner branch has unrelated edits; do not overwrite",
-        )?;
-        let next = commit(api, &prefix, &head, &head_tree, &final_files)?;
+    if entries != expected(&active_entries, &final_files) {
+        let next = if entries == expected(&active_entries, &initial) {
+            commit(api, &prefix, &head, &head_tree, &final_files)?
+        } else {
+            ensure(
+                integrate
+                    && (entries == expected(&base_entries, &initial)
+                        || entries == expected(&base_entries, &final_files)),
+                "owner branch has unrelated edits; do not overwrite",
+            )?;
+            // Preserve the original branch commit as a parent, retain current
+            // continuity/controls, and reuse every original preparation byte.
+            commit_with_parents(api, &prefix, &[&head, revision], &active_tree, &final_files)?
+        };
         call(
             api,
             "PATCH",
@@ -225,6 +364,12 @@ mod tests {
         pull: Option<Value>,
         writes: usize,
         uncertain_update: bool,
+        info: Value,
+        registry: Value,
+        continuity: Option<Vec<u8>>,
+        revision: String,
+        requested: String,
+        parents: BTreeMap<String, Value>,
     }
     impl PaperApi {
         fn new() -> Self {
@@ -238,6 +383,12 @@ mod tests {
                 pull: None,
                 writes: 0,
                 uncertain_update: false,
+                info: json!({"id":123,"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
+                registry: json!({"schema":"mathesis.paper-targets.v1","repository":"fixture/paper","branch":"main"}),
+                continuity: None,
+                revision: "b".repeat(40),
+                requested: "fixture/paper".into(),
+                parents: BTreeMap::new(),
             }
         }
     }
@@ -249,17 +400,35 @@ mod tests {
             body: Option<&Value>,
             _: bool,
         ) -> Result<Option<Value>> {
-            let prefix = "/repos/fixture/paper";
+            let prefix = format!("/repos/{}", s(&self.info["full_name"]));
             if method != "GET" {
                 self.writes += 1;
             }
-            if path == prefix {
+            if path == prefix || path == format!("/repos/{}", self.requested) {
                 assert_eq!(method, "GET");
-                return Ok(Some(
-                    json!({"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
-                ));
+                return Ok(Some(self.info.clone()));
             }
             let path = path.strip_prefix(&format!("{prefix}/")).unwrap();
+            if method == "GET" && path == "git/ref/heads/main" {
+                return Ok(Some(json!({"object":{"sha":self.revision}})));
+            }
+            if method == "GET" && path.starts_with("contents/") {
+                let registry_path = crate::paper_targets::REGISTRY;
+                let continuity_path = crate::paper_targets::CONTINUITY_PATH;
+                let (file, reference) = path
+                    .strip_prefix("contents/")
+                    .unwrap()
+                    .split_once("?ref=")
+                    .unwrap();
+                assert_eq!(reference, self.revision);
+                let bytes = if file == registry_path {
+                    Some(packed(&self.registry))
+                } else {
+                    assert_eq!(file, continuity_path);
+                    self.continuity.clone()
+                };
+                return Ok(bytes.map(|bytes| json!({"type":"file","encoding":"base64","path":file,"content":b64(&bytes),"sha":blob_sha(&bytes)})));
+            }
             if path.starts_with("pulls?") {
                 let mut list = Vec::new();
                 if let Some(pull) = &self.pull {
@@ -310,6 +479,7 @@ mod tests {
             if method == "POST" && path == "git/commits" {
                 let id = sha(&packed(body))[..40].to_owned();
                 self.commits.insert(id.clone(), s(&body["tree"]).into());
+                self.parents.insert(id.clone(), body["parents"].clone());
                 return Ok(Some(json!({"sha":id})));
             }
             if method == "POST" && path == "git/refs" {
@@ -318,8 +488,8 @@ mod tests {
             }
             if method == "POST" && path == "pulls" {
                 assert_eq!(body["draft"], true);
-                let pull = json!({"number":3,"state":"open","merged":false,"merged_at":null,"html_url":"https://github.com/fixture/paper/pull/3",
-                    "head":{"ref":body["head"],"sha":self.head},"base":{"ref":"main","repo":{"full_name":"fixture/paper"}}});
+                let pull = json!({"number":3,"state":"open","merged":false,"merged_at":null,"html_url":format!("https://github.com/{}/pull/3",s(&self.info["full_name"])),
+                    "head":{"ref":body["head"],"sha":self.head},"base":{"ref":"main","repo":self.info}});
                 self.pull = Some(pull.clone());
                 return Ok(Some(pull));
             }
@@ -340,6 +510,7 @@ mod tests {
         let proposal =
             json!({"target":{"lean":"import Mathlib\ndef wishpool_target_prop : Prop := True\n"}});
         let run = json!({"key":"a".repeat(64),"identity":{"intake":{"repository":"fixture/paper","branch":"main","base_revision":"b".repeat(40),"target_id":"test"}},
+            "registry":{"repository":"fixture/paper","branch":"main"},
             "validation":{"state":"awaiting_pinned_elaboration_and_owner_review"},"audit":{"disposition":"supported"},"audit_sha256":sha(&audit),
             "proposal":proposal,"proposal_sha256":sha(&packed(&proposal)),"candidate_registry":{"targets":{"test":{"state":"ready","review":{}}}}});
         (run, audit)
@@ -392,6 +563,171 @@ mod tests {
             ("100644".into(), "f".repeat(40)),
         );
         assert!(propose(&mut api, &run, &audit).is_err());
+        assert_eq!(api.writes, writes);
+    }
+
+    fn location_packet() -> Value {
+        serde_json::from_str(include_str!(
+            "../../tests/fixtures/paper-targets/repository-location.json"
+        ))
+        .unwrap()
+    }
+    fn migrated(api: &mut PaperApi, packet: &Value) {
+        api.info = packet["repository"].clone();
+        api.info["private"] = json!(false);
+        api.info["archived"] = json!(false);
+        api.revision = s(&packet["checked_revision"]).into();
+        api.continuity = Some(s(&packet["merged_continuity"]).as_bytes().to_vec());
+        let mut entries = api.trees[&"c".repeat(40)].clone();
+        entries.insert(
+            crate::paper_targets::REGISTRY.into(),
+            ("100644".into(), blob_sha(&packed(&api.registry))),
+        );
+        entries.insert(
+            crate::paper_targets::CONTINUITY_PATH.into(),
+            ("100644".into(), blob_sha(api.continuity.as_ref().unwrap())),
+        );
+        api.commits.insert(api.revision.clone(), "e".repeat(40));
+        api.trees.insert("e".repeat(40), entries);
+    }
+    fn captured_propose(
+        api: &mut PaperApi,
+        run: &Value,
+        audit: &[u8],
+        packet: &Value,
+    ) -> Result<Value> {
+        propose_using(
+            api,
+            run,
+            audit,
+            |requested, registry, provider, revision, installed| {
+                RepositoryOrigin::captured(
+                    requested, registry, provider, revision, installed, packet,
+                )
+            },
+        )
+    }
+    #[test]
+    fn original_pre_rename_owner_operation_recovers_after_uncertain_write_and_repeats_without_authoring(
+    ) {
+        let packet = location_packet();
+        let (mut run, audit) = candidate();
+        let origin = s(&packet["continuity"]["origin_repository"]);
+        run["identity"]["intake"]["repository"] = json!(origin);
+        run["registry"] = serde_json::from_str(s(&packet["anchor_registry"])).unwrap();
+        let original_run = packed(&run);
+        let original_bundle = bundle(&run, Some(3), &audit).unwrap();
+        let mut api = PaperApi::new();
+        api.requested = origin.into();
+        api.info["full_name"] = json!(origin);
+        api.registry = run["registry"].clone();
+        api.uncertain_update = true;
+        assert!(matches!(
+            propose(&mut api, &run, &audit),
+            Err(Error::Uncertain(_))
+        ));
+        let writes = api.writes;
+        let original_pr = api.pull.clone();
+        let original_head = api.head.clone();
+        migrated(&mut api, &packet);
+        let recovered = captured_propose(&mut api, &run, &audit, &packet).unwrap();
+        assert_eq!(recovered["number"], 3);
+        assert_eq!(recovered["url"], original_pr.as_ref().unwrap()["html_url"]);
+        assert_ne!(api.head, original_head);
+        assert_eq!(
+            api.parents[api.head.as_ref().unwrap()],
+            json!([original_head, packet["checked_revision"]])
+        );
+        assert!(api.writes > writes);
+        let writes = api.writes;
+        assert_eq!(
+            captured_propose(&mut api, &run, &audit, &packet).unwrap(),
+            recovered
+        );
+        assert_eq!(api.writes, writes);
+        assert_eq!(packed(&run), original_run);
+        assert_eq!(bundle(&run, Some(3), &audit).unwrap(), original_bundle);
+    }
+    #[test]
+    fn migrated_maintenance_rejects_missing_expired_foreign_or_unadmitted_navigation_before_writes()
+    {
+        let packet = location_packet();
+        let (mut run, audit) = candidate();
+        run["identity"]["intake"]["repository"] = packet["continuity"]["origin_repository"].clone();
+        run["registry"] = serde_json::from_str(s(&packet["anchor_registry"])).unwrap();
+        for failure in ["missing", "expired", "foreign", "unadmitted"] {
+            let mut api = PaperApi::new();
+            api.requested = s(&run["identity"]["intake"]["repository"]).into();
+            api.registry = run["registry"].clone();
+            migrated(&mut api, &packet);
+            if failure == "foreign" {
+                api.info["id"] = json!(999);
+            }
+            if failure == "unadmitted" {
+                api.continuity = None;
+            }
+            let result = propose_using(
+                &mut api,
+                &run,
+                &audit,
+                |requested, registry, provider, revision, installed| {
+                    if failure == "missing" {
+                        return Err(Error::Dependency("missing scoped source credential".into()));
+                    }
+                    if failure == "expired" {
+                        return Err(Error::Invalid(
+                            "owning location authentication rejected expired credential".into(),
+                        ));
+                    }
+                    RepositoryOrigin::captured(
+                        requested, registry, provider, revision, installed, &packet,
+                    )
+                },
+            );
+            assert!(result.is_err(), "{failure}");
+            assert_eq!(api.writes, 0, "{failure}");
+        }
+    }
+
+    #[test]
+    fn new_migrated_maintenance_uses_current_base_and_preserves_continuity_and_original_packets() {
+        let packet = location_packet();
+        let (mut run, audit) = candidate();
+        run["identity"]["intake"]["repository"] = packet["continuity"]["origin_repository"].clone();
+        run["registry"] = serde_json::from_str(s(&packet["anchor_registry"])).unwrap();
+        run["candidate_registry"]["repository"] = run["registry"]["repository"].clone();
+        let original = packed(&run);
+        let mut api = PaperApi::new();
+        api.requested = s(&run["registry"]["repository"]).into();
+        api.registry = run["registry"].clone();
+        migrated(&mut api, &packet);
+        let outcome = captured_propose(&mut api, &run, &audit, &packet).unwrap();
+        assert_eq!(
+            outcome["url"],
+            format!(
+                "https://github.com/{}/pull/3",
+                s(&packet["repository"]["full_name"])
+            )
+        );
+        let entries = &api.trees[&api.commits[api.head.as_ref().unwrap()]];
+        assert_eq!(
+            entries[crate::paper_targets::CONTINUITY_PATH].1,
+            blob_sha(s(&packet["merged_continuity"]).as_bytes())
+        );
+        assert_eq!(
+            entries["lean/preparation/test/audit.json"].1,
+            blob_sha(&audit)
+        );
+        let writes = api.writes;
+        assert_eq!(
+            captured_propose(&mut api, &run, &audit, &packet).unwrap(),
+            outcome
+        );
+        assert_eq!(api.writes, writes);
+        assert_eq!(packed(&run), original);
+        api.registry["foreign_update"] = json!(true);
+        migrated(&mut api, &packet);
+        assert!(captured_propose(&mut api, &run, &audit, &packet).is_err());
         assert_eq!(api.writes, writes);
     }
 }

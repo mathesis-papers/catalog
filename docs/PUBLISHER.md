@@ -10,15 +10,22 @@ The workflow's phase-boundary App mints use `actions/create-github-app-token` pi
 `fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
 owner `mathesis-papers` with access to all repositories in that installation.
 After trusted builds/tests, a separate source-reader token is minted immediately
-before staging with only contents read (metadata read is implicit). The stage
-receives its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`; Rust restricts it
-to literal GET fact reads at `https://api.github.com`, refuses redirects, and
-leaves all public/raw/archive/DOI reads unauthenticated. Missing or unusable
+before staging with only contents read (metadata read is implicit). Staging and
+apply receive its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`, plus the same
+source installation ID, App ID and key through step-local
+`MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews this
+separate read-only permission profile before expiry, including during a staging
+or projection longer than one hour. Its fact reader permits only GET requests
+at `https://api.github.com` and refuses redirects. The existing scoped `gh`
+transport may resolve repository metadata navigation; only the owning
+`paper-location` check admits continuity. Public/raw/archive/DOI reads remain
+unauthenticated. Missing or unusable
 authority facts keep paper targets preparing. The collaborator-permission API
 requires metadata read, not administration; see [paper target admission](PAPER_TARGETS.md).
 This token covers only its `mathesis-papers` installation. Restricted authority
 facts in another organization require that organization's separate installation
-token; this workflow does not provision those credentials. Dry-run skips this mint.
+token; this workflow does not provision those credentials. Dry-run skips this
+mint and receives empty source App inputs, with no renewal or publication authority.
 
 The publication write token is minted **after** staging succeeds. It requests administration,
 contents, pull-requests, pages, workflows and issues write; metadata read is

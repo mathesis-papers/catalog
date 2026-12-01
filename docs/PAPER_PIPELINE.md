@@ -291,4 +291,25 @@ entry and durable per-target progression. Scheduling source selection/credit,
 enrolling exact paper archive editions, authenticating owner maintenance, running
 real CI and publishing/readback remain existing caller/owner responsibilities.
 No scheduled automatic whole-paper production or full GoalArtifact completion
-is claimed, and no workflow/runner/upstream change is introduced here.
+is claimed. The source-credential workflow adjustment covers existing publisher
+staging/apply only; it introduces no new scheduling, runner or upstream change.
+
+New intakes may name the exact admitted current repository when the immutable
+base includes `lean/repository-continuity.json`. That file supplies only a
+navigation hint: scoped provider reads and the owning `paper-location` command
+must authenticate the provider ID, protected owner admission, exact installed
+bytes and revision. Before creating a new plan, Rust binds its repository to the
+original scientific registry origin. This applies to both single-target and
+whole-paper input. Ordinary repositories and pure immutable loaders retain
+strict exact-name checks. Saved plans, requests, handoffs and candidate derivation
+are never renamed or regenerated.
+
+Owner maintenance resolves the current provider location before writing and
+recovers the original content-addressed branch/PR. A retained pre-enrollment
+branch may append a commit integrating the authenticated current trusted base,
+preserving the exact original proposal/audit/source files and current continuity.
+This requires an unchanged original registry and an exact known preparation
+tree; registry drift or unrelated branch edits require explicit repair. Original
+provider requests, operation keys, handoffs, receipts and credit remain intact;
+no author is restarted. The existing owner review, exact Lean CI and publication
+gates still apply. Missing/rejected source credentials cannot admit a migration.

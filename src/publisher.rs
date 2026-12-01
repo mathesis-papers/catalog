@@ -830,6 +830,7 @@ fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
 }
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
     let mut native_runtime = crate::book_runtime::Runtime::default();
+    let source_reader = Http::new()?.paper_source_reader()?;
     ensure(
         read(&stage.join("seal.json"))? == seal_files(stage)?,
         "staged bytes changed after validation",
@@ -941,7 +942,8 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 .get(crate::paper_targets::CONTINUITY_PATH)
                 .map(|entry| api.blob(repo, entry))
                 .transpose()?;
-            crate::paper_targets::authenticate_repository_origin(
+            crate::paper_targets::location::authenticate_repository_origin_using(
+                &source_reader,
                 &format!("{ORG}/{repo}"),
                 &registry,
                 &info,
