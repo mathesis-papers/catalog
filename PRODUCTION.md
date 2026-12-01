@@ -137,6 +137,13 @@ an unresolved stage; no request URL is invented.
    exposes them in Mathesis.
 
 The hourly publisher concurrency group also serializes material publication.
+Book publication and saved-material recovery use the same Rust deployment
+planner for the exact manuscript snapshot, admitted native layer and owned
+operational guides. Recovery still compares the complete planned tree and file
+modes with the actual remote tree; independent source, target, proof or workflow
+changes require their own integration. A parked recovery keeps its original
+diagnostic and single-use authorization; deploying a planner fix does not itself
+start another authoring operation or consume a new recovery authorization.
 Failed core public readback is retained in `paper-factory-receipts` and makes
 the run fail after independent material work finishes. It does not mark a
 paper published, waive a file or version check, or prevent other preserved

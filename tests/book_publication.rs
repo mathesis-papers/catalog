@@ -718,3 +718,84 @@ fn actual_book_updater_replays_publication_failure_and_rejects_base_customizatio
     let before: BTreeSet<_> = base.keys().collect();
     assert_eq!(before.len(), 337);
 }
+
+#[test]
+#[ignore = "requires the admitted native template and matching helper; source replay only, no rendering or provider writes"]
+fn ordinary_book_guidance_and_saved_recovery_share_one_exact_deployment_plan() {
+    use mathesis_catalog_control::guidance;
+    let f = capture();
+    let base = tree(&f, "base");
+    let old_replay = tree(&f, "current");
+    let template = std::path::PathBuf::from(
+        std::env::var("MATHESIS_NATIVE_TEMPLATE").expect("admitted template"),
+    );
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        f["template_commit"]
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    projection(&f, tmp.path());
+    let projected_front = format!("# Current SDK projection\n{}", guidance::SECTION);
+    atomic(&tmp.path().join("README.md"), projected_front.as_bytes()).unwrap();
+    atomic(&tmp.path().join("CONTRIBUTING.md"), guidance::CONTRIBUTING).unwrap();
+    write(&tmp.path().join(".mathesis/generated.json"), &json!({
+        "generated_paths":["README.md","CONTRIBUTING.md"],
+        "sha256":{"README.md":sha(projected_front.as_bytes()),"CONTRIBUTING.md":sha(guidance::CONTRIBUTING)}
+    })).unwrap();
+    let p = json!({"repository":f["repository"],"id":"khesin-li-2024-bipartite-encoder-equivalence","version":2});
+    let replay =
+        hosted::book_publication_tree(&base, s(&f["refs"]["base"]), &p, tmp.path(), &template)
+            .unwrap();
+    let readme = std::str::from_utf8(&replay["README.md"].0).unwrap();
+    assert!(!readme.starts_with("# Current SDK projection"));
+    assert!(readme.contains(guidance::SECTION));
+    assert_eq!(replay["CONTRIBUTING.md"].0, guidance::CONTRIBUTING);
+    let original_suffix =
+        &old_replay["README.md"].0[collection::front_prefix(&old_replay["README.md"].0)
+            .unwrap()
+            .len()..];
+    assert!(replay["README.md"].0.ends_with(original_suffix));
+    let remote = State {
+        branch: "main".into(),
+        parent: "a".repeat(40),
+        tree: String::new(),
+        entries: replay
+            .iter()
+            .map(|(n, (b, m))| {
+                (
+                    n.clone(),
+                    json!({"path":n,"type":"blob","mode":m,"sha":blob_sha(b)}),
+                )
+            })
+            .collect(),
+    };
+    assert!(
+        hosted::checked_book_rebase(&base, &old_replay, &remote).is_err(),
+        "the previous snapshot/runtime-only replay must reproduce the guide regression"
+    );
+    hosted::checked_book_rebase(&base, &replay, &remote).unwrap();
+    let changed: BTreeSet<_> = old_replay
+        .keys()
+        .chain(replay.keys())
+        .filter(|n| old_replay.get(*n) != replay.get(*n))
+        .map(|n| n.as_str())
+        .collect();
+    assert_eq!(
+        changed,
+        BTreeSet::from(["README.md", "CONTRIBUTING.md", ".mathesis/generated.json"])
+    );
+    for name in [
+        "lean/targets.json",
+        "lean/targets/new/Target.lean",
+        "lean/proofs/new/Solution.lean",
+        ".github/workflows/paper-proof.yml",
+        ".github/workflows/paper-publish.yml",
+    ] {
+        let mut advanced = remote.clone();
+        advanced.entries.insert(name.into(),json!({"path":name,"type":"blob","mode":"100644","sha":blob_sha(b"independent paper contribution")}));
+        assert!(
+            hosted::checked_book_rebase(&base, &replay, &advanced).is_err(),
+            "new paper-owned file {name} still needs independent integration"
+        );
+    }
+}
