@@ -110,7 +110,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
+        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage (disabled by default); resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -353,6 +353,9 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
 fn paper_pipeline_cli(a: &Args) -> Result<()> {
     use paper_pipeline::{whole, Checkpoints, Phase};
     let action = a.action()?;
+    if action == "reconcile" {
+        return whole_reconcile_cli(a);
+    }
     let whole_requested = a.flag("whole-paper") || a.optional("input").is_some();
     ensure(
         !whole_requested || a.optional("intake").is_none(),
@@ -600,6 +603,57 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         ledger.save(&run)?;
     }
     print(&serde_json::to_value(paper_pipeline::outcome(&run)?)?)
+}
+fn whole_reconcile_cli(a: &Args) -> Result<()> {
+    ensure(
+        a.optional("input").is_none()
+            && a.optional("intake").is_none()
+            && a.optional("paper-repository").is_none()
+            && !a.flag("rehearsal"),
+        "ordinary reconciliation consumes production Ledger and published source facts only",
+    )?;
+    let root = a.root()?;
+    let config = read(&root.join("production.json"))?;
+    // Disabled/dry-run must not require a credential, provider, source clone,
+    // shared Ledger or an installed native proof harness.
+    if let Some(skipped) = paper_pipeline::reconcile::skip(&config, a.flag("apply")) {
+        return print(&skipped);
+    }
+    let stage = a.path("stage")?;
+    let work = a.path("workspace")?;
+    ensure(
+        !work.starts_with(&stage),
+        "whole caller workspace must be outside the sealed publisher stage",
+    )?;
+    let http = Http::new()?;
+    let mut sources = crate::paper_targets::whole_source::PublishedSources::new(
+        &stage,
+        read(&root.join("publisher.json"))?,
+        http.clone(),
+    )?;
+    let mut api = Github::environment()?;
+    // Missing/unsupported saved execution is reported by the caller as an
+    // actionable wait. Never substitute local Codex or change its workspace.
+    let mut cma = Cma::environment().ok();
+    let workspace = hosted::workspaces()
+        .ok()
+        .and_then(|m| m.get("collection").cloned())
+        .unwrap_or_default();
+    let feed = read(&stage.join("output/site").join(crate::paper_targets::FEED))?;
+    let controls = paper_pipeline::reconcile::Controls {
+        apply: true,
+        work: &work,
+        workspace: &workspace,
+        feed: &feed,
+    };
+    print(&paper_pipeline::reconcile::reconcile(
+        &mut api,
+        cma.as_mut().map(|p| p as &mut dyn Provider),
+        &mut sources,
+        &config,
+        &controls,
+        &http,
+    )?)
 }
 fn request_cli(a: &Args) -> Result<()> {
     match a.action()? {

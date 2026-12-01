@@ -20,6 +20,7 @@ use std::{
 use wait_timeout::ChildExt;
 
 mod maintenance;
+pub mod reconcile;
 #[cfg(test)]
 mod tests;
 pub mod whole;

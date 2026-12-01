@@ -3,6 +3,7 @@
 require 'yaml'
 require 'tempfile'
 require 'open3'
+require 'json'
 workflow = YAML.load_file('.github/workflows/publish.yml')
 triggers = workflow['on'] || workflow[true] # YAML 1.1 treats "on" as a boolean.
 raise 'hourly + manual triggers required' unless triggers['schedule'] == [{'cron' => '23 * * * *'}] && triggers.key?('workflow_dispatch')
@@ -50,7 +51,7 @@ stage_source_env = source_env.merge(
 )
 raise 'source credentials must be scoped to staging/apply and absent in dry-run' unless
   publisher_steps.fetch(stage_index).fetch('env') == stage_source_env &&
-  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection]
+  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection whole_reconcile]
 %w[app app_no_issues].each do |id|
   index = publisher_steps.index { |step| step['id'] == id }
   raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
@@ -80,6 +81,28 @@ raise 'probe job must remain token-free' if workflow['jobs']['material-access'][
   step.fetch('uses', '').include?('create-github-app-token') ||
     step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') }
 }
+whole_index = publisher_steps.index { |step| step['id'] == 'whole_app' }
+whole_mint = publisher_steps.fetch(whole_index)
+whole = publisher_steps.fetch(whole_index + 1)
+whole_gate = "${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}"
+raise 'whole caller must follow ordinary publication and use a fresh scoped token' unless
+  whole_index > readback_index && whole['id'] == 'whole_reconcile' &&
+  whole_mint['if'] == whole_gate && whole_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
+  whole_mint['with'] == token_inputs.merge('permission-contents' => 'write', 'permission-pull-requests' => 'write') &&
+  !whole_mint['continue-on-error'] && whole['if'] == "${{ !cancelled() && steps.stage.outcome == 'success' }}"
+whole_env = whole.fetch('env')
+raise 'whole dry-run must have no provider/write/source secret capability' unless
+  whole_env['PUBLISHER_TOKEN'] == '${{ steps.whole_app.outputs.token }}' &&
+  whole_env['WHOLE_EFFECTS'] == "${{ !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}" &&
+  whole_env['MATHESIS_PAPER_SOURCE_APP_ID'] == "${{ steps.whole_app.outputs.token && vars.MATHESIS_APP_ID || '' }}" &&
+  whole_env['MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID'] == '${{ steps.whole_app.outputs.installation-id }}' &&
+  whole_env['MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY'] == "${{ steps.whole_app.outputs.token && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}" &&
+  whole_env['CMA_TOKEN'] == "${{ steps.whole_app.outputs.token && secrets.MATHESIS_MATERIALS_CMA_TOKEN || '' }}" &&
+  whole['run'].include?('scripts/catalog-control paper-pipeline reconcile') &&
+  whole['run'].include?('if [ "$WHOLE_EFFECTS" = true ]; then') && whole['run'].include?('mode+=(--apply)')
+production = JSON.parse(File.read('production.json'))
+raise 'unaccepted whole-paper paid admission must remain disabled' unless
+  production.fetch('whole_paper') == {'enabled' => false, 'new_admissions' => false, 'backend' => 'cma'}
 fresh_callers = {
   'curation_app' => ['Prepare the whole canonical queue and resume target operations',
                      {'permission-contents' => 'write', 'permission-pull-requests' => 'write'}],

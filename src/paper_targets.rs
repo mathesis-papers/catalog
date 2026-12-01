@@ -24,6 +24,7 @@ mod auth_tests;
 mod history_tests;
 pub(crate) mod location;
 mod source_admission;
+pub(crate) mod whole_source;
 use location::RepositoryOrigin;
 pub(crate) use location::CONTINUITY_PATH;
 
@@ -146,6 +147,30 @@ fn git(repo: &Path, args: &[&str]) -> Result<String> {
     command.extend(args);
     cmd(&command, Some(repo))
 }
+/// Shared immutable Git loader for target discovery and ordinary source intake.
+fn immutable_repository(repo: &str, revision: &str) -> Result<(tempfile::TempDir, PathBuf)> {
+    ensure(repository(repo), "invalid immutable paper repository")?;
+    full_sha(revision)?;
+    let temp = tempfile::tempdir()?;
+    let checkout = temp.path().join("repo.git");
+    git(
+        temp.path(),
+        &[
+            "clone",
+            "--bare",
+            "--filter=blob:none",
+            "--no-tags",
+            &format!("https://github.com/{repo}.git"),
+            local_path(&checkout)?,
+        ],
+    )?;
+    git(
+        &checkout,
+        &["cat-file", "-e", &format!("{revision}^{{commit}}")],
+    )?;
+    Ok((temp, checkout))
+}
+
 fn harness() -> Result<PathBuf> {
     let bin = std::env::var_os("MATHESIS_PROOF_HARNESS_BINARY").ok_or_else(|| {
         Error::Dependency("paper targets require the publisher's pinned proof harness".into())
@@ -890,6 +915,62 @@ fn source_bound_rows(
     Ok(rows)
 }
 
+/// The same protected owner checker/workflow gate also applies to an empty
+/// installed registry. Target discovery is not a capability attestation.
+fn protected_preparation_policy(
+    http: &Http,
+    repo: &str,
+    head: &str,
+    manifest: &Value,
+    reference: &Value,
+    config: &Value,
+) -> Result<()> {
+    protected_preparation_policy_using(
+        repo,
+        head,
+        manifest,
+        reference,
+        config,
+        |checker| admitted_checker(http, config, checker),
+        |repository, revision, path| raw(http, repository, revision, path),
+    )
+}
+
+fn protected_preparation_policy_using(
+    repo: &str,
+    head: &str,
+    manifest: &Value,
+    reference: &Value,
+    config: &Value,
+    mut checker: impl FnMut(&Value) -> Result<bool>,
+    mut read: impl FnMut(&str, &str, &str) -> Result<Option<Vec<u8>>>,
+) -> Result<()> {
+    ensure(
+        reference["protected"] == true && checker(&manifest["harness_revision"])?,
+        "paper target policy not bound to admitted checker",
+    )?;
+    let revision = s(&manifest["harness_revision"]);
+    for (path, template) in [
+        (WORKFLOW, "proof.yml"),
+        (".github/workflows/paper-publish.yml", "publish.yml"),
+    ] {
+        let expected = read(
+            s(&config["mathesis_repository"]),
+            revision,
+            &format!("sdk/proof-harness/templates/paper/{template}"),
+        )?
+        .ok_or_else(|| Error::Invalid("admitted paper workflow template missing".into()))?;
+        let expected = std::str::from_utf8(&expected)
+            .map_err(|_| Error::Invalid("invalid admitted workflow".into()))?
+            .replace("__HARNESS_REVISION__", revision);
+        ensure(
+            read(repo, head, path)?.is_some_and(|b| b == expected.as_bytes()),
+            "paper workflow differs from admitted template",
+        )?;
+    }
+    Ok(())
+}
+
 fn inspect(
     http: &Http,
     repo: &str,
@@ -965,20 +1046,7 @@ fn inspect(
     // Even preparing rows must have an exact source and target in the pinned
     // repository history. Invalid Git bindings are reported as pending only.
     let bin = harness()?;
-    let temp = tempfile::tempdir()?;
-    let checkout = temp.path().join("repo.git");
-    let clone_url = format!("https://github.com/{repo}.git");
-    git(
-        temp.path(),
-        &[
-            "clone",
-            "--bare",
-            "--filter=blob:none",
-            "--no-tags",
-            &clone_url,
-            local_path(&checkout)?,
-        ],
-    )?;
+    let (temp, checkout) = immutable_repository(repo, head)?;
     git(
         &checkout,
         &[
@@ -1002,33 +1070,7 @@ fn inspect(
     let mut proof_prs = BTreeSet::new();
     let mut elaboration = None;
     let inspect = (|| -> Result<()> {
-        ensure(
-            reference["protected"] == true
-                && admitted_checker(http, config, &manifest["harness_revision"])?,
-            "paper target policy not bound to admitted checker",
-        )?;
-        // The installed workflow comes from the same trusted harness commit.
-        let harness_rev = s(&manifest["harness_revision"]);
-        // A checked target registry alone does not establish the CI policy.
-        for (path, template) in [
-            (WORKFLOW, "proof.yml"),
-            (".github/workflows/paper-publish.yml", "publish.yml"),
-        ] {
-            let expected = raw(
-                http,
-                s(&config["mathesis_repository"]),
-                harness_rev,
-                &format!("sdk/proof-harness/templates/paper/{template}"),
-            )?
-            .ok_or_else(|| Error::Invalid("admitted paper workflow template missing".into()))?;
-            let expected = std::str::from_utf8(&expected)
-                .map_err(|_| Error::Invalid("invalid admitted workflow".into()))?
-                .replace("__HARNESS_REVISION__", harness_rev);
-            ensure(
-                raw(http, repo, head, path)?.is_some_and(|b| b == expected.as_bytes()),
-                "paper workflow differs from admitted template",
-            )?;
-        }
+        protected_preparation_policy(http, repo, head, &manifest, &reference, config)?;
         for id in rows.keys() {
             if targets[id]["state"] != "ready" {
                 continue;

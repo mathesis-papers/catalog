@@ -113,7 +113,7 @@ pub fn resources(execution: &Value) -> Result<Value> {
 }
 
 /// Git reads only. No checkout, filters, hooks, candidate execution or writes.
-fn blob(repo: &Path, revision: &str, path: &str, cap: usize) -> Result<Vec<u8>> {
+pub(crate) fn blob(repo: &Path, revision: &str, path: &str, cap: usize) -> Result<Vec<u8>> {
     full_sha(revision)?;
     safe_path(path)?;
     let tree = cmd(&["git", "ls-tree", revision, "--", path], Some(repo))?;

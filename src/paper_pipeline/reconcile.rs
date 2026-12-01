@@ -1,0 +1,375 @@
+//! Ordinary consumer of existing source facts, Ledger and paper pipeline APIs.
+//! No queue, provider identity, admission policy, feed writer or graph import.
+use super::*;
+use crate::{doi::Fetch, github::Ledger};
+use std::collections::BTreeSet;
+
+/// Fact acquisition is replaceable for controlled caller tests. Production
+/// uses the frozen publisher projection and scoped App source reader.
+pub trait Sources {
+    fn candidates(&mut self) -> Result<Vec<Value>>;
+    fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool>;
+    fn plan(&mut self, candidate: &Value) -> Result<Value>;
+    fn repository(&mut self, original: &Value) -> Result<PathBuf>;
+}
+
+pub struct Controls<'a> {
+    pub apply: bool,
+    pub work: &'a Path,
+    pub workspace: &'a str,
+    pub feed: &'a Value,
+}
+
+pub fn source_identity(work: &Value) -> Result<Value> {
+    ensure(
+        work["publication"] == "public"
+            && work["license"] == "CC-BY-4.0"
+            && !s(&work["work"]).is_empty()
+            && work["current_version"].as_u64().is_some_and(|v| v > 0)
+            && matches(r"^[a-f0-9]{64}$", s(&work["source"]["sha256"])),
+        "eligible exact published work/version/source facts missing",
+    )?;
+    Ok(
+        json!({"work":work["work"],"version":work["current_version"],
+        "source_archive_sha256":work["source"]["sha256"]}),
+    )
+}
+
+pub fn skip(config: &Value, apply: bool) -> Option<Value> {
+    let status = if !apply {
+        "skipped_dry_run"
+    } else if config["enabled"] != true || config["whole_paper"]["enabled"] != true {
+        "skipped_disabled"
+    } else {
+        return None;
+    };
+    Some(
+        json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":status,
+        "provider_calls":0,"new_admissions":false,"proof_credit":false}),
+    )
+}
+
+// Recovery may read the original intent/output even with fresh admission off.
+// All new paid stages, including delayed children of an old parent, still go
+// through the existing atomic Ledger::admit. There is no capacity precheck race.
+struct Admissions<'a, 'b> {
+    ledger: &'a mut Ledger<'b>,
+    enabled: bool,
+}
+impl Checkpoints for Admissions<'_, '_> {
+    fn get(&mut self, key: &str) -> Result<Option<Value>> {
+        self.ledger.get(key)
+    }
+    fn jobs(&mut self) -> Result<Vec<Value>> {
+        self.ledger.jobs()
+    }
+    fn create(&mut self, state: &Value) -> Result<()> {
+        self.ledger.create(state)
+    }
+    fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
+        if self.enabled {
+            self.ledger.admit(state, capacity)
+        } else {
+            Ok(false)
+        }
+    }
+    fn save(&mut self, state: &Value) -> Result<()> {
+        self.ledger.save(state)
+    }
+    fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
+        self.ledger.get_bytes(path)
+    }
+    fn preserve(&mut self, state: &Value, path: &str, bytes: &[u8]) -> Result<()> {
+        self.ledger
+            .put(state, BTreeMap::from([(path.into(), bytes.to_vec())]))
+    }
+}
+
+fn backend(run: &Value, jobs: &[Value], workspace: &str) -> Result<(String, String)> {
+    let mut pins = BTreeSet::new();
+    if let (Some(backend), Some(workspace)) = (
+        run["execution_backend"].as_str(),
+        run["execution_workspace"].as_str(),
+    ) {
+        pins.insert((backend.to_owned(), workspace.to_owned()));
+    }
+    // Older per-target runs bind execution in their original operations.
+    for op in jobs {
+        let owned = op["kind"] == OPERATION && op["identity"]["run"] == run["key"];
+        if owned {
+            pins.insert((
+                s(&op["execution_backend"]).into(),
+                s(&op["request"]["workspace_id"]).into(),
+            ));
+        }
+    }
+    ensure(
+        pins.len() <= 1,
+        "original backend/workspace pins conflict; recover original jobs",
+    )?;
+    let (backend, saved_workspace) = pins.into_iter().next().ok_or_else(|| {
+        Error::Dependency(
+            "original execution pins absent; do not choose a replacement backend".into(),
+        )
+    })?;
+    ensure(backend == "cma" && saved_workspace == workspace,
+        "original backend/workspace unavailable on this host; retain original handles and use its compatible worker (never switch to CMA)")?;
+    Ok((backend, saved_workspace))
+}
+
+fn finish_child(
+    child: &mut Value,
+    ledger: &mut Ledger<'_>,
+    controls: &Controls<'_>,
+    fetch: &dyn Fetch,
+) -> Result<()> {
+    if matches!(
+        s(&child["phase"]),
+        "awaiting_owner_admission" | "awaiting_elaboration" | "awaiting_discovery"
+    ) {
+        let intake = &child["identity"]["intake"];
+        let identity = format!("{}/{}", s(&intake["repository"]), s(&intake["target_id"]));
+        if arr(&controls.feed["targets"])
+            .iter()
+            .any(|r| r["identity"] == identity)
+        {
+            // Only consume the ordinary sealed publisher's output and actual
+            // feed/API readback. No local packet can certify owner/CI readiness.
+            observe_feed(child, controls.feed)?;
+            if child["phase"] != "stale_source" {
+                readback(child, fetch)?;
+            }
+            ledger.save(child)?;
+        }
+    }
+    if child["phase"] == "awaiting_owner_admission" {
+        let destination = controls
+            .work
+            .join("owner-maintenance")
+            .join(s(&child["key"]));
+        stage_bundle(child, ledger, &destination)?;
+        let audit = original_audit(child, ledger)?;
+        // propose owns protected owner navigation, exact original packet
+        // staging and draft-PR recovery. It never approves/merges maintenance.
+        propose(child, ledger.api, &audit)?;
+        ledger.save(child)?;
+    }
+    Ok(())
+}
+
+fn advance_original(
+    run: &mut Value,
+    ledger: &mut Ledger<'_>,
+    sources: &mut dyn Sources,
+    provider: &mut Option<&mut dyn Provider>,
+    config: &Value,
+    controls: &Controls<'_>,
+    fetch: &dyn Fetch,
+) -> Result<()> {
+    // Completed children and prepared owner packets do not need the producer
+    // backend merely to observe/propose their existing valid output.
+    if run["kind"] == KIND
+        && matches!(
+            s(&run["phase"]),
+            "awaiting_owner_admission"
+                | "awaiting_elaboration"
+                | "awaiting_discovery"
+                | "published"
+                | "requires_source_revision"
+        )
+    {
+        return finish_child(run, ledger, controls, fetch);
+    }
+    if run["kind"] == whole::KIND
+        && matches!(
+            s(&run["phase"]),
+            "candidate_intake_complete" | "requires_source_revision"
+        )
+    {
+        return Ok(());
+    }
+    let jobs = ledger.jobs()?;
+    let (backend, workspace) = backend(run, &jobs, controls.workspace)?;
+    ensure(
+        provider.is_some(),
+        "original CMA adapter/configuration unavailable; retain the original intent and handles",
+    )?;
+    let execution = Execution {
+        backend: &backend,
+        workspace: &workspace,
+        work: controls.work,
+        capacity: Some(
+            config["authoring_concurrency"]
+                .as_u64()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| Error::Invalid("shared authoring capacity missing".into()))?,
+        ),
+    };
+    let repo = if run["kind"] == whole::KIND {
+        Some(sources.repository(run)?)
+    } else {
+        None
+    };
+    {
+        let mut gated = Admissions {
+            ledger,
+            enabled: config["whole_paper"]["new_admissions"] == true,
+        };
+        let p = provider.as_mut().map(|p| &mut **p as &mut dyn Provider);
+        if run["kind"] == whole::KIND {
+            whole::advance(run, repo.as_deref(), &mut gated, p, &execution)?;
+        } else {
+            advance(run, &mut gated, p, &execution)?;
+        }
+    }
+    if run["kind"] == whole::KIND {
+        if let Some(key) = run["active_child"].as_str() {
+            let mut child = ledger.get(key)?.ok_or_else(|| {
+                Error::Dependency("original child absent; recover it without replacement".into())
+            })?;
+            finish_child(&mut child, ledger, controls, fetch)?;
+            whole::observe_child(run, &child)?;
+            ledger.save(run)?;
+        }
+    } else {
+        finish_child(run, ledger, controls, fetch)?;
+    }
+    Ok(())
+}
+
+pub fn reconcile(
+    api: &mut dyn Api,
+    mut provider: Option<&mut dyn Provider>,
+    sources: &mut dyn Sources,
+    config: &Value,
+    controls: &Controls<'_>,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    if let Some(skipped) = skip(config, controls.apply) {
+        return Ok(skipped);
+    }
+    let mut ledger = Ledger::new(api, s(&config["state_repository"]))?;
+    // Enumeration MUST precede candidate acquisition/planning, including old
+    // records created before this adapter. Unknown/opaque records stay intact.
+    let originals = ledger.jobs()?;
+    let mut reports = Vec::new();
+    for op in originals.iter().filter(|r| r["kind"] == OPERATION) {
+        if !originals.iter().any(|r| {
+            r["key"] == op["identity"]["run"] && (r["kind"] == KIND || r["kind"] == whole::KIND)
+        }) {
+            reports.push(json!({"key":op["key"],"status":"actionable_wait",
+                "gap":"Recover the original missing parent checkpoint; retain this operation/source/request/handles without reauthoring or graph adoption."}));
+        }
+    }
+    for kind in [KIND, whole::KIND] {
+        for saved in originals.iter().filter(|r| r["kind"] == kind) {
+            let mut run = ledger.get(s(&saved["key"]))?.ok_or_else(|| {
+                Error::Dependency("enumerated original checkpoint missing".into())
+            })?;
+            let result = advance_original(
+                &mut run,
+                &mut ledger,
+                sources,
+                &mut provider,
+                config,
+                controls,
+                fetch,
+            );
+            reports.push(json!({"key":saved["key"],"status":if result.is_ok(){"resumed_original"}else{"actionable_wait"},
+                "phase":run["phase"],"gap":result.err().map(|e| e.to_string())}));
+        }
+    }
+    // A failed original enumeration/recovery is never a fresh-source trigger.
+    // At most one new whole source per serialized ordinary invocation.
+    let candidates = match sources.candidates() {
+        Ok(rows) => rows,
+        Err(error) => {
+            return Ok(json!({"schema":"mathesis.whole-paper-reconciliation.v1",
+            "status":"source_facts_gap","originals":reports,"gap":error.to_string(),"proof_credit":false}))
+        }
+    };
+    let mut fresh = Vec::new();
+    for candidate in candidates {
+        let mut created = false;
+        let attempt = (|| -> Result<Value> {
+            let identity = source_identity(&candidate)?;
+            // Exact published bindings precede legacy member comparison, so
+            // recovery does not need current navigation/policy just to dedup an
+            // already bound source after an unrelated deployment.
+            let source_jobs = || {
+                originals.iter().filter(|r| {
+                    r["kind"] == KIND || r["kind"] == whole::KIND || r["kind"] == OPERATION
+                })
+            };
+            for original in source_jobs()
+                .filter(|r| r["published_source"].is_object())
+                .chain(source_jobs().filter(|r| !r["published_source"].is_object()))
+            {
+                if sources.same_source(&candidate, original)? {
+                    return Ok(
+                        json!({"source":identity,"status":"retained_original","key":original["key"]}),
+                    );
+                }
+            }
+            if config["whole_paper"]["new_admissions"] != true {
+                return Ok(json!({"source":identity,"status":"skipped_new_admissions_disabled"}));
+            }
+            ensure(
+                config["whole_paper"]["backend"] == "cma",
+                "new whole source requires the existing configured CMA adapter",
+            )?;
+            ensure(
+                provider.is_some() && !controls.workspace.is_empty(),
+                "configured provider/workspace capability missing; no new whole job admitted",
+            )?;
+            let mut run = sources.plan(&candidate)?;
+            ensure(
+                run["kind"] == whole::KIND,
+                "source loader did not return an existing whole plan",
+            )?;
+            // Base/registry/policy are deliberately absent from this binding.
+            // Ledger::jobs, rather than another dedup store, preserves it.
+            run["published_source"] = identity.clone();
+            run["execution_backend"] = json!("cma");
+            run["execution_workspace"] = json!(controls.workspace);
+            if let Some(existing) = ledger.get(s(&run["key"]))? {
+                ensure(
+                    existing["plan"] == run["plan"],
+                    "same-key original plan differs",
+                )?;
+                return Ok(
+                    json!({"source":identity,"status":"retained_original","key":existing["key"]}),
+                );
+            }
+            ledger.create(&run)?;
+            created = true;
+            advance_original(
+                &mut run,
+                &mut ledger,
+                sources,
+                &mut provider,
+                config,
+                controls,
+                fetch,
+            )?;
+            Ok(
+                json!({"source":identity,"status":"selected_new_source","key":run["key"],"phase":run["phase"]}),
+            )
+        })();
+        fresh.push(attempt.unwrap_or_else(|error| {
+            json!({"work":candidate["work"],
+            "status":"source_or_capability_gap","gap":error.to_string()})
+        }));
+        if created {
+            break;
+        }
+    }
+    Ok(
+        json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":"reconciled",
+        "originals":reports,"sources":fresh,"new_admissions":config["whole_paper"]["new_admissions"] == true,
+        "publication":"ordinary_sealed_publisher","proof_credit":false}),
+    )
+}
+
+#[cfg(test)]
+mod tests;
