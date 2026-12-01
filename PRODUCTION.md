@@ -144,6 +144,17 @@ modes with the actual remote tree; independent source, target, proof or workflow
 changes require their own integration. A parked recovery keeps its original
 diagnostic and single-use authorization; deploying a planner fix does not itself
 start another authoring operation or consume a new recovery authorization.
+Saved-source preparation can select the publisher stage's exact clean template
+after checking its seal, current controls, work/version and renderer inputs
+against the admitted production template. The original Git checkout stays
+pristine; import and adaptation use a disposable authored copy. An older pack
+may omit files that the original publication later added. Only unchanged tracked
+originals at the bound source revision are retained, with their hashes and modes
+listed in the adaptation receipt as import-time provenance. Incoming changes
+still pass source, template and pin checks. Stage, template and source bindings
+must agree in fresh host QA, the adaptation and the publication receipt; an old
+QA record cannot be relabelled for a new template. Parked job transitions remain
+subject to the SDK's recovery policy.
 Failed core public readback is retained in `paper-factory-receipts` and makes
 the run fail after independent material work finishes. It does not mark a
 paper published, waive a file or version check, or prevent other preserved
