@@ -531,6 +531,301 @@ fn dependencies_order_candidates_and_owner_gate_prevents_sibling_registry_overwr
 }
 
 #[test]
+fn shared_clause_candidates_advance_serially_and_preserve_the_first_admitted_target() {
+    let (plan, inventory) = source::tests::shared_conclusions(&super::super::resources());
+    let proposal = serde_json::to_vec_pretty(&inventory).unwrap();
+    let audit = serde_json::to_vec_pretty(&source::tests::audit(&plan, &proposal)).unwrap();
+    let handoff = source::validate(&plan, &proposal, &audit).unwrap();
+    assert_eq!(
+        candidate_order(&handoff),
+        vec!["least-extension", "fixed-join"]
+    );
+    assert_eq!(
+        serde_json::to_value(&handoff.candidates[0].clauses).unwrap(),
+        serde_json::to_value(&handoff.candidates[1].clauses).unwrap()
+    );
+    let mut provider = Replay::new(&plan, proposal.clone(), audit.clone());
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    let mut planned = Vec::new();
+    advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |intake| {
+            planned.push(intake.target_id.clone());
+            let mut child = child_plan(&plan, intake)?;
+            // Transport fixture of an existing admission gate, not an audit or CI.
+            child["phase"] = json!("awaiting_owner_admission");
+            Ok(child)
+        },
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "awaiting_owner_admission");
+    assert_eq!(planned.len(), 1);
+    assert_eq!(run["children"].as_array().unwrap().len(), 1);
+    let original_handoff = store.bytes(s(&run["handoff_path"])).unwrap().unwrap();
+    let original_requests = provider.creates.clone();
+    assert_eq!(original_requests.len(), 2); // independent full-source operations
+    advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("the first owner gate must finish before any sibling is planned"),
+    )
+    .unwrap();
+    assert_eq!(run["children"].as_array().unwrap().len(), 1);
+
+    let first_key = s(&run["active_child"]).to_owned();
+    let mut first = store.get(&first_key).unwrap().unwrap();
+    let first_id = s(&first["identity"]["intake"]["target_id"]).to_owned();
+    // Only the existing publisher can establish this state in production.
+    first["phase"] = json!("published");
+    first["publication"] = json!({"state":"ready","registry_revision":"d".repeat(40)});
+    first["proposal"] =
+        json!({"target":{"target_digest":sha(b"fixture first admitted target bytes")}});
+    store.save(&first).unwrap();
+    let admitted = json!({"kind":first["identity"]["intake"]["kind"],
+        "target_digest":first["proposal"]["target"]["target_digest"],
+        "source":first["identity"]["intake"]["source"],"state":"ready"});
+    let mut next_registry = plan.registry.clone();
+    next_registry["targets"][&first_id] = admitted.clone();
+    let published_registry = next_registry.clone();
+    advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |intake| {
+            assert_eq!(intake.base_revision, "d".repeat(40));
+            assert_ne!(intake.target_id, first_id);
+            // The real planner rejects an ID already in the published base. Use
+            // that same condition before loading this immutable registry fixture.
+            assert!(next_registry["targets"].get(&intake.target_id).is_none());
+            planned.push(intake.target_id.clone());
+            let mut child = super::super::loaded_plan(
+                intake,
+                plan.sources[0].text.clone(),
+                next_registry.clone(),
+                &packed(&next_registry),
+            )?;
+            child["phase"] = json!("awaiting_owner_admission");
+            Ok(child)
+        },
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "awaiting_owner_admission");
+    assert_eq!(planned.len(), 2);
+    assert_ne!(planned[0], planned[1]);
+    assert_eq!(run["children"].as_array().unwrap().len(), 2);
+    let second_key = s(&run["active_child"]).to_owned();
+    assert_ne!(first_key, second_key);
+    let mut second = store.get(&second_key).unwrap().unwrap();
+    assert_eq!(second["registry"], published_registry);
+    assert_eq!(second["registry"]["targets"][&first_id], admitted);
+    assert_eq!(
+        second["registry"]["targets"]["intersections"],
+        plan.registry["targets"]["intersections"]
+    );
+    assert_eq!(store.get(&first_key).unwrap().unwrap(), first);
+    // The second child also waits at its own original owner/CI/publication gate.
+    advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("resume the two original children, never replace them"),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "awaiting_owner_admission");
+    second["phase"] = json!("published");
+    second["publication"] = json!({"state":"ready","registry_revision":"e".repeat(40)});
+    store.save(&second).unwrap();
+    let result = advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("all candidates already have original child links"),
+    )
+    .unwrap();
+    assert_eq!(result.state, Phase::CandidateIntakeComplete);
+    assert!(run["active_child"].is_null());
+    assert_eq!(store.get(&first_key).unwrap().unwrap(), first);
+    assert_eq!(store.get(&second_key).unwrap().unwrap(), second);
+    assert_eq!(
+        store.bytes(s(&run["handoff_path"])).unwrap().unwrap(),
+        original_handoff
+    );
+    assert_eq!(provider.creates, original_requests);
+    for (stage, name, original) in [
+        (Stage::Proposal, "whole-paper-proposal", proposal),
+        (Stage::Audit, "whole-paper-audit", audit),
+    ] {
+        let op = store
+            .get(&source::operation_key(&plan, stage))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            store.bytes(&output_path(&op, name)).unwrap().unwrap(),
+            original
+        );
+    }
+    assert_eq!(
+        run["handoff"]["candidates"][0]["intake"]["base_revision"],
+        plan.input.base_revision
+    );
+    assert_eq!(
+        run["children"][1]["intake"]["base_revision"],
+        "d".repeat(40)
+    );
+    assert_eq!(run["proof_credit"], false);
+}
+
+#[test]
+fn duplicate_generated_identity_is_rejected_before_handoff_preservation_or_child_planning() {
+    let (plan, mut inventory) = source::tests::shared_conclusions(&super::super::resources());
+    let least = inventory
+        .entries
+        .iter()
+        .find(|e| e.id == "least-extension")
+        .unwrap()
+        .clone();
+    let join = &mut inventory.entries[0];
+    let mut alias = least
+        .clauses
+        .iter()
+        .find(|c| c.id == "statement")
+        .unwrap()
+        .clone();
+    alias.id = "statement-alias".into();
+    join.clauses.push(alias);
+    join.brief.as_mut().unwrap().conclusions = least.brief.unwrap().conclusions;
+    join.brief
+        .as_mut()
+        .unwrap()
+        .conclusions
+        .clauses
+        .push("statement-alias".into());
+    let proposal = serde_json::to_vec(&inventory).unwrap();
+    source::validate_proposal(&plan, &proposal).unwrap();
+    let audit = serde_json::to_vec(&source::tests::audit(&plan, &proposal)).unwrap();
+    let mut provider = Replay::new(&plan, proposal.clone(), audit.clone());
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    let result = advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("duplicate generated IDs must not reach the child planner"),
+    )
+    .unwrap();
+    assert_eq!(result.state, Phase::NeedsRepair);
+    assert!(s(&run["last_error"]["message"]).contains("duplicate generated candidate target ID"));
+    assert!(run["handoff"].is_null());
+    assert!(run["children"].as_array().unwrap().is_empty());
+    assert!(store
+        .bytes(&evidence_path(&plan.key, "handoff"))
+        .unwrap()
+        .is_none());
+    assert_eq!(provider.creates.len(), 2);
+    for (stage, name, original) in [
+        (Stage::Proposal, "whole-paper-proposal", proposal),
+        (Stage::Audit, "whole-paper-audit", audit),
+    ] {
+        let op = store
+            .get(&source::operation_key(&plan, stage))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            store.bytes(&output_path(&op, name)).unwrap().unwrap(),
+            original
+        );
+    }
+}
+
+#[test]
+fn legacy_saved_handoff_is_retained_as_a_compatibility_boundary_without_rekeying() {
+    let (plan, inventory) = source::tests::shared_conclusions(&super::super::resources());
+    let proposal = serde_json::to_vec(&inventory).unwrap();
+    let audit = serde_json::to_vec(&source::tests::audit(&plan, &proposal)).unwrap();
+    let mut legacy = source::validate(&plan, &proposal, &audit).unwrap();
+    for candidate in &mut legacy.candidates {
+        // The former production derivation, including its shared-map collision.
+        candidate.intake["target_id"] = json!(format!(
+            "paper-{}",
+            &sha(&packed(
+                &json!({"repository":plan.input.repository,"clauses":candidate.clauses})
+            ))[..24]
+        ));
+    }
+    assert_eq!(
+        legacy.candidates[0].intake["target_id"],
+        legacy.candidates[1].intake["target_id"]
+    );
+    let original = packed(&serde_json::to_value(&legacy).unwrap());
+    let mut run = start(plan.clone()).unwrap();
+    run["handoff"] = serde_json::to_value(&legacy).unwrap();
+    run["handoff_path"] = json!(evidence_path(&plan.key, "handoff"));
+    run["handoff_sha256"] = json!(sha(&original));
+    let first_candidate = legacy
+        .candidates
+        .iter()
+        .find(|c| c.entry_id == "least-extension")
+        .unwrap();
+    let intake: Intake = serde_json::from_value(first_candidate.intake.clone()).unwrap();
+    let mut admitted_child = child_plan(&plan, &intake).unwrap();
+    admitted_child["phase"] = json!("published");
+    admitted_child["publication"] = json!({"state":"ready","registry_revision":"d".repeat(40)});
+    run["active_child"] = admitted_child["key"].clone();
+    run["children"] = json!([{"entry_id":first_candidate.entry_id,"key":admitted_child["key"],
+        "intake":first_candidate.intake,"dependency_entries":first_candidate.dependency_entries}]);
+    let original_children = run["children"].clone();
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    store
+        .preserve(&run, s(&run["handoff_path"]), &original)
+        .unwrap();
+    store.save(&admitted_child).unwrap();
+    let mut provider = Replay::new(&plan, proposal, audit);
+    let mut requests = None;
+    for _ in 0..2 {
+        let result = advance_with_planner(
+            &mut run,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!("a saved original handoff cannot be silently rekeyed"),
+        )
+        .unwrap();
+        assert_eq!(result.state, Phase::NeedsRepair);
+        assert!(s(&run["last_error"]["message"]).contains("saved whole-paper handoff differs"));
+        assert_eq!(run["handoff"], serde_json::to_value(&legacy).unwrap());
+        assert_eq!(
+            store.bytes(s(&run["handoff_path"])).unwrap().unwrap(),
+            original
+        );
+        assert_eq!(run["children"], original_children);
+        assert_eq!(run["active_child"], admitted_child["key"]);
+        assert_eq!(
+            store.get(s(&admitted_child["key"])).unwrap().unwrap(),
+            admitted_child
+        );
+        if let Some(ref original_requests) = requests {
+            assert_eq!(&provider.creates, original_requests);
+        } else {
+            requests = Some(provider.creates.clone());
+        }
+    }
+    assert_eq!(provider.creates.len(), 2);
+}
+
+#[test]
 fn persisted_plan_recovers_original_proposal_audit_and_noncanonical_wire() {
     let plan = fixture();
     let (proposal, _) = packets(&plan);

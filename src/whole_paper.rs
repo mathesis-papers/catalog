@@ -1051,6 +1051,9 @@ pub struct Candidate {
     pub dependency_entries: Vec<String>,
 }
 
+/// Reconstruct discovery from original packets, never migrate a saved handoff.
+/// Candidate IDs bind the selected conclusions at exact source pins; historical
+/// IDs generated from the full clause map alone are not replay-compatible.
 pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Result<Handoff> {
     let inventory = validate_proposal(plan, proposal_bytes)?;
     let audit: Audit = parse(plan, audit_bytes)?;
@@ -1111,6 +1114,7 @@ pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Resul
         "supported verdict hides source omission/weakening/gap",
     )?;
     let mut candidates = Vec::new();
+    let mut target_ids = BTreeSet::new();
     if audit.disposition == AuditDisposition::Supported {
         for entry in &inventory.entries {
             if entry.disposition != Disposition::Candidate {
@@ -1122,12 +1126,38 @@ pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Resul
                 .map(|c| Ok((c.id.clone(), bind(plan, &c.source)?)))
                 .collect::<Result<_>>()?;
             let source = &clauses.values().next().unwrap().source;
-            let target_id = format!(
-                "paper-{}",
-                &sha(&packed(
-                    &json!({"repository":plan.input.repository,"clauses":clauses})
-                ))[..24]
-            );
+            // Local clause labels, their order, and shared supporting context
+            // do not identify a result. Bind the exact selected conclusions,
+            // sorted by source location and with aliases of one anchor folded.
+            let target_id = {
+                let conclusions: BTreeMap<_, _> = entry
+                    .brief
+                    .as_ref()
+                    .unwrap()
+                    .conclusions
+                    .clauses
+                    .iter()
+                    .map(|id| {
+                        let clause = &clauses[id];
+                        (
+                            (clause.source.path.as_str(), clause.start, clause.end),
+                            clause,
+                        )
+                    })
+                    .collect();
+                format!(
+                    "paper-{}",
+                    &sha(&packed(
+                        &json!({"schema":"mathesis.whole-paper-candidate-identity.v1",
+                        "repository":plan.input.repository,
+                        "conclusions":conclusions.values().collect::<Vec<_>>()})
+                    ))[..24]
+                )
+            };
+            ensure(
+                target_ids.insert(target_id.clone()),
+                "duplicate generated candidate target ID; no advancing handoff can be preserved",
+            )?;
             ensure(
                 plan.registry["targets"].get(&target_id).is_none(),
                 "source candidate already has an owner target ID",

@@ -107,6 +107,8 @@ fn new_current_name_intake_keeps_origin_identity_and_recovers_original_provider_
     intake.repository = "foreign/copied-paper".into();
     assert!(loaded_plan_at_origin(&intake, source.into(), registry, &bytes, &origin).is_err());
 }
+#[path = "intent_tests.rs"]
+mod intent_tests;
 
 fn run() -> Value {
     let resource = resources();

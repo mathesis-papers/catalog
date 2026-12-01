@@ -264,6 +264,8 @@ fn loaded_plan(
 pub trait Checkpoints {
     fn get(&mut self, key: &str) -> Result<Option<Value>>;
     fn jobs(&mut self) -> Result<Vec<Value>>;
+    /// Persist a fresh intent only while its checkpoint is still absent.
+    fn create(&mut self, state: &Value) -> Result<()>;
     fn save(&mut self, state: &Value) -> Result<()>;
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>>;
     fn preserve(&mut self, state: &Value, path: &str, bytes: &[u8]) -> Result<()>;
@@ -274,6 +276,9 @@ impl Checkpoints for Ledger<'_> {
     }
     fn jobs(&mut self) -> Result<Vec<Value>> {
         Ledger::jobs(self)
+    }
+    fn create(&mut self, state: &Value) -> Result<()> {
+        Ledger::create(self, state)
     }
     fn save(&mut self, state: &Value) -> Result<()> {
         Ledger::save(self, state)
@@ -329,6 +334,14 @@ impl Checkpoints for Rehearsal {
         let key = s(&state["key"]);
         ensure(matches(r"^[a-f0-9]{64}$", key), "invalid checkpoint key")?;
         write(&self.root.join(format!("jobs/{key}.json")), state)
+    }
+    fn create(&mut self, state: &Value) -> Result<()> {
+        ensure(
+            self.get(s(&state["key"]))?.is_none(),
+            "paper checkpoint already exists; retain the original operation",
+        )?;
+        // open() holds the exclusive rehearsal lock across the check and save.
+        self.save(state)
     }
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
         safe_path(path)?;
@@ -665,7 +678,7 @@ fn stage_output_with(
                 return Ok(None);
             }
         }
-        store.save(&expected)?;
+        store.create(&expected)?;
         expected.clone()
     };
     ensure(
