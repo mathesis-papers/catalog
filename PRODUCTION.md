@@ -16,6 +16,42 @@ first source is `slides.tex`). Existing checked Chinese presentations can be
 reused without another generation. Reading, slides and video
 have separate publication states. A missing video remains pending.
 
+## Initial paper proof engineering
+
+The ordinary publisher stages the fixed native proof harness for every newly
+allocated paper repository, both collection and book forms. Before sealing, the
+Rust adapter invokes the already built, checker-pinned `paper-init` installer:
+`lean/targets.json`, the locked Mathlib environment, `lean/README.md`, proposition
+and proof-submission guides, and the trusted paper proof/receipt workflows are
+included in the first repository publication. The registry starts with no
+targets, no primary theorem and automatic merge disabled. Actual source-bound
+targets, independent review, pinned elaboration and protected owner admission
+continue through their existing interfaces. No target or proof receipt is
+invented by installation.
+
+The bootstrap receipt binds the work/version, original PDF/source hashes,
+checker revision and exact initial file hashes. Its files are covered by the
+publisher stage seal but become paper-owned, outside periodic collection
+ownership. Later target, proof and contributor-note changes therefore survive
+ordinary collection refresh. If the paper ref was committed but the final
+catalog mapping checkpoint failed, the same receipt and unchanged policy/profile
+allow the original repository to be recovered without replacing owner work.
+A different workflow, environment or bootstrap identity requires explicit owner
+maintenance. If a public manuscript version or SDK pin advances before the first
+mapping checkpoint is recovered, that changed bootstrap also stays held with
+its original receipt; same-input recovery does not authorize a version upgrade.
+A new mapping alone never authorizes installing over an existing
+paper, book or independent registry.
+
+This adds the existing SDK's two workflows only to newly allocated paper
+repositories. Its normal push check exercises the pinned offline proof sandbox;
+proof PRs use the trusted base workflow and fixed target. Default-branch
+protection and optional merge settings remain owner controls. Existing paper
+repositories, their current checks, saved-material recoveries and the two pilot
+registries are not migrated by this operation. Source archive extraction and
+whole-paper discovery retain their own completeness and admission gates; an
+empty harness is available engineering infrastructure, not a ready research task.
+
 ## Durable ownership and credentials
 
 `mathesis-papers/production-state` is private. It holds exact mutation intents,

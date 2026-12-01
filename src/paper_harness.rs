@@ -233,6 +233,12 @@ impl Bootstrap {
                     || info["template_repository"]["full_name"] == format!("{ORG}/paper-template")),
             "new mapping cannot initialize an existing paper; use explicit owner maintenance",
         )?;
+        ensure(
+            remote.entries.keys().all(|path| {
+                !path.starts_with("lean/") || self.bundle.contains_key(path)
+            }),
+            "existing template contains independently owned Lean files; retain them for owner maintenance",
+        )?;
         for (path, bytes) in &self.bundle {
             if let Some(entry) = remote.entries.get(path) {
                 ensure(

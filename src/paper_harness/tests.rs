@@ -184,7 +184,7 @@ fn no_new_mapping_preserves_existing_target_and_proof_namespaces() {
 fn a_new_mapping_cannot_overwrite_an_existing_paper_or_unowned_harness() {
     let f = Fixture::new();
     let bootstrap = f.install();
-    for case in ["paper", "book", "registry", "workflow"] {
+    for case in ["paper", "book", "registry", "workflow", "orphan-proof"] {
         let files = match case {
             "paper" => BTreeMap::from([("paper.json".into(), b"existing paper".to_vec())]),
             "book" => BTreeMap::from([(".mathesis/book.json".into(), b"existing book".to_vec())]),
@@ -195,6 +195,10 @@ fn a_new_mapping_cannot_overwrite_an_existing_paper_or_unowned_harness() {
             "workflow" => BTreeMap::from([(
                 ".github/workflows/paper-proof.yml".into(),
                 b"owner CI".to_vec(),
+            )]),
+            "orphan-proof" => BTreeMap::from([(
+                "lean/proofs/owner/Solution.lean".into(),
+                b"independent owner proof".to_vec(),
             )]),
             _ => unreachable!(),
         };
@@ -259,4 +263,39 @@ fn lost_mapping_checkpoint_keeps_owner_targets_proofs_and_notes() {
     assert!(bootstrap
         .preserve_remote(&mut api, REPO, &changed, &json!({}), false)
         .is_err());
+}
+
+#[test]
+fn advanced_manuscript_or_sdk_pin_holds_the_original_initial_receipt() {
+    let original = Fixture::new();
+    original.install();
+    let original_files = files(&original.root, &[]).unwrap();
+    for case in ["version", "checker"] {
+        let mut later = Fixture::new();
+        if case == "version" {
+            let path = later.root.join("paper.json");
+            let mut paper = read(&path).unwrap();
+            paper["work"]["current_version"] = json!(2);
+            write(&path, &paper).unwrap();
+        } else {
+            later.plan["config"]["mathesis_commit"] =
+                json!("d3492278e7e9d5aaf7df49c0dd8953dc833aae5e");
+        }
+        let bootstrap = later.install();
+        let mut api = ReadOnly {
+            files: original_files.clone(),
+            modes: BTreeMap::new(),
+        };
+        let remote = api.state();
+        assert!(
+            bootstrap
+                .preserve_remote(&mut api, REPO, &remote, &json!({}), false)
+                .is_err(),
+            "{case}"
+        );
+        assert_eq!(
+            api.files, original_files,
+            "{case} does not relabel or replace the first receipt"
+        );
+    }
 }
