@@ -23,3 +23,10 @@ The normal sealed stage publishes identical `paper-targets-index.json` at the ca
 See `tests/fixtures/paper-targets/inputs.json` and `feed.json` for a synthetic preparing target and its exact public wire shape. The fixture awards no contribution credit. The preserved historical request queue and formalization projection remain available through their existing interfaces.
 
 The ordinary template updater owns the Mathesis layer controls. The opt-in `lean/` tree and its CI workflows remain paper-owned. The publisher's captured-book replay has a preservation regression case covering these paths and immutable manuscript files. The runtime replay requires the matching admitted native template helper.
+
+Repository-address aliases do not migrate paper-owned proof identity. The registry,
+original source-admission packets, elaboration and proof receipts bind the repository
+name, as do the harness event checks and core feed validator. Discovery and ordinary
+publication refuse an origin mismatch; neither rewrites those records. See
+[the naming cutover boundaries](PUBLISHER.md#current-migration-boundaries-and-remaining-cutover-obligations)
+before planning a same-repository rename of an enrolled paper.

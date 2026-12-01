@@ -14,6 +14,8 @@ use std::{collections::BTreeMap, path::Path};
 mod owner_guidance;
 #[path = "native_flows/publication_citation.rs"]
 mod publication_citation;
+#[path = "native_flows/repository_naming.rs"]
+mod repository_naming;
 
 #[derive(Default)]
 struct Git {

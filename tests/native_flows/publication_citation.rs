@@ -29,6 +29,76 @@ struct Replay {
     original: Vec<u8>,
     current: Vec<u8>,
 }
+
+#[test]
+fn ordinary_publisher_refuses_a_paper_target_origin_rename_before_paper_writes() {
+    let mut replay = Replay::new(false);
+    replay.seal();
+    let registry = packed(
+        &json!({"schema":"mathesis.paper-targets.v1", "repository":"mathesis-papers/original-paper-address", "targets":{}}),
+    );
+    replay
+        .git
+        .files
+        .insert(format!("{REPO}/lean/targets.json"), registry.clone());
+    let before = replay.git.files.clone();
+    let error = publisher::apply(
+        &mut replay.git,
+        &replay.source,
+        &replay.stage,
+        &mut json!({}),
+    )
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("aliases cannot migrate"),
+        "{error}"
+    );
+    assert_eq!(replay.git.files, before);
+    assert!(replay
+        .git
+        .calls
+        .iter()
+        .all(|(method, _, _)| method == "GET"));
+    assert_eq!(
+        replay.git.files[&format!("{REPO}/lean/targets.json")],
+        registry
+    );
+}
+
+#[test]
+fn immutable_same_version_publication_metadata_is_not_an_address_alias() {
+    let mut replay = Replay::new(false);
+    let renamed = "zeros-and-ones-proof-of-beck-s-conjectures-zenodo-23903300";
+    // Simulate the same repository at another transport address in memory only.
+    // Its original version metadata, history and hashes remain exact.
+    let original = replay.git.files.clone();
+    for (path, bytes) in &original {
+        if let Some(path) = path.strip_prefix(&format!("{REPO}/")) {
+            replay
+                .git
+                .files
+                .insert(format!("{renamed}/{path}"), bytes.clone());
+        }
+    }
+    let projection = replay.projection();
+    let mut paper = read(&projection.join("paper.json")).unwrap();
+    paper["work"]["repository_name"] = json!(renamed);
+    write(&projection.join("paper.json"), &paper).unwrap();
+    let remote = replay.git.state(renamed).unwrap();
+    let error = publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("immutable current manuscript differs"),
+        "{error}"
+    );
+    for (path, bytes) in original {
+        assert_eq!(replay.git.files[&path], bytes);
+    }
+    assert!(replay.git.calls.is_empty());
+}
+
 impl Replay {
     fn new(enriched: bool) -> Self {
         let f = capture();

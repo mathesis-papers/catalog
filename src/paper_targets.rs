@@ -14,7 +14,7 @@ use std::{
 };
 
 pub const FEED: &str = "paper-targets-index.json";
-const REGISTRY: &str = "lean/targets.json";
+pub(crate) const REGISTRY: &str = "lean/targets.json";
 const WORKFLOW: &str = ".github/workflows/paper-proof.yml";
 const CAP: usize = 32 * 1024 * 1024;
 
@@ -23,6 +23,15 @@ mod auth_tests;
 #[cfg(test)]
 mod history_tests;
 mod source_admission;
+
+/// Address aliases do not authorize reassignment of authenticated paper proof
+/// origins. Also used by publication before changing an enrolled paper's tree.
+pub(crate) fn validate_repository_origin(repo: &str, manifest: &Value) -> Result<()> {
+    ensure(
+        manifest["schema"] == "mathesis.paper-targets.v1" && manifest["repository"] == repo,
+        "paper registry origin differs; repository aliases cannot migrate paper-owned admission, CI or receipts",
+    )
+}
 
 fn repository(value: &str) -> bool {
     matches(
@@ -835,10 +844,7 @@ fn inspect(
     diagnostics: &mut Vec<Value>,
 ) -> Result<Vec<Value>> {
     let manifest: Value = serde_json::from_slice(observed)?;
-    ensure(
-        manifest["schema"] == "mathesis.paper-targets.v1" && manifest["repository"] == repo,
-        "paper registry origin differs",
-    )?;
+    validate_repository_origin(repo, &manifest)?;
     let branch = s(&manifest["branch"]);
     ensure(
         !branch.is_empty()
@@ -1153,6 +1159,37 @@ pub fn discover(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repository_address_alias_cannot_reassign_a_paper_target_origin() {
+        let old = "fixture-owner/example";
+        let new = "fixture-owner/a-useful-theorem-zenodo-100";
+        let fixture: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/paper-targets/inputs.json"))
+                .unwrap();
+        let manifest = &fixture["registry"];
+        let original = packed(manifest);
+        validate_repository_origin(old, manifest).unwrap();
+        let error = validate_repository_origin(new, manifest).unwrap_err();
+        assert!(error.to_string().contains("aliases cannot migrate"));
+        // This is the first actual inspection boundary, before any network,
+        // Git checkout, source admission, harness or proof receipt processing.
+        let error = inspect(
+            &Http::new().unwrap(),
+            new,
+            &fixture["work"],
+            Path::new("does-not-exist"),
+            &json!({}),
+            &original,
+            &mut Vec::new(),
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("paper registry origin differs"));
+        assert_eq!(packed(manifest), original);
+        let mut malformed = manifest.clone();
+        malformed["schema"] = json!("unsupported");
+        assert!(validate_repository_origin(old, &malformed).is_err());
+    }
 
     #[test]
     fn public_feed_contract_is_source_bound_and_preparing_by_default() {
