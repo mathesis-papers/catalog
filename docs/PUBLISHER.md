@@ -262,16 +262,20 @@ identity, independently of public routing. In particular, the observed Chen
 registrations use its historical slug while A320 uses its current slug.
 The template owns validation of a root source alias against the hash-verified,
 same-work, same-version `versions/vN/publication/paper.json`. The catalog does
-not define another alias-validation policy. The pinned template revision
-`5cdf555de3c77d55930693454002e3c42b0b3e77` must be admitted to template main,
-preserving its ancestry, before catalog cutover.
+not define another alias-validation policy. The completed registration/routing
+and Markdown compatibility repair was recorded at template revision
+`5cdf555de3c77d55930693454002e3c42b0b3e77`. That historical repair baseline and
+its exact replays do not impose a pending template-admission prerequisite on
+the current publisher.
 
-Both mutable execution pins, `publisher.json.template_commit` and
-`production.json.template_commit`, select this combined registration/routing and
-Markdown compatibility candidate. Ordinary publisher apply uses the former.
-Hosted `reconcile` passes the latter to the existing SDK `adapt_template` policy
-for a published current-version job; after `resume_build`, `sources_saved`
-preparation imports with that pin and `restore_sources` records a separate
+`publisher.json.template_commit` currently selects
+`a794a7c2bb9f4d45163a5a4ec7cde4d24cfafed9`, the admitted paper-contribution and
+guidance template at layer 0.8.2. Ordinary `publisher::prepare` checks out that
+revision for apply. `production.json.template_commit` separately remains
+`5cdf555de3c77d55930693454002e3c42b0b3e77` for hosted materials.
+Hosted `reconcile` passes that production selection to the existing SDK
+`adapt_template` policy for a published current-version job; after `resume_build`,
+`sources_saved` preparation imports with that pin and `restore_sources` records a separate
 source-template adaptation receipt. New preparation uses the same production
 pin. Saved `identity.template_commit` (including legacy `88758ae8` identities),
 serialized provider request bytes, operation keys, receipts, source archive
@@ -279,14 +283,22 @@ hashes, approved recovery records and profiles retain their original values.
 Uncertain intents remain under the existing reconciliation policy; a missing
 receipt or 404 does not authorize another provider operation.
 
+Paper-owned target discovery, source admission and original proof evidence use
+the separate [paper-target contract](PAPER_TARGETS.md). Neither this template
+selection nor refreshed participation guides establish target readiness or
+whole-paper content completion.
+
 The template's private Rust parser adapter adds blank Div boundaries only to
 Pandoc's in-memory input, preserving original book and mapping bytes. Pandoc
 continues to read the AST; exact claim, GID, written-proof and source checks
 remain mandatory. The admitted external `tbook requests --json` call used by
 registration runs on the publisher host with Python >=3.11 and its standard
 library alone. It neither invokes Pandoc nor requires renderer dependencies,
-credentials or an install. Full native book checking still uses the existing
-Pandoc executable supplied by the renderer's tbook dependencies; local parser
+credentials or an install. Rust's `registration::resolve` owns selection from
+that tool's inventory and the canonical marker/source evidence; the supplied
+external parser is not a Mathesis-owned Python control pipeline. Full native
+book checking still uses the existing Pandoc executable supplied by the
+renderer's tbook dependencies; local parser
 and registration replays do not replace online consistency or Pages checks.
 
 The native materials emitter independently validates `site.base_url` against
@@ -296,9 +308,11 @@ media and download URLs. Its input manifest still retains the configured
 required; native offline checks and the hermetic class fixture are insufficient
 to establish live publication or anonymous material availability.
 
-The ordinary layer updater receives `--to` with that exact revision. This
-supports a changed managed manifest while the native version remains 0.8.0;
-the existing three-way ownership preview and native hook recognizer still run.
+The ordinary layer updater receives `--to` with the selected publisher template
+revision. The historical `5cdf555de3c77d55930693454002e3c42b0b3e77` repair
+exercised a changed managed manifest while the native version remained 0.8.0;
+the current publisher selection is layer 0.8.2. The existing three-way ownership
+preview and native hook recognizer still run.
 Local managed edits remain conflicts. No forced update or version substitution
 is used. The opt-in regression
 `actual_native_consumers_upgrade_same_version_through_ordinary_publisher`
