@@ -49,6 +49,9 @@ fn complete_zip_stages_exact_members_and_retries_without_changing_archive_or_rep
     assert_eq!(report.state, "available");
     assert_eq!(report.format.as_deref(), Some("zip"));
     assert_eq!(report.members.len(), 3);
+    assert!(report
+        .members
+        .contains_key("versions/v2/manuscript/manuscript/main.tex"));
     for (path, member) in &report.members {
         assert!(path.starts_with("versions/v2/manuscript/"));
         let data = fs::read(dest.join(path)).unwrap();
@@ -59,13 +62,64 @@ fn complete_zip_stages_exact_members_and_retries_without_changing_archive_or_rep
             .unwrap()
             .starts_with("manuscript/"));
     }
-    let first = fs::read(dest.join(REPORT)).unwrap();
+    let first = fs::read(dest.join(report_path(2))).unwrap();
     materialize(&projection, &dest).unwrap();
-    assert_eq!(fs::read(dest.join(REPORT)).unwrap(), first);
+    assert_eq!(fs::read(dest.join(report_path(2))).unwrap(), first);
     assert_eq!(
         fs::read(projection.join("source.archive")).unwrap(),
         archive
     );
+}
+
+#[test]
+fn pdf_only_and_large_source_collections_publish_with_explicit_gaps() {
+    for source in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let large = source.then(|| vec![b'x'; ARCHIVE_LIMIT + 1]);
+        let projection = projection(temp.path(), large.as_deref().unwrap_or(b"unused"));
+        let mut paper = crate::common::read(&projection.join("paper.json")).unwrap();
+        paper["work"]["publication"] = json!("public");
+        paper["work"]["license"] = json!("CC-BY-4.0");
+        paper["work"]["work"] = json!("fixture");
+        paper["work"]["repository_name"] = json!("fixture");
+        if !source {
+            paper["files"]["source"] = Value::Null;
+            paper["work"]["source"] = Value::Null;
+            fs::remove_file(projection.join("source.archive")).unwrap();
+        }
+        write(&projection.join("paper.json"), &paper).unwrap();
+        atomic(&projection.join("paper.pdf"), b"%PDF transport fixture").unwrap();
+        let dest = temp.path().join("publication");
+        crate::collection::prepare_new(
+            &projection,
+            &json!({"id":"fixture","version":2}),
+            &dest,
+            "https://example.invalid",
+        )
+        .unwrap();
+        let report = crate::common::read(&dest.join(report_path(2))).unwrap();
+        assert_eq!(report["state"], "unavailable");
+        assert_eq!(report["members"], json!({}));
+        assert!(!dest.join("versions/v2/manuscript").exists());
+        assert_eq!(
+            fs::read(dest.join("paper.pdf")).unwrap(),
+            b"%PDF transport fixture"
+        );
+        let owner = crate::common::read(&dest.join(crate::collection::MARKER)).unwrap();
+        assert_eq!(
+            owner["sha256"][report_path(2)],
+            sha(&fs::read(dest.join(report_path(2))).unwrap())
+        );
+        if let Some(bytes) = &large {
+            assert_eq!(report["archive_sha256"], sha(bytes));
+            assert_eq!(report["archive_bytes"], bytes.len());
+            assert_eq!(fs::read(dest.join("source.archive")).unwrap(), *bytes);
+            assert!(report["gap"].as_str().unwrap().contains("32-MiB"));
+        } else {
+            assert!(report["archive_sha256"].is_null());
+            assert!(report["archive_bytes"].is_null());
+        }
+    }
 }
 
 #[test]
@@ -102,7 +156,7 @@ fn unsafe_incomplete_or_oversized_packages_leave_zero_source_members_and_an_expl
         assert_eq!(report.state, "unavailable");
         assert!(report.members.is_empty());
         assert!(report.gap.as_deref().is_some_and(|g| !g.is_empty()));
-        assert!(!dest.join("versions").exists());
+        assert!(!dest.join("versions/v2/manuscript").exists());
         assert_eq!(fs::read(projection.join("source.archive")).unwrap(), bytes);
     }
 }
@@ -154,8 +208,10 @@ fn destination_conflicts_fail_before_any_new_member_or_report_is_written() {
                 b"not a directory",
             )
             .unwrap(),
-            "report-parent" => atomic(&dest.join(".mathesis"), b"not a directory").unwrap(),
-            _ => atomic(&dest.join(REPORT), b"retained original report").unwrap(),
+            "report-parent" => {
+                atomic(&dest.join("versions/v2/.mathesis"), b"not a directory").unwrap()
+            }
+            _ => atomic(&dest.join(report_path(2)), b"retained original report").unwrap(),
         }
         let before = files(&dest, &[]).unwrap();
         assert!(materialize(&projection, &dest).is_err(), "{bad}");
@@ -186,7 +242,7 @@ fn symlink_destinations_and_executable_existing_members_are_rejected_without_wri
         }
         assert!(materialize(&projection, &dest).is_err());
         assert!(!dest.join("versions/v2/manuscript/a.tex").exists());
-        assert!(!dest.join(REPORT).exists());
+        assert!(!dest.join(report_path(2)).exists());
     }
 }
 

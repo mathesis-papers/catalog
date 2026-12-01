@@ -35,8 +35,12 @@ extraction boundary, not a fabricated complete reading.
 
 For newly allocated collections, the Rust `source_members` adapter retains the
 original source archive and stages its complete readable members as
-`versions/vN/manuscript/<relative-path>` before the collection ownership snapshot.
-`.mathesis/manuscript-members.json` records the original archive SHA-256 and
+`versions/vN/manuscript/<original-archive-path>` before the collection ownership
+snapshot. An archive path already under the exact versioned manuscript root is
+kept as-is. In particular, `manuscript/a.tex` is preserved at
+`versions/vN/manuscript/manuscript/a.tex`: stripping the version root recovers the
+exact original member for subsequent target verification.
+`versions/vN/.mathesis/manuscript-members.json` records the original archive SHA-256 and
 length, format, every original member path and each immutable member's hash and
 length. The source descriptor must match before extraction. Decoding is bounded
 to a 32-MiB archive, 256 inventory entries, 16 readable files and 2 MiB of expanded
@@ -45,6 +49,9 @@ members and file/directory collisions are rejected as a complete package. A
 rejected package retains the PDF and original source archive with an explicit
 `unavailable` gap; it contributes no partial manuscript member set. Existing
 immutable destinations must match before any member or report is written.
+PDF-only collections and source archives above the extraction limit retain an
+explicit unavailable receipt and continue ordinary publication. Large archives
+are hashed with bounded memory; missing sources have no invented archive hash.
 
 ZIP members can then enter the existing whole-source selector through their real
 Git blobs. Bounded raw UTF-8 TeX, tar and tar.gz materialization is also available,

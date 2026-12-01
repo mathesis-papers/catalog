@@ -2,6 +2,7 @@
 use crate::common::*;
 use serde::Serialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -18,6 +19,10 @@ const MEMBERS: usize = 16;
 const ENTRIES: usize = 256;
 const EXPANDED: usize = crate::whole_paper::SOURCE_LIMIT;
 
+pub fn report_path(version: u64) -> String {
+    format!("versions/v{version}/{REPORT}")
+}
+
 #[derive(Clone, Debug)]
 pub struct Package {
     pub format: &'static str,
@@ -28,8 +33,8 @@ pub struct Package {
 pub struct Report {
     pub schema: &'static str,
     pub version: u64,
-    pub archive_sha256: String,
-    pub archive_bytes: usize,
+    pub archive_sha256: Option<String>,
+    pub archive_bytes: Option<u64>,
     pub state: &'static str,
     pub format: Option<String>,
     pub members: BTreeMap<String, Value>,
@@ -243,6 +248,17 @@ pub(crate) fn relative(path: &str, version: u64) -> Result<&str> {
     Ok(path.strip_prefix("manuscript/").unwrap_or(path))
 }
 
+/// Keep the original package layout, so the existing archive/member verifier
+/// can join every later target to exactly the same ZIP member.
+pub(crate) fn published_path(path: &str, version: u64) -> Result<String> {
+    relative(path, version)?;
+    Ok(if path.starts_with("versions/") {
+        path.to_owned()
+    } else {
+        format!("versions/v{version}/manuscript/{path}")
+    })
+}
+
 fn normalized(files: &BTreeMap<String, Vec<u8>>, version: u64) -> Result<BTreeMap<String, String>> {
     let mut names = BTreeMap::new();
     let mut folded = BTreeSet::new();
@@ -330,6 +346,39 @@ fn save(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn save_report(destination: &Path, report: &Report) -> Result<()> {
+    let bytes = packed(&serde_json::to_value(report)?);
+    let path = output_path(destination, &report_path(report.version), Some(&bytes))?;
+    if !path.exists() {
+        save(&path, &bytes)?;
+    }
+    Ok(())
+}
+
+// Hash every original byte with bounded memory. A large source remains a valid
+// archived publication even though whole-source extraction cannot consume it.
+fn archive_bytes(path: &Path) -> Result<(String, u64, Option<Vec<u8>>)> {
+    let mut file = fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut length = 0_u64;
+    let mut retained = (file.metadata()?.len() <= ARCHIVE_LIMIT as u64).then(Vec::new);
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hasher.update(&buffer[..count]);
+        length += count as u64;
+        if length > ARCHIVE_LIMIT as u64 {
+            retained = None;
+        } else if let Some(bytes) = retained.as_mut() {
+            bytes.extend_from_slice(&buffer[..count]);
+        }
+    }
+    Ok((format!("{:x}", hasher.finalize()), length, retained))
+}
+
 /// Stage all source members before collection ownership/sealing. Unsupported
 /// packages keep the untouched archive and a concrete gap, with no member writes.
 pub fn materialize(projection: &Path, destination: &Path) -> Result<Report> {
@@ -339,37 +388,50 @@ pub fn materialize(projection: &Path, destination: &Path) -> Result<Report> {
         .filter(|n| *n > 0)
         .ok_or_else(|| Error::Invalid("source edition missing".into()))?;
     let descriptor = &paper["files"]["source"];
-    let path = descriptor["original_path"]
-        .as_str()
-        .or_else(|| descriptor["path"].as_str())
-        .ok_or_else(|| Error::Invalid("source archive descriptor missing".into()))?;
-    let archive = confined(projection, path)?;
-    let bytes = read_cap(&archive, ARCHIVE_LIMIT)?;
-    let hash = sha(&bytes);
-    ensure(
-        descriptor["sha256"] == hash
-            && paper["work"]["source"]["sha256"] == hash
-            && paper["work"]["source"]["bytes"].as_u64() == Some(bytes.len() as u64),
-        "source archive differs from its exact publication descriptor",
-    )?;
     let mut report = Report {
         schema: CONTRACT,
         version,
-        archive_sha256: hash,
-        archive_bytes: bytes.len(),
+        archive_sha256: None,
+        archive_bytes: None,
         state: "unavailable",
         format: None,
         members: BTreeMap::new(),
         gap: None,
     };
+    if descriptor.is_null() {
+        report.gap = Some(
+            "No original source package is available; the paper PDF remains available.".into(),
+        );
+        save_report(destination, &report)?;
+        return Ok(report);
+    }
+    let path = descriptor["original_path"]
+        .as_str()
+        .or_else(|| descriptor["path"].as_str())
+        .ok_or_else(|| Error::Invalid("source archive descriptor missing".into()))?;
+    let archive = confined(projection, path)?;
+    let (hash, length, bytes) = archive_bytes(&archive)?;
+    ensure(
+        descriptor["sha256"] == hash
+            && paper["work"]["source"]["sha256"] == hash
+            && paper["work"]["source"]["bytes"].as_u64() == Some(length)
+            && descriptor
+                .get("bytes")
+                .is_none_or(|bytes| bytes.as_u64() == Some(length)),
+        "source archive differs from its exact publication descriptor",
+    )?;
+    report.archive_sha256 = Some(hash);
+    report.archive_bytes = Some(length);
     // Decode failures are explicit nonblocking source gaps. Destination
     // conflicts are hard failures and never rewrite retained source/report.
     let prepared = (|| -> Result<_> {
-        let package = parse(&bytes)?;
+        let bytes = bytes.as_deref().ok_or_else(|| Error::Invalid(
+            "Original source exceeds the 32-MiB manuscript materialization bound; the archive remains available.".into()))?;
+        let package = parse(bytes)?;
         let names = normalized(&package.members, version)?;
         let mut writes = BTreeMap::new();
-        for (relative, original) in names {
-            let path = format!("versions/v{version}/manuscript/{relative}");
+        for (_, original) in names {
+            let path = published_path(&original, version)?;
             let data = &package.members[&original];
             writes.insert(path, (original, data.clone()));
         }
@@ -387,7 +449,7 @@ pub fn materialize(projection: &Path, destination: &Path) -> Result<Report> {
             report.state = "available";
             report.format = Some(format.into());
             let report_bytes = packed(&serde_json::to_value(&report)?);
-            let report_path = output_path(destination, REPORT, Some(&report_bytes))?;
+            let report_path = output_path(destination, &report_path(version), Some(&report_bytes))?;
             for (path, (_, data)) in writes {
                 let target = confined(destination, &path)?;
                 if !target.exists() {
@@ -400,11 +462,7 @@ pub fn materialize(projection: &Path, destination: &Path) -> Result<Report> {
         }
         Err(error) => {
             report.gap = Some(error.to_string().chars().take(1000).collect());
-            let bytes = packed(&serde_json::to_value(&report)?);
-            let path = output_path(destination, REPORT, Some(&bytes))?;
-            if !path.exists() {
-                save(&path, &bytes)?;
-            }
+            save_report(destination, &report)?;
         }
     }
     Ok(report)
