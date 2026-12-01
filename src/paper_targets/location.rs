@@ -54,7 +54,7 @@ impl RepositoryOrigin {
             manifest["schema"] == "mathesis.paper-targets.v1"
                 && repository(origin)
                 && manifest["repository"] == origin
-                && (requested == origin || requested == current)
+                && (requested == origin || continuity["current_repository"] == requested)
                 && (origin == current || continuity["current_repository"] == current)
                 && installed.is_some_and(|bytes| {
                     packet["merged_continuity"]

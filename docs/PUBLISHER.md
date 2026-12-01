@@ -560,15 +560,17 @@ newer identity contracts have separate boundaries:
   enrolled locations require the exact current provider ID/revision, installed
   continuity and protected owner admission. Registry/source/proof/receipt identity
   stays original. Current provider URLs are read separately from original evidence.
-- The candidate owning contract inspected for this adaptation is Core PR189 at
-  `cb5b77b6453942661fe34415fb21833e302534af`. Its eventual admitted compatible
-  revision (including the separate URL-boundary review), catalog native/remote
-  validation and actual post-enrollment elaboration remain caller gates. No
-  production pin, mapping, name, workflow or provider operation is changed here.
-  The scoped paper-source credential is also required during migrated apply;
-  current workflow provisioning covers staging only. The cross-scope
-  `paper_pipeline.rs` intake still binds its repository literally to the registry
-  origin and needs caller coordination for current-name intake after rename.
+- The integrated owning contract is admitted Core revision
+  `d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, including
+  its admitted URL boundary. The publish workflow supplies the scoped source
+  token and source App renewal inputs to both staging and apply. Single-target
+  and whole-paper new intake resolve requested/original navigation before
+  authenticating exact installed continuity and normalizing to the immutable
+  registry origin; enrollment before physical rename is supported. Saved plans,
+  provider operations and receipts retain their original bytes. Current d349
+  owning-adapter/history validation remains pending remote CI; local captured
+  caller fixtures do not replace it. Physical rename, cohort/live cutover and
+  actual post-enrollment elaboration remain caller gates.
 - `publisher/citation.rs::compatibility` now handles the catalog-owned
   same-version address boundary through the existing sealed expectation at
   `.mathesis/publication-citation.json`. It requires the old name in this
@@ -587,8 +589,11 @@ newer identity contracts have separate boundaries:
   scientific/source/proof/attribution metadata, artifact bytes and history must
   also agree. Physical GitHub repository-ID continuity remains a caller gate.
 - An archive's explicit `repository_url` takes precedence over the catalog
-  mapping during paper-target discovery. It must continue to resolve to its
-  authentic owner; changing only the generated mapping cannot migrate it.
+  mapping during paper-target discovery. The existing scoped navigation reader
+  resolves actual metadata and current raw source for all owners, including an
+  external archive's original address after rename. The exact archive
+  association must belong to the authenticated origin or admitted destination;
+  changing only the generated mapping cannot migrate it.
   Saved provider operations, bootstraps, source-tree/publication intents and
   receipts retain their original repository and exact request bytes. A naming
   policy change does not authorize rewriting or restarting them.
@@ -639,17 +644,18 @@ The caller's remaining live-cutover obligations are:
    upstream DOI owner; retain supported mappings until then. Use
    `plan_repositories` for candidate names without deleting the durable mapping
    used by production. Reconcile concept/name/alias collisions before applying.
-3. Admit and pin the eventual owning Core/harness repository-location contract,
-   then run the catalog consumer's native/remote gates and actual provider checks
+3. Use the admitted pinned d349227 Core/harness repository-location contract,
+   then run the catalog consumer's remaining native/remote gates and actual provider checks
    described in [paper targets](PAPER_TARGETS.md). The consumer implementation
    authenticates through `paper-location`; an alias string or serialized packet
    supplied by a contributor never grants continuity. Validate real
    post-enrollment elaboration at the active registry revision, original source
    admission, unchanged historical target/proof/environment bytes, original
    receipts/provider operations and credit readback. Supply the existing scoped
-   fact-reader capability at migrated prewrite. Coordinate the separate literal
-   intake-origin boundary without rewriting the registry or original source
-   packets. Both `hanna-a381355` and `mccormack-zelinsky-2023-question-38` remain
+   fact-reader capability at migrated prewrite. The integrated intake resolver
+   authenticates requested/original navigation without rewriting saved plans,
+   the registry or original source packets. Both `hanna-a381355` and
+   `mccormack-zelinsky-2023-question-38` remain
    on their current physical names until these gates pass. Legacy book helper
    success establishes no paper migration acceptance.
 4. After those gates, review one same-repository mapping/alias change preserving
@@ -661,9 +667,11 @@ The caller's remaining live-cutover obligations are:
    bytes and contribution deduplication/credit before global cutover. Use the
    existing redirects; GitHub's repository redirect alone does not cover Pages.
 5. Run the existing native CI gates, then switch naming config and mapping only
-   in the caller's separately authorized cutover. This task ran static checks;
-   new behavior tests still require execution in CI. The caller owns updating
-   the already-running draft CI's head and executing final behavior gates.
+   in the caller's separately authorized cutover. Local ordinary caller
+   regressions cover pre-rename enrollment, external old-address navigation,
+   repeated reads and failure recovery. Current admitted owning-adapter/history
+   opt-ins remain pending remote CI; captured local fixtures do not establish
+   those gates. The caller owns updating the CI source and final behavior gates.
    No physical rename, mapping
    update, DOI deposit, core/template edit or external mutation was performed.
 

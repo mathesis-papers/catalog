@@ -37,8 +37,10 @@ continuity bytes must match the adapter result. A missing command, scoped
 credential, owner admission or revision match closes the gate.
 
 An archive's explicit repository association remains authoritative. Discovery
-may try the existing Mathesis mapping as a same-owner location hint when the old
-address is unavailable; the hint and redirects grant no identity. The actual
+uses the existing scoped `source_repository` navigation reader to resolve actual
+provider metadata before reading the current raw registry, including for external
+owners whose archive still names the original address. The existing Mathesis
+mapping remains a same-owner fallback hint; hints and redirects grant no identity. The actual
 provider metadata, owning adapter and archive association must all resolve to
 the exact admitted origin or destination. External authors retain their explicit
 repository association. No alias map is added to the scientific protocol.
@@ -79,14 +81,12 @@ to staging and apply. The publisher does not reinstall `lean/` assets;
 if owner template maintenance is needed, the owning `paper-init-at-location`
 interface retains the original registry and exact installed continuity bytes.
 
-The inspected owning contract is Core PR189 at immutable
-`a4b2a6f292829ecd8d0ea8bd5faa7902c2b46c6e`, specifically
+The integrated owning contract is admitted Core revision
+`d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, specifically
 `docs/contract/36-paper-target-contributions.md`,
 `api/crates/layer2-core/src/model/paper_origin.rs` and the harness's
-`publisher.rs`, `paper.rs`, and `paper/install.rs`. It remains a candidate:
-**the caller must select the eventual admitted compatible Core/harness revision,
-including its separately reviewed URL boundary, before pinning or cutover**.
-`publisher.json` remains unchanged. Unsupported installed harnesses fail closed.
+`publisher.rs`, `paper.rs`, and `paper/install.rs`, including the admitted URL
+boundary. Unsupported installed harnesses fail closed.
 The two enrolled repositories `mathesis-papers/hanna-a381355` and
 `mathesis-papers/mccormack-zelinsky-2023-question-38` have not been renamed or
 cut over by this consumer implementation.
@@ -101,11 +101,19 @@ compose the real owning CLI with captured provider reads and actual Git-history
 plan/aggregate recovery; they run no Lean and confer no mathematical credit.
 Ordinary source/archive and elaboration consumer tests also compose exact ZIP
 members, active revision/environment checks, feed readback and repeated recovery.
-These tests were added but **not executed in this implementation slot**; formatting
-and offline metadata checks establish no native, live-provider or migration acceptance.
+The ordinary caller regressions exercise actual intake resolution and complete
+discovery/feed generation before rename and through an external old-address
+navigation result, including repeated reads and missing, foreign and stale facts.
+Their captured command responses do not establish native owning-adapter or live
+provider acceptance. The d349 owning-adapter and history opt-ins remain pending
+remote CI; the older local fixture harness is not a substitute.
 Actual current native/remote gates, fresh provider-ID/owner-admission checks,
 post-enrollment elaboration, old/current/old-proof link and receipt/credit readback,
 active publisher reconciliation and repeated recovery remain required before
-cutover. The separate intake boundary `src/paper_pipeline.rs` still requires
-`intake.repository == registry.repository`; it needs caller coordination for a
-current-name intake after rename and was left outside this worker's scope.
+cutover. Single-target and whole-paper intake now resolve requested/original
+navigation through the existing scoped reader, authenticate the installed
+continuity at the exact base revision, and normalize only new input to the
+immutable registry origin. Enrollment before physical rename is supported;
+the admitted destination need not exist yet. Saved plans and provider request
+bytes retain their original repository and identity. Physical rename, cohort
+cutover and live post-enrollment elaboration remain pending.
