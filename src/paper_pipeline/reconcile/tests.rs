@@ -283,7 +283,7 @@ fn missing_capability_and_unknown_intent_or_full_capacity_have_zero_provider_cal
 }
 
 #[test]
-fn missing_foreign_cross_member_binary_and_incomplete_source_never_reach_provider_admission() {
+fn missing_foreign_binary_and_partial_packages_never_reach_provider_admission() {
     struct Case(Facts, &'static str);
     impl Sources for Case {
         fn candidates(&mut self) -> Result<Vec<Value>> {
@@ -309,22 +309,14 @@ fn missing_foreign_cross_member_binary_and_incomplete_source_never_reach_provide
                 "foreign" => {
                     plan.registry["repository"] = json!("foreign/copied-paper");
                 }
-                "binary" | "incomplete" => {
-                    let b = if self.1 == "binary" {
-                        b"%PDF-binary manuscript".to_vec()
-                    } else {
-                        b"Statement only. \\input{missing-proof}".to_vec()
-                    };
+                "binary" => {
+                    let b = b"%PDF-binary manuscript".to_vec();
                     plan.input.members[0].sha256 = sha(&b);
                     bytes.insert(plan.input.members[0].path.clone(), b);
                 }
-                "cross-member" => {
+                "partial-package" => {
                     let mut member = plan.input.members[0].clone();
                     member.path = "appendix.txt".into();
-                    bytes.insert(
-                        member.path.clone(),
-                        bytes[&plan.input.members[0].path].clone(),
-                    );
                     plan.input.members.push(member);
                 }
                 _ => panic!("unknown controlled source case"),
@@ -334,8 +326,7 @@ fn missing_foreign_cross_member_binary_and_incomplete_source_never_reach_provide
                 .iter()
                 .map(|(id, s)| (id.clone(), s.as_bytes().to_vec()))
                 .collect();
-            // Compose the original validator and adapter coverage check; no
-            // copied source preparation/semantic validation implementation.
+            // Original mechanical validator, without a lexical truth policy.
             let run = whole::start(whole_paper::plan_from_bytes(
                 &plan.input,
                 &bytes,
@@ -343,11 +334,10 @@ fn missing_foreign_cross_member_binary_and_incomplete_source_never_reach_provide
                 &targets,
                 &super::super::resources(),
             )?)?;
-            crate::paper_targets::whole_source::standalone_package(&run)?;
             Ok(run)
         }
     }
-    for case in ["missing", "foreign", "cross-member", "binary", "incomplete"] {
+    for case in ["missing", "foreign", "partial-package", "binary"] {
         let mut facts = Case(Facts::new(), case);
         let mut git = Git::default();
         let mut provider = Pending::default();
@@ -515,4 +505,92 @@ fn caller_consumes_only_exact_owner_admitted_elaborated_publication_and_actual_a
     .unwrap();
     assert_eq!(child["phase"], "published");
     assert!(child["proof_credit"].is_null());
+}
+
+#[test]
+fn real_published_scoped_originals_wait_without_replanning_or_paid_replacement() {
+    use crate::paper_targets::whole_source::published_tests::PublishedFixture;
+    struct RealFacts<'a>(&'a PublishedFixture, usize);
+    impl Sources for RealFacts<'_> {
+        fn candidates(&mut self) -> Result<Vec<Value>> {
+            Ok(vec![self.0.work.clone()])
+        }
+        fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool> {
+            self.0.same_source(candidate, original)
+        }
+        fn plan(&mut self, _: &Value) -> Result<Value> {
+            self.1 += 1;
+            panic!("an original scoped source cannot become a replacement full-package author")
+        }
+        fn repository(&mut self, _: &Value) -> Result<PathBuf> {
+            Ok(self.0.repo.clone())
+        }
+    }
+    let fixture = PublishedFixture::new();
+    let input = fixture.scoped_input();
+    let mut whole = fixture.run(&input);
+    whole["phase"] = json!("candidate_intake_complete");
+    whole["execution_backend"] = json!("cma");
+    whole["execution_workspace"] = json!("collection");
+    let mut op = whole_paper::operation(
+        &serde_json::from_value(whole["plan"].clone()).unwrap(),
+        whole_paper::Stage::Proposal,
+        None,
+        "cma",
+        "collection",
+        crate::provider::ORIGIN,
+    )
+    .unwrap();
+    op["phase"] = json!("execution_uncertain");
+    op["lifecycle_id"] = json!("original-uncertain-handle");
+    op["local_receipt"] = json!({"original":"retained"});
+    let child = json!({"kind":KIND,"key":"legacy-scoped-child",
+        "phase":"requires_source_revision","identity":{"intake":{
+        "repository":input.repository,"source":input.members[0]}},
+        "execution_backend":"cma","execution_workspace":"collection"});
+    let child_orphan = json!({"kind":OPERATION,"key":"legacy-scoped-orphan",
+        "phase":"execution_uncertain","identity":{"run":"missing-original-parent","input":{
+        "repository":input.repository,"source":input.members[0]}},
+        "request_serialized":"original wire bytes","lifecycle_id":"original-child-handle"});
+    for originals in [
+        vec![whole, op.clone()],
+        vec![op],
+        vec![child],
+        vec![child_orphan],
+    ] {
+        let mut git = Git::default();
+        for original in &originals {
+            Ledger::new(&mut git, "production-state")
+                .unwrap()
+                .create(original)
+                .unwrap();
+        }
+        let before = git.files.clone();
+        let mut facts = RealFacts(&fixture, 0);
+        let mut provider = Pending::default();
+        let temp = tempfile::tempdir().unwrap();
+        let mut enabled = config();
+        // Fresh admission is enabled ONLY in this controlled negative test: a
+        // missed original would try to plan. Production flags are unchanged.
+        enabled["authoring_concurrency"] = json!(1);
+        let report = reconcile(
+            &mut git,
+            Some(&mut provider),
+            &mut facts,
+            &enabled,
+            &Controls {
+                apply: true,
+                work: temp.path(),
+                workspace: "collection",
+                feed: &feed(),
+            },
+            &NoPublic,
+        )
+        .unwrap();
+        assert_eq!(report["sources"][0]["status"], "source_or_capability_gap");
+        assert!(s(&report["sources"][0]["gap"]).contains("covers 1 of 5"));
+        assert_eq!(facts.1, 0);
+        assert_eq!((provider.creates, provider.facts), (0, 0));
+        assert_eq!(git.files, before);
+    }
 }

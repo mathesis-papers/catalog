@@ -181,9 +181,8 @@ fn edition_relative<'a>(path: &'a str, version: u64) -> Result<&'a str> {
     Ok(path.strip_prefix("manuscript/").unwrap_or(path))
 }
 
-/// Match exact archive member coverage, without relying on current HEAD/policy.
-/// A legacy child can conservatively reserve its original source, but cannot
-/// attest completeness or cause another whole author for that same edition.
+/// Read the original scope without relying on current HEAD/policy. A legacy
+/// subset reserves the edition against reauthoring; it does not gain coverage.
 fn source_input(run: &Value) -> &Value {
     if run["kind"] == crate::paper_pipeline::whole::KIND {
         &run["plan"]["input"]
@@ -220,9 +219,7 @@ fn archive_matches_original(
         return Ok(false);
     }
     let members = original_members(run)?;
-    if input["members"].is_array() && members.len() != names.len() {
-        return Ok(false);
-    }
+    ensure(!members.is_empty(), "original source scope missing")?;
     for member in members {
         let Ok(relative) = edition_relative(s(&member["path"]), version) else {
             return Ok(false);
@@ -235,6 +232,23 @@ fn archive_matches_original(
             return Ok(false);
         }
     }
+    Ok(true)
+}
+
+fn legacy_source_match(
+    candidate: &Value,
+    run: &Value,
+    origin: &RepositoryOrigin,
+    archive: &Path,
+    names: &[String],
+) -> Result<bool> {
+    if !archive_matches_original(candidate, run, origin, archive, names)? {
+        return Ok(false);
+    }
+    let count = original_members(run)?.len();
+    ensure(count == names.len(), format!(
+        "Original scoped job {} matches this immutable published edition but covers {count} of {} archive members. Retain its original key/input/policy/backend/workspace/requests/receipts; the saved scope cannot be extended by replanning. Complete package coverage remains a gap; no replacement author is admitted.",
+        s(&run["key"]), names.len()))?;
     Ok(true)
 }
 
@@ -275,12 +289,11 @@ impl Sources for PublishedSources {
             })?,
             false,
         )?;
-        archive_matches_original(candidate, run, &origin, &archive, &names)
+        legacy_source_match(candidate, run, &origin, &archive, &names)
     }
 
     fn plan(&mut self, candidate: &Value) -> Result<Value> {
         let (archive, names) = self.package(candidate)?;
-        ensure(names.len() == 1, "complete cross-member manuscript is outside the current ordinary single-member preparation capability; no partial source selected")?;
         let requested = discovered_repository(
             candidate,
             &json!({(s(&candidate["work"])):candidate["repository_name"]}),
@@ -301,58 +314,11 @@ impl Sources for PublishedSources {
                 local_path(&checked.path().join("targets"))?,
             ],
         )?;
-        let version = candidate["current_version"].as_u64().unwrap_or(0);
-        ensure(version > 0, "current published edition missing")?;
-        let mut members = Vec::new();
-        for name in &names {
-            let relative = edition_relative(name, version)?;
-            let paths = [
-                format!("versions/v{version}/manuscript/{relative}"),
-                format!("manuscript/{relative}"),
-                name.clone(),
-            ];
-            let mut found = None;
-            for path in paths {
-                if let Ok(bytes) =
-                    whole_paper::blob(&checkout, &head, &path, whole_paper::SOURCE_LIMIT)
-                {
-                    let member = whole_paper::Member {
-                        revision: head.clone(),
-                        path,
-                        sha256: sha(&bytes),
-                    };
-                    if source_in_archive(
-                        &archive,
-                        &candidate["source"]["sha256"],
-                        version,
-                        &serde_json::to_value(&member)?,
-                    )? {
-                        found = Some(member);
-                        break;
-                    }
-                }
-            }
-            members.push(found.ok_or_else(|| Error::Dependency(format!(
-                "complete published archive member {name} lacks an exact immutable Git manuscript binding")))?);
-        }
-        let input = whole_paper::Input {
-            schema: whole_paper::INPUT_SCHEMA.into(),
-            repository: origin.origin().into(),
-            branch: s(&registry["branch"]).into(),
-            base_revision: head,
-            members,
-            authors: arr(&candidate["authors"])
-                .iter()
-                .map(|a| s(&a["name"]).into())
-                .collect(),
-            prior_credit: serde_json::to_string(&json!({"work":candidate["work"],
-                "version":candidate["current_version"],"authors":candidate["authors"],
-                "doi":candidate["doi"],"concept_doi":candidate["concept_doi"],
-                "license":candidate["license"],"source":candidate["source"]}))?,
-        };
+        let input = published_input(
+            &checkout, candidate, &origin, &registry, &head, &archive, &names,
+        )?;
         // Existing validator rejects binary/UTF-8/size failures before effects.
         let run = crate::paper_pipeline::whole::plan(&checkout, &input)?;
-        standalone_package(&run)?;
         Ok(run)
     }
 
@@ -365,31 +331,67 @@ impl Sources for PublishedSources {
     }
 }
 
-/// Conservative adapter coverage, not a mathematical/source-admission rule.
-/// Whole::plan already checks raw bytes/UTF-8/bounds. File-loading manuscripts
-/// need a supported complete extraction/closure contract before paid selection.
-pub(crate) fn standalone_package(run: &Value) -> Result<()> {
-    let plan: whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
-    ensure(
-        plan.sources.len() == 1,
-        "complete cross-member source capability missing",
-    )?;
-    let member = &plan.sources[0];
-    let extension = Path::new(&member.member.path)
-        .extension()
-        .and_then(|s| s.to_str());
-    ensure(
-        matches!(extension, Some("tex" | "md" | "txt")),
-        "readable complete manuscript format unsupported; extraction capability missing",
-    )?;
-    ensure(
-        !matches(
-            r"\\(?:input|include|subfile|import|includegraphics|bibliography|addbibresource)\b",
-            &member.text,
-        ) && !matches(r"!\[[^\]]*\]\([^)]*\)", &member.text),
-        "complete manuscript loads other members; published dependency closure capability missing",
-    )
+fn published_input(
+    checkout: &Path,
+    candidate: &Value,
+    origin: &RepositoryOrigin,
+    registry: &Value,
+    head: &str,
+    archive: &Path,
+    names: &[String],
+) -> Result<whole_paper::Input> {
+    let version = candidate["current_version"].as_u64().unwrap_or(0);
+    ensure(version > 0, "current published edition missing")?;
+    let mut members = Vec::new();
+    for name in names {
+        let relative = edition_relative(name, version)?;
+        let paths = [
+            format!("versions/v{version}/manuscript/{relative}"),
+            format!("manuscript/{relative}"),
+            name.clone(),
+        ];
+        let mut found = None;
+        for path in paths {
+            if let Ok(bytes) = whole_paper::blob(checkout, head, &path, whole_paper::SOURCE_LIMIT) {
+                let member = whole_paper::Member {
+                    revision: head.into(),
+                    path,
+                    sha256: sha(&bytes),
+                };
+                if source_in_archive(
+                    archive,
+                    &candidate["source"]["sha256"],
+                    version,
+                    &serde_json::to_value(&member)?,
+                )? {
+                    found = Some(member);
+                    break;
+                }
+            }
+        }
+        members.push(found.ok_or_else(|| Error::Dependency(format!(
+                "complete published archive member {name} lacks an exact immutable Git manuscript binding")))?);
+    }
+    let input = whole_paper::Input {
+        schema: whole_paper::INPUT_SCHEMA.into(),
+        repository: origin.origin().into(),
+        branch: s(&registry["branch"]).into(),
+        base_revision: head.into(),
+        members,
+        authors: arr(&candidate["authors"])
+            .iter()
+            .map(|a| s(&a["name"]).into())
+            .collect(),
+        prior_credit: serde_json::to_string(&json!({"work":candidate["work"],
+                "version":candidate["current_version"],"authors":candidate["authors"],
+                "doi":candidate["doi"],"concept_doi":candidate["concept_doi"],
+                "license":candidate["license"],"source":candidate["source"]}))?,
+    };
+    Ok(input)
 }
+
+#[cfg(test)]
+pub(crate) mod published_tests;
 
 #[cfg(test)]
 mod tests {
@@ -495,17 +497,6 @@ mod tests {
         fs::remove_file(&archive).unwrap();
         assert!(source.package(&work).is_err());
         assert!(edition_relative("versions/v2/manuscript/proof.txt", 1).is_err());
-    }
-
-    #[test]
-    fn missing_complete_proof_and_multiple_members_are_honest_preparation_gaps() {
-        let plan = crate::whole_paper::tests::fixture();
-        let mut run = crate::paper_pipeline::whole::start(plan.clone()).unwrap();
-        assert!(standalone_package(&run).is_ok());
-        run["plan"]["sources"][0]["text"] = json!("Main statement. \\input{missing-proof}");
-        assert!(standalone_package(&run).is_err());
-        run["plan"]["sources"] = json!([plan.sources[0], plan.sources[0]]);
-        assert!(standalone_package(&run).is_err());
     }
 
     #[test]

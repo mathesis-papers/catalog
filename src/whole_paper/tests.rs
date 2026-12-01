@@ -833,3 +833,58 @@ fn binary_documents_are_not_readable_whole_papers_even_when_bytes_are_utf8() {
         .is_err());
     }
 }
+
+#[test]
+fn file_loading_shape_uses_provided_context_and_independent_missing_dependency_audit() {
+    let original = fixture();
+    let main = format!("{PAPER}\n\\input{{appendix.tex}}\n");
+    let appendix = "Ancillary fixture context; no additional mathematical statement.\n";
+    let mut input = original.input.clone();
+    input.members[0].sha256 = sha(main.as_bytes());
+    input.members.push(Member {
+        revision: input.base_revision.clone(),
+        path: "appendix.tex".into(),
+        sha256: sha(appendix.as_bytes()),
+    });
+    let sources = BTreeMap::from([
+        ("paper.txt".into(), main.into_bytes()),
+        ("appendix.tex".into(), appendix.as_bytes().to_vec()),
+    ]);
+    let targets = BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]);
+    let plan = plan_from_bytes(
+        &input,
+        &sources,
+        &packed(&original.registry),
+        &targets,
+        &execution(),
+    )
+    .unwrap();
+    let mut output = proposal(&original);
+    output.plan_key = plan.key.clone();
+    output.producer_operation = operation_key(&plan, Stage::Proposal);
+    // Retain complete byte coverage; the additional provided context is not
+    // itself another target, and no theorem is inferred from a TeX directive.
+    for block in plan.blocks.iter().skip(original.blocks.len()) {
+        output.coverage.push(Coverage {block_id:block.id.clone(), kind:CoverageKind::Context,
+            entries:vec![], argument:"This fixture block supplies the file-loading directive or its explicitly provided nonmathematical appendix context.".into()});
+    }
+    let proposal = bytes(&output);
+    assert_eq!(
+        validate(&plan, &proposal, &bytes(&audit(&plan, &proposal)))
+            .unwrap()
+            .candidates
+            .len(),
+        1
+    );
+    // Even mechanically valid complete packets cannot certify an unresolved
+    // external dependency. The independent audit retains its gap, with zero
+    // candidate handoff; the host does not add a regex-based truth rule.
+    let mut review = audit(&plan, &proposal);
+    review.disposition = AuditDisposition::Revise;
+    review.coverage.last_mut().unwrap().verdict = Verdict::Gap;
+    review.coverage.last_mut().unwrap().argument = "The independent audit reports that a necessary external definition is not supplied; source completeness is unresolved.".into();
+    assert!(validate(&plan, &proposal, &bytes(&review))
+        .unwrap()
+        .candidates
+        .is_empty());
+}
