@@ -2,6 +2,9 @@ use super::*;
 use mathesis_catalog_control::guidance;
 use std::io::Read;
 
+#[path = "owner_guidance/onboarding.rs"]
+mod onboarding;
+
 fn capture() -> Value {
     let mut bytes = Vec::new();
     flate2::read::GzDecoder::new(include_bytes!("../fixtures/owned-guidance.json.gz").as_slice())

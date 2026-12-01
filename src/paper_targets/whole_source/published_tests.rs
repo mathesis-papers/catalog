@@ -173,6 +173,140 @@ fn store(repo: &Path, kind: &str, bytes: &[u8]) -> String {
     String::from_utf8(output.stdout).unwrap().trim().into()
 }
 
+fn new_collection_plan(temp: &Path, paper: &Value, archive: &[u8]) -> whole_paper::Plan {
+    let projection = temp.join("projection");
+    atomic(&projection.join("source.archive"), archive).unwrap();
+    write(&projection.join("paper.json"), paper).unwrap();
+    let repo = temp.join("new-paper");
+    crate::collection::prepare_new(
+        &projection,
+        &json!({"id":paper["work"]["work"],"version":paper["work"]["current_version"]}),
+        &repo,
+        crate::github::APP,
+    )
+    .unwrap();
+    let ownership = read(&repo.join(crate::collection::MARKER)).unwrap();
+    let report = read(&repo.join(crate::source_members::report_path(2))).unwrap();
+    assert_eq!(report["state"], "available");
+    assert_eq!(report["format"], "zip");
+    for (path, member) in report["members"].as_object().unwrap() {
+        assert_eq!(ownership["sha256"][path], member["sha256"]);
+    }
+    // The same pinned real registry contract, before any target is discovered.
+    // Proof infrastructure bootstrap is exercised by the publisher tests.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(ROOT);
+    let mut registry = read(&root.join("targets.json")).unwrap();
+    registry["targets"] = json!({});
+    write(&repo.join("lean/targets.json"), &registry).unwrap();
+    cmd(&["git", "init", "-q", "-b", "main"], Some(&repo)).unwrap();
+    cmd(&["git", "add", "."], Some(&repo)).unwrap();
+    cmd(
+        &[
+            "git",
+            "-c",
+            "user.name=Transport fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-q",
+            "-m",
+            "Exact collected source fixture",
+        ],
+        Some(&repo),
+    )
+    .unwrap();
+    let head = cmd(&["git", "rev-parse", "HEAD"], Some(&repo)).unwrap();
+    let head = head.trim();
+    let names = archive_members(&repo.join("source.archive")).unwrap();
+    let input = published_input(
+        &repo,
+        &paper["work"],
+        &RepositoryOrigin::strict(s(&registry["repository"])),
+        &registry,
+        head,
+        &repo.join("source.archive"),
+        &names,
+    )
+    .unwrap();
+    assert_eq!(input.members.len(), names.len());
+    for member in &input.members {
+        // The same exact join later used by public per-target discovery must
+        // work too, including original manuscript/ and edition prefixes.
+        assert!(source_in_archive(
+            &repo.join("source.archive"),
+            &paper["work"]["source"]["sha256"],
+            paper["work"]["current_version"].as_u64().unwrap(),
+            &serde_json::to_value(member).unwrap()
+        )
+        .unwrap());
+    }
+    let plan = whole_paper::plan(&repo, &input, &crate::paper_pipeline::resources()).unwrap();
+    let run = crate::paper_pipeline::whole::start(plan.clone()).unwrap();
+    assert_eq!(run["phase"], "awaiting_preparation");
+    assert_eq!(run["proof_credit"], false);
+    assert_eq!(fs::read(repo.join("source.archive")).unwrap(), archive);
+    assert_eq!(
+        fs::read(repo.join("versions/v2/source.archive")).unwrap(),
+        archive
+    );
+    assert_eq!(read(&repo.join("paper.json")).unwrap(), *paper);
+    plan
+}
+
+#[test]
+fn real_source_zip_automatically_becomes_new_collection_git_and_whole_plan_without_manual_members()
+{
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(ROOT);
+    let archive = fs::read(root.join("source.archive")).unwrap();
+    let paper_bytes = fs::read(root.join("paper.json")).unwrap();
+    let paper: Value = serde_json::from_slice(&paper_bytes).unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let plan = new_collection_plan(temp.path(), &paper, &archive);
+    assert_eq!(plan.sources.len(), 5);
+    assert!(plan
+        .sources
+        .iter()
+        .any(|source| source.member.path == "versions/v2/manuscript/note.tex"));
+    assert_eq!(plan.input.authors, ["Haobo Ma", "Wenlin Zhang"]);
+    assert_eq!(fs::read(root.join("source.archive")).unwrap(), archive);
+    assert_eq!(fs::read(root.join("paper.json")).unwrap(), paper_bytes);
+}
+
+#[test]
+fn archive_prefix_layout_remains_bound_in_new_whole_plan_and_later_per_target_discovery() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(ROOT);
+    for prefix in ["manuscript/", "versions/v2/manuscript/"] {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for name in ["note.tex", "appendix/proof.tex"] {
+            writer
+                .start_file(
+                    format!("{prefix}{name}"),
+                    zip::write::SimpleFileOptions::default(),
+                )
+                .unwrap();
+            writer
+                .write_all(b"Complete transport fixture text.\n")
+                .unwrap();
+        }
+        let archive = writer.finish().unwrap().into_inner();
+        let mut paper = read(&root.join("paper.json")).unwrap();
+        for section in ["work", "files"] {
+            let source = &mut paper[section]["source"];
+            source["sha256"] = json!(sha(&archive));
+            source["bytes"] = json!(archive.len());
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let plan = new_collection_plan(temp.path(), &paper, &archive);
+        assert_eq!(plan.sources.len(), 2);
+        let expected =
+            crate::source_members::published_path(&format!("{prefix}note.tex"), 2).unwrap();
+        assert!(plan
+            .sources
+            .iter()
+            .any(|source| source.member.path == expected));
+    }
+}
+
 #[test]
 fn published_five_member_archive_binds_all_original_git_bytes_credit_and_whole_input() {
     let fixture = PublishedFixture::new();

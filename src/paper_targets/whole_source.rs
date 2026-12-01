@@ -346,6 +346,7 @@ fn published_input(
     for name in names {
         let relative = edition_relative(name, version)?;
         let paths = [
+            crate::source_members::published_path(name, version)?,
             format!("versions/v{version}/manuscript/{relative}"),
             format!("manuscript/{relative}"),
             name.clone(),

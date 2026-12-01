@@ -20,6 +20,8 @@ pub mod hosted;
 pub mod material_evidence;
 pub mod pages;
 #[cfg(feature = "pipeline")]
+pub mod paper_harness;
+#[cfg(feature = "pipeline")]
 pub mod paper_pipeline;
 #[cfg(feature = "pipeline")]
 pub mod paper_targets;
@@ -31,6 +33,8 @@ pub mod provider;
 pub mod publisher;
 #[cfg(feature = "pipeline")]
 pub mod registration;
+#[cfg(feature = "pipeline")]
+pub mod source_members;
 #[cfg(test)]
 #[path = "../tests/support/loopback.rs"]
 mod test_loopback;

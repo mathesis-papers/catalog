@@ -487,7 +487,12 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             )?
         };
         details.insert(work.clone(), detail.clone());
-        collection::prepare(
+        let prepare = if new.contains(work) {
+            collection::prepare_new
+        } else {
+            collection::prepare
+        };
+        prepare(
             &output.join("papers").join(s(&planned[work])),
             &detail,
             &stage.join("papers").join(s(&planned[work])),
@@ -568,6 +573,9 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
         &http,
     )?;
     crate::paper_targets::discover(&output, &planned, &selected, &config, &http)?;
+    // These files become paper-owned after the initial installation. Keep
+    // them outside the collection's periodic ownership marker above.
+    crate::paper_harness::stage_new(stage, &read(&stage.join("plan.json"))?)?;
     write(&stage.join("seal.json"), &seal_files(stage)?)?;
     Ok(())
 }
@@ -894,6 +902,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             && plan["config"] == read(&source.join("publisher.json"))?,
         "publisher controls or pins changed since prepare",
     )?;
+    let bootstraps = crate::paper_harness::checked_new(stage, &plan)?;
     let output = stage.join("output");
     ensure(
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
@@ -988,6 +997,11 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         }
         let remote = remote.ok_or_else(|| Error::Retryable("repository setup pending".into()))?;
         let entries = &remote.entries;
+        let preserve_harness = bootstraps
+            .get(&work)
+            .map(|bootstrap| bootstrap.preserve_remote(api, repo, &remote, &info, created))
+            .transpose()?
+            .unwrap_or(false);
         if let Some(entry) = entries.get(crate::paper_targets::REGISTRY) {
             let registry: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
             let continuity = entries
@@ -1148,6 +1162,9 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         if !entries.contains_key("paper.json") || is_collection {
             let root = stage.join("papers").join(repo);
             let mut local = files(&root, &[])?;
+            if preserve_harness {
+                bootstraps[&work].omit_owned(&mut local);
+            }
             let mut modes = BTreeMap::new();
             for p in local.keys() {
                 modes.insert(p.clone(), mode(&root.join(p))?);

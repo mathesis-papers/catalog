@@ -190,6 +190,22 @@ pub fn copy_tree(source: &Path, dest: &Path) -> Result<()> {
     Ok(())
 }
 pub fn prepare(projection: &Path, detail: &Value, dest: &Path, api_base: &str) -> Result<()> {
+    prepare_inner(projection, detail, dest, api_base, false)
+}
+
+/// Initial mapping only: preserve complete readable source members before the
+/// first immutable Git publication. Existing paper editions are not backfilled.
+pub fn prepare_new(projection: &Path, detail: &Value, dest: &Path, api_base: &str) -> Result<()> {
+    prepare_inner(projection, detail, dest, api_base, true)
+}
+
+fn prepare_inner(
+    projection: &Path,
+    detail: &Value,
+    dest: &Path,
+    api_base: &str,
+    new_manuscript_members: bool,
+) -> Result<()> {
     let paper = read(&projection.join("paper.json"))?;
     let w = &paper["work"];
     ensure(
@@ -306,6 +322,9 @@ pub fn prepare(projection: &Path, detail: &Value, dest: &Path, api_base: &str) -
             &dest.join(format!("versions/v{}/{}", w["current_version"], n)),
             &b,
         )?;
+    }
+    if new_manuscript_members {
+        crate::source_members::materialize(projection, dest)?;
     }
     let current = files(dest, &[])?;
     atomic(
