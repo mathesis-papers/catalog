@@ -374,8 +374,8 @@ pub fn reconcile(
     if state["phase"] == "authoring"
         || (state["phase"] == "sources_ready" && state["worktree_path"].is_null())
     {
-        let id = s(&state["agent_id"]);
-        identifier(id)?;
+        let id = s(&state["agent_id"]).to_owned();
+        identifier(&id)?;
         let a = provider
             .call(
                 &base,
@@ -390,6 +390,28 @@ pub fn reconcile(
             a["sandbox"]["id"] == state["sandbox"],
             "CMA sandbox identity changed",
         )?;
+        if a["first_message"]["state"] == "recovery_required" {
+            // Delivery may already have happened. Keep authoring capacity and
+            // poll this same admitted handle after provider-side recovery.
+            // A failure phase here could free a legacy material job's slot.
+            state["blocked_stage"] = json!("authoring");
+            state["blocked_reason"] = json!("provider_recovery_required");
+            state["provider_attention"] = json!({
+                "agent_id":id,
+                "first_message_state":"recovery_required",
+                "turn_sequence":a["first_message"]["turn_sequence"].as_u64()
+            });
+            save(state)?;
+            return Err(Error::Uncertain(
+                "CMA requires recovery of the original first task; preserve its Agent and request, then resume the same handle without replay".into(),
+            ));
+        }
+        if state["blocked_reason"] == "provider_recovery_required" {
+            for field in ["blocked_stage", "blocked_reason", "provider_attention"] {
+                state[field] = Value::Null;
+            }
+            save(state)?;
+        }
         if a["first_message"]["state"] == "failed"
             || matches!(s(&a["status"]), "failed" | "deleted")
         {

@@ -17,6 +17,8 @@ mod loopback;
 mod doi_version_label;
 #[path = "native_flows/owner_guidance.rs"]
 mod owner_guidance;
+#[path = "native_flows/provider_recovery.rs"]
+mod provider_recovery;
 #[path = "native_flows/publication_citation.rs"]
 mod publication_citation;
 #[path = "native_flows/repository_naming.rs"]
