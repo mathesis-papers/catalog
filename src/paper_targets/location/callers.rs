@@ -106,10 +106,18 @@ pub(crate) fn intake_origin(
         validate_repository_origin(requested, manifest)?;
         return Ok(RepositoryOrigin::strict(requested));
     }
-    let continuity: Value = serde_json::from_slice(installed.unwrap())?;
-    let hint = s(&continuity["current_repository"]);
     let http = Http::new()?.paper_source_reader()?;
-    let provider = source_repository(&http, hint)?;
+    // Enrollment precedes physical rename. Resolve an actual address rather
+    // than assuming that the admitted destination already exists. The registry
+    // origin is the only fallback; neither address grants authority by itself.
+    let provider = source_repository(&http, requested).or_else(|error| {
+        let original = s(&manifest["repository"]);
+        if requested == original {
+            Err(error)
+        } else {
+            source_repository(&http, original)
+        }
+    })?;
     authenticate_repository_origin_using(&http, requested, manifest, &provider, revision, installed)
 }
 

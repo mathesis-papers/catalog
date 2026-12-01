@@ -98,6 +98,8 @@ fn discovery_candidates(work: &Value, mapping: &Value) -> Vec<String> {
 }
 
 fn public_get(http: &Http, url: &str, cap: usize) -> Result<Option<Vec<u8>>> {
+    #[cfg(test)]
+    let url = &caller_tests::public_url(url);
     http.request("public", "GET", url, None, None, None, cap, true)
 }
 fn api(http: &Http, repo: &str, path: &str) -> Result<Value> {
@@ -348,6 +350,8 @@ fn asset_bytes(
         .as_u64()
         .filter(|n| *n <= CAP as u64)
         .ok_or_else(|| Error::Invalid("release asset exceeds bound".into()))?;
+    #[cfg(test)]
+    let expected = caller_tests::public_url(&expected);
     let response = client
         .get(expected)
         .send()
@@ -974,6 +978,7 @@ fn protected_preparation_policy_using(
 fn inspect(
     http: &Http,
     repo: &str,
+    info: &Value,
     work: &Value,
     archive: &Path,
     config: &Value,
@@ -993,7 +998,6 @@ fn inspect(
             && !branch.contains(".."),
         "invalid paper branch",
     )?;
-    let info = api(http, repo, "")?;
     ensure(
         repository(s(&info["full_name"]))
             && info["private"] == false
@@ -1016,7 +1020,7 @@ fn inspect(
         http,
         repo,
         &manifest,
-        &info,
+        info,
         head,
         installed.as_deref(),
     )?;
@@ -1226,11 +1230,17 @@ pub fn discover(
         let Some(first) = candidates.first() else {
             continue;
         };
-        // Only an observed registry invokes provider, Git or harness work.
+        // Resolve navigation before reading raw content: an immutable archive
+        // association may be the old address of an external author's repository.
+        // Provider metadata remains untrusted until inspect authenticates the
+        // exact installed continuity, revision and archive association.
         let mut failed = false;
         for repo in &candidates {
             let attempt = (|| -> Result<Option<Vec<Value>>> {
-                let Some(bytes) = raw(http, repo, "HEAD", REGISTRY)? else {
+                let info = location::source_repository(http, repo)?;
+                let current = s(&info["full_name"]);
+                ensure(repository(current), "invalid current paper repository")?;
+                let Some(bytes) = raw(http, current, "HEAD", REGISTRY)? else {
                     return Ok(None);
                 };
                 let archive = output
@@ -1241,6 +1251,7 @@ pub fn discover(
                 let targets = inspect(
                     http,
                     repo,
+                    &info,
                     work,
                     &archive,
                     config,
@@ -1289,6 +1300,9 @@ pub fn discover(
     atomic(&output.join("catalog").join(FEED), &bytes)?;
     atomic(&output.join("site").join(FEED), &bytes)
 }
+
+#[cfg(test)]
+mod caller_tests;
 
 #[cfg(test)]
 mod tests {
