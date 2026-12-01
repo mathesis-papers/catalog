@@ -39,6 +39,66 @@ fn licence(t: &str) -> String {
         .filter(|c| c.is_ascii_alphanumeric())
         .collect()
 }
+fn verify_version(
+    metadata: &Value,
+    work: &Value,
+    expected: &Value,
+    doi: &str,
+    concept: &str,
+) -> Result<()> {
+    let version = metadata["version"]
+        .as_str()
+        .map(str::to_owned)
+        .unwrap_or_else(|| metadata["version"].to_string());
+    if version == work["current_version"].to_string() {
+        return Ok(());
+    }
+    // A source label is an exact registry spelling, not another edition number.
+    // Bind it to the source's unique current history row and frozen artifacts;
+    // changing only the projection's top-level label cannot verify a deposit.
+    ensure(
+        work["current_version"].as_u64().is_some_and(|n| n > 0)
+            && work["version_label"]
+                .as_str()
+                .is_some_and(|label| !label.trim().is_empty() && metadata["version"] == label),
+        "paper version differs",
+    )?;
+    let editions: Vec<_> = arr(&work["versions"])
+        .iter()
+        .filter(|row| {
+            same_version(&row["revision"], &work["current_version"])
+                || same_version(&row["version"], &work["current_version"])
+        })
+        .collect();
+    ensure(editions.len() == 1, "declared version edition is ambiguous")?;
+    let edition = editions[0];
+    ensure(
+        edition["version_label"] == work["version_label"]
+            && ["revision", "version"].iter().all(|field| {
+                edition[*field].is_null()
+                    || same_version(&edition[*field], &work["current_version"])
+            }),
+        "declared version label differs from source edition",
+    )?;
+    for source in [work, edition] {
+        for kind in ["pdf", "source"] {
+            ensure(
+                expected[kind]["bytes"].as_u64().is_some_and(|n| n > 0)
+                    && source[kind]["bytes"] == expected[kind]["bytes"]
+                    && source[kind]["sha256"] == expected[kind]["sha256"],
+                format!("declared version {kind} binding differs"),
+            )?;
+        }
+    }
+    for declaration in [work, &edition["archive"]] {
+        ensure(
+            (declaration["doi"].is_null() || declaration["doi"] == doi)
+                && (declaration["concept_doi"].is_null() || declaration["concept_doi"] == concept),
+            "declared version archive identity differs",
+        )?;
+    }
+    Ok(())
+}
 pub fn discover(repo: &Path, fetch: &dyn Fetch) -> Result<Value> {
     let p = read(&repo.join("paper.json"))?;
     let w = &p["work"];
@@ -168,14 +228,6 @@ pub fn verify_record(
         "title differs",
     )?;
     ensure(
-        m["version"]
-            .as_str()
-            .map(str::to_owned)
-            .unwrap_or_else(|| m["version"].to_string())
-            == w["current_version"].to_string(),
-        "paper version differs",
-    )?;
-    ensure(
         authors(&w["authors"]) == authors(&m["creators"]),
         "authors or affiliations differ",
     )?;
@@ -195,6 +247,7 @@ pub fn verify_record(
         concept != doi,
         "concept record cannot identify paper version",
     )?;
+    verify_version(m, w, expected, &doi, &concept)?;
     let mut found = json!({});
     for file in arr(&record["files"]) {
         let key = s(&file["key"]);
