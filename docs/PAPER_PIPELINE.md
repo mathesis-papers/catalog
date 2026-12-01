@@ -141,6 +141,17 @@ used for shared capacity. The existing private `production-state` ledger is the
 authority. Paper operations share author capacity with material/request jobs.
 The run itself consumes no extra provider slot. Unknown jobs and their opaque
 fields are retained; unrecognized phases still fail the existing resource gate.
+Fresh provider stages use `Checkpoints::admit`: the production Ledger reads all
+job blobs from one Git tree, asks the existing SDK admission policy using the
+configured `authoring_concurrency`, and creates the absent intent with that exact
+snapshot as its commit parent. A competing head update rejects the non-force ref
+write before a local spawn or CMA request. Full capacity returns a resumable wait;
+a ref conflict requires rereading the ledger. An uncertain write requires
+recovering its original key, because the intent may already have been saved.
+Per-target and whole-paper proposal/audit stages, local Codex and CMA, compete
+with curation and hosted materials through this same transition. Saved operations
+retain their original requests, origins and recovery protocol; resuming one does
+not reserve a replacement slot or reconstruct a provider request.
 `--provider cma` uses the same owned policy bundle and existing saved CMA lifecycle
 protocol, collection workspace, original origin and idempotency identities.
 The unresolved CMA/NyxID 404 incident must be repaired at its existing operation

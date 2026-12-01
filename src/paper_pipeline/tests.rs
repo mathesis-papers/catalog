@@ -1,5 +1,7 @@
 use super::*;
 
+#[path = "admission_tests.rs"]
+mod admission_tests;
 #[path = "intent_tests.rs"]
 mod intent_tests;
 

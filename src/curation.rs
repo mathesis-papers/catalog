@@ -1046,7 +1046,9 @@ pub fn reconcile(
             if ledger.get(&key)?.is_some() {
                 continue;
             }
-            ledger.save(&state)?;
+            if !ledger.admit(&state, capacity)? {
+                break;
+            }
             if let Err(e) = provider::reconcile(provider, &mut state, &mut |s| ledger.save(s), None)
             {
                 state["waiting_stage"] = json!("provider");

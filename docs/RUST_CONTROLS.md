@@ -226,6 +226,54 @@ All ledger values retain unknown JSON fields. Serial operation identity retains 
 
 A curation source read failure after saving output keeps `sources_ready` and reads the original durable bytes on retry. Invalid source or semantic evidence is separate `needs_attention`. Changed canonical inputs become `stale`. Existing authoring is observed before new admission. Both material and curation lanes ask the same SDK admission policy over the same ledger/capacity; only one new target preparation process is admitted per pass.
 
+Fresh paid admission is `Ledger::admit(intent, capacity)`. It reads the actual
+`production-state` head once, requires the new job path to be absent, and evaluates
+the existing SDK `material-plan admission` policy over every job blob in that
+snapshot, using the existing `capacity_phase` projection. It writes the intent
+using that same snapshot as the commit parent. The existing non-force Git ref
+update rejects a competing commit; it never rereads a newer head and carries an
+old capacity decision forward. Each admission attempt has a random discriminator
+in its Git commit message, so identical intents at the same parent produce
+different commits even if GitHub assigns the same timestamp; this does not change
+the saved operation, request or idempotency identity. Admission resource reads do not advance the
+optimistic expected versions of unrelated checkpoints. No job schema, operation
+key, provider wire format, receipt or resource policy changes.
+
+| Current owned caller | Fresh paid boundary | Recovery/serialization |
+| --- | --- | --- |
+| `paper-pipeline run/resume`, per-target proposal and audit | `stage_output_with` → `Checkpoints::admit` → `Ledger::admit` | Saved operations bypass fresh admission and retain the original local/CMA lifecycle. |
+| Whole-paper proposal/audit and discovered target children | The same `stage_output_with` | Coordinator records consume no slot; original stage and child keys are retained. |
+| `curate-targets`, proposal and automatic audit | `curation::reconcile` → `Ledger::admit` | Existing jobs are observed first; at most one new operation per pass. |
+| `curate-targets --audit-proposal` | CLI → `Ledger::admit` | Existing request/source/proposal identity checks still precede fresh admission. |
+| `hosted-materials reconcile`, collection and external material lanes | `hosted::reconcile_with_readback` → `Ledger::admit` | Original material jobs and lane/sandbox checks remain under the existing provider lifecycle. |
+| Isolated paper rehearsal | `Rehearsal::admit`, when a bound is supplied | Its existing exclusive directory lock spans policy, absent-key check and save. Production always supplies the configured bound. |
+| Local `serial-content` / `produce-video` | Existing synchronous `content::run_author`, outside the private Ledger/provider admission domain | `serial_cli` holds its existing workspace lock across the synchronous child; this is per-workspace serialization, not a reservation in `production-state`. |
+| `bootstrap` / `cma-content bootstrap/export/import` | No new paid provider admission | Bootstrap prepares the existing CMA worker's inputs; import/export move the original source handoff. |
+
+The shared bound assumes these current consumers use the same configured
+`authoring_concurrency` and the same private ledger/default branch. The publisher
+workflow's existing concurrency group serializes that workflow, but live CLI
+invocations need the conditional Ledger transition as well. Existing intents,
+provisioning, authoring and sources awaiting the renderer remain counted by the
+SDK, including jobs belonging to other owners. Unknown phases refuse admission
+without changing their bytes. Full capacity returns no admission; a changed head
+returns a conflict; an uncertain ref response requires recovery of the original
+key before any provider call. Neither state change nor provider uncertainty
+authorizes replacement authoring. Unrelated head changes may conservatively
+conflict and can be retried by resuming the same operation.
+
+`paper_pipeline::tests::admission_tests` provides controlled real-Ledger schedules
+through the default `Api::state`, `blob` and `sync` implementations. The storage
+fixture retains Git objects and applies the actual non-force fast-forward rule.
+Its negative control restores the old separate enumeration/create-only sequence
+while keeping Q1, demonstrating the distinct-key extra launch. Cases use current
+production capacity six and other configured bounds, both paper routes and
+stages, competing owned materials, curation, full/unknown state and lost-ledger
+response recovery. The existing `intent_tests` retain same-key local launch,
+original-byte preservation and ordinary/repeat/resume coverage. These are
+transport/resource regressions; they confer no manuscript, mathematical, Lean,
+real-provider or production-success evidence.
+
 Queue enumeration fixes a created-ID cutoff and records it in an observation file outside the published curation pages. It includes all open/closed requests below that cutoff, rejects duplicate/incomplete pagination, and reports a bounded observation rather than a transactional GitHub snapshot. Current source digests fence maintenance and public readback.
 
 Maintenance returns `open`, `merged`, `closed_unmerged` or `no_change` with a concrete next action. It does not reopen/recreate a rejected PR or call a closed-unmerged PR pending. Its branch is content addressed and optimistic. Existing targets cannot be replaced through candidate maintenance.

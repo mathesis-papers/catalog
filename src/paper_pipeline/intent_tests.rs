@@ -74,7 +74,7 @@ impl Api for Git {
 // create, save and artifact preservation delegates to the real Ledger.
 struct Scheduled<'a> {
     ledger: Ledger<'a>,
-    before_jobs: Option<Box<dyn FnOnce() + 'a>>,
+    before_admit: Option<Box<dyn FnOnce() + 'a>>,
     after_started: Option<Box<dyn FnOnce(&Value) + 'a>>,
 }
 impl Checkpoints for Scheduled<'_> {
@@ -82,13 +82,16 @@ impl Checkpoints for Scheduled<'_> {
         self.ledger.get(key)
     }
     fn jobs(&mut self) -> Result<Vec<Value>> {
-        if let Some(hook) = self.before_jobs.take() {
-            hook();
-        }
         self.ledger.jobs()
     }
     fn create(&mut self, state: &Value) -> Result<()> {
         self.ledger.create(state)
+    }
+    fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
+        if let Some(hook) = self.before_admit.take() {
+            hook();
+        }
+        self.ledger.admit(state, capacity)
     }
     fn save(&mut self, state: &Value) -> Result<()> {
         self.ledger.save(state)?;
@@ -242,7 +245,7 @@ fn exercise(work: &Path) {
                 ledger.create(&b_original).unwrap();
                 let mut store = Scheduled {
                     ledger,
-                    before_jobs: None,
+                    before_admit: None,
                     after_started: Some(Box::new(move |state| {
                         // The fake child has written the first output/events,
                         // but B has not yet persisted them as durable artifacts.
@@ -259,14 +262,14 @@ fn exercise(work: &Path) {
             let mut snapshot = None;
             let mut store = Scheduled {
                 ledger: Ledger::new(&mut a, "production-state").unwrap(),
-                before_jobs: Some(Box::new(|| {
+                before_admit: Some(Box::new(|| {
                     go.send(()).unwrap();
                     snapshot = Some(wait_started.recv_timeout(Duration::from_secs(20)).unwrap());
                 })),
                 after_started: None,
             };
             // A reads absent. Only then may B create and launch, before A's
-            // capacity enumeration with five spare slots.
+            // conditional admission snapshot with five spare slots.
             let result = ordinary_stage(
                 whole,
                 audit,
