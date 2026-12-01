@@ -573,6 +573,149 @@ fn stale_source_omitted_clause_duplicate_target_and_missing_definition_fail() {
 }
 
 #[test]
+fn every_citation_in_a_supplied_reuse_brief_requires_its_field_facet() {
+    let plan = fixture();
+    let mut output = proposal(&plan);
+    let mut brief = output.entries[2].brief.clone().unwrap();
+    brief.quantifiers = reading(
+        "For every family of fixed sets, including the empty family.",
+        &["statement"],
+    );
+    brief.conclusions = reading("The intersection of the family is fixed.", &["statement"]);
+    brief.boundaries = reading(
+        "The empty family has intersection X, which is fixed.",
+        &["definitions", "statement"],
+    );
+    brief.nonvacuity = reading(
+        "The empty family satisfies the premise and has fixed intersection X.",
+        &["statement"],
+    );
+    brief.why_useful = reading(
+        "Intersection combines independent closed constraints.",
+        &["statement"],
+    );
+    let reused = &mut output.entries[1];
+    assert_eq!(reused.disposition, Disposition::ReuseExisting);
+    reused.clauses[0].facets.extend([
+        Facet::Quantifiers,
+        Facet::Boundaries,
+        Facet::Nonvacuity,
+        Facet::WhyUseful,
+    ]);
+    reused.clauses[1].facets.push(Facet::Boundaries);
+    reused.brief = Some(brief);
+    validate_proposal(&plan, &bytes(&output)).unwrap();
+
+    for field in [
+        "definitions",
+        "domains",
+        "quantifiers",
+        "assumptions",
+        "conclusions",
+        "boundaries",
+        "nonvacuity",
+        "why_useful",
+    ] {
+        let mut invalid = serde_json::to_value(&output).unwrap();
+        // Existing citations carry the field facet. This second exact clause
+        // belongs to the same entry but has only Credit, so it must still fail.
+        invalid["entries"][1]["brief"][field]["clauses"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("credit"));
+        let error = validate_proposal(&plan, &bytes(&invalid)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("missing exact source support/definition/facet"),
+            "{field}: {error}"
+        );
+    }
+
+    output.entries[1].brief = None;
+    validate_proposal(&plan, &bytes(&output)).unwrap();
+    output.entries[2].brief = None;
+    let error = validate_proposal(&plan, &bytes(&output)).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("candidate lacks complete source-derived brief"));
+}
+
+#[test]
+fn credit_only_bibliography_clauses_require_bound_coverage_for_every_entry_and_block() {
+    let original = fixture();
+    let mut output = proposal(&original);
+    let bibliography = "[1] Teaching fixture authors, Closure systems. Original mathematical authorship.\n\n[2] Teaching fixture editors, Monotone maps. Prior exposition credit.";
+    let source = format!("{PAPER}\n\nReferences\n\n{bibliography}\n");
+    let mut input = original.input.clone();
+    input.members[0].sha256 = sha(source.as_bytes());
+    let plan = plan_from_bytes(
+        &input,
+        &BTreeMap::from([("paper.txt".into(), source.as_bytes().to_vec())]),
+        &packed(&original.registry),
+        &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
+        &execution(),
+    )
+    .unwrap();
+    output.plan_key = plan.key.clone();
+    output.producer_operation = operation_key(&plan, Stage::Proposal);
+    let anchor = Anchor {
+        member: "paper.txt".into(),
+        quote: bibliography.into(),
+        occurrence: 0,
+    };
+    let bound = bind(&plan, &anchor).unwrap();
+    let mut intersected = Vec::new();
+    for block in &plan.blocks[original.blocks.len()..] {
+        let index = output.coverage.len();
+        if bound.start < block.end && bound.end > block.start {
+            intersected.push(index);
+        }
+        output.coverage.push(Coverage {
+            block_id: block.id.clone(),
+            kind: CoverageKind::References,
+            entries: vec![],
+            argument: "This bibliography block records teaching-source references and prior authorship, without asserting a new result.".into(),
+        });
+    }
+    // References without bound clauses remain references; the original title
+    // block also retains Context. Neither category is globally prohibited.
+    validate_proposal(&plan, &bytes(&output)).unwrap();
+    assert_eq!(intersected.len(), 2);
+    let entry_ids = [output.entries[1].id.clone(), output.entries[2].id.clone()];
+    for entry in &mut output.entries[1..3] {
+        let credit = entry.clauses.iter_mut().find(|c| c.id == "credit").unwrap();
+        assert_eq!(credit.facets, vec![Facet::Credit]);
+        credit.source = anchor.clone();
+    }
+    for kind in [CoverageKind::Mathematical, CoverageKind::Uncertain] {
+        for &index in &intersected {
+            output.coverage[index].kind = kind;
+            output.coverage[index].entries = entry_ids.to_vec();
+        }
+        validate_proposal(&plan, &bytes(&output)).unwrap();
+    }
+    for &index in &intersected {
+        for kind in [CoverageKind::References, CoverageKind::Context] {
+            let mut invalid = output.clone();
+            invalid.coverage[index].kind = kind;
+            let error = validate_proposal(&plan, &bytes(&invalid)).unwrap_err();
+            assert!(error
+                .to_string()
+                .contains("exact mathematical clause omitted/misclassified"));
+        }
+        for id in &entry_ids {
+            let mut invalid = output.clone();
+            invalid.coverage[index].entries.retain(|entry| entry != id);
+            let error = validate_proposal(&plan, &bytes(&invalid)).unwrap_err();
+            assert!(error
+                .to_string()
+                .contains("exact mathematical clause omitted/misclassified"));
+        }
+    }
+}
+
+#[test]
 fn unclear_question_and_written_results_cannot_be_promoted_to_unsolved_targets() {
     let plan = fixture();
     let mut output = proposal(&plan);

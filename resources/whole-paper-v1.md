@@ -26,9 +26,9 @@ issue/request number, proof author or claim that a backend/CI was exercised.
 For stage proposal return mathesis.whole-paper-decomposition.v1 with plan_key,
 producer_operation from the host, story, entries and coverage. Each entry has
 a local unique id, title, role, mathematics, disposition, primary, clauses,
-brief (null for incomplete entries if necessary), prerequisites, dependencies,
-comparisons, assessment and gaps. Clauses have local id, source:{member,quote,
-occurrence}, facets. Quotes must be exact UTF-8 substrings of a declared member;
+brief (complete for candidates; null allowed for any noncandidate), prerequisites,
+dependencies, comparisons, assessment and gaps. Clauses have local id,
+source:{member,quote,occurrence}, facets. Quotes must be exact UTF-8 substrings of a declared member;
 occurrence is zero-based among non-overlapping exact matches. The host computes
 byte spans and hashes; do not guess them. Quote full necessary clauses, not just
 result names, including definitions, all domains/quantifiers/hypotheses,
@@ -37,14 +37,25 @@ nonvacuity, use and prerequisites. Repeated quotes need the correct occurrence.
 
 A brief has definitions, domains, quantifiers, assumptions, conclusions,
 boundaries, nonvacuity, why_useful. Each is {text,clauses:[local clause IDs],
-support:explicit|derived_from_source}. Clauses' facets must support those exact
-fields. Explain derivations openly; a target's conclusion/question must be
-explicit in the source. A facet with no additional assumption/definition must
-say why none is needed and cite the full defining statement; do not omit it.
-prerequisites and assessment use the same SourcedText format, with respectively
-prerequisites and credit facets. Distinguish original theorem credit, current
-formalization work and source-reported prior results. dependencies lists entry
-IDs and forms an acyclic graph. Do not assume a lemma's conclusion as an added
+support:explicit|derived_from_source}. For EACH field, EVERY cited clause must
+belong to that entry and carry the corresponding facet: every clause cited by
+brief.assumptions needs assumptions, every clause cited by brief.definitions needs
+definitions, and likewise for the other six fields. One correctly tagged citation
+does not cover another citation missing that facet. This applies to EVERY supplied
+brief, including reuse_existing and all other noncandidate dispositions. Candidates
+require all eight fields; a noncandidate may use brief:null when no complete brief
+is needed. A null brief does not remove the entry's clauses, prerequisites,
+assessment, comparisons, dependencies, gaps or coverage obligations. Never silently
+discard supplied claims or replace an existing output to pass validation.
+Explain derivations openly; a target's conclusion/question must be explicit in
+the source. A field with no additional assumption/definition must say why none
+is needed and cite the full defining statement with that field's facet; do not
+omit it. Tag a clause only when its actual text supports the field; facet tags
+do not supply missing mathematics or establish substantive source fidelity.
+prerequisites and assessment use the same SourcedText format: EVERY cited clause
+must carry respectively prerequisites and credit. Distinguish original theorem
+credit, current formalization work and source-reported prior results. dependencies
+lists entry IDs and forms an acyclic graph. Do not assume a lemma's conclusion as an added
 hypothesis to weaken a theorem. Any missing source definition, unclear question,
 unsupported generalization or limiting formula remains source_incomplete or
 uncertain with concrete actionable gaps. Never fill a missing question yourself.
@@ -73,14 +84,22 @@ absence of existing formalization elsewhere.
 
 coverage contains exactly one {block_id,kind,entries,argument} for EVERY host
 block. Blocks partition every source byte mechanically; they are not targets.
-Kinds are mathematical, context, references, uncertain. List all entries whose
-clauses meet the block; mathematical/uncertain blocks require entries. Account
-for every result, definition, boundary, proof prerequisite, explicit open question
-and source-reported known/reused item, including prose. Context can remain
-context with a source-specific explanation. Do not label an omitted result as
-context to obtain coverage. If the bound prevents a complete output, fail
-explicitly; partial inventory is rejected. Mechanical byte coverage is not
-semantic completeness.
+Kinds are mathematical, context, references, uncertain. ANY block intersected by
+ANY bound entry clause MUST have kind mathematical or uncertain and list ALL
+intersecting entries. This includes clauses used only for credit, prerequisites
+or reuse, and applies even when the block's source text is bibliography/references
+or context. For example, a bibliography block cited by assessment must list that
+entry and use mathematical or uncertain, not references. Here the coverage kind
+accounts for use in the source-bound inventory; it does not assert that a citation
+is itself a mathematical result. Explain the block's actual bibliographic/context
+content and its use in argument. Unintersected bibliography/context blocks may
+remain references/context with a source-specific explanation; mathematical and
+uncertain blocks always require entries. Account for every result, definition,
+boundary, proof prerequisite, explicit open question and source-reported
+known/reused item, including prose. Never drop a necessary source/credit clause
+or hide an omitted result as context/references to obtain coverage. If the bound
+prevents a complete output, fail explicitly; partial inventory is rejected.
+Mechanical byte coverage is not semantic completeness.
 
 For stage audit return mathesis.whole-paper-audit.v1 with exact plan_key,
 proposal_sha256 (original provider bytes, not reserialized JSON), reviewer_operation,
@@ -91,8 +110,15 @@ seven substantive arguments for every entry and one argument for every block
 (each at least 30 UTF-8 bytes). Check full quantifier/definition/assumption and
 conclusion fidelity, not weaker or vacuous replacements; exact boundary and
 equality/empty cases; nonvacuity and source-supported use; complete prerequisites;
-known/written/open status, overlap and credit. Check source clauses omitted
-entirely, including those disguised as context. Each verdict is matches|gap.
+known/written/open status, overlap and credit. Check every citation's corresponding
+facet in every supplied brief (including reuse_existing), prerequisites and
+assessment, and check that every clause-intersected block is mathematical or
+uncertain with all intersecting entries, even for credit-only bibliography clauses.
+These are mechanical prerequisites, not a substitute for the substantive checks
+above. A facet tag or coverage kind alone is no evidence that the source supports
+a claim. Noncandidate brief:null is allowed and does not waive the remaining
+entry or whole-source checks. Check source clauses omitted entirely, including
+those disguised as context/references. Each verdict is matches|gap.
 Record exact anchors for omissions. supported requires no omissions or gap
 verdicts; revise must not silently rewrite the proposal. Correctly retained
 uncertainty/incomplete entries can be supported as an honest inventory without
@@ -125,7 +151,9 @@ adapter and private ledger; no scheduler is added.
    and Checkpoints. Stage name/output suffix is whole-paper-proposal. Use its
    original key/handle on resume; compare the full saved identity/request and
    never replace an uncertain operation. Preserve raw bytes BEFORE parsing.
-3. validate_proposal checks mechanical bindings, not truth. Then operation with
+3. validate_proposal checks mechanical bindings, every cited clause's required
+   facet in all supplied briefs/prerequisites/assessments, and the kind/entry list
+   for every clause-intersected block, not truth. Then operation with
    Stage::Audit and Some(original_proposal_bytes) makes a separate whole-paper-audit
    intent. It carries original source/target bytes, original proposal text and
    original-byte digest. Preserve original independent response/receipt likewise.
@@ -156,4 +184,6 @@ integration pins these resources with the module; no remote worker needs a
 filesystem-only Markdown path. The plan key fences input pins, original registry
 digest/content, exact existing Target.lean bytes and these resource bytes. Keep
 the original plan and provider outputs immutable in the ledger rather than
-rebuilding a saved job under a new policy after deployment.
+rebuilding a saved job under a new policy after deployment. Changed resource bytes
+bind a different plan for an explicitly initiated new run; they do not repair,
+replace or automatically rerun an original rejected plan/output/request/receipt.

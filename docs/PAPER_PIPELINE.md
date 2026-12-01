@@ -33,6 +33,26 @@ independent whole-source reasoning and protected admission remain necessary.
 Binary/unsupported/oversized sources fail explicitly; use the existing source
 extraction boundary, not a fabricated complete reading.
 
+The producer/auditor resource and schema descriptions expose the existing Rust
+cross-field requirements. `candidate` entries require a complete eight-field
+brief; every noncandidate, including `reuse_existing`, may use `brief:null`.
+Every supplied brief is fully checked regardless of disposition: **every** clause
+cited by a field must carry that field's facet. The same per-citation rule uses
+`prerequisites` for prerequisite text and `credit` for assessment text. Null briefs
+do not waive clauses, status/credit reasoning, comparisons, dependencies, gaps or
+whole-source coverage. Neither null briefs nor added facet tags justify dropping
+claims or filling missing mathematics.
+
+Every block touched by **any** bound clause must use `mathematical` or `uncertain`
+coverage and list all intersecting entries. This includes bibliography blocks
+bound only for credit, and clauses on reused/supporting entries. Here the kind
+records the block's use in the bound inventory; the coverage argument still
+describes its actual reference/context content and does not promote a citation
+to a mathematical result. Unintersected reference/context blocks may retain
+`references`/`context`; ordinary complete source coverage remains mandatory.
+These mechanical checks precede the separate substantive source audit and do
+not establish source fidelity, novelty, admission or proof success.
+
 With the caller-built native binaries available:
 
 ```sh
@@ -66,7 +86,10 @@ their original provider handles/requests/receipts, and
 all source bytes and registry/target pins. Audit digests bind the **original raw
 producer bytes**, including whitespace. Even malformed/uncertain output is kept;
 resume reads those originals and never starts a replacement author. Saved jobs
-continue using their retained policy after a catalog deployment.
+continue using their retained policy after a catalog deployment. Changed resource
+bytes bind different plans for explicitly initiated new runs. They do not repair
+or replace an original rejected plan, raw output, request or receipt, or trigger
+an automatic replacement run.
 
 The handoff retains the complete inventory, incomplete entries with actionable
 gaps, exact source clauses, prerequisite arguments and dependency IDs. `revise`
