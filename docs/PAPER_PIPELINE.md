@@ -342,16 +342,24 @@ eligible work/version, original authors/credit, complete archive inventory and
 hash/length, exact immutable Git manuscript bytes, authenticated installed
 repository continuity and existing protected checker/workflow policy. The
 capability gate applies even when the installed target registry is empty. The
-small initial adapter supports a single readable standalone TeX/Markdown/text
-member in the existing ZIP/archive-to-Git binding. Binary/extraction formats,
-multiple members, file-loading dependencies, missing exact published source
-bindings, absent enrollment or unavailable compatible backend are explicit gaps;
-it does not select a partial/truncated paper or invent an extraction contract.
+adapter supports bounded complete packages of up to 16 readable TeX/Markdown/text
+ZIP members and 2 MiB of total readable source, including ancillary context,
+through the existing archive-to-Git binding. Unsupported binary/extraction
+formats, missing external definitions and cross-member per-target semantic gaps
+remain separate explicit limitations. Missing exact published source bindings,
+absent enrollment or an unavailable compatible backend are explicit gaps; the
+adapter does not select a partial/truncated paper or invent an extraction contract.
 Existing native whole/source validation and separate substantive audit remain
 authoritative. A published work/version/archive binding is retained on the
 original whole record; unrelated base/policy deployments cannot reauthor it.
 Older original whole/child/provider records are compared to exact archive
 members before fresh planning, without rewriting their original records.
+Prepared/terminal child and whole-parent shortcuts also retry saved CMA cleanup
+through the original operation's provider origin, agent and stop/delete handles.
+Pending or unavailable cleanup remains an actionable wait and holds the existing
+shared capacity until completion is observed; owner/publication observation can
+continue without the producer adapter. Disabling fresh admissions does not
+disable recovery of these saved operations.
 
 Scope is the owned default-branch hourly/manual publisher and its existing
 workflow-contract assertions. Shared checks, branch protection, runner defaults,

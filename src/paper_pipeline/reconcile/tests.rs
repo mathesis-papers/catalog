@@ -3,6 +3,9 @@
 use super::*;
 use crate::{github::State, whole_paper};
 
+#[path = "cleanup_tests.rs"]
+mod cleanup_tests;
+
 #[derive(Default)]
 struct Git {
     files: BTreeMap<String, Vec<u8>>,

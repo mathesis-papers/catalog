@@ -166,9 +166,7 @@ fn advance_original(
     controls: &Controls<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
-    // Completed children and prepared owner packets do not need the producer
-    // backend merely to observe/propose their existing valid output.
-    if run["kind"] == KIND
+    let prepared_child = run["kind"] == KIND
         && matches!(
             s(&run["phase"]),
             "awaiting_owner_admission"
@@ -176,17 +174,40 @@ fn advance_original(
                 | "awaiting_discovery"
                 | "published"
                 | "requires_source_revision"
-        )
-    {
-        return finish_child(run, ledger, controls, fetch);
-    }
-    if run["kind"] == whole::KIND
+        );
+    let terminal_whole = run["kind"] == whole::KIND
         && matches!(
             s(&run["phase"]),
             "candidate_intake_complete" | "requires_source_revision"
-        )
-    {
-        return Ok(());
+        );
+    if prepared_child || terminal_whole {
+        // These shortcuts still own saved paid operations. Retry their exact
+        // original cleanup even with fresh admissions off, without constructing
+        // another intent or requiring source/planner/execution capabilities.
+        let cleanup = (|| -> Result<()> {
+            let mut pending = false;
+            for mut op in ledger
+                .jobs()?
+                .into_iter()
+                .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
+            {
+                pending |= recover_saved_cleanup(&mut op, ledger, provider)?;
+            }
+            ensure(
+                !pending,
+                if provider.is_none() {
+                    "original CMA adapter/configuration unavailable for saved cleanup; retain the original intent, output, receipts and handles"
+                } else {
+                    "original saved CMA cleanup pending; retain its stop/delete handles and shared capacity until completion is observed"
+                },
+            )
+        })();
+        // Owner/publication observation is independent of the producer adapter
+        // and must continue even if its saved cleanup is pending/unavailable.
+        if prepared_child {
+            finish_child(run, ledger, controls, fetch)?;
+        }
+        return cleanup;
     }
     let jobs = ledger.jobs()?;
     let (backend, workspace) = backend(run, &jobs, controls.workspace)?;
