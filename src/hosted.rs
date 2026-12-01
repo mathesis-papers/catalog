@@ -882,9 +882,16 @@ pub fn book_publication_tree(
         entries: tree_entries(original),
     };
     let mut api = SavedBook(original);
-    let mut updates = crate::publisher::publication_snapshot(&mut api, repo, &remote, projection)?;
-    let runtime = crate::book_runtime::plan(&mut api, repo, &remote, template, &updates)?;
-    updates.extend(runtime.files);
+    let runtime = crate::publisher::book_deployment_plan(
+        &mut api,
+        repo,
+        &remote,
+        projection,
+        template,
+        BTreeMap::new(),
+        &mut crate::book_runtime::Runtime::default(),
+    )?;
+    let updates = runtime.files;
     let mut expected = original.clone();
     for n in runtime.managed {
         if !updates.contains_key(&n) {

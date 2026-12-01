@@ -828,6 +828,57 @@ fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
     }
     Err(Error::Invalid("issue enumeration exceeds bound".into()))
 }
+/// The ordinary book deployment and saved-material recovery replay the same
+/// checked snapshot, admitted runtime and owned operational-guide transition.
+/// This plans bytes only; the caller retains its exact-tree and Git ref fences.
+pub fn book_deployment_plan(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    projection: &Path,
+    template: &Path,
+    navigation: BTreeMap<String, Vec<u8>>,
+    runtime: &mut crate::book_runtime::Runtime,
+) -> Result<crate::book_runtime::Update> {
+    let mut updates = publication_snapshot(api, repo, remote, projection)?;
+    updates.extend(navigation);
+    let mut planned =
+        crate::book_runtime::plan_with_runtime(api, repo, remote, template, &updates, runtime)?;
+    updates.extend(planned.files);
+    merge_book_guidance(api, repo, remote, projection, &mut updates)?;
+    planned.files = updates;
+    Ok(planned)
+}
+
+fn merge_book_guidance(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    projection: &Path,
+    updates: &mut BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    // The SDK's operational guide is mutable without a scientific revision.
+    // Apply after the layer front, retaining its independently generated suffix.
+    if projection.join("CONTRIBUTING.md").is_file() || projection.join("README.md").is_file() {
+        let guidance = crate::guidance::plan(api, repo, remote, projection)?;
+        if let Some(readme) = guidance.get("README.md") {
+            if let Some(runtime_readme) = updates.get("README.md") {
+                let old_front = collection::front_prefix(runtime_readme)?;
+                let new_front = collection::front_prefix(readme)?;
+                let mut combined = new_front.to_vec();
+                combined.extend_from_slice(&runtime_readme[old_front.len()..]);
+                updates.insert("README.md".into(), combined);
+            }
+        }
+        for (name, bytes) in guidance {
+            if name != "README.md" || !updates.contains_key("README.md") {
+                updates.insert(name, bytes);
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
     let mut native_runtime = crate::book_runtime::Runtime::default();
     let source_reader = Http::new()?.paper_source_reader()?;
@@ -1012,8 +1063,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         }
         let mut book_update = None;
         if !is_collection && entries.contains_key("paper.json") {
-            let mut updates =
-                publication_snapshot(api, repo, &remote, &output.join("papers").join(repo))?;
+            let mut navigation = BTreeMap::new();
             let template = stage.join("template");
             if !pending && !aliases[&work].is_null() {
                 ensure(
@@ -1035,7 +1085,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 ] {
                     saved.insert(p.into(), api.blob(repo, &entries[p])?);
                 }
-                updates.extend(crate::registration::relocate(
+                navigation.extend(crate::registration::relocate(
                     api,
                     repo,
                     &remote,
@@ -1054,38 +1104,15 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     "staged native template revision differs from publisher pin",
                 )?;
             }
-            let runtime = crate::book_runtime::plan_with_runtime(
+            book_update = Some(book_deployment_plan(
                 api,
                 repo,
                 &remote,
+                &output.join("papers").join(repo),
                 &template,
-                &updates,
+                navigation,
                 &mut native_runtime,
-            )?;
-            updates.extend(runtime.files);
-            // The SDK's operational guide is mutable without a scientific
-            // revision. Apply after the layer front, retaining its suffix.
-            let projection = output.join("papers").join(repo);
-            if projection.join("CONTRIBUTING.md").is_file()
-                || projection.join("README.md").is_file()
-            {
-                let guidance = crate::guidance::plan(api, repo, &remote, &projection)?;
-                if let Some(readme) = guidance.get("README.md") {
-                    if let Some(runtime_readme) = updates.get("README.md") {
-                        let old_front = collection::front_prefix(runtime_readme)?;
-                        let new_front = collection::front_prefix(readme)?;
-                        let mut combined = new_front.to_vec();
-                        combined.extend_from_slice(&runtime_readme[old_front.len()..]);
-                        updates.insert("README.md".into(), combined);
-                    }
-                }
-                for (name, bytes) in guidance {
-                    if name != "README.md" || !updates.contains_key("README.md") {
-                        updates.insert(name, bytes);
-                    }
-                }
-            }
-            book_update = Some((updates, runtime.managed, runtime.modes));
+            )?);
         }
         // A custom hook/ownership conflict is resolved before any mutation to
         // this book, including metadata and Pages configuration.
@@ -1102,7 +1129,12 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             )?;
         }
         pages(api, repo)?;
-        if let Some((updates, retired, modes)) = book_update {
+        if let Some(crate::book_runtime::Update {
+            files: updates,
+            managed: retired,
+            modes,
+        }) = book_update
+        {
             receipts[repo] = api.sync(
                 repo,
                 &updates,
