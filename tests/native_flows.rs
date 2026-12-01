@@ -10,6 +10,8 @@ use mathesis_catalog_control::{
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "native_flows/owner_guidance.rs"]
+mod owner_guidance;
 #[path = "native_flows/publication_citation.rs"]
 mod publication_citation;
 
