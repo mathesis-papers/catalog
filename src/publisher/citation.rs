@@ -1,15 +1,45 @@
-//! Citation enrichment is evidence about an existing immutable manuscript.
-//! It never replaces its metadata, history or binary publication bytes.
+//! Citation enrichment and authorized navigation preserve an existing immutable
+//! manuscript. Neither replaces its metadata, history or binary publication bytes.
 use super::*;
 
 const EXPECTATION: &str = ".mathesis/publication-citation.json";
 const HISTORY: &str = ".mathesis/collection-history.json";
 
-fn enrichment(original: &[u8], current: &[u8]) -> Result<Value> {
+fn compatibility(
+    original: &[u8],
+    current: &[u8],
+    projection: &Path,
+) -> Result<(Value, bool, Value)> {
     let old: Value = serde_json::from_slice(original)?;
     let new: Value = serde_json::from_slice(current)?;
     let mut restored = new.clone();
     let mut changed = false;
+    let mut alias = Value::Null;
+    if old["work"]["repository_name"] != new["work"]["repository_name"] {
+        // An alias permits navigation only. Exact equality below still requires
+        // the original work, edition, source, proof pins, attribution and files.
+        // Re-read the sealed ordinary plan at consumption too; the expectation
+        // cannot grant itself an address exception.
+        let stage = projection
+            .parent()
+            .and_then(Path::parent)
+            .and_then(Path::parent)
+            .ok_or_else(|| Error::Invalid("missing navigation stage root".into()))?;
+        let plan = read(&stage.join("plan.json"))?;
+        let work = s(&new["work"]["work"]);
+        let from = &old["work"]["repository_name"];
+        let to = &new["work"]["repository_name"];
+        collection::validate_aliases(&plan["mapping"], &plan["config"]["repository_aliases"])?;
+        ensure(
+            from.is_string()
+                && to.is_string()
+                && plan["mapping"][work] == *to
+                && arr(&plan["config"]["repository_aliases"][work]).contains(from),
+            "publication navigation requires this work's explicit repository alias",
+        )?;
+        restored["work"]["repository_name"] = from.clone();
+        alias = json!({"from":from,"to":to});
+    }
     for field in ["doi", "concept_doi"] {
         if old["work"][field] != new["work"][field] {
             ensure(
@@ -21,10 +51,10 @@ fn enrichment(original: &[u8], current: &[u8]) -> Result<Value> {
         }
     }
     ensure(
-        changed && restored == old,
-        "same-version publication changed non-citation metadata",
+        (changed || !alias.is_null()) && restored == old,
+        "same-version publication changed non-citation/non-navigation metadata",
     )?;
-    Ok(new)
+    Ok((new, changed, alias))
 }
 
 fn binaries(projection: &Path, paper: &Value) -> Result<Value> {
@@ -105,8 +135,9 @@ fn verified_citation(projection: &Path, paper: &Value, fetch: &dyn doi::Fetch) -
     Ok(verified)
 }
 
-/// Reuse the existing DOI verifier and archive-index route. The ordinary stage
-/// seal covers both the fresh SDK projection and this original-byte expectation.
+/// DOI changes reuse the existing verifier and archive-index route. Authorized
+/// navigation makes no new citation claim. The ordinary stage seal covers both
+/// the fresh SDK projection and this original-byte expectation.
 pub fn prepare_publication_citations(
     output: &Path,
     mapping: &Value,
@@ -136,7 +167,7 @@ pub fn prepare_publication_citations(
         if original == current {
             continue;
         }
-        enrichment(&original, &current)?;
+        let (_, citation_changed, alias) = compatibility(&original, &current, &projection)?;
         let history = fetch.fetch(&format!("{base}{HISTORY}"), 8 * 1024 * 1024)?;
         let h: Value = serde_json::from_slice(&history)?;
         ensure(
@@ -145,16 +176,26 @@ pub fn prepare_publication_citations(
                 && h["sha256"][&path] == sha(&original),
             "citation original publication is not owned by history",
         )?;
-        let index = archive_index(&projection, &paper)?;
-        let mut evidence = verified_citation(&projection, &paper, fetch)?;
-        evidence["schema"] = json!("mathesis.paper-doi-discovery.v1");
+        let mut evidence = if citation_changed {
+            let mut verified = verified_citation(&projection, &paper, fetch)?;
+            verified["schema"] = json!("mathesis.paper-doi-discovery.v1");
+            verified["version_doi"] = paper["work"]["doi"].clone();
+            verified
+        } else {
+            json!({"schema":"mathesis.publication-navigation.v1","status":"preserved",
+                "files":binaries(&projection, &paper)?})
+        };
         evidence["work"] = json!(work);
         evidence["version"] = json!(version);
-        evidence["version_doi"] = paper["work"]["doi"].clone();
         evidence["immutable_publication"] = json!({"repository":repo,
+            "repository_alias":alias,
             "metadata_base64":b64(&original),"metadata_sha256":sha(&original),
             "metadata_git_blob":blob_sha(&original),"history_sha256":sha(&history),
-            "current_metadata_sha256":sha(&current),"archive_index_sha256":sha(&index)});
+            "current_metadata_sha256":sha(&current)});
+        if citation_changed {
+            evidence["immutable_publication"]["archive_index_sha256"] =
+                json!(sha(&archive_index(&projection, &paper)?));
+        }
         write(&projection.join(EXPECTATION), &evidence)?;
     }
     Ok(())
@@ -169,23 +210,36 @@ pub(super) fn publication_metadata(projection: &Path) -> Result<(Vec<u8>, Option
     let evidence = read(&path)?;
     let binding = &evidence["immutable_publication"];
     let original = unb64(s(&binding["metadata_base64"]))?;
-    let paper = enrichment(&original, &current)?;
+    let (paper, citation_changed, alias) = compatibility(&original, &current, projection)?;
     let w = &paper["work"];
     ensure(
-        evidence["schema"] == "mathesis.paper-doi-discovery.v1"
-            && evidence["status"] == "verified"
-            && evidence["work"] == w["work"]
+        evidence["work"] == w["work"]
             && evidence["version"] == w["current_version"]
-            && evidence["version_doi"] == w["doi"]
-            && evidence["doi"] == w["doi"]
-            && evidence["concept_doi"] == w["concept_doi"]
             && binding["repository"] == w["repository_name"]
+            && binding["repository_alias"] == alias
             && binding["metadata_sha256"] == sha(&original)
             && binding["metadata_git_blob"] == blob_sha(&original)
-            && binding["current_metadata_sha256"] == sha(&current)
-            && binding["archive_index_sha256"] == sha(&archive_index(projection, &paper)?),
+            && binding["current_metadata_sha256"] == sha(&current),
         "citation sealed publication binding differs",
     )?;
+    if citation_changed {
+        ensure(
+            evidence["schema"] == "mathesis.paper-doi-discovery.v1"
+                && evidence["status"] == "verified"
+                && evidence["version_doi"] == w["doi"]
+                && evidence["doi"] == w["doi"]
+                && evidence["concept_doi"] == w["concept_doi"]
+                && binding["archive_index_sha256"] == sha(&archive_index(projection, &paper)?),
+            "citation sealed DOI evidence differs",
+        )?;
+    } else {
+        ensure(
+            evidence["schema"] == "mathesis.publication-navigation.v1"
+                && evidence["status"] == "preserved"
+                && alias.is_object(),
+            "publication navigation evidence differs",
+        )?;
+    }
     let expected = binaries(projection, &paper)?;
     for kind in ["pdf", "source"] {
         ensure(
@@ -222,6 +276,9 @@ pub(super) fn verify_published(
         evidence["immutable_publication"]["history_sha256"] == sha(&history),
         "published citation history differs",
     )?;
+    if evidence["schema"] == "mathesis.publication-navigation.v1" {
+        return Ok(());
+    }
     let index = archive_index(projection, &paper)?;
     ensure(
         fetch.fetch(

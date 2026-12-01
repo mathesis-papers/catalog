@@ -42,7 +42,7 @@ fn licence(t: &str) -> String {
 pub fn discover(repo: &Path, fetch: &dyn Fetch) -> Result<Value> {
     let p = read(&repo.join("paper.json"))?;
     let w = &p["work"];
-    let mut report = json!({"schema":"mathesis.paper-doi-discovery.v1","work":w["work"],"version":w["current_version"],"catalog_doi":w["doi"],"status":"unconfirmed","candidates":[],"publication":"not_performed"});
+    let mut report = json!({"schema":"mathesis.paper-doi-discovery.v1","work":w["work"],"title":w["title"],"version":w["current_version"],"catalog_doi":w["doi"],"status":"unconfirmed","candidates":[],"publication":"not_performed"});
     if let Err(e) = resolve(repo, &p, &mut report, fetch) {
         report["limitation"] = json!(e.to_string());
     }

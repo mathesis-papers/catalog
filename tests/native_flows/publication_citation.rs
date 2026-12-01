@@ -29,6 +29,84 @@ struct Replay {
     original: Vec<u8>,
     current: Vec<u8>,
 }
+
+#[test]
+fn ordinary_publisher_refuses_a_paper_target_origin_rename_before_paper_writes() {
+    let mut replay = Replay::new(false);
+    let mut plan = read(&replay.stage.join("plan.json")).unwrap();
+    plan["config"]["repository_aliases"] = json!({WORK:["original-paper-address"]});
+    write(&replay.stage.join("plan.json"), &plan).unwrap();
+    write(&replay.source.join("publisher.json"), &plan["config"]).unwrap();
+    replay
+        .git
+        .files
+        .insert("catalog/publisher.json".into(), packed(&plan["config"]));
+    replay.seal();
+    let registry = packed(
+        &json!({"schema":"mathesis.paper-targets.v1", "repository":"mathesis-papers/original-paper-address", "targets":{}}),
+    );
+    replay
+        .git
+        .files
+        .insert(format!("{REPO}/lean/targets.json"), registry.clone());
+    let before = replay.git.files.clone();
+    let error = publisher::apply(
+        &mut replay.git,
+        &replay.source,
+        &replay.stage,
+        &mut json!({}),
+    )
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("aliases cannot migrate"),
+        "{error}"
+    );
+    assert_eq!(replay.git.files, before);
+    assert!(replay
+        .git
+        .calls
+        .iter()
+        .all(|(method, _, _)| method == "GET"));
+    assert_eq!(
+        replay.git.files[&format!("{REPO}/lean/targets.json")],
+        registry
+    );
+}
+
+#[test]
+fn immutable_same_version_publication_metadata_is_not_an_address_alias() {
+    let mut replay = Replay::new(false);
+    let renamed = "10.5281-zenodo.23903300-zeros-and-ones-proof-of-beck-s-conjectures";
+    // Simulate the same repository at another transport address in memory only.
+    // Its original version metadata, history and hashes remain exact.
+    let original = replay.git.files.clone();
+    for (path, bytes) in &original {
+        if let Some(path) = path.strip_prefix(&format!("{REPO}/")) {
+            replay
+                .git
+                .files
+                .insert(format!("{renamed}/{path}"), bytes.clone());
+        }
+    }
+    let projection = replay.projection();
+    let mut paper = read(&projection.join("paper.json")).unwrap();
+    paper["work"]["repository_name"] = json!(renamed);
+    write(&projection.join("paper.json"), &paper).unwrap();
+    let remote = replay.git.state(renamed).unwrap();
+    let error = publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("immutable current manuscript differs"),
+        "{error}"
+    );
+    for (path, bytes) in original {
+        assert_eq!(replay.git.files[&path], bytes);
+    }
+    assert!(replay.git.calls.is_empty());
+}
+
 impl Replay {
     fn new(enriched: bool) -> Self {
         let f = capture();
@@ -195,7 +273,36 @@ impl Replay {
         }
     }
     fn projection(&self) -> std::path::PathBuf {
-        self.stage.join("output/papers").join(REPO)
+        self.stage
+            .join("output/papers")
+            .join(s(&self.mapping[WORK]))
+    }
+    fn rename_transport(&mut self, renamed: &str) {
+        let old_projection = self.projection();
+        self.mapping[WORK] = json!(renamed);
+        std::fs::rename(old_projection, self.projection()).unwrap();
+        let mut paper = read(&self.projection().join("paper.json")).unwrap();
+        paper["work"]["repository_name"] = json!(renamed);
+        write(&self.projection().join("paper.json"), &paper).unwrap();
+        let mut plan = read(&self.stage.join("plan.json")).unwrap();
+        plan["mapping"] = self.mapping.clone();
+        plan["config"]["repository_aliases"] = json!({WORK:[REPO]});
+        write(&self.stage.join("plan.json"), &plan).unwrap();
+        for (path, bytes) in self.git.files.clone() {
+            if let Some(path) = path.strip_prefix(&format!("{REPO}/")) {
+                self.git.files.insert(format!("{renamed}/{path}"), bytes);
+            }
+        }
+        for (url, bytes) in self.public.0.clone() {
+            if let Some(path) = url.strip_prefix(RAW) {
+                self.public.0.insert(
+                    format!(
+                        "https://raw.githubusercontent.com/mathesis-papers/{renamed}/main/{path}"
+                    ),
+                    bytes,
+                );
+            }
+        }
     }
     fn prepare(&self) -> Result<()> {
         publisher::prepare_publication_citations(
@@ -232,11 +339,150 @@ impl Replay {
 }
 
 #[test]
+fn authorized_same_work_navigation_preserves_original_publication_with_or_without_doi_enrichment() {
+    let renamed = "10.5281-zenodo.23903300-zeros-and-ones-proof-of-beck-s-conjectures";
+    for enriched in [false, true] {
+        let mut replay = Replay::new(enriched);
+        replay.rename_transport(renamed);
+        if !enriched {
+            // Address compatibility confers no DOI verification. No registry
+            // call is needed when every citation field remains exactly frozen.
+            replay
+                .public
+                .0
+                .retain(|url, _| !url.starts_with("https://zenodo.org/"));
+        }
+        replay.prepare().unwrap();
+        let evidence = read(
+            &replay
+                .projection()
+                .join(".mathesis/publication-citation.json"),
+        )
+        .unwrap();
+        let binding = &evidence["immutable_publication"];
+        assert_eq!(
+            unb64(s(&binding["metadata_base64"])).unwrap(),
+            replay.original
+        );
+        assert_eq!(
+            binding["repository_alias"],
+            json!({"from":REPO,"to":renamed})
+        );
+        assert_eq!(
+            evidence["schema"],
+            if enriched {
+                "mathesis.paper-doi-discovery.v1"
+            } else {
+                "mathesis.publication-navigation.v1"
+            }
+        );
+        let before = replay.git.files.clone();
+        let remote = replay.git.state(renamed).unwrap();
+        let projection = replay.projection();
+        let updates =
+            publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+                .unwrap();
+        assert_eq!(
+            updates["versions/v6/publication/paper.json"],
+            replay.original
+        );
+        for (path, bytes) in &updates {
+            assert_eq!(
+                *bytes,
+                before[&format!("{renamed}/{path}")],
+                "changed {path}"
+            );
+        }
+        assert_eq!(
+            replay.git.files, before,
+            "snapshot planning wrote a repository"
+        );
+        assert_eq!(
+            publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+                .unwrap(),
+            updates
+        );
+
+        // Revoke or reassign the alias after prepare: sealed evidence cannot
+        // authorize itself, even with all original metadata and hashes intact.
+        let plan_path = replay.stage.join("plan.json");
+        let plan = read(&plan_path).unwrap();
+        for aliases in [
+            json!({}),
+            json!({"another-work":[REPO]}),
+            json!({WORK:["unrelated-address"]}),
+        ] {
+            let mut changed = plan.clone();
+            changed["config"]["repository_aliases"] = aliases;
+            write(&plan_path, &changed).unwrap();
+            assert!(publisher::publication_snapshot(
+                &mut replay.git,
+                renamed,
+                &remote,
+                &projection
+            )
+            .is_err());
+        }
+        write(&plan_path, &plan).unwrap();
+        let expectation_path = projection.join(".mathesis/publication-citation.json");
+        let expectation = std::fs::read(&expectation_path).unwrap();
+        let mut forged: Value = serde_json::from_slice(&expectation).unwrap();
+        forged["immutable_publication"]["repository_alias"]["from"] = json!("unrelated-address");
+        write(&expectation_path, &forged).unwrap();
+        assert!(
+            publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+                .is_err()
+        );
+        atomic(&expectation_path, &expectation).unwrap();
+        let current = std::fs::read(projection.join("paper.json")).unwrap();
+        let paper: Value = serde_json::from_slice(&current).unwrap();
+        for pointer in [
+            "/work/work",
+            "/work/current_version",
+            "/work/title",
+            "/work/authors/0/name",
+            "/work/lean_source/revision",
+            "/work/source/sha256",
+            "/source_identity",
+        ] {
+            let mut changed = paper.clone();
+            *changed.pointer_mut(pointer).unwrap() = json!("unrelated identity");
+            write(&projection.join("paper.json"), &changed).unwrap();
+            assert!(replay.prepare().is_err(), "alias accepted {pointer}");
+        }
+        atomic(&projection.join("paper.json"), &current).unwrap();
+        let history_path = format!("{renamed}/.mathesis/collection-history.json");
+        replay.git.files.get_mut(&history_path).unwrap().push(b' ');
+        let remote = replay.git.state(renamed).unwrap();
+        assert!(
+            publisher::publication_snapshot(&mut replay.git, renamed, &remote, &projection)
+                .is_err()
+        );
+        assert_eq!(
+            replay.git.files[&format!("{renamed}/versions/v6/publication/paper.json")],
+            replay.original
+        );
+    }
+}
+
+#[test]
 fn exact_v6_replay_preserves_immutable_bytes_enriches_catalog_and_retries() {
     for enriched in [false, true] {
         let mut replay = Replay::new(enriched);
         replay.prepare().unwrap();
         assert_eq!(replay.stage.join(EXPECTATION).is_file(), enriched);
+        if enriched {
+            // Already sealed DOI-only expectations predate the optional address
+            // binding. Retain their original interpretation without requiring
+            // any migration, registry/receipt edit or new metadata bytes.
+            let path = replay.stage.join(EXPECTATION);
+            let mut legacy = read(&path).unwrap();
+            legacy["immutable_publication"]
+                .as_object_mut()
+                .unwrap()
+                .remove("repository_alias");
+            write(&path, &legacy).unwrap();
+        }
         let before = replay.git.files.clone();
         let modes = replay.git.modes.clone();
         replay.seal();

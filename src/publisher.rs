@@ -12,6 +12,7 @@ use std::{
     time::Duration,
 };
 mod citation;
+mod naming;
 pub use citation::prepare_publication_citations;
 pub fn formalization_managed(p: &str) -> bool {
     [
@@ -128,10 +129,11 @@ pub fn plan_repositories(
     naming: &str,
 ) -> Result<Value> {
     ensure(
-        matches!(naming, "slug" | "objectid-v1" | "doi-v1"),
+        matches!(naming, "slug" | "objectid-v1" | "doi-v1" | "doi-title-v1"),
         "unknown repository naming",
     )?;
     let mut planned = mapping.clone();
+    let mut allocated_concepts = BTreeSet::new();
     for work in allowed {
         if !planned[work].is_null() {
             continue;
@@ -139,6 +141,25 @@ pub fn plan_repositories(
         let row = &selected[work];
         let name = if naming == "slug" {
             s(&row["repository_name"]).into()
+        } else if naming == "doi-title-v1" {
+            let name = naming::doi_title(work, row)?;
+            let concept = s(&row[naming::EVIDENCE]["concept_doi"]);
+            let id = concept.trim_start_matches("10.5281/zenodo.");
+            let doi_name = format!("10.5281-zenodo.{id}");
+            let doi_prefix = format!("{doi_name}-");
+            let title_suffix = format!("-zenodo-{id}");
+            ensure(
+                allocated_concepts.insert(concept.to_owned())
+                    && !selected.iter().any(|(other, r)| {
+                        other != work && !mapping[other].is_null() && r["concept_doi"] == concept
+                    })
+                    && !object(mapping)?.values().any(|n| {
+                        let n = s(n).to_ascii_lowercase();
+                        n == doi_name || n.starts_with(&doi_prefix) || n.ends_with(&title_suffix)
+                    }),
+                "Zenodo identity collision with another work",
+            )?;
+            name
         } else if naming == "doi-v1" {
             if let Some(doi) = row["concept_doi"].as_str().or_else(|| row["doi"].as_str()) {
                 ensure(matches(r"^10\.\d{4,9}/\S+$", doi), "invalid DOI")?;
@@ -384,7 +405,24 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
     };
     render(&source.join("repositories.json"), false)?;
     let works = read(&output.join("catalog/works.json"))?;
-    let (selected, eligible) = select_works(&config, &allowed, &works["works"])?;
+    let (mut selected, eligible) = select_works(&config, &allowed, &works["works"])?;
+    let http = Http::new()?;
+    if config["repository_naming"] == "doi-title-v1" {
+        // Only allocate from freshly verified frozen artifacts. Archive metadata
+        // cannot supply its own verification flag. Retained mappings need no
+        // registry lookup and never change for a new title or manuscript version.
+        let mut evidence = json!({});
+        for work in &eligible {
+            if mapping[work].is_null() {
+                let row = selected.get_mut(work).unwrap();
+                let projection = confined(&output.join("papers"), s(&row["repository_name"]))?;
+                let report = doi::discover(&projection, &http)?;
+                evidence[work] = report.clone();
+                row[naming::EVIDENCE] = report;
+            }
+        }
+        write(&stage.join("repository-naming-evidence.json"), &evidence)?;
+    }
     let planned = plan_repositories(
         &mapping,
         &eligible,
@@ -393,7 +431,6 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
     )?;
     write(&stage.join("planned-repositories.json"), &planned)?;
     collection::validate_aliases(&planned, &config["repository_aliases"])?;
-    let http = Http::new()?;
     material_downloads(
         &planned,
         &selected,
@@ -898,6 +935,10 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         }
         let remote = remote.ok_or_else(|| Error::Retryable("repository setup pending".into()))?;
         let entries = &remote.entries;
+        if let Some(entry) = entries.get(crate::paper_targets::REGISTRY) {
+            let registry: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
+            crate::paper_targets::validate_repository_origin(&format!("{ORG}/{repo}"), &registry)?;
+        }
         let migrated = entries.contains_key(".mathesis/book.json")
             && entries.contains_key(".mathesis/collection-history.json");
         if migrated {
@@ -1524,9 +1565,17 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
                     .join("output/papers")
                     .join(s(&plan["mapping"][s(&row["work"])]));
                 if let Some(citation) = citation::publication_metadata(&projection)?.1 {
-                    r["citation"] = json!({"doi":citation["version_doi"],"status":"verified",
-                        "immutable_metadata_sha256":citation["immutable_publication"]["metadata_sha256"],
-                        "current_projection_metadata_sha256":citation["immutable_publication"]["current_metadata_sha256"]});
+                    let binding = &citation["immutable_publication"];
+                    if citation["schema"] == "mathesis.paper-doi-discovery.v1" {
+                        r["citation"] = json!({"doi":citation["version_doi"],"status":"verified",
+                            "immutable_metadata_sha256":binding["metadata_sha256"],
+                            "current_projection_metadata_sha256":binding["current_metadata_sha256"]});
+                    }
+                    if binding["repository_alias"].is_object() {
+                        r["navigation"] = json!({"repository_alias":binding["repository_alias"],
+                            "immutable_metadata_sha256":binding["metadata_sha256"],
+                            "current_projection_metadata_sha256":binding["current_metadata_sha256"]});
+                    }
                 }
             }
             Err(e) => r["error"] = json!(e.to_string()),
