@@ -183,7 +183,7 @@ fn immutable_repository(repo: &str, revision: &str) -> Result<(tempfile::TempDir
     Ok((temp, checkout))
 }
 
-fn harness() -> Result<PathBuf> {
+pub(crate) fn harness() -> Result<PathBuf> {
     let bin = std::env::var_os("MATHESIS_PROOF_HARNESS_BINARY").ok_or_else(|| {
         Error::Dependency("paper targets require the publisher's pinned proof harness".into())
     })?;
