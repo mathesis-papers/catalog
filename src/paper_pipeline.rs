@@ -280,6 +280,15 @@ impl Rehearsal {
         })
     }
 }
+impl Drop for Rehearsal {
+    fn drop(&mut self) {
+        // The store owns this lock's lifetime. A child can temporarily retain
+        // the open file description across spawn, so closing our File alone
+        // need not release it. Unlock before close; File drop remains the
+        // fallback if the OS reports an unlock error that Drop cannot return.
+        let _ = FileExt::unlock(&self._lock);
+    }
+}
 impl Checkpoints for Rehearsal {
     fn get(&mut self, key: &str) -> Result<Option<Value>> {
         self.bytes(&format!("jobs/{key}.json"))?

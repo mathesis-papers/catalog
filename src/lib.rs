@@ -31,5 +31,8 @@ pub mod provider;
 pub mod publisher;
 #[cfg(feature = "pipeline")]
 pub mod registration;
+#[cfg(test)]
+#[path = "../tests/support/loopback.rs"]
+mod test_loopback;
 #[cfg(feature = "pipeline")]
 pub mod whole_paper;
