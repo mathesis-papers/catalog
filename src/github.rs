@@ -680,23 +680,41 @@ impl<'a> Ledger<'a> {
     }
     pub fn jobs(&mut self) -> Result<Vec<Value>> {
         let state = self.api.state("production-state")?;
-        let mut jobs = Vec::new();
-        for (name, row) in state.entries {
+        let jobs = self.jobs_at(&state)?;
+        for (name, row) in &state.entries {
             if name.starts_with("jobs/") && name.ends_with(".json") {
-                self.expected.insert(name, Some(s(&row["sha"]).into()));
+                self.expected
+                    .insert(name.clone(), Some(s(&row["sha"]).into()));
+            }
+        }
+        Ok(jobs)
+    }
+    fn jobs_at(&mut self, state: &State) -> Result<Vec<Value>> {
+        let mut jobs = Vec::new();
+        for (name, row) in &state.entries {
+            if name.starts_with("jobs/") && name.ends_with(".json") {
                 jobs.push(serde_json::from_slice(
-                    &self.api.blob("production-state", &row)?,
+                    &self.api.blob("production-state", row)?,
                 )?);
             }
         }
         Ok(jobs)
     }
-    pub fn put(&mut self, state: &Value, mut files: BTreeMap<String, Vec<u8>>) -> Result<()> {
+    pub fn put(&mut self, state: &Value, files: BTreeMap<String, Vec<u8>>) -> Result<()> {
+        safe_path(s(&state["key"]))?;
+        let current = self.api.state("production-state")?;
+        self.put_at(state, files, current)
+    }
+    fn put_at(
+        &mut self,
+        state: &Value,
+        mut files: BTreeMap<String, Vec<u8>>,
+        current: State,
+    ) -> Result<()> {
         let key = s(&state["key"]);
         safe_path(key)?;
         let path = format!("jobs/{key}.json");
         files.insert(path.clone(), packed(state));
-        let current = self.api.state("production-state")?;
         let actual = current.entries.get(&path).map(|r| s(&r["sha"]).to_owned());
         ensure(
             self.expected.get(&path) == Some(&actual),
@@ -713,11 +731,27 @@ impl<'a> Ledger<'a> {
                 }
             }
         }
+        // Non-force ref updates accept the current commit itself. EVERY
+        // competing data-changing transition must therefore produce sibling
+        // commits, even with identical bytes, parent and GitHub timestamps.
+        // In particular, saved local intents use save, not fresh admission,
+        // to acquire launch ownership before touching their original logs.
+        // Keep this discriminator ONLY in Git metadata: checkpoint, request,
+        // provider/idempotency and immutable artifact identities stay intact.
+        // Api::sync retains its byte-identical no-op behavior; a no-op does not
+        // acquire exclusive transition ownership or authorize a fresh launch.
+        let mut attempt = [0u8; 32];
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut attempt)
+            .map_err(|_| Error::Dependency("ledger transition entropy unavailable".into()))?;
+        let message = format!(
+            "Checkpoint exact-version material production\n\nState transition: {}",
+            sha(&attempt)
+        );
         self.api.sync(
             "production-state",
             &files,
             &|p| files.contains_key(p),
-            "Checkpoint exact-version material production",
+            &message,
             Some(current),
             &BTreeMap::new(),
         )?;
@@ -727,5 +761,36 @@ impl<'a> Ledger<'a> {
     }
     pub fn save(&mut self, state: &Value) -> Result<()> {
         self.put(state, BTreeMap::new())
+    }
+    /// Initialize only an absent checkpoint. Enumeration or another read must
+    /// never turn a fresh intent into an authorized update of an existing job.
+    pub fn create(&mut self, state: &Value) -> Result<()> {
+        let key = s(&state["key"]);
+        safe_path(key)?;
+        self.expected.insert(format!("jobs/{key}.json"), None);
+        self.save(state)
+    }
+    /// Reserve shared paid capacity and create the immutable first intent in
+    /// one conditional ledger transition. Policy reads EVERY job from this
+    /// exact Git snapshot, including other owners and unknown jobs. The same
+    /// snapshot is the parent of the non-force ref update; never rebase this
+    /// decision onto a newer head. A conflict/uncertain write authorizes no
+    /// provider call: the caller must reread/recover the original checkpoint.
+    pub fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
+        let key = s(&state["key"]);
+        safe_path(key)?;
+        ensure(state["phase"] == "intent", "fresh paid intent required")?;
+        let path = format!("jobs/{key}.json");
+        let current = self.api.state("production-state")?;
+        ensure(
+            !current.entries.contains_key(&path),
+            "production checkpoint advanced under another operator",
+        )?;
+        if admission(&self.jobs_at(&current)?, capacity)? == 0 {
+            return Ok(false);
+        }
+        self.expected.insert(path, None);
+        self.put_at(state, BTreeMap::new(), current)?;
+        Ok(true)
     }
 }

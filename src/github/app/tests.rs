@@ -40,9 +40,7 @@ fn fixture(exchanges: Vec<Exchange>, issues: bool) -> (Github, std::thread::Join
                     Err(e) => panic!("{e}"),
                 }
             };
-            stream
-                .set_read_timeout(Some(Duration::from_secs(2)))
-                .unwrap();
+            crate::test_loopback::blocking_reader(&stream, Duration::from_secs(2)).unwrap();
             let mut header = Vec::new();
             while !header.ends_with(b"\r\n\r\n") {
                 let mut b = [0];
@@ -246,4 +244,87 @@ fn both_github_pem_formats_work_and_bad_keys_do_not_leak() {
         .err()
         .unwrap();
     assert_eq!(error.to_string(), "invalid publisher App private key");
+}
+
+#[test]
+#[cfg(unix)]
+fn fixture_reader_blocks_for_split_input_after_nonblocking_accept() {
+    use std::{net::TcpStream, os::fd::AsRawFd};
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let mut stream = accept_fixture_peer(&listener);
+    let inherited_flags = unsafe { libc::fcntl(stream.as_raw_fd(), libc::F_GETFL) };
+    assert!(inherited_flags >= 0);
+    // Exercise inherited O_NONBLOCK even on hosts whose accept clears it.
+    stream.set_nonblocking(true).unwrap();
+    crate::test_loopback::blocking_reader(&stream, Duration::from_secs(2)).unwrap();
+    let flags = unsafe { libc::fcntl(stream.as_raw_fd(), libc::F_GETFL) };
+    assert!(flags >= 0);
+    assert_eq!(
+        flags & libc::O_NONBLOCK,
+        0,
+        "accepted socket inherited O_NONBLOCK={}",
+        inherited_flags & libc::O_NONBLOCK != 0
+    );
+    assert_eq!(stream.read_timeout().unwrap(), Some(Duration::from_secs(2)));
+    let (send_body, body_ready) = std::sync::mpsc::channel();
+    let writer = std::thread::spawn(move || {
+        client
+            .write_all(b"POST /fixture HTTP/1.1\r\nContent-Length: 4\r\n\r\n")
+            .unwrap();
+        body_ready.recv_timeout(Duration::from_secs(2)).unwrap();
+        client.write_all(b"body").unwrap();
+    });
+    let mut header = Vec::new();
+    while !header.ends_with(b"\r\n\r\n") {
+        let mut byte = [0];
+        stream.read_exact(&mut byte).unwrap();
+        header.push(byte[0]);
+        assert!(header.len() < 16384);
+    }
+    assert_eq!(
+        header,
+        b"POST /fixture HTTP/1.1\r\nContent-Length: 4\r\n\r\n"
+    );
+    send_body.send(()).unwrap();
+    let mut body = [0; 4];
+    stream.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"body");
+    writer.join().unwrap();
+}
+
+#[test]
+fn fixture_reader_stalled_peer_still_fails_with_a_read_deadline() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let _client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let mut stream = accept_fixture_peer(&listener);
+    crate::test_loopback::blocking_reader(&stream, Duration::from_millis(30)).unwrap();
+    assert_eq!(
+        stream.read_timeout().unwrap(),
+        Some(Duration::from_millis(30))
+    );
+    let error = stream.read_exact(&mut [0]).unwrap_err();
+    assert!(matches!(
+        error.kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    ));
+}
+
+fn accept_fixture_peer(listener: &TcpListener) -> std::net::TcpStream {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "bounded socket fixture timed out"
+        );
+        match listener.accept() {
+            Ok((stream, _)) => return stream,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Err(error) => panic!("{error}"),
+        }
+    }
 }

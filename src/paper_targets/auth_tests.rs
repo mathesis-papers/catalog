@@ -33,9 +33,7 @@ fn fact_caller_authentication_is_scoped_and_fails_closed() {
                     Err(error) => panic!("{error}"),
                 }
             };
-            stream
-                .set_read_timeout(Some(Duration::from_secs(2)))
-                .unwrap();
+            crate::test_loopback::blocking_reader(&stream, Duration::from_secs(2)).unwrap();
             let mut headers = Vec::new();
             while !headers.ends_with(b"\r\n\r\n") {
                 let mut byte = [0];

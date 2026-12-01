@@ -12,6 +12,9 @@ use std::{
 };
 use wait_timeout::ChildExt;
 
+#[path = "support/loopback.rs"]
+mod loopback;
+
 #[test]
 fn configured_transport_is_pinned_in_both_new_operation_kinds_without_changing_identity() {
     let envelope = json!({"schema":"mathesis.paper-production-envelope.v1","do_not_rereview":true,"publication_authorized":false,"identity":{"paper":{"id":"example","version":1,"repository":"mathesis-papers/example"},"template_commit":"a".repeat(40),"allow_request_registration":false}});
@@ -205,9 +208,7 @@ fn native_probe_uses_configured_auth_without_publisher_access_and_preserves_401(
                         Err(e) => panic!("{e}"),
                     }
                 };
-                stream
-                    .set_read_timeout(Some(Duration::from_secs(2)))
-                    .unwrap();
+                loopback::blocking_reader(&stream, Duration::from_secs(2)).unwrap();
                 let mut headers = Vec::new();
                 while !headers.ends_with(b"\r\n\r\n") {
                     let mut byte = [0];

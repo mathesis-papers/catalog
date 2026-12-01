@@ -427,8 +427,10 @@ pub fn cleanup(
     }
     ensure(
         !state["source_archive_sha256"].is_null()
-            || (state["kind"] == "mathesis.target-preparation.v1"
-                && state["output_saved"] == true
+            || (matches!(
+                s(&state["kind"]),
+                "mathesis.target-preparation.v1" | "mathesis.paper-preparation.v1"
+            ) && state["output_saved"] == true
                 && !state["output_digest"].is_null()),
         "never delete only authored copy",
     )?;
