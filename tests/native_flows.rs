@@ -10,6 +10,9 @@ use mathesis_catalog_control::{
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "native_flows/publication_citation.rs"]
+mod publication_citation;
+
 #[derive(Default)]
 struct Git {
     files: BTreeMap<String, Vec<u8>>,

@@ -198,8 +198,11 @@ under `site/versions/vN/publication/` for its existing Pages copy step. No rende
 operation or workflow is added.
 
 Current manuscript version and material version are independent identities.
-Readback requires every current snapshot file to equal the sealed SDK projection
-both in Git and on the anonymous site. Historical material readback requires the
+Readback requires every current snapshot file to equal its sealed publication
+expectation both in Git and on the anonymous site. Ordinarily that expectation
+is the SDK projection. For an already owned snapshot, same-version archive DOI
+enrichment retains the original publication metadata bytes, as described below.
+Historical material readback requires the
 exact observed manifest, an older positive version, the corresponding root paper
 identity and original PDF/source hashes, plus reachable advertised products.
 A legacy root source declared only as `manuscript/` is a directory reference;
@@ -211,6 +214,39 @@ or corrupt current snapshot, undeployed files, a changed historical manifest,
 or old products relabelled as current all fail. The catalog's existing page and
 factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
+
+Same-version DOI attachment does not revise a manuscript. During preparation,
+the Rust publisher compares the current SDK metadata to the existing owned
+`versions/vN/publication/paper.json`. Only null-to-value changes to `work.doi`
+and `work.concept_doi` qualify; every other JSON field must remain exact, and
+formatting alone is not an enrichment. The existing Zenodo verifier checks the
+exact version DOI, concept relation, title, authors, affiliations, licence and
+the actual PDF/source bytes. The existing `archive-index.json` must name that
+same work, version and unique DOI. Unsupported registries or conflicting
+evidence stop preparation; this is not a general metadata migration.
+
+The stage seal covers the original metadata bytes and their Git/SHA identities,
+the unchanged history digest, the fresh projection digest, archive-index digest
+and existing DOI verification evidence in the local
+`output/papers/<repo>/.mathesis/publication-citation.json` expectation. This file
+is stage evidence, not a new publication, queue or credit authority. Apply still
+checks all historical files and the original immutable Git identities; it
+preserves the publication metadata, PDF, source and unchanged history bytes.
+The current DOI remains visible through the existing catalog, factory and
+archive-index interfaces. Readback separately checks the original metadata,
+both exact binaries in Git and Pages, unchanged history, the published current
+archive-index and the actual registry identity/files. Its result distinguishes
+the immutable metadata digest from the fresh citation-bearing projection
+digest. A DOI string, rerender or newly sealed hash cannot replace history.
+
+The regression fixture `tests/fixtures/publication-doi-enrichment.json.gz`
+retains the v6 incident's exact original metadata and reconstructed current
+metadata matching run 46562751085's original seal, pinned Git source/history
+and authored book bytes, and the checked registry record. It captures selected
+owned paths, not the whole runtime. Native integration tests replay ordinary
+apply/readback in memory, current guidance preservation, no-op Git transactions
+and rejected scientific, attribution, binary, history and citation changes;
+they create no public writes, provider operation or proof credit.
 
 Renamed books keep their frozen root `paper.json`, source, DOI, credit and
 request registrations. The existing alias adapter sets `base_url` to the

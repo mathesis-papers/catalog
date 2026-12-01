@@ -11,6 +11,8 @@ use std::{
     path::Path,
     time::Duration,
 };
+mod citation;
+pub use citation::prepare_publication_citations;
 pub fn formalization_managed(p: &str) -> bool {
     [
         "README.md",
@@ -517,6 +519,16 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             .collect(),
     )?;
     discover_archives(&output, &planned, &selected, &http)?;
+    prepare_publication_citations(
+        &output,
+        &planned,
+        &object(&planned)?
+            .keys()
+            .filter(|w| selected.contains_key(*w) && !collected.contains(*w))
+            .cloned()
+            .collect(),
+        &http,
+    )?;
     crate::paper_targets::discover(&output, &planned, &selected, &config, &http)?;
     write(&stage.join("seal.json"), &seal_files(stage)?)?;
     Ok(())
@@ -1190,8 +1202,13 @@ pub fn publication_snapshot(
     )?;
     let mut updates = BTreeMap::new();
     let history_name = ".mathesis/collection-history.json";
-    let mut history = if let Some(entry) = remote.entries.get(history_name) {
-        let record: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
+    let history_bytes = remote
+        .entries
+        .get(history_name)
+        .map(|entry| api.blob(repo, entry))
+        .transpose()?;
+    let mut history = if let Some(bytes) = &history_bytes {
+        let record: Value = serde_json::from_slice(bytes)?;
         ensure(
             record["schema"] == "mathesis.collection-history.v1" && record["work"] == work,
             "manuscript history identity differs",
@@ -1207,8 +1224,14 @@ pub fn publication_snapshot(
     } else {
         json!({"schema":"mathesis.collection-history.v1","work":work,"source_commit":remote.parent,"sha256":{}})
     };
-    let mut collection = if let Some(entry) = remote.entries.get(collection::MARKER) {
-        let marker: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
+    let original_history = history.clone();
+    let collection_bytes = remote
+        .entries
+        .get(collection::MARKER)
+        .map(|entry| api.blob(repo, entry))
+        .transpose()?;
+    let mut collection = if let Some(bytes) = &collection_bytes {
+        let marker: Value = serde_json::from_slice(bytes)?;
         ensure(
             marker["schema"] == collection::SCHEMA && marker["work"] == work,
             "collection snapshot identity differs",
@@ -1217,6 +1240,7 @@ pub fn publication_snapshot(
     } else {
         None
     };
+    let original_collection = collection.clone();
     // Also cover legacy collections that have an ownership marker but no
     // collection-history record yet. Never adopt unowned human version paths.
     if let Some(marker) = &collection {
@@ -1257,8 +1281,23 @@ pub fn publication_snapshot(
             .all(|p| !history["sha256"][p].is_null()),
         "unowned version file requires explicit integration",
     )?;
+    let (metadata, citation) = citation::publication_metadata(projection)?;
+    if let Some(binding) = &citation {
+        ensure(
+            history_bytes.as_ref().is_some_and(|bytes| {
+                binding["immutable_publication"]["history_sha256"] == sha(bytes)
+            }) && remote
+                .entries
+                .contains_key(&format!("versions/v{version}/publication/paper.json")),
+            "citation immutable history differs",
+        )?;
+    }
     for name in ["paper.json", "paper.pdf", "source.archive"] {
-        let data = fs::read(projection.join(name))?;
+        let data = if name == "paper.json" {
+            metadata.clone()
+        } else {
+            fs::read(projection.join(name))?
+        };
         if name != "paper.json" {
             let kind = if name == "paper.pdf" { "pdf" } else { "source" };
             ensure(
@@ -1292,13 +1331,31 @@ pub fn publication_snapshot(
         }
         updates.insert(path, data);
     }
-    updates.insert(history_name.into(), packed(&history));
+    ensure(
+        citation.is_none() || history == original_history,
+        "citation enrichment cannot extend manuscript history",
+    )?;
+    updates.insert(
+        history_name.into(),
+        if history == original_history {
+            history_bytes.unwrap_or_else(|| packed(&history))
+        } else {
+            packed(&history)
+        },
+    );
     if let Some(marker) = &mut collection {
         for (name, data) in &updates {
             marker["sha256"][name] = json!(sha(data));
             marker["git_blobs"][name] = json!(blob_sha(data));
         }
-        updates.insert(collection::MARKER.into(), packed(marker));
+        updates.insert(
+            collection::MARKER.into(),
+            if Some(&*marker) == original_collection.as_ref() {
+                collection_bytes.unwrap_or_else(|| packed(marker))
+            } else {
+                packed(marker)
+            },
+        );
     }
     Ok(updates)
 }
@@ -1358,7 +1415,17 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
             r["current_materials"] = json!("pending");
         }
         match result {
-            Ok(l) => r["reading_languages"] = l,
+            Ok(l) => {
+                r["reading_languages"] = l;
+                let projection = stage
+                    .join("output/papers")
+                    .join(s(&plan["mapping"][s(&row["work"])]));
+                if let Some(citation) = citation::publication_metadata(&projection)?.1 {
+                    r["citation"] = json!({"doi":citation["version_doi"],"status":"verified",
+                        "immutable_metadata_sha256":citation["immutable_publication"]["metadata_sha256"],
+                        "current_projection_metadata_sha256":citation["immutable_publication"]["current_metadata_sha256"]});
+                }
+            }
             Err(e) => r["error"] = json!(e.to_string()),
         }
         rows.push(r)
@@ -1390,8 +1457,14 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
             path == format!("versions/v{}/publication/", row["version"]),
             "unexpected manuscript snapshot path",
         )?;
+        let projection = stage.join("output/papers").join(repo);
+        let (metadata, citation) = citation::publication_metadata(&projection)?;
         for name in ["paper.json", "paper.pdf", "source.archive"] {
-            let expected = fs::read(stage.join("output/papers").join(repo).join(name))?;
+            let expected = if name == "paper.json" {
+                metadata.clone()
+            } else {
+                fs::read(projection.join(name))?
+            };
             let url = format!("https://raw.githubusercontent.com/{ORG}/{repo}/main/{path}{name}");
             ensure(
                 fetch.fetch(&url, 128 * 1024 * 1024)? == expected,
@@ -1401,6 +1474,9 @@ fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -
                 fetch.fetch(&format!("{site}{path}{name}"), 128 * 1024 * 1024)? == expected,
                 format!("deployed current manuscript {name} differs"),
             )?;
+        }
+        if let Some(binding) = citation {
+            citation::verify_published(&projection, row, &binding, fetch)?;
         }
     }
     let mut manifest: Value = serde_json::from_slice(
