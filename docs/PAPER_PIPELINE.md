@@ -280,6 +280,25 @@ retain its original request/events/stderr/PID and repair that operation. A provi
 error is not evidence that no operation was admitted. No pipeline state grants
 proof credit.
 
+After the paper owner's maintenance merge, CI and ordinary catalog publication,
+observe the original per-target job without starting a publisher or model:
+
+```sh
+scripts/catalog-control paper-pipeline observe --key ORIGINAL_CHILD_KEY \
+  --workspace /path/to/paper-run --rehearsal
+```
+
+The command anonymously reads the existing fixed public feed and Mathesis API,
+reusing the ordinary exact source/target/environment/registry and admission
+readback checks. It updates only that original local checkpoint; the production
+Ledger route uses the existing `--root ... --apply` instead of `--rehearsal` and
+retains its normal CAS fence. No repository write, publication, model operation
+or proof credit is created. Missing evidence remains waiting, mismatches remain
+stale/waiting, and failed current reads clear any old successful readback. Once
+the child is `published`, resume the whole-paper key to prepare the next candidate
+at the preceding child's validated registry revision. Original source packets,
+audit, registry snapshot and provider handles are never rewritten.
+
 `paper-pipeline resume --key RUN_KEY --workspace /path/to/paper-run` advances
 the original durable source snapshot and operation handles without reacquiring
 or reauthoring them. Use the same `--provider`, and `--rehearsal` or production

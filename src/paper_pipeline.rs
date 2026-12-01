@@ -1186,3 +1186,55 @@ pub fn readback(run: &mut Value, http: &dyn crate::doi::Fetch) -> Result<()> {
     run["readback"] = json!({"observed_at":now(),"snapshot_revision":snapshot["revision"],"identity":row["identity"],"registry_revision":row["registry_revision"]});
     phase(run,Phase::Published,"The target is discoverable. Contributors use paper-prepare or their own editor/AI and submit proof-only PRs; existing trusted proof CI, receipt, auto-merge and eligible-credit policy remain authoritative.")
 }
+
+/// Observe already published evidence through the existing fixed public feed
+/// and API. No provider, publisher, owner mutation or new proof/credit authority.
+pub fn observe_publication(
+    run: &mut Value,
+    store: &mut dyn Checkpoints,
+    public: &dyn crate::doi::Fetch,
+) -> Result<Outcome> {
+    ensure(
+        run["kind"] == KIND
+            && run["schema"] == KIND
+            && matches!(
+                s(&run["phase"]),
+                "awaiting_owner_admission"
+                    | "awaiting_elaboration"
+                    | "awaiting_discovery"
+                    | "published"
+                    | "stale_source"
+            )
+            && run["audit"]["disposition"] == "supported"
+            && run["validation"]["state"] == "awaiting_pinned_elaboration_and_owner_review",
+        "public observation requires an original supported per-target preparation",
+    )?;
+    ensure(
+        store.get(s(&run["key"]))?.as_ref() == Some(run),
+        "original target checkpoint changed; reread it before observation",
+    )?;
+    // Reuse exact retained audit/proposal validation at the existing boundary.
+    let audit = original_audit(run, store)?;
+    bundle(run, None, &audit)?;
+    let mut observed = run.clone();
+    observed["readback"] = Value::Null;
+    phase(
+        &mut observed,
+        Phase::AwaitingDiscovery,
+        "Read the existing public catalog feed and API before advancing this original target.",
+    )?;
+    match readback(&mut observed, public) {
+        Ok(()) => {
+            observed.as_object_mut().unwrap().remove("last_error");
+        }
+        Err(error) => {
+            observed["last_error"] =
+                json!({"stage":"public_observation","message":error.to_string(),"at":now()});
+        }
+    }
+    // Ledger's original-value fence and Rehearsal's exclusive lock preserve a
+    // concurrent update. Failed/mismatched reads cannot retain Published.
+    store.save(&observed)?;
+    *run = observed;
+    outcome(run)
+}
