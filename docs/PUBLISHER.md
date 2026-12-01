@@ -446,3 +446,59 @@ and upstream request registrations remain valid. The generated README navigation
 uses the DOI address while its frozen catalog prefix is preserved. Chapters, figures, slides, proofs,
 Lean evidence, source files and PDFs are preserved. Other user edits remain
 protected by the existing ownership checks.
+# Operational contribution guidance on existing papers
+
+An authored paper's scientific root and historical versions stay frozen when
+only contribution instructions change. Ordinary `publish apply` checks the
+current SDK's README contribution section and `CONTRIBUTING.md` against the
+reviewed output in `controls/guidance/`, verifies the installed publisher
+inventory and every owned input's bytes, and updates only these two guides and
+their `.mathesis/generated.json` hashes. It preserves the README's title,
+abstract, citations, version, statement table and appended native book guide.
+The current SDK projection may describe a newer manuscript; none of that
+scientific README content replaces the selected root edition. Existing Git
+optimistic-ref fencing, stage seals, partial receipts and retries still apply.
+
+The admitted guide bytes were rendered by the corrected SDK, compiled offline
+once with one job. `controls/guidance/producer.json` records its renderer and
+binary SHA-256. A different producer policy requires reviewing new output in
+that directory. An old SDK projection, unknown contribution section, missing
+inventory, changed owned bytes or changed modes fails before the book's
+transaction. This is a finite transition from the recorded legacy SDK guide,
+not a facility to adopt arbitrary owner-edited guide bytes.
+
+Owners can prepare the same checked transition directly, without manuscript
+rendering, CMA, another model, a new scientific version or a DOI:
+
+```sh
+mathesis-catalog-control guidance plan \
+  --root /path/to/clean/paper-owner-checkout \
+  --output /path/outside/the/checkout/guide-patch
+```
+
+This native command reads the committed tree of a clean checkout, invokes the
+same planner as publication, and writes `plan.json` plus the changed files under
+`files/`. It does not modify the checkout or publish anything. The plan binds the
+exact base commit and before/after file identities; the owner applies all three
+files together through their existing reviewed maintenance process, after
+checking that base. Never reset hashes by hand to bypass a refusal. An optional
+`--projection /path/to/current-sdk-output/papers/REPO` additionally checks actual
+rendered output. Without it the command uses the already reviewed producer bytes.
+
+The current source regressions capture Hanna at
+`cabdbe110aaebdf62c0054cbdcc53650f12a2826` and McCormack–Zelinsky at
+`15dca6f308c910298382eb631f428d19f4c9eac7` in
+`tests/fixtures/owned-guidance.json.gz`. They check all untouched captured
+science, proof, environment, workflow, book and history bytes, a newer-current
+projection against an older selected root, edited-input refusal, unknown-policy
+refusal and no-op retry. The ordinary caller test uses the real authored Hanna
+data with layer machinery omitted; existing native runtime tests cover that
+separate boundary. No hosted acceptance is claimed by these local tests.
+
+```sh
+cargo test --offline --locked --test guidance
+# With clean real owner inputs, exercise the actual executable as well:
+MATHESIS_GUIDANCE_OWNERS=/path/to/hanna:/path/to/mccormack \
+  cargo test --offline --locked --test guidance native_owner_entrypoint \
+  -- --ignored --test-threads=1
+```

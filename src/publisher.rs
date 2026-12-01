@@ -1002,6 +1002,28 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 &mut native_runtime,
             )?;
             updates.extend(runtime.files);
+            // The SDK's operational guide is mutable without a scientific
+            // revision. Apply after the layer front, retaining its suffix.
+            let projection = output.join("papers").join(repo);
+            if projection.join("CONTRIBUTING.md").is_file()
+                || projection.join("README.md").is_file()
+            {
+                let guidance = crate::guidance::plan(api, repo, &remote, &projection)?;
+                if let Some(readme) = guidance.get("README.md") {
+                    if let Some(runtime_readme) = updates.get("README.md") {
+                        let old_front = collection::front_prefix(runtime_readme)?;
+                        let new_front = collection::front_prefix(readme)?;
+                        let mut combined = new_front.to_vec();
+                        combined.extend_from_slice(&runtime_readme[old_front.len()..]);
+                        updates.insert("README.md".into(), combined);
+                    }
+                }
+                for (name, bytes) in guidance {
+                    if name != "README.md" || !updates.contains_key("README.md") {
+                        updates.insert(name, bytes);
+                    }
+                }
+            }
             book_update = Some((updates, runtime.managed, runtime.modes));
         }
         // A custom hook/ownership conflict is resolved before any mutation to
