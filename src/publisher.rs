@@ -487,7 +487,12 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             )?
         };
         details.insert(work.clone(), detail.clone());
-        collection::prepare(
+        let prepare = if new.contains(work) {
+            collection::prepare_new
+        } else {
+            collection::prepare
+        };
+        prepare(
             &output.join("papers").join(s(&planned[work])),
             &detail,
             &stage.join("papers").join(s(&planned[work])),

@@ -73,7 +73,7 @@ fn actual_collection_manuscript_gets_native_harness_and_recovers_a_lost_final_ma
     let pdf_bytes = std::fs::read(projection.join("paper.pdf")).unwrap();
     let root = replay.stage.join("papers").join(&replay.repo);
     std::fs::remove_dir_all(&root).unwrap();
-    collection::prepare(
+    collection::prepare_new(
         &projection,
         &json!({"id":work,"revision":version}),
         &root,
