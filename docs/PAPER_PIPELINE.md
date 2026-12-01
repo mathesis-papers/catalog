@@ -33,6 +33,26 @@ independent whole-source reasoning and protected admission remain necessary.
 Binary/unsupported/oversized sources fail explicitly; use the existing source
 extraction boundary, not a fabricated complete reading.
 
+The producer/auditor resource and schema descriptions expose the existing Rust
+cross-field requirements. `candidate` entries require a complete eight-field
+brief; every noncandidate, including `reuse_existing`, may use `brief:null`.
+Every supplied brief is fully checked regardless of disposition: **every** clause
+cited by a field must carry that field's facet. The same per-citation rule uses
+`prerequisites` for prerequisite text and `credit` for assessment text. Null briefs
+do not waive clauses, status/credit reasoning, comparisons, dependencies, gaps or
+whole-source coverage. Neither null briefs nor added facet tags justify dropping
+claims or filling missing mathematics.
+
+Every block touched by **any** bound clause must use `mathematical` or `uncertain`
+coverage and list all intersecting entries. This includes bibliography blocks
+bound only for credit, and clauses on reused/supporting entries. Here the kind
+records the block's use in the bound inventory; the coverage argument still
+describes its actual reference/context content and does not promote a citation
+to a mathematical result. Unintersected reference/context blocks may retain
+`references`/`context`; ordinary complete source coverage remains mandatory.
+These mechanical checks precede the separate substantive source audit and do
+not establish source fidelity, novelty, admission or proof success.
+
 With the caller-built native binaries available:
 
 ```sh
@@ -66,7 +86,10 @@ their original provider handles/requests/receipts, and
 all source bytes and registry/target pins. Audit digests bind the **original raw
 producer bytes**, including whitespace. Even malformed/uncertain output is kept;
 resume reads those originals and never starts a replacement author. Saved jobs
-continue using their retained policy after a catalog deployment.
+continue using their retained policy after a catalog deployment. Changed resource
+bytes bind different plans for explicitly initiated new runs. They do not repair
+or replace an original rejected plan, raw output, request or receipt, or trigger
+an automatic replacement run.
 
 The handoff retains the complete inventory, incomplete entries with actionable
 gaps, exact source clauses, prerequisite arguments and dependency IDs. `revise`
@@ -295,15 +318,55 @@ This reads the full selected Git members and all installed target bytes, with no
 model or Lean process. It does not substitute for the composed real provider
 source exercise or actual owner/CI/publication evidence.
 
-Ordinary-caller boundary: the existing hourly/manual publisher invokes material
-and shared-request lanes; neither it nor the generated material bootstrap invokes
-whole-paper discovery. This change provides the executable Rust operator/API
-entry and durable per-target progression. Scheduling source selection/credit,
-enrolling exact paper archive editions, authenticating owner maintenance, running
-real CI and publishing/readback remain existing caller/owner responsibilities.
-No scheduled automatic whole-paper production or full GoalArtifact completion
-is claimed. The source-credential workflow adjustment covers existing publisher
-staging/apply only; it introduces no new scheduling, runner or upstream change.
+The existing serialized hourly/manual publisher now invokes one owned Rust
+consumer, `paper-pipeline reconcile --stage STAGE --workspace WORKSPACE`. It
+enumerates production Ledger records first, resumes original children and whole
+parents using saved plan/source/policy/backend/workspace/handles, and then selects
+at most one genuinely new published source. Completed valid child packets use
+the existing bundle/draft owner-PR interfaces. The ordinary sealed publisher on
+the next invocation discovers actual owner admission and pinned elaboration;
+the caller consumes its exact feed and public API readback before continuing
+the original parent. It introduces no additional feed writer or proof admission.
+
+This caller defaults to dry-run/disabled. `production.json` has both
+`whole_paper.enabled` and `whole_paper.new_admissions` false. The workflow also
+requires its existing non-dry-run/material-automation gates plus explicit
+`MATHESIS_WHOLE_PAPER_AUTOMATION=enabled` for its fresh scoped App/provider
+capabilities and `--apply`. Disabled/dry-run returns an explicit skip before
+credentials, Ledger, source acquisition or provider calls. New admission stays
+off until actual acceptance; when off, it also fences delayed new provider stages
+of retained parents. Saved paid intents remain on their original recovery path.
+
+Fresh source selection consumes the unchanged sealed publisher projection,
+eligible work/version, original authors/credit, complete archive inventory and
+hash/length, exact immutable Git manuscript bytes, authenticated installed
+repository continuity and existing protected checker/workflow policy. The
+capability gate applies even when the installed target registry is empty. The
+adapter supports bounded complete packages of up to 16 readable TeX/Markdown/text
+ZIP members and 2 MiB of total readable source, including ancillary context,
+through the existing archive-to-Git binding. Unsupported binary/extraction
+formats, missing external definitions and cross-member per-target semantic gaps
+remain separate explicit limitations. Missing exact published source bindings,
+absent enrollment or an unavailable compatible backend are explicit gaps; the
+adapter does not select a partial/truncated paper or invent an extraction contract.
+Existing native whole/source validation and separate substantive audit remain
+authoritative. A published work/version/archive binding is retained on the
+original whole record; unrelated base/policy deployments cannot reauthor it.
+Older original whole/child/provider records are compared to exact archive
+members before fresh planning, without rewriting their original records.
+Prepared/terminal child and whole-parent shortcuts also retry saved CMA cleanup
+through the original operation's provider origin, agent and stop/delete handles.
+Pending or unavailable cleanup remains an actionable wait and holds the existing
+shared capacity until completion is observed; owner/publication observation can
+continue without the producer adapter. Disabling fresh admissions does not
+disable recovery of these saved operations.
+
+Scope is the owned default-branch hourly/manual publisher and its existing
+workflow-contract assertions. Shared checks, branch protection, runner defaults,
+upstream repositories, ordinary proof-only CI/receipts/eligible credit and
+protected owner maintenance are unchanged. This source handoff supplies controlled
+caller/Ledger/capability tests; it does not claim runtime acceptance or complete
+GoalArtifact satisfaction. Cross-store checkpoint graph adoption is not provided.
 
 New intakes may name the exact admitted current repository when the immutable
 base includes `lean/repository-continuity.json`. That file supplies only a

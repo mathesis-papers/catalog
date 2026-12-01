@@ -20,6 +20,7 @@ use std::{
 use wait_timeout::ChildExt;
 
 mod maintenance;
+pub mod reconcile;
 #[cfg(test)]
 mod tests;
 pub mod whole;
@@ -859,6 +860,31 @@ pub struct Execution<'a> {
     pub work: &'a Path,
     pub capacity: Option<u64>,
 }
+
+/// Retry only the original saved CMA cleanup. A successful asynchronous stop
+/// or delete may still be pending; retain its handles and shared capacity until
+/// the existing provider lifecycle actually observes completion.
+fn recover_saved_cleanup(
+    op: &mut Value,
+    store: &mut dyn Checkpoints,
+    provider: &mut Option<&mut dyn Provider>,
+) -> Result<bool> {
+    if op["kind"] != OPERATION
+        || op["execution_backend"] != "cma"
+        || op["output_saved"] != true
+        || op["cleanup_complete"] == true
+    {
+        return Ok(false);
+    }
+    if let Some(provider) = provider.as_mut() {
+        if let Err(error) = provider::cleanup(&mut **provider, op, &mut |state| store.save(state)) {
+            op["cleanup_error"] = json!({"message":error.to_string(),"at":now()});
+            store.save(op)?;
+        }
+    }
+    Ok(op["cleanup_complete"] != true)
+}
+
 pub fn advance(
     run: &mut Value,
     store: &mut dyn Checkpoints,
@@ -868,19 +894,7 @@ pub fn advance(
     let mut operations = Vec::new();
     for stage in ["proposal", "audit"] {
         if let Some(mut op) = store.get(&operation_key(run, stage))? {
-            if op["execution_backend"] == "cma"
-                && op["output_saved"] == true
-                && op["cleanup_complete"] != true
-            {
-                if let Some(provider) = provider.as_mut() {
-                    if let Err(error) =
-                        provider::cleanup(&mut **provider, &mut op, &mut |state| store.save(state))
-                    {
-                        op["cleanup_error"] = json!({"message":error.to_string(),"at":now()});
-                        store.save(&op)?;
-                    }
-                }
-            }
+            recover_saved_cleanup(&mut op, store, &mut provider)?;
             operations.push(json!({"stage":stage,"key":op["key"],"phase":op["phase"],"output_sha256":op["output_sha256"],
                 "local_receipt":op["local_receipt"],"cleanup_complete":op["cleanup_complete"],"cleanup_error":op["cleanup_error"]}));
         }

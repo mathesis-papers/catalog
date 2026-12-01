@@ -8,6 +8,8 @@ use std::{
     time::Duration,
 };
 mod app;
+#[cfg(all(test, feature = "pipeline"))]
+pub(crate) mod ledger_tests;
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
 pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
@@ -683,6 +685,8 @@ impl Api for Github {
 /// records remain JSON Values; sources are immutable and keyed by original IDs.
 pub struct Ledger<'a> {
     pub api: &'a mut dyn Api,
+    // One held-value baseline per path: first enumeration, explicit read, or
+    // successful write. An incidental listing never supersedes that baseline.
     expected: BTreeMap<String, Option<String>>,
 }
 impl<'a> Ledger<'a> {
@@ -700,6 +704,8 @@ impl<'a> Ledger<'a> {
             expected: BTreeMap::new(),
         })
     }
+    /// Explicit read/refresh: callers must replace their held value with these
+    /// bytes before updating it. Unlike enumeration, this replaces its fence.
     pub fn get_bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
         safe_path(path)?;
         let state = self.api.state("production-state")?;
@@ -709,19 +715,26 @@ impl<'a> Ledger<'a> {
         row.map(|r| self.api.blob("production-state", r))
             .transpose()
     }
+    /// Explicitly replace a held checkpoint and its baseline, retaining all
+    /// opaque evidence from this read when reconciling the next transition.
     pub fn get(&mut self, key: &str) -> Result<Option<Value>> {
         safe_path(key)?;
         self.get_bytes(&format!("jobs/{key}.json"))?
             .map(|d| Ok(serde_json::from_slice(&d)?))
             .transpose()
     }
+    /// Enumerate a current snapshot without refreshing previously held values'
+    /// write fences. First observations remain writable; a changed, previously
+    /// observed job requires an explicit get and reconciliation before saving.
+    /// Nested capacity/cleanup/dedup scans must not authorize a stale overwrite.
     pub fn jobs(&mut self) -> Result<Vec<Value>> {
         let state = self.api.state("production-state")?;
         let jobs = self.jobs_at(&state)?;
         for (name, row) in &state.entries {
             if name.starts_with("jobs/") && name.ends_with(".json") {
                 self.expected
-                    .insert(name.clone(), Some(s(&row["sha"]).into()));
+                    .entry(name.clone())
+                    .or_insert_with(|| Some(s(&row["sha"]).into()));
             }
         }
         Ok(jobs)
