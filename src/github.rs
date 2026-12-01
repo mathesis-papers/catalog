@@ -113,11 +113,6 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
     }
     format!("; github={context}")
 }
-fn known_cma_code(code: &str) -> bool {
-    // Native categories used by the existing name-repair/authentication
-    // consumers and the documented native 404. Unknown strings may contain secrets.
-    matches!(code, "invalid_request" | "not_authenticated" | "not_found")
-}
 fn cma_diagnostic(headers: &HeaderMap, parsed: &Value, status: u16, code: Option<&str>) -> String {
     let mut context = json!({"response_schema":"unclassified"});
     // Wire-schema evidence only: a matching body does not establish which
@@ -343,10 +338,11 @@ impl Http {
                     let mut b = Vec::new();
                     let _ = response.take(64 * 1024).read_to_end(&mut b);
                     let p: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
+                    // Preserve the legacy typed-code domain independently of
+                    // the bounded wire-schema evidence in added diagnostics.
                     let code = p["code"]
                         .as_str()
                         .filter(|s| matches(r"^[A-Za-z0-9_-]{1,100}$", s))
-                        .filter(|s| service != "CMA" || known_cma_code(s))
                         .filter(|s| {
                             (service != "GitHub" && service != PAPER_SOURCE)
                                 || [

@@ -15,6 +15,17 @@ const REQUEST: &[u8] = b"{ \"workspace_id\" : \"fixture-private-workspace\", \"i
 // synthetic responses exercise projection, not the still-unknown cause/layer
 // of that incident. The one-response server also rejects automatic POST replay.
 fn failed_response(service: &str, method: &str, status: u16, body: &str, headers: &str) -> Error {
+    failed_response_after_attempts(service, method, status, body, headers, 1)
+}
+
+fn failed_response_after_attempts(
+    service: &str,
+    method: &str,
+    status: u16,
+    body: &str,
+    headers: &str,
+    attempts: usize,
+) -> Error {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -25,49 +36,51 @@ fn failed_response(service: &str, method: &str, status: u16, body: &str, headers
     );
     let server = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(10);
-        let mut stream = loop {
-            assert!(Instant::now() < deadline, "bounded HTTP fixture timed out");
-            match listener.accept() {
-                Ok((stream, _)) => break stream,
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(Duration::from_millis(5));
+        for _ in 0..attempts {
+            let mut stream = loop {
+                assert!(Instant::now() < deadline, "bounded HTTP fixture timed out");
+                match listener.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(error) => panic!("{error}"),
                 }
-                Err(error) => panic!("{error}"),
+            };
+            stream.set_nonblocking(false).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut received = Vec::new();
+            while !received.ends_with(b"\r\n\r\n") {
+                let mut byte = [0];
+                stream.read_exact(&mut byte).unwrap();
+                received.push(byte[0]);
+                assert!(received.len() <= 16384);
             }
-        };
-        stream.set_nonblocking(false).unwrap();
-        stream
-            .set_read_timeout(Some(Duration::from_secs(2)))
-            .unwrap();
-        let mut received = Vec::new();
-        while !received.ends_with(b"\r\n\r\n") {
-            let mut byte = [0];
-            stream.read_exact(&mut byte).unwrap();
-            received.push(byte[0]);
-            assert!(received.len() <= 16384);
+            let received = String::from_utf8(received).unwrap().to_ascii_lowercase();
+            assert!(received.starts_with(&format!(
+                "{} {PATH}?fixture-private-query ",
+                expected_method.to_ascii_lowercase()
+            )));
+            assert!(received.contains("authorization: bearer fixture-private-token\r\n"));
+            let length: usize = received
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap_or("0")
+                .parse()
+                .unwrap();
+            let mut request = vec![0; length];
+            stream.read_exact(&mut request).unwrap();
+            if expected_method == "POST" {
+                assert!(received.contains("idempotency-key: fixture-private-original-key\r\n"));
+                assert_eq!(request, REQUEST);
+            } else {
+                assert!(!received.contains("idempotency-key:"));
+                assert!(request.is_empty());
+            }
+            stream.write_all(response.as_bytes()).unwrap();
         }
-        let received = String::from_utf8(received).unwrap().to_ascii_lowercase();
-        assert!(received.starts_with(&format!(
-            "{} {PATH}?fixture-private-query ",
-            expected_method.to_ascii_lowercase()
-        )));
-        assert!(received.contains("authorization: bearer fixture-private-token\r\n"));
-        let length: usize = received
-            .lines()
-            .find_map(|line| line.strip_prefix("content-length: "))
-            .unwrap_or("0")
-            .parse()
-            .unwrap();
-        let mut request = vec![0; length];
-        stream.read_exact(&mut request).unwrap();
-        if expected_method == "POST" {
-            assert!(received.contains("idempotency-key: fixture-private-original-key\r\n"));
-            assert_eq!(request, REQUEST);
-        } else {
-            assert!(!received.contains("idempotency-key:"));
-            assert!(request.is_empty());
-        }
-        stream.write_all(response.as_bytes()).unwrap();
     });
     let error = Http::new()
         .unwrap()
@@ -83,15 +96,25 @@ fn failed_response(service: &str, method: &str, status: u16, body: &str, headers
         )
         .unwrap_err();
     server.join().unwrap();
-    // Covers all retained Error::Http fields as well as the display saved by
-    // hosted::wait. No query, request data, raw body/header or credential echo.
-    assert!(!format!("{error:?}").contains("fixture-private"));
-    assert!(!error.to_string().contains("fixture-private"));
-    assert!(error.to_string().len() < 600);
-    let Error::Http { path, .. } = &error else {
+    let Error::Http {
+        service: actual_service,
+        method: actual_method,
+        path,
+        status: actual_status,
+        diagnostic,
+        ..
+    } = &error
+    else {
         panic!("original HTTP error must survive without transport replay");
     };
+    assert_eq!(actual_service, service);
+    assert_eq!(actual_method, method);
     assert_eq!(path, PATH);
+    assert_eq!(*actual_status, status);
+    // Added diagnostics must not echo arbitrary payloads. The legacy typed
+    // code (also included in Display) may still contain any valid code string.
+    assert!(!diagnostic.contains("fixture-private"));
+    assert!(diagnostic.len() < 600);
     error
 }
 
@@ -151,6 +174,20 @@ fn native_cma_codes_and_name_validation_still_reach_the_existing_consumer() {
             "fixture-private-auth-detail",
         ),
         (404, "not_found", None, "fixture-private-path"),
+        (403, "permission_denied", None, "fixture-private-policy"),
+        (
+            503,
+            "temporarily_unavailable",
+            None,
+            "fixture-private-availability",
+        ),
+        (
+            503,
+            "agent_owner_unavailable",
+            None,
+            "fixture-private-owner",
+        ),
+        (409, "Future_Code-9", None, "fixture-private-future-detail"),
     ] {
         let body = json!({"type":format!("https://spec.chrono-ai.fun/cma/1.0/problems/{}",code.replace('_',"-")),
             "status":status, "title":"fixture-private-title", "detail":detail, "code":code}).to_string();
@@ -175,30 +212,102 @@ fn native_cma_codes_and_name_validation_still_reach_the_existing_consumer() {
 }
 
 #[test]
-fn malformed_unknown_and_intermediary_bodies_do_not_gain_a_schema_or_echo_arbitrary_values() {
+fn valid_future_cma_codes_keep_the_legacy_projection_without_becoming_diagnostic_fields() {
+    for code in [
+        "A".to_owned(),
+        "0".to_owned(),
+        "_".to_owned(),
+        "-".to_owned(),
+        "Future_Code-9".to_owned(),
+        "aZ09_-".repeat(16) + "Ab9_",
+        "sk_fixture-private-secret".to_owned(),
+    ] {
+        let body = json!({"code":code, "detail":"fixture-private-detail"}).to_string();
+        let error = failed_response("CMA", "POST", 409, &body, "");
+        assert!(matches!(
+            &error,
+            Error::Http { code: Some(actual), field: None, .. } if actual == &code
+        ));
+        assert_eq!(context(&error), json!({"response_schema":"unclassified"}));
+        assert!(error.to_string().contains(&code));
+    }
+    // A valid code takes the same typed path even in a mixed schema, without
+    // attributing the failure to either service from conflicting body fields.
+    let body = json!({"code":"future_conflict", "error":"not_found", "error_code":1003,
+        "message":"fixture-private-message"})
+    .to_string();
+    let error = failed_response("CMA", "POST", 404, &body, "");
+    assert!(matches!(&error, Error::Http { code: Some(code), .. } if code == "future_conflict"));
+    assert_eq!(context(&error), json!({"response_schema":"unclassified"}));
+}
+
+#[test]
+fn invalid_or_overlength_cma_codes_still_have_no_typed_projection() {
+    for code in [
+        json!(""),
+        json!("a".repeat(101)),
+        json!("has space"),
+        json!("has/slash"),
+        json!("has.dot"),
+        json!("non_ascii_é"),
+        json!("has\nnewline"),
+        json!("has\rreturn"),
+        json!("trailing_newline\n"),
+        Value::Null,
+        json!(1003),
+        json!(true),
+        json!(["not_found"]),
+        json!({"code":"not_found"}),
+    ] {
+        let body = json!({"code":code, "detail":"fixture-private-detail"}).to_string();
+        let error = failed_response("CMA", "POST", 422, &body, "");
+        assert!(matches!(
+            &error,
+            Error::Http {
+                code: None,
+                field: None,
+                ..
+            }
+        ));
+        assert_eq!(context(&error), json!({"response_schema":"unclassified"}));
+    }
+}
+
+#[test]
+fn unavailable_cma_get_retries_but_post_keeps_one_original_attempt() {
+    let body = r#"{"code":"agent_owner_unavailable","detail":"fixture-private-owner"}"#;
+    for (method, attempts) in [("GET", 3), ("POST", 1)] {
+        let error = failed_response_after_attempts("CMA", method, 503, body, "", attempts);
+        assert!(matches!(
+            &error,
+            Error::Http { code: Some(code), field: None, .. } if code == "agent_owner_unavailable"
+        ));
+        assert_eq!(context(&error), json!({"response_schema":"unclassified"}));
+    }
+}
+
+#[test]
+fn malformed_and_intermediary_bodies_do_not_gain_a_schema_or_copy_payloads_into_diagnostics() {
     let large = "fixture-private".repeat(3000);
-    for body in [
-        "<html>fixture-private-intermediary-404</html>".to_owned(),
-        "{\"error\":\"not_found\",".to_owned(),
-        json!([{"error":"not_found","error_code":1003,"message":"fixture-private"}]).to_string(),
-        json!({"code":"sk_fixture-private-secret","detail":large}).to_string(),
-        json!({"error":"sk_fixture-private-secret","error_code":1003,"message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":1002,"message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":"1003","message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":1003.0,"message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":-1003,"message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":4294967296_u64,"message":"fixture-private"}).to_string(),
-        json!({"error":"not_found","error_code":1003}).to_string(),
-        json!({"error":{"code":"not_found"},"error_code":1003,"message":"fixture-private"}).to_string(),
-        json!({"code":"fixture-private","error":"not_found","error_code":1003,"message":"fixture-private"}).to_string(),
-        json!({"code":"not_found","status":404,"type":"https://fixture-private.invalid/not-found","title":"fixture-private","detail":"fixture-private"}).to_string(),
-        json!({"code":"not_found","status":401,"type":"https://spec.chrono-ai.fun/cma/1.0/problems/not-found","title":"fixture-private","detail":"fixture-private"}).to_string(),
+    for (body, expected_code) in [
+        ("<html>fixture-private-intermediary-404</html>".to_owned(), None),
+        ("{\"error\":\"not_found\",".to_owned(), None),
+        (json!([{"error":"not_found","error_code":1003,"message":"fixture-private"}]).to_string(), None),
+        (json!({"detail":large}).to_string(), None),
+        (json!({"error":"sk_fixture-private-secret","error_code":1003,"message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":1002,"message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":"1003","message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":1003.0,"message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":-1003,"message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":4294967296_u64,"message":"fixture-private"}).to_string(), None),
+        (json!({"error":"not_found","error_code":1003}).to_string(), None),
+        (json!({"error":{"code":"not_found"},"error_code":1003,"message":"fixture-private"}).to_string(), None),
+        (json!({"code":"not_found","status":404,"type":"https://fixture-private.invalid/not-found","title":"fixture-private","detail":"fixture-private"}).to_string(), Some("not_found")),
+        (json!({"code":"not_found","status":401,"type":"https://spec.chrono-ai.fun/cma/1.0/problems/not-found","title":"fixture-private","detail":"fixture-private"}).to_string(), Some("not_found")),
     ] {
         let error = failed_response("CMA", "POST", 404, &body, "");
         assert_eq!(context(&error), json!({"response_schema":"unclassified"}));
-        if let Error::Http { code: Some(code), .. } = &error {
-            assert_eq!(code, "not_found");
-        }
+        assert!(matches!(&error, Error::Http { code, .. } if code.as_deref() == expected_code));
     }
 }
 
