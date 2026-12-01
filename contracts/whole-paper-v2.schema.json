@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mathesis.whole-paper.v2",
+  "description": "Version 2 whole-paper discovery: typed field citations are the sole authoritative claimed uses. Native Rust derives a version/plan/original-byte-bound reverse index. Clause facets remain source-only annotations, including proof and unreferenced clauses. All substantive admission and coverage rules remain required.",
+  "oneOf": [
+    {"$ref": "#/$defs/input"},
+    {"$ref": "#/$defs/decomposition"},
+    {"$ref": "#/$defs/audit"},
+    {"$ref": "#/$defs/plan"},
+    {"$ref": "#/$defs/handoff"}
+  ],
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "maxLength": 60000},
+    "argument": {"type": "string", "minLength": 30, "maxLength": 60000},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "member": {
+      "type": "object", "additionalProperties": false,
+      "required": ["revision", "path", "sha256"],
+      "properties": {"revision": {"$ref": "#/$defs/revision"}, "path": {"$ref": "#/$defs/text"}, "sha256": {"$ref": "#/$defs/digest"}}
+    },
+    "input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "repository", "branch", "base_revision", "members", "authors", "prior_credit"],
+      "properties": {
+        "schema": {"const": "mathesis.whole-paper-input.v1"},
+        "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+        "branch": {"$ref": "#/$defs/text"}, "base_revision": {"$ref": "#/$defs/revision"},
+        "members": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/member"}},
+        "authors": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/text"}},
+        "prior_credit": {"$ref": "#/$defs/text"}
+      }
+    },
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "key", "input", "sources", "blocks", "registry", "registry_sha256", "existing_targets", "resources"],
+      "properties": {
+        "schema": {"const": "mathesis.whole-paper-plan.v1"}, "key": {"$ref": "#/$defs/digest"},
+        "input": {"$ref": "#/$defs/input"},
+        "sources": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+          "type": "object", "additionalProperties": false, "required": ["member", "text"],
+          "properties": {"member": {"$ref": "#/$defs/member"}, "text": {"type": "string", "minLength": 1}}
+        }},
+        "blocks": {"type": "array", "minItems": 1, "maxItems": 2048, "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "member", "start", "end", "sha256"],
+          "properties": {"id": {"$ref": "#/$defs/id"}, "member": {"$ref": "#/$defs/text"},
+            "start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 1}, "sha256": {"$ref": "#/$defs/digest"}}
+        }},
+        "registry": {"type": "object"}, "registry_sha256": {"$ref": "#/$defs/digest"},
+        "existing_targets": {"type": "object", "maxProperties": 128, "additionalProperties": {"type": "string"}},
+        "resources": {"type": "object", "additionalProperties": false,
+          "required": ["schema", "execution_policy", "instructions", "instructions_sha256", "contract", "contract_sha256"],
+          "properties": {"schema": {"const": "mathesis.whole-paper-resources.v2"}, "execution_policy": {"type": "object"},
+            "instructions": {"$ref": "#/$defs/text"}, "instructions_sha256": {"$ref": "#/$defs/digest"},
+            "contract": {"$ref": "#/$defs/text"}, "contract_sha256": {"$ref": "#/$defs/digest"}}
+        }
+      }
+    },
+    "boundClause": {
+      "type": "object", "additionalProperties": false, "required": ["source", "start", "end", "quote_sha256", "quote"],
+      "properties": {"source": {"$ref": "#/$defs/member"}, "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 1}, "quote_sha256": {"$ref": "#/$defs/digest"}, "quote": {"$ref": "#/$defs/text"}}
+    },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entry_id", "intake", "clauses", "prerequisites", "dependency_entries"],
+      "properties": {"entry_id": {"$ref": "#/$defs/id"}, "intake": {"$ref": "paper-intake-v1.schema.json"},
+        "clauses": {"type": "object", "minProperties": 1, "maxProperties": 1024, "additionalProperties": {"$ref": "#/$defs/boundClause"}},
+        "prerequisites": {"$ref": "#/$defs/sourced"},
+        "dependency_entries": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}}
+    },
+    "handoff": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "plan_key", "proposal_sha256", "audit_sha256", "inventory", "audit", "candidates", "source_admitted", "proof_credit", "claimed_uses"],
+      "properties": {"schema": {"const": "mathesis.whole-paper-handoff.v2"}, "plan_key": {"$ref": "#/$defs/digest"},
+        "proposal_sha256": {"$ref": "#/$defs/digest"}, "audit_sha256": {"$ref": "#/$defs/digest"},
+        "inventory": {"$ref": "#/$defs/decomposition"}, "audit": {"$ref": "#/$defs/audit"},
+        "candidates": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/candidate"}},
+        "source_admitted": {"const": false}, "proof_credit": {"const": false},
+        "claimed_uses": {"$ref": "#/$defs/claimedUses"}}
+    },
+    "claimedUses": {"type":"object","additionalProperties":false,"required":["schema","plan_key","proposal_schema","proposal_sha256","entries"],"properties":{"schema":{"const":"mathesis.whole-paper-claimed-uses.v2"},"plan_key":{"$ref":"#/$defs/digest"},"proposal_schema":{"const":"mathesis.whole-paper-decomposition.v2"},"proposal_sha256":{"$ref":"#/$defs/digest"},"entries":{"type":"object","maxProperties":64,"additionalProperties":{"type":"object","maxProperties":1024,"additionalProperties":{"type":"array","maxItems":10,"uniqueItems":true,"items":{"enum":["definitions","domains","quantifiers","assumptions","conclusions","boundaries","nonvacuity","why_useful","prerequisites","credit"]}}}}}},
+    "anchor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["member", "quote", "occurrence"],
+      "properties": {"member": {"$ref": "#/$defs/text"}, "quote": {"$ref": "#/$defs/text"}, "occurrence": {"type": "integer", "minimum": 0}}
+    },
+    "facet": {"enum": ["definitions", "domains", "quantifiers", "assumptions", "conclusions", "boundaries", "nonvacuity", "why_useful", "prerequisites", "credit", "proof"]},
+    "clause": {
+      "description": "Facets annotate source inventory and proof reading only. Retain all annotations and unreferenced clauses; do not mirror field citations here. Empty facets are permitted. No facet asserts support or creates a claimed use.",
+      "type": "object", "additionalProperties": false, "required": ["id", "source", "facets"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "source": {"$ref": "#/$defs/anchor"},
+        "facets": {"type": "array", "minItems": 0, "maxItems": 11, "items": {"$ref": "#/$defs/facet"}}
+      }
+    },
+    "sourced": {
+      "description": "Each cited clause must exist in this entry. This typed field citation is the sole authoritative claimed use. Rust derives its reverse role index; facets never add or remove claimed uses. Explicit/derived support is a producer claim requiring substantive independent review.",
+      "type": "object", "additionalProperties": false, "required": ["text", "clauses", "support"],
+      "properties": {
+        "text": {"$ref": "#/$defs/text"},
+        "clauses": {"type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "support": {"enum": ["explicit", "derived_from_source"]}
+      }
+    },
+    "brief": {
+      "description": "All eight fields are required in every supplied brief, including noncandidates. A candidate requires a complete brief with an explicit conclusion. A noncandidate may use brief:null without waiving inventory, prerequisites, assessment, dependency, deduplication or coverage obligations.",
+      "type": "object", "additionalProperties": false,
+      "required": ["definitions", "domains", "quantifiers", "assumptions", "conclusions", "boundaries", "nonvacuity", "why_useful"],
+      "properties": {
+        "definitions": {"$ref": "#/$defs/sourced"}, "domains": {"$ref": "#/$defs/sourced"},
+        "quantifiers": {"$ref": "#/$defs/sourced"}, "assumptions": {"$ref": "#/$defs/sourced"},
+        "conclusions": {"$ref": "#/$defs/sourced"}, "boundaries": {"$ref": "#/$defs/sourced"},
+        "nonvacuity": {"$ref": "#/$defs/sourced"}, "why_useful": {"$ref": "#/$defs/sourced"}
+      }
+    },
+    "comparison": {
+      "type": "object", "additionalProperties": false, "required": ["target_id", "relation", "argument"],
+      "properties": {"target_id": {"$ref": "#/$defs/id"}, "relation": {"enum": ["distinct", "same_or_subsumed", "uncertain"]}, "argument": {"$ref": "#/$defs/argument"}}
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "title", "role", "mathematics", "disposition", "primary", "clauses", "brief", "prerequisites", "dependencies", "comparisons", "assessment", "gaps"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "title": {"$ref": "#/$defs/text"},
+        "role": {"enum": ["main_result", "key_lemma", "other_result", "open_question", "definition"]},
+        "mathematics": {"enum": ["written_result", "unresolved", "refuted", "unclear", "not_a_result"]},
+        "disposition": {"enum": ["candidate", "reuse_existing", "known_in_source", "uncertain", "source_incomplete", "supporting_only"]},
+        "primary": {"type": "boolean"},
+        "clauses": {"type": "array", "minItems": 1, "maxItems": 1024, "items": {"$ref": "#/$defs/clause"}},
+        "brief": {"description": "Native Rust requires a complete brief for candidate; null is allowed for every noncandidate. A supplied brief is fully validated regardless of disposition.", "oneOf": [{"$ref": "#/$defs/brief"}, {"type": "null"}]},
+        "prerequisites": {"$ref": "#/$defs/sourced"}, "assessment": {"$ref": "#/$defs/sourced"},
+        "dependencies": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "comparisons": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/comparison"}},
+        "gaps": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/argument"}}
+      }
+    },
+    "coverage": {
+      "description": "Exactly one record per host block. Native Rust requires any block intersected by any bound entry clause, including credit-only bibliography or reused clauses, to have kind mathematical or uncertain and list every intersecting entry. This records source-bound inventory use, not a claim that bibliography is a mathematical result. Unintersected context/bibliography blocks may remain context/references with an argument. Mathematical/uncertain blocks require nonempty entries. These cross-field checks and substantive source fidelity are not established by JSON Schema alone.",
+      "type": "object", "additionalProperties": false, "required": ["block_id", "kind", "entries", "argument"],
+      "properties": {
+        "block_id": {"$ref": "#/$defs/id"}, "kind": {"enum": ["mathematical", "context", "references", "uncertain"]},
+        "entries": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "argument": {"$ref": "#/$defs/argument"}
+      }
+    },
+    "decomposition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "plan_key", "producer_operation", "story", "entries", "coverage"],
+      "properties": {
+        "schema": {"const": "mathesis.whole-paper-decomposition.v2"}, "plan_key": {"$ref": "#/$defs/digest"},
+        "producer_operation": {"$ref": "#/$defs/digest"}, "story": {"$ref": "#/$defs/argument"},
+        "entries": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/entry"}},
+        "coverage": {"type": "array", "minItems": 1, "maxItems": 2048, "items": {"$ref": "#/$defs/coverage"}}
+      }
+    },
+    "entryAudit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["entry_id", "verdict", "exact_statement", "definitions_domains", "quantifiers_assumptions", "conclusions_boundaries", "nonvacuity_use", "prerequisites_credit", "status_and_deduplication"],
+      "properties": {
+        "entry_id": {"$ref": "#/$defs/id"}, "verdict": {"enum": ["matches", "gap"]},
+        "exact_statement": {"$ref": "#/$defs/argument"}, "definitions_domains": {"$ref": "#/$defs/argument"},
+        "quantifiers_assumptions": {"$ref": "#/$defs/argument"}, "conclusions_boundaries": {"$ref": "#/$defs/argument"},
+        "nonvacuity_use": {"$ref": "#/$defs/argument"}, "prerequisites_credit": {"$ref": "#/$defs/argument"},
+        "status_and_deduplication": {"$ref": "#/$defs/argument"}
+      }
+    },
+    "blockAudit": {
+      "type": "object", "additionalProperties": false, "required": ["block_id", "verdict", "argument"],
+      "properties": {"block_id": {"$ref": "#/$defs/id"}, "verdict": {"enum": ["matches", "gap"]}, "argument": {"$ref": "#/$defs/argument"}}
+    },
+    "audit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "plan_key", "proposal_sha256", "reviewer_operation", "disposition", "entries", "coverage", "omitted_source_clauses", "completeness_argument"],
+      "properties": {
+        "schema": {"const": "mathesis.whole-paper-audit.v2"}, "plan_key": {"$ref": "#/$defs/digest"},
+        "proposal_sha256": {"$ref": "#/$defs/digest"}, "reviewer_operation": {"$ref": "#/$defs/digest"},
+        "disposition": {"enum": ["supported", "revise"]},
+        "entries": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/entryAudit"}},
+        "coverage": {"type": "array", "minItems": 1, "maxItems": 2048, "items": {"$ref": "#/$defs/blockAudit"}},
+        "omitted_source_clauses": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/anchor"}},
+        "completeness_argument": {"type": "string", "minLength": 100, "maxLength": 60000}
+      }
+    }
+  }
+}

@@ -119,6 +119,7 @@ pub(crate) fn fixture() -> Plan {
         &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
         &execution(),
     )
+    .map(legacy_plan)
     .unwrap()
 }
 fn paragraph(index: usize) -> String {
@@ -278,7 +279,7 @@ pub(crate) fn proposal(plan: &Plan) -> Decomposition {
             ),
         })
         .collect();
-    Decomposition {schema:PROPOSAL_SCHEMA.into(),plan_key:plan.key.clone(),producer_operation:operation_key(plan,Stage::Proposal),
+    Decomposition {schema:version(plan).unwrap().proposal().into(),plan_key:plan.key.clone(),producer_operation:operation_key(plan,Stage::Proposal),
         story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage}
 }
 
@@ -302,6 +303,7 @@ pub(crate) fn shared_conclusions(execution: &Value) -> (Plan, Decomposition) {
         execution,
     )
     .unwrap();
+    output.schema = version(&plan).unwrap().proposal().into();
     output.plan_key = plan.key.clone();
     output.producer_operation = operation_key(&plan, Stage::Proposal);
     let least = &mut output.entries[2];
@@ -373,7 +375,7 @@ fn bytes<T: Serialize>(value: &T) -> Vec<u8> {
 }
 pub(crate) fn audit(plan: &Plan, proposal_bytes: &[u8]) -> Audit {
     let proposal: Decomposition = serde_json::from_slice(proposal_bytes).unwrap();
-    Audit {schema:AUDIT_SCHEMA.into(),plan_key:plan.key.clone(),proposal_sha256:sha(proposal_bytes),reviewer_operation:operation_key(plan,Stage::Audit),
+    Audit {schema:version(plan).unwrap().audit().into(),plan_key:plan.key.clone(),proposal_sha256:sha(proposal_bytes),reviewer_operation:operation_key(plan,Stage::Audit),
         disposition:AuditDisposition::Supported,
         entries:proposal.entries.iter().map(|entry|EntryAudit {entry_id:entry.id.clone(),verdict:Verdict::Matches,
             exact_statement:format!("Fixture packet check for {}; original source is retained and not replaced by a title.",entry.title),
@@ -657,6 +659,7 @@ fn credit_only_bibliography_clauses_require_bound_coverage_for_every_entry_and_b
         &execution(),
     )
     .unwrap();
+    output.schema = version(&plan).unwrap().proposal().into();
     output.plan_key = plan.key.clone();
     output.producer_operation = operation_key(&plan, Stage::Proposal);
     let anchor = Anchor {
@@ -844,6 +847,7 @@ fn cross_member_definition_is_retained_as_an_integration_gap() {
     )
     .unwrap();
     let mut output = proposal(&plan);
+    output.schema = version(&multi).unwrap().proposal().into();
     output.plan_key = multi.key.clone();
     output.producer_operation = operation_key(&multi, Stage::Proposal);
     output.entries[2].clauses.push(Clause {
@@ -1003,6 +1007,7 @@ fn file_loading_shape_uses_provided_context_and_independent_missing_dependency_a
     )
     .unwrap();
     let mut output = proposal(&original);
+    output.schema = version(&plan).unwrap().proposal().into();
     output.plan_key = plan.key.clone();
     output.producer_operation = operation_key(&plan, Stage::Proposal);
     // Retain complete byte coverage; the additional provided context is not
@@ -1030,4 +1035,368 @@ fn file_loading_shape_uses_provided_context_and_independent_missing_dependency_a
         .unwrap()
         .candidates
         .is_empty());
+}
+
+fn rekey(plan: &mut Plan) {
+    plan.key = sha(&packed(&json!({"schema":INPUT_SCHEMA,"input":plan.input,
+        "registry_sha256":plan.registry_sha256,"registry":plan.registry,
+        "existing_targets":plan.existing_targets,"resources":plan.resources})));
+}
+fn legacy_plan(mut plan: Plan) -> Plan {
+    plan.resources["schema"] = json!("mathesis.whole-paper-resources.v1");
+    plan.resources["instructions"] = json!(POLICY);
+    plan.resources["instructions_sha256"] = json!(sha(POLICY.as_bytes()));
+    plan.resources["contract"] = json!(SCHEMA);
+    plan.resources["contract_sha256"] = json!(sha(SCHEMA.as_bytes()));
+    rekey(&mut plan);
+    plan
+}
+fn v2_plan() -> Plan {
+    let mut plan = fixture();
+    plan.resources = resources(&execution()).unwrap();
+    rekey(&mut plan);
+    plan
+}
+
+#[test]
+fn frozen_v1_plan_outputs_requests_and_handoff_replay_exactly() {
+    let frozen: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/whole-paper/v1-replay.json"
+    ))
+    .unwrap();
+    let plan: Plan = serde_json::from_value(frozen["plan"].clone()).unwrap();
+    let proposal = s(&frozen["proposal_utf8"]).as_bytes();
+    let audit = s(&frozen["audit_utf8"]).as_bytes();
+    assert_ne!(resources(&execution()).unwrap(), plan.resources);
+    validate_plan(&plan).unwrap();
+    let handoff = serde_json::to_value(validate(&plan, proposal, audit).unwrap()).unwrap();
+    assert_eq!(sha(&packed(&handoff)), frozen["handoff_sha256"]);
+    for (index, stage) in [Stage::Proposal, Stage::Audit].into_iter().enumerate() {
+        assert_eq!(
+            sha(&packed(
+                &operation(
+                    &plan,
+                    stage,
+                    if stage == Stage::Audit {
+                        Some(proposal)
+                    } else {
+                        None
+                    },
+                    "local-codex",
+                    "local",
+                    crate::provider::ORIGIN
+                )
+                .unwrap()
+            )),
+            frozen["operation_sha256"][index]
+        );
+    }
+    let decoded: Handoff = serde_json::from_value(handoff.clone()).unwrap();
+    assert!(decoded.claimed_uses.is_none());
+    for extra in [Value::Null, json!({})] {
+        let mut changed = handoff.clone();
+        changed["claimed_uses"] = extra;
+        assert!(serde_json::from_value::<Handoff>(changed).is_err());
+    }
+    let mut malformed: Value = serde_json::from_slice(proposal).unwrap();
+    malformed["entries"][2]["clauses"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("facets");
+    assert!(validate_proposal(&plan, &bytes(&malformed)).is_err());
+    malformed["entries"][2]["clauses"][0]["facets"] = json!([]);
+    assert!(validate_proposal(&plan, &bytes(&malformed)).is_err());
+}
+
+fn fields_mut(entry: &mut Entry) -> Vec<(Facet, &mut SourcedText)> {
+    let mut fields = Vec::new();
+    if let Some(brief) = &mut entry.brief {
+        fields.extend([
+            (Facet::Definitions, &mut brief.definitions),
+            (Facet::Domains, &mut brief.domains),
+            (Facet::Quantifiers, &mut brief.quantifiers),
+            (Facet::Assumptions, &mut brief.assumptions),
+            (Facet::Conclusions, &mut brief.conclusions),
+            (Facet::Boundaries, &mut brief.boundaries),
+            (Facet::Nonvacuity, &mut brief.nonvacuity),
+            (Facet::WhyUseful, &mut brief.why_useful),
+        ]);
+    }
+    fields.extend([
+        (Facet::Prerequisites, &mut entry.prerequisites),
+        (Facet::Credit, &mut entry.assessment),
+    ]);
+    fields
+}
+
+#[test]
+fn v2_all_ten_roles_and_all_dispositions_derive_exact_citation_closure() {
+    let plan = v2_plan();
+    for disposition in [
+        Disposition::Candidate,
+        Disposition::ReuseExisting,
+        Disposition::KnownInSource,
+        Disposition::Uncertain,
+        Disposition::SourceIncomplete,
+        Disposition::SupportingOnly,
+    ] {
+        let mut output = proposal(&plan);
+        let entry = &mut output.entries[2];
+        entry.disposition = disposition;
+        entry.comparisons[0].relation = if disposition == Disposition::ReuseExisting {
+            Relation::SameOrSubsumed
+        } else {
+            Relation::Distinct
+        };
+        if matches!(
+            disposition,
+            Disposition::Uncertain | Disposition::SourceIncomplete
+        ) {
+            entry.gaps.push("A fixture deliberately retains this concrete source interpretation gap for independent review.".into());
+        }
+        // Arbitrary labels, aliased/shared exact quotes, source-only proof
+        // annotations, and an unreferenced inventory clause all survive.
+        let mut first = entry.clauses[0].clone();
+        first.id = "Q_72-arbitrary".into();
+        first.facets = vec![Facet::Proof];
+        let mut second = first.clone();
+        second.id = "shared-quote-9".into();
+        second.facets.clear();
+        let mut unused = first.clone();
+        unused.id = "inventory-only".into();
+        entry.clauses.extend([first, second, unused]);
+        for (_, field) in fields_mut(entry) {
+            field.clauses = vec!["Q_72-arbitrary".into(), "shared-quote-9".into()];
+        }
+        // Retain explicit versus derived as claims, without making tags truth.
+        entry.brief.as_mut().unwrap().definitions.support = Support::DerivedFromSource;
+        let original = bytes(&output);
+        let index = claimed_uses(&plan, &original).unwrap();
+        let uses = &index.entries["least-extension"];
+        let roles = vec![
+            Facet::Definitions,
+            Facet::Domains,
+            Facet::Quantifiers,
+            Facet::Assumptions,
+            Facet::Conclusions,
+            Facet::Boundaries,
+            Facet::Nonvacuity,
+            Facet::WhyUseful,
+            Facet::Prerequisites,
+            Facet::Credit,
+        ];
+        assert_eq!(uses["Q_72-arbitrary"], roles);
+        assert_eq!(uses["shared-quote-9"], roles);
+        assert!(uses["inventory-only"].is_empty());
+        assert!(uses["statement"].is_empty());
+        assert_eq!(index.proposal_sha256, sha(&original));
+        assert_eq!(index.plan_key, plan.key);
+        let h = validate(&plan, &original, &bytes(&audit(&plan, &original))).unwrap();
+        assert_eq!(h.claimed_uses.unwrap(), index);
+        assert_eq!(
+            h.inventory.entries[2].clauses.last().unwrap().facets,
+            vec![Facet::Proof]
+        );
+        assert_eq!(
+            h.candidates.len(),
+            usize::from(disposition == Disposition::Candidate)
+        );
+        // Each individual role rejects empty, unknown, duplicate, or blank use.
+        for role in 0..10 {
+            for bad in 0..4 {
+                let mut invalid = output.clone();
+                let (_, field) = fields_mut(&mut invalid.entries[2]).remove(role);
+                match bad {
+                    0 => field.clauses.clear(),
+                    1 => field.clauses.push("absent-id".into()),
+                    2 => field.clauses.push(field.clauses[0].clone()),
+                    _ => field.text.clear(),
+                }
+                assert!(
+                    validate_proposal(&plan, &bytes(&invalid)).is_err(),
+                    "{disposition:?}, role {role}, invalid {bad}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn v2_null_briefs_source_annotations_candidate_requirements_and_anchor_failures() {
+    let plan = v2_plan();
+    let output = proposal(&plan);
+    let original = bytes(&output);
+    let index = claimed_uses(&plan, &original).unwrap();
+    assert!(index.entries["closure-definition"]["statement"].is_empty());
+    for change in 0..7 {
+        let mut invalid = serde_json::to_value(&output).unwrap();
+        match change {
+            0 => invalid["entries"][2]["brief"] = Value::Null,
+            1 => {
+                invalid["entries"][2]["brief"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("domains");
+            }
+            2 => {
+                invalid["entries"][2]["brief"]["conclusions"]["support"] =
+                    json!("derived_from_source")
+            }
+            3 => invalid["entries"][2]["clauses"][0]["source"]["occurrence"] = json!(999),
+            4 => invalid["entries"][2]["clauses"][0]["source"]["member"] = json!("invented.txt"),
+            5 => {
+                invalid["entries"][2]["clauses"][0]["source"]["quote"] =
+                    json!("invented exact quote")
+            }
+            _ => invalid["entries"][2]["clauses"][0]["source"]["quote"] = json!(""),
+        }
+        assert!(
+            validate_proposal(&plan, &bytes(&invalid)).is_err(),
+            "change {change}"
+        );
+    }
+    // Matching selected conclusions preserve the exact original Intake/ID/BoundClause formula.
+    let old_plan = fixture();
+    let old = bytes(&proposal(&old_plan));
+    let old_handoff = validate(&old_plan, &old, &bytes(&audit(&old_plan, &old))).unwrap();
+    let new_handoff = validate(&plan, &original, &bytes(&audit(&plan, &original))).unwrap();
+    assert_eq!(
+        serde_json::to_value(old_handoff.candidates).unwrap(),
+        serde_json::to_value(new_handoff.candidates).unwrap()
+    );
+}
+
+#[test]
+fn v2_raw_byte_bound_audit_view_and_semantic_gap_cannot_admit() {
+    let plan = v2_plan();
+    let mut output = proposal(&plan);
+    output.entries[2].brief.as_mut().unwrap().conclusions.text = "Every subset is fixed, without applying C; this deliberately false explicit claim overstates the source.".into();
+    let original = serde_json::to_vec_pretty(&output).unwrap();
+    // Mechanical citation closure deliberately cannot decide source truth.
+    let index = claimed_uses(&plan, &original).unwrap();
+    let op = operation(
+        &plan,
+        Stage::Audit,
+        Some(&original),
+        "local-codex",
+        "local",
+        crate::provider::ORIGIN,
+    )
+    .unwrap();
+    let prompt = s(&op["request"]["initial_message"]);
+    let packet_text = prompt
+        .split("Complete host packet:\n")
+        .nth(1)
+        .unwrap()
+        .split("\n\nReturn only")
+        .next()
+        .unwrap();
+    let packet: Value = serde_json::from_str(packet_text).unwrap();
+    assert_eq!(packet["claimed_uses"], serde_json::to_value(index).unwrap());
+    assert_eq!(
+        packet["proposal_original_utf8"],
+        std::str::from_utf8(&original).unwrap()
+    );
+    let mut review = audit(&plan, &original);
+    review.entries[2].verdict = Verdict::Gap;
+    review.entries[2].exact_statement = "The claimed explicit conclusion falsely says every subset is fixed; the source only says C(S) is fixed.".into();
+    assert!(validate(&plan, &original, &bytes(&review)).is_err());
+    review.disposition = AuditDisposition::Revise;
+    let handoff = validate(&plan, &original, &bytes(&review)).unwrap();
+    assert!(handoff.candidates.is_empty());
+    assert!(!handoff.source_admitted && !handoff.proof_credit);
+    let mut other_bytes = original.clone();
+    other_bytes.push(b'\n');
+    assert!(validate(&plan, &other_bytes, &bytes(&review)).is_err());
+    assert_ne!(
+        claimed_uses(&plan, &other_bytes).unwrap(),
+        handoff.claimed_uses.unwrap()
+    );
+}
+
+#[test]
+fn versions_bind_saved_resources_and_fail_closed_without_changing_defaults() {
+    let plan = v2_plan();
+    for change in 0..4 {
+        let mut changed = plan.clone();
+        match change {
+            0 => changed.resources["schema"] = json!("mathesis.whole-paper-resources.v3"),
+            1 => changed.resources["schema"] = json!("mathesis.whole-paper-resources.v1"),
+            2 => {
+                let mut contract: Value =
+                    serde_json::from_str(s(&changed.resources["contract"])).unwrap();
+                contract["$id"] = json!("mathesis.whole-paper.v3");
+                changed.resources["contract"] = json!(serde_json::to_string(&contract).unwrap());
+                changed.resources["contract_sha256"] =
+                    json!(sha(s(&changed.resources["contract"]).as_bytes()));
+            }
+            _ => changed.resources["contract_sha256"] = json!("0".repeat(64)),
+        }
+        rekey(&mut changed);
+        assert!(validate_plan(&changed).is_err());
+    }
+    let mut wrong = proposal(&plan);
+    wrong.schema = PROPOSAL_SCHEMA.into();
+    assert!(validate_proposal(&plan, &bytes(&wrong)).is_err());
+    let legacy = fixture();
+    let mut wrong = proposal(&legacy);
+    wrong.schema = Version::V2.proposal().into();
+    assert!(validate_proposal(&legacy, &bytes(&wrong)).is_err());
+}
+
+#[test]
+fn v2_repeated_utf8_anchors_keep_exact_occurrence_offsets_and_digests() {
+    let original = fixture();
+    let quote = "Précondition α: 空集合 is allowed; preserve this source-only proof annotation.";
+    let text = format!("{PAPER}\n\n{quote}\n\n{quote}\n");
+    let mut input = original.input.clone();
+    input.members[0].sha256 = sha(text.as_bytes());
+    let plan = plan_from_bytes(
+        &input,
+        &BTreeMap::from([("paper.txt".into(), text.as_bytes().to_vec())]),
+        &packed(&original.registry),
+        &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
+        &execution(),
+    )
+    .unwrap();
+    let mut output = proposal(&original);
+    output.schema = version(&plan).unwrap().proposal().into();
+    output.plan_key = plan.key.clone();
+    output.producer_operation = operation_key(&plan, Stage::Proposal);
+    output.entries[2].clauses.push(Clause {
+        id: "unicode-source-only".into(),
+        source: Anchor {
+            member: "paper.txt".into(),
+            quote: quote.into(),
+            occurrence: 1,
+        },
+        facets: vec![Facet::Proof, Facet::WhyUseful],
+    });
+    for block in plan.blocks.iter().skip(output.coverage.len()) {
+        output.coverage.push(Coverage {block_id:block.id.clone(),kind:CoverageKind::Uncertain,
+            entries:vec!["least-extension".into()],argument:"This complete block retains a repeated UTF-8 source annotation; its citation use is independently indexed.".into()});
+    }
+    let raw = bytes(&output);
+    let handoff = validate(&plan, &raw, &bytes(&audit(&plan, &raw))).unwrap();
+    let bound = &handoff.candidates[0].clauses["unicode-source-only"];
+    let start = text.match_indices(quote).nth(1).unwrap().0;
+    assert_eq!((bound.start, bound.end), (start, start + quote.len()));
+    assert_eq!(bound.quote_sha256, sha(quote.as_bytes()));
+    assert_eq!(bound.source, input.members[0]);
+    assert_eq!(&text.as_bytes()[bound.start..bound.end], quote.as_bytes());
+    assert!(
+        handoff.claimed_uses.as_ref().unwrap().entries["least-extension"]["unicode-source-only"]
+            .is_empty()
+    );
+    assert_eq!(
+        handoff.inventory.entries[2].clauses.last().unwrap().facets,
+        vec![Facet::Proof, Facet::WhyUseful]
+    );
+    output.entries[2]
+        .clauses
+        .last_mut()
+        .unwrap()
+        .source
+        .occurrence = 2;
+    assert!(validate_proposal(&plan, &bytes(&output)).is_err());
 }

@@ -22,7 +22,7 @@ Chrono Harness adoption, checker revision, required checks or repository naming.
 
 For a whole paper, supply `whole_paper::Input` /
 `mathesis.whole-paper-input.v1` from
-[`whole-paper-v1.schema.json`](../contracts/whole-paper-v1.schema.json):
+[`whole-paper-v2.schema.json`](../contracts/whole-paper-v2.schema.json) (the input and target Intake remain v1):
 `repository`, protected `branch`, exact `base_revision`, complete `members`
 (`revision`, `path`, SHA-256), `authors` and `prior_credit`. All source members
 must be ordinary Git blobs in that base's history; all installed registry targets
@@ -33,15 +33,32 @@ independent whole-source reasoning and protected admission remain necessary.
 Binary/unsupported/oversized sources fail explicitly; use the existing source
 extraction boundary, not a fabricated complete reading.
 
-The producer/auditor resource and schema descriptions expose the existing Rust
-cross-field requirements. `candidate` entries require a complete eight-field
-brief; every noncandidate, including `reuse_existing`, may use `brief:null`.
-Every supplied brief is fully checked regardless of disposition: **every** clause
-cited by a field must carry that field's facet. The same per-citation rule uses
-`prerequisites` for prerequisite text and `credit` for assessment text. Null briefs
-do not waive clauses, status/credit reasoning, comparisons, dependencies, gaps or
-whole-source coverage. Neither null briefs nor added facet tags justify dropping
-claims or filling missing mathematics.
+New plans explicitly use `mathesis.whole-paper-resources.v2` and the V2
+proposal/audit/handoff contract. Typed `SourcedText.clauses` citations are the
+sole authoritative **claimed uses**: all eight brief fields, prerequisites and
+assessment (credit), for every disposition and every supplied noncandidate brief.
+Rust checks each entry-local citation, then derives a `claimed_uses` reverse
+index. It retains every entry and clause, with empty role lists for unreferenced
+clauses. The index carries its V2 schema, saved plan key, proposal schema and
+SHA-256 of the original raw proposal. The whole auditor receives both this view
+and the original response; the immutable handoff and per-target contexts retain
+the same index. It is a reading aid, not verified support.
+
+`Clause.facets` remains a required array of source-only inventory/proof-reading
+annotations; V2 allows it to be empty and never requires it to mirror citations.
+All original annotations and unreferenced clauses remain in the inventory.
+Candidates still require all eight complete fields and an explicit conclusion;
+noncandidates may use `brief:null`. Explicit/derived labels remain fallible claims.
+Null briefs do not waive clauses, status/credit reasoning, comparisons,
+dependencies, gaps or whole-source coverage. Independent substantive source
+review, per-target source-to-Lean audit, owner admission, pinned elaboration,
+trusted exact proof CI and credit gates remain necessary.
+
+Saved V1 plans dispatch from their original resources and keep V1 parsing,
+nonempty facets and every per-citation facet requirement. Their raw outputs,
+requests, handoffs and child contexts are never upgraded or repaired. Unknown
+or mismatched contract/resource versions fail closed. Loading a saved plan does
+not rebuild it with current default resource bytes.
 
 Every block touched by **any** bound clause must use `mathematical` or `uncertain`
 coverage and list all intersecting entries. This includes bibliography blocks
