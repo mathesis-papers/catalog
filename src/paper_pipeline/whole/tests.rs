@@ -2,6 +2,9 @@
 //! Lean build or research credit is claimed by this suite.
 use super::*;
 
+#[path = "revision_tests.rs"]
+mod revision_tests;
+
 fn fixture() -> Plan {
     let original = source::tests::fixture();
     source::plan_from_bytes(

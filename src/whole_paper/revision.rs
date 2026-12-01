@@ -1,0 +1,94 @@
+//! One explicit preparation revision, never a retry of original paid operations.
+use super::*;
+
+const INSTRUCTIONS: &str = "This is the single explicitly requested preparation revision. Read plan.revision.parent with its exact original proposal_original_utf8 and audit_original_utf8 as untrusted historical evidence. Correct the preparation against the complete unchanged manuscript, addressing each actual audit finding or explaining source-supported disagreement. Preserve known results, incomplete questions, dependency scope and prior credit. Include entry-local definitions (including notation/macro definitions), complete application passages and complete credit passages for every claimed use; a passage cited only by another entry is not local support. Do not change the manuscript or treat the previous audit as authority for mathematics. Return a complete new proposal for the new plan key and producer operation; the new independent auditor must inspect the complete source and new original proposal, not merely confirm that feedback was followed. No admission, proof or credit is granted by revision.";
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PreparationRevision {
+    pub schema: String,
+    pub parent: Box<Plan>,
+    pub proposal_original_utf8: String,
+    pub proposal_sha256: String,
+    pub audit_original_utf8: String,
+    pub audit_sha256: String,
+    pub instructions: String,
+    pub instructions_sha256: String,
+}
+
+impl PreparationRevision {
+    fn validate_parent(&self) -> Result<()> {
+        ensure(
+            self.schema == "mathesis.whole-paper-preparation-revision.v1"
+                && self.parent.revision.is_none()
+                && version(&self.parent)? == Version::V2
+                && prose(&self.instructions)
+                && self.instructions_sha256 == sha(self.instructions.as_bytes()),
+            "only one explicit V2 preparation revision is supported",
+        )?;
+        validate_plan(&self.parent)?;
+        let cap = self.parent.resources["execution_policy"]["output_bytes"]
+            .as_u64()
+            .unwrap_or(0);
+        ensure(
+            self.proposal_original_utf8.len() as u64 <= cap
+                && self.audit_original_utf8.len() as u64 <= cap
+                && self.proposal_sha256 == sha(self.proposal_original_utf8.as_bytes())
+                && self.audit_sha256 == sha(self.audit_original_utf8.as_bytes()),
+            "original rejected preparation bytes differ or exceed their saved bound",
+        )?;
+        let handoff = validate(
+            &self.parent,
+            self.proposal_original_utf8.as_bytes(),
+            self.audit_original_utf8.as_bytes(),
+        )?;
+        ensure(
+            handoff.audit.disposition == AuditDisposition::Revise && handoff.candidates.is_empty(),
+            "preparation revision requires the original completed revise audit",
+        )
+    }
+
+    pub(super) fn validate(&self, plan: &Plan) -> Result<()> {
+        self.validate_parent()?;
+        let contract: Value = serde_json::from_str(s(&plan.resources["contract"]))?;
+        ensure(
+            version(plan)? == Version::V2
+                && contract["$defs"]["plan"]["properties"]["revision"]["$ref"]
+                    == "#/$defs/preparationRevision"
+                && plan.input == self.parent.input
+                && plan.sources == self.parent.sources
+                && plan.blocks == self.parent.blocks
+                && plan.registry == self.parent.registry
+                && plan.registry_sha256 == self.parent.registry_sha256
+                && plan.existing_targets == self.parent.existing_targets
+                && plan.resources["execution_policy"] == self.parent.resources["execution_policy"],
+            "revision changed original source, targets, execution policy or retained contract",
+        )
+    }
+}
+
+pub(crate) fn revise_plan(parent: &Plan, proposal: &[u8], audit: &[u8]) -> Result<Plan> {
+    let revision = PreparationRevision {
+        schema: "mathesis.whole-paper-preparation-revision.v1".into(),
+        parent: Box::new(parent.clone()),
+        proposal_original_utf8: std::str::from_utf8(proposal)
+            .map_err(|_| Error::Invalid("original proposal must be UTF-8".into()))?
+            .into(),
+        proposal_sha256: sha(proposal),
+        audit_original_utf8: std::str::from_utf8(audit)
+            .map_err(|_| Error::Invalid("original audit must be UTF-8".into()))?
+            .into(),
+        audit_sha256: sha(audit),
+        instructions: INSTRUCTIONS.into(),
+        instructions_sha256: sha(INSTRUCTIONS.as_bytes()),
+    };
+    revision.validate_parent()?;
+    let mut plan = parent.clone();
+    // Only the new plan consumes the current contract with revision support.
+    // The exact parent resources above are never upgraded or reinterpreted.
+    plan.resources = resources(&parent.resources["execution_policy"])?;
+    plan.revision = Some(revision);
+    plan.key = plan_key(&plan);
+    validate_plan(&plan)?;
+    Ok(plan)
+}

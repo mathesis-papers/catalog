@@ -108,6 +108,36 @@ bytes bind different plans for explicitly initiated new runs. They do not repair
 or replace an original rejected plan, raw output, request or receipt, or trigger
 an automatic replacement run.
 
+When a V2 audit requests a preparation correction while the manuscript itself
+is unchanged, explicitly select one revised preparation:
+
+```sh
+scripts/catalog-control paper-pipeline revise --key ORIGINAL_WHOLE_RUN_KEY \
+  --workspace /path/to/paper-run --rehearsal
+scripts/catalog-control paper-pipeline resume --key RETURNED_REVISED_KEY \
+  --paper-repository /path/to/paper --workspace /path/to/paper-run --rehearsal
+```
+
+Live selection uses the existing `--root ... --apply` instead of `--rehearsal`.
+`revise` makes zero provider calls. It requires the actual completed original
+proposal/audit, exact retained handoff, no advanced candidates and completed
+cleanup. Unknown, pending, unsupported V1 and already revised runs cannot use it.
+The new plan preserves the exact input, source, target inventory and execution
+policy; it binds the original plan and raw rejected packets as correction
+context. Its own retained compatible contract describes this optional evidence.
+Old plans without it serialize unchanged and keep their original resources.
+
+The original checkpoint gains one fenced child link; its original plan,
+requests, outputs and receipts remain unchanged. Repeated selection returns that
+same child, including after a deployment. A crash-created unlinked child cannot
+start provider work and is recovered on selection. Only explicit `resume` of the
+selected key activates it; status, deployment, reconciliation and resume of the
+original key do not activate or follow it. After activation, the existing worker
+may recover its original new handles under the same admission/capacity rules.
+The new producer sees the actual rejection, and a separate new auditor checks
+the complete source again. A second revision is not admitted. Ordinary target
+admission, elaboration, proof CI and credit gates remain required.
+
 The handoff retains the complete inventory, incomplete entries with actionable
 gaps, exact source clauses, prerequisite arguments and dependency IDs. `revise`
 advances zero candidates. Supported candidates deserialize directly into the
