@@ -112,7 +112,7 @@ fn legacy_route_never_requests_authentication_and_aliases_have_no_authority() {
     let origin = RepositoryOrigin::resolve_with(
         repo,
         manifest,
-        &json!({"full_name":repo}),
+        &json!({"id":123,"full_name":repo,"default_branch":manifest["branch"],"private":false,"archived":false}),
         s(&fixture["head"]),
         None,
         |_, _| panic!("ordinary repository needs no migration adapter"),
@@ -132,6 +132,18 @@ fn legacy_route_never_requests_authentication_and_aliases_have_no_authority() {
     assert_eq!(row, before);
     let packet = packet();
     for requested in [repo, s(&packet["repository"]["full_name"])] {
+        let error = RepositoryOrigin::resolve_with(
+            requested,
+            manifest,
+            &packet["repository"],
+            s(&fixture["head"]),
+            None,
+            |_, _| panic!("missing installed continuity must fail before authentication"),
+        )
+        .unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("requires installed owner-admitted continuity"));
         assert!(RepositoryOrigin::resolve_with(
             requested,
             manifest,

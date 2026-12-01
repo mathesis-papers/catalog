@@ -43,8 +43,12 @@ impl Api for Git {
         Ok(Some(json!({"sha":"b".repeat(40)})))
     }
     fn repo(&mut self, n: &str, _: bool) -> Result<Option<Value>> {
+        // Api::repo returns GitHub's repository object, including its provider
+        // identity. These synthetic IDs do not authorize a repository rename.
+        let id = u64::from_str_radix(&blob_sha(n.as_bytes())[..12], 16).unwrap();
         Ok(Some(
-            json!({"private":n=="production-state","default_branch":"main"}),
+            json!({"id":id,"full_name":format!("{}/{n}", mathesis_catalog_control::github::ORG),
+            "private":n=="production-state","archived":false,"default_branch":"main"}),
         ))
     }
     fn state(&mut self, n: &str) -> Result<State> {

@@ -43,9 +43,15 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/sdk
         run: bash scripts/build-catalog.sh "$GITHUB_WORKSPACE/.sdk-source/sdk/catalog"
       - name: Check native formatting and complete/failure flows
+        env:
+          MATHESIS_PROOF_HARNESS_SOURCE: ${{ github.workspace }}/.sdk-source/sdk/proof-harness
         run: |
           cargo fmt --all --check
           cargo test --locked
+          # Opt in only to the captured-provider owning-adapter/replay checks.
+          # External original provider checkpoints remain caller-selected.
+          cargo test --locked --lib paper_targets::location::tests::owning_adapter_authenticates_provider_owner_admission_and_rejects_bad_facts -- --ignored --exact
+          cargo test --locked --lib paper_targets::history_tests::original_release_survives_unmerged_reading_checker_and_environment_maintenance -- --ignored --exact
           cargo check --locked --no-default-features
       - name: Check workflow and shell contracts
         run: ruby scripts/validate-workflow.rb

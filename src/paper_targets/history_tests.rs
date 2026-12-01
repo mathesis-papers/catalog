@@ -353,6 +353,27 @@ fn repository_location_history(
         "https://api.github.com/repos/{current}/compare/{enrolled}...{enrolled}"
     ));
     let origin = location::authenticated_fixture(binary, &packet).unwrap();
+    let preserved = files(checkout, &[".git"]).unwrap();
+    let location_files = tempfile::tempdir().unwrap();
+    let location_path = location_files.path().join("location.json");
+    write(&location_path, &packet).unwrap();
+    for _ in 0..2 {
+        harness_call(
+            binary,
+            &[
+                "paper-init-at-location",
+                local_path(checkout).unwrap(),
+                local_path(&location_path).unwrap(),
+                "main",
+                s(&registry["harness_revision"]),
+                "mathlib",
+            ],
+        )
+        .unwrap();
+        // Reinstall with the original checker/profile, preserving all installed
+        // registry, source, target, environment, guide and workflow bytes.
+        assert_eq!(files(checkout, &[".git"]).unwrap(), preserved);
+    }
     let mut recovered = captured.clone();
     recovered
         .responses

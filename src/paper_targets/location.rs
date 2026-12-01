@@ -40,6 +40,10 @@ impl RepositoryOrigin {
             validate_repository_origin(requested, manifest)?;
             return Ok(Self::strict(current));
         }
+        ensure(
+            installed.is_some(),
+            "paper repository location requires installed owner-admitted continuity",
+        )?;
         // paper-location owns same-provider ID, exact protected owner PR,
         // immutable continuity bytes, anchor and compare ancestry validation.
         // A missing command, credential or admission is a closed gate.
