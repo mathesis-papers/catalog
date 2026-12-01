@@ -124,7 +124,7 @@ fn prepare(
     config: &Value,
     state: Option<&Value>,
     factory_stage: Option<&Path>,
-) -> Result<(PathBuf, PathBuf, Value, String)> {
+) -> Result<(PathBuf, PathBuf, Value, String, Option<tempfile::TempDir>)> {
     let p = json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))});
     // A saved source pack keeps its authoring identity, but renders with the
     // currently admitted template. Published jobs already reach this through
@@ -242,24 +242,26 @@ fn prepare(
             "saved production input changed",
         )?;
     }
+    let mut owned_attempt = None;
     if let Some(selected) = stage_selection {
         // A book's ordinary content workspace can be its original checkout.
         // Keep that source base pristine while a saved recovery imports and
         // checks a newer admitted runtime in a disposable authored clone.
-        if repo == source {
-            let authored = folder
-                .join("publisher-recovery")
-                .join(&pin)
-                .join(s(&p["id"]));
-            repo = stage_adaptation::authored_copy(&source, &authored, &head)?;
-            env["repository_path"] = json!(repo);
-            env["paper_control"] = json!(content::paper_args_at(&repo, &[], Some(&template))?);
-        }
+        let seed_revision = cmd(&["git", "rev-parse", "HEAD"], Some(&repo))?;
+        let (authored, attempt) = stage_adaptation::authored_attempt(
+            &repo,
+            &folder.join("publisher-recovery").join(&pin),
+            &seed_revision,
+        )?;
+        repo = authored;
+        owned_attempt = Some(attempt);
+        env["repository_path"] = json!(repo);
+        env["paper_control"] = json!(content::paper_args_at(&repo, &[], Some(&template))?);
         env["publisher_stage"] = selected.binding;
         env["production_template_path"] = json!(production_template);
         write(&run.join("envelope.json"), &env)?;
     }
-    Ok((repo, run, env, head))
+    Ok((repo, run, env, head, owned_attempt))
 }
 pub fn recover_publication(ledger: &mut Ledger<'_>, state: &mut Value) -> Result<bool> {
     if state["publication_intent"].is_null() {
@@ -404,7 +406,15 @@ fn restore_sources(ledger: &mut Ledger<'_>, state: &Value, repo: &Path, run: &Pa
                 == env["publisher_stage"]["source_revision"],
             "publisher recovery original source revision changed",
         )?;
-        Some(content::tracked_tree(&source)?)
+        let original = content::tracked_tree(&source)?;
+        // Collection-to-book conversion already proves its source relocation
+        // through attach_history/migration_tree. Only an existing original book
+        // has publication-added tracked originals missing from an older pack.
+        Some(if original.contains_key(".mathesis/book.json") {
+            original
+        } else {
+            content::Tree::new()
+        })
     } else {
         None
     };
@@ -633,7 +643,7 @@ fn reconcile_with_readback(
                     "public paper version changed",
                 )?;
                 public_detail(s(&config["api_base"]), w, &http)?;
-                let (repo, run, _, _) =
+                let (repo, run, _, _, attempt) =
                     prepare(root, workspace, w, config, Some(state), factory_stage)?;
                 restore_sources(ledger, state, &repo, &run)?;
                 // Deployment advances belong in the inputs to host QA. Never
@@ -646,10 +656,10 @@ fn reconcile_with_readback(
                         digest(&content::source_inventory(&repo)?).into();
                     write(&path, &adaptation)?;
                 }
-                Ok((repo, run))
+                Ok((repo, run, attempt))
             })();
             match result {
-                Ok((repo, run)) => {
+                Ok((repo, run, attempt)) => {
                     if run.join("source-template-adaptation.json").is_file() {
                         state["source_template_adaptation"] =
                             read(&run.join("source-template-adaptation.json"))?;
@@ -662,6 +672,9 @@ fn reconcile_with_readback(
                         &workspace.join("ready.json"),
                         &json!({"key":state["key"],"run":run,"repository":repo,"factory_stage":factory_stage}),
                     )?;
+                    if let Some(attempt) = attempt {
+                        let _ = attempt.keep();
+                    }
                     ready = Some(json!({"state":"ready_for_host_qa","run":run,"repository":repo}));
                 }
                 Err(e) => {
@@ -724,7 +737,7 @@ fn reconcile_with_readback(
             if lane_slots.get(&lane).copied().unwrap_or(0) == 0 {
                 continue;
             }
-            let (_repo, _run, env, head) =
+            let (_repo, _run, env, head, _attempt) =
                 prepare(root, workspace, &w, config, None, factory_stage)?;
             let packet = provider::projection_packet(
                 Path::new(s(&env["input_projection_path"])),

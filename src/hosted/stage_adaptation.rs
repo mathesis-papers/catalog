@@ -55,7 +55,9 @@ pub(super) fn select(
     let plan: Value = serde_json::from_slice(&plan_bytes)?;
     let controls = read(&root.join("publisher.json"))?;
     ensure(
-        plan["config"] == controls,
+        plan["config"] == controls
+            && plan["original_mapping"] == read(&root.join("repositories.json"))?
+            && plan["allow_list"] == read(&root.join("publish.json"))?,
         "publisher adaptation controls differ from the checked stage",
     )?;
     let paper = &state["identity"]["paper"];
@@ -162,6 +164,22 @@ pub(super) fn authored_copy(source: &Path, authored: &Path, revision: &str) -> R
         "publisher recovery authored base changed; retain its original work",
     )?;
     Ok(authored.into())
+}
+
+/// The caller owns this scratch until it has saved a ready record. Failure
+/// drops only the newly allocated attempt; successful host work explicitly
+/// keeps it so later QA/publication recovery can use the same ready path.
+pub(super) fn authored_attempt(
+    source: &Path,
+    parent: &Path,
+    revision: &str,
+) -> Result<(PathBuf, tempfile::TempDir)> {
+    fs::create_dir_all(parent)?;
+    let attempt = tempfile::Builder::new()
+        .prefix("attempt-")
+        .tempdir_in(parent)?;
+    let authored = authored_copy(source, &attempt.path().join("paper"), revision)?;
+    Ok((authored, attempt))
 }
 
 pub(super) fn verify_environment(

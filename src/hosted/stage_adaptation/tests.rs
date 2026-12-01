@@ -79,9 +79,13 @@ impl Fixture {
         write(&root.join("production.json"), &config).unwrap();
         let controls = json!({"template_commit":template_pin,"repository_naming":"doi-title-v1"});
         write(&root.join("publisher.json"), &controls).unwrap();
+        let mapping = json!({"fixture":"fixture-paper"});
+        let allowed = json!(["fixture"]);
+        write(&root.join("repositories.json"), &mapping).unwrap();
+        write(&root.join("publish.json"), &allowed).unwrap();
         write(
             &stage.join("plan.json"),
-            &json!({"config":controls,"mapping":{"fixture":"fixture-paper"}}),
+            &json!({"config":controls,"mapping":mapping,"original_mapping":mapping,"allow_list":allowed}),
         )
         .unwrap();
         write(&stage.join("output/papers/fixture-paper/paper.json"),&json!({"work":{"work":"fixture","current_version":2,"repository_name":"fixture-paper"}})).unwrap();
@@ -154,7 +158,14 @@ fn distinct_publisher_pin_preserves_original_operation_and_binds_all_checked_inp
 #[test]
 fn altered_stage_controls_mapping_version_template_and_renderer_inputs_refuse() {
     for case in [
-        "seal", "controls", "mapping", "version", "template", "renderer",
+        "seal",
+        "controls",
+        "original_mapping",
+        "allow_list",
+        "mapping",
+        "version",
+        "template",
+        "renderer",
     ] {
         let f = Fixture::new();
         match case {
@@ -168,6 +179,12 @@ fn altered_stage_controls_mapping_version_template_and_renderer_inputs_refuse() 
                 &json!({"template_commit":"a".repeat(40)}),
             )
             .unwrap(),
+            "original_mapping" => write(
+                &f.root.join("repositories.json"),
+                &json!({"fixture":"a-later-name"}),
+            )
+            .unwrap(),
+            "allow_list" => write(&f.root.join("publish.json"), &json!([])).unwrap(),
             "mapping" => {
                 let path = f.stage.join("plan.json");
                 let mut p = read(&path).unwrap();
@@ -261,6 +278,42 @@ fn authored_recovery_edits_leave_the_exact_original_git_tree_pristine() {
 }
 
 #[test]
+fn owned_attempts_remove_failed_scratch_and_keep_only_ready_work() {
+    let f = Fixture::new();
+    let pin = cmd(&["git", "rev-parse", "HEAD"], Some(&f.production)).unwrap();
+    let parent = f.root.join("attempts");
+    fs::create_dir_all(&parent).unwrap();
+    let prior = parent.join("old-operator-evidence.txt");
+    atomic(&prior, b"preserve prior evidence").unwrap();
+    let failed_path;
+    {
+        let (repo, attempt) = authored_attempt(&f.production, &parent, &pin).unwrap();
+        failed_path = attempt.path().to_path_buf();
+        atomic(
+            &repo.join("docs/layer-mathesis/mathesis"),
+            b"partial native migration before transient failure",
+        )
+        .unwrap();
+    }
+    assert!(!failed_path.exists());
+    assert_eq!(fs::read(&prior).unwrap(), b"preserve prior evidence");
+    let (repo, attempt) = authored_attempt(&f.production, &parent, &pin).unwrap();
+    assert_eq!(
+        content::tracked_tree(&repo).unwrap(),
+        content::tracked_tree(&f.production).unwrap()
+    );
+    write(&f.root.join("ready.json"), &json!({"repository":repo})).unwrap();
+    let ready_path = attempt.keep();
+    assert!(ready_path.exists());
+    assert_eq!(fs::read(prior).unwrap(), b"preserve prior evidence");
+    assert_eq!(
+        fs::read_dir(parent).unwrap().count(),
+        2,
+        "only prior evidence and the ready attempt remain"
+    );
+}
+
+#[test]
 #[ignore = "caller-selected retained Bala source/handoff and pinned native templates; read-only transport, no model/media/Lean/publication"]
 fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_job() {
     use crate::github::State;
@@ -299,6 +352,10 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
     );
     write(&root.join("production.json"), &config).unwrap();
     write(&root.join("publisher.json"), &controls).unwrap();
+    let original_mapping = read(&source_root.join("repositories.json")).unwrap();
+    let allow_list = read(&source_root.join("publish.json")).unwrap();
+    write(&root.join("repositories.json"), &original_mapping).unwrap();
+    write(&root.join("publish.json"), &allow_list).unwrap();
     std::os::unix::fs::symlink(&template, stage.join("template")).unwrap();
     let work = s(&state["identity"]["paper"]["id"]);
     let projection = stage.join("output/papers").join(work);
@@ -333,7 +390,7 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
     write(&projection.join(".mathesis/generated.json"), &marker).unwrap();
     write(
         &stage.join("plan.json"),
-        &json!({"config":controls,"mapping":{work:work}}),
+        &json!({"config":controls,"mapping":{work:work},"original_mapping":original_mapping,"allow_list":allow_list}),
     )
     .unwrap();
     write(
@@ -342,22 +399,21 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
     )
     .unwrap();
     let selected = select(&root, &stage, &state, &production, &config).unwrap();
-    let authored = authored_copy(
-        &original_source,
-        &temp.path().join("authored"),
-        s(&state["publication_base"]),
-    )
-    .unwrap();
+    let attempts = temp.path().join("authored-attempts");
+    let (mut authored, first_attempt) =
+        authored_attempt(&original_source, &attempts, s(&state["publication_base"])).unwrap();
     let run = temp.path().join("run");
     let mut identity = state["identity"].clone();
     identity["template_commit"] = selected.binding["template_commit"].clone();
-    write(&run.join("envelope.json"),&json!({"identity":identity,"publisher_stage":selected.binding,"template_path":selected.template,
-        "production_template_path":production,"source_repository_path":original_source,"repository_path":authored})).unwrap();
+    let mut envelope = json!({"identity":identity,"publisher_stage":selected.binding,"template_path":selected.template,
+        "production_template_path":production,"source_repository_path":original_source,"repository_path":authored});
+    write(&run.join("envelope.json"), &envelope).unwrap();
     let current = read(&data.join("bala-current-tree.json")).unwrap();
     assert_ne!(current["truncated"], true);
     struct ReadOnly {
         book: State,
         files: BTreeMap<String, Vec<u8>>,
+        fail_book_read_once: bool,
     }
     impl Api for ReadOnly {
         fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
@@ -369,6 +425,12 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         }
         fn state(&mut self, name: &str) -> Result<State> {
             if name == "bala-machine3626-exact-halting-time" {
+                if self.fail_book_read_once {
+                    self.fail_book_read_once = false;
+                    return Err(Error::Retryable(
+                        "captured transient book read failure".into(),
+                    ));
+                }
                 return Ok(self.book.clone());
             }
             assert_eq!(name, "production-state");
@@ -394,6 +456,7 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         }
     }
     let mut api = ReadOnly {
+        fail_book_read_once: true,
         book: State {
             branch: "main".into(),
             parent: "1a4cebbcc68e3a43f66e77614fe82a6f506c4568".into(),
@@ -413,6 +476,26 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         ]),
     };
     let original_state = state.clone();
+    super::super::restore_sources(
+        &mut Ledger::new(&mut api, "production-state").unwrap(),
+        &state,
+        &authored,
+        &run,
+    )
+    .unwrap();
+    let first_path = first_attempt.path().to_path_buf();
+    assert!(matches!(
+        super::super::stage_book_rebase(&root, &state, &authored, &run, &mut api, Some(&stage)),
+        Err(Error::Retryable(_))
+    ));
+    drop(first_attempt);
+    assert!(!first_path.exists(), "the failed owned attempt is removed");
+    assert_eq!(content::tracked_tree(&original_source).unwrap(), before);
+    let (second, ready_attempt) =
+        authored_attempt(&original_source, &attempts, s(&state["publication_base"])).unwrap();
+    authored = second;
+    envelope["repository_path"] = json!(authored);
+    write(&run.join("envelope.json"), &envelope).unwrap();
     super::super::restore_sources(
         &mut Ledger::new(&mut api, "production-state").unwrap(),
         &state,
@@ -472,6 +555,18 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         read(&run.join("checkpoint.json")).unwrap()["state"],
         "sources_prepared",
         "source recovery still requires fresh host QA"
+    );
+    write(
+        &temp.path().join("ready.json"),
+        &json!({"repository":authored}),
+    )
+    .unwrap();
+    let kept = ready_attempt.keep();
+    assert!(kept.exists());
+    assert_eq!(
+        fs::read_dir(&attempts).unwrap().count(),
+        1,
+        "failed retries do not accumulate authored clones"
     );
     let checked_source = content::source_inventory(&authored).unwrap();
     api.book.entries.insert("lean/targets/new/Target.lean".into(),json!({"path":"lean/targets/new/Target.lean","type":"blob","mode":"100644","sha":blob_sha(b"independent owner target") }));
