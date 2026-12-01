@@ -206,6 +206,93 @@ pub(crate) fn proposal(plan: &Plan) -> Decomposition {
     Decomposition {schema:PROPOSAL_SCHEMA.into(),plan_key:plan.key.clone(),producer_operation:operation_key(plan,Stage::Proposal),
         story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage}
 }
+
+/// A later teaching-source version adds a written join result. The old target,
+/// known iteration and redundant consequence retain their original identities
+/// and dispositions. Both new candidates carry the very same complete map.
+pub(crate) fn shared_conclusions(execution: &Value) -> (Plan, Decomposition) {
+    const JOIN: &str = "For every pair of fixed sets A and B, C(A union B) is their least fixed upper bound. Extensivity places both sets inside it, and idempotence makes it fixed. Every fixed upper bound contains A union B, so the least-fixed-extension result gives minimality. This constructs joins in the lattice of closed constraints. Empty sets and empty X are allowed; the identity closure realizes the hypotheses.";
+    let original = fixture();
+    let mut output = proposal(&original);
+    let source = format!("{PAPER}\n{JOIN}\n");
+    let mut input = original.input.clone();
+    input.base_revision = "c".repeat(40);
+    input.members[0].revision = input.base_revision.clone();
+    input.members[0].sha256 = sha(source.as_bytes());
+    let plan = plan_from_bytes(
+        &input,
+        &BTreeMap::from([("paper.txt".into(), source.into_bytes())]),
+        &packed(&original.registry),
+        &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
+        execution,
+    )
+    .unwrap();
+    output.plan_key = plan.key.clone();
+    output.producer_operation = operation_key(&plan, Stage::Proposal);
+    let least = &mut output.entries[2];
+    least.clauses.push(Clause {
+        id: "join-statement".into(),
+        source: Anchor {
+            member: "paper.txt".into(),
+            quote: JOIN.into(),
+            occurrence: 0,
+        },
+        facets: vec![
+            Facet::Conclusions,
+            Facet::Quantifiers,
+            Facet::Assumptions,
+            Facet::Boundaries,
+            Facet::Nonvacuity,
+            Facet::WhyUseful,
+            Facet::Prerequisites,
+        ],
+    });
+    let mut join = least.clone();
+    join.id = "fixed-join".into();
+    join.title = "Least fixed upper bound of two fixed sets".into();
+    join.role = Role::OtherResult;
+    join.primary = false;
+    join.dependencies = vec!["least-extension".into()];
+    join.prerequisites = reading("The join argument uses extensivity, idempotence and the preceding least-fixed-extension result.", &["join-statement"]);
+    let brief = join.brief.as_mut().unwrap();
+    brief.quantifiers = reading(
+        "For every finite X, closure operator C and fixed subsets A and B of X.",
+        &["join-statement"],
+    );
+    brief.assumptions = reading(
+        "C is a closure operator, and A and B are fixed: C(A)=A and C(B)=B.",
+        &["definitions", "join-statement"],
+    );
+    // These are distinct exact selections from identical clause maps.
+    brief.conclusions = reading(
+        "C(A union B) is the least fixed upper bound of A and B.",
+        &["join-statement"],
+    );
+    brief.boundaries = reading(
+        "Empty X, empty A and empty B are allowed; no nonempty-set hypothesis is added.",
+        &["join-statement"],
+    );
+    brief.nonvacuity = reading(
+        "The identity closure and A=B=empty realize every hypothesis, including empty X.",
+        &["join-statement"],
+    );
+    brief.why_useful = reading(
+        "This constructs joins in the lattice of closed constraints.",
+        &["join-statement"],
+    );
+    // Reverse source inventory order to exercise dependency traversal as well.
+    output.entries.insert(0, join);
+    output.coverage = plan.blocks.iter().map(|block| {
+        let entries: Vec<_> = output.entries.iter().filter(|entry| entry.clauses.iter().any(|clause| {
+            let bound = bind(&plan, &clause.source).unwrap();
+            bound.source.path == block.member && bound.start < block.end && bound.end > block.start
+        })).map(|entry| entry.id.clone()).collect();
+        Coverage { block_id: block.id.clone(), kind: if entries.is_empty() { CoverageKind::Context } else { CoverageKind::Mathematical }, entries,
+            argument: "All exact clauses intersecting this complete source block are retained, including shared context for both written results.".into() }
+    }).collect();
+    (plan, output)
+}
+
 fn bytes<T: Serialize>(value: &T) -> Vec<u8> {
     serde_json::to_vec(value).unwrap()
 }
@@ -260,6 +347,131 @@ fn prose_paper_yields_one_complete_intake_and_explicit_other_results() {
         assert_eq!(&PAPER[clause.start..clause.end], clause.quote);
         assert_eq!(sha(clause.quote.as_bytes()), clause.quote_sha256);
     }
+}
+
+#[test]
+fn distinct_selected_conclusions_with_the_same_complete_clause_map_have_distinct_ids() {
+    let (plan, output) = shared_conclusions(&execution());
+    let proposal = bytes(&output);
+    let handoff = validate(&plan, &proposal, &bytes(&audit(&plan, &proposal))).unwrap();
+    assert_eq!(handoff.candidates.len(), 2);
+    let join = &handoff.candidates[0];
+    let least = &handoff.candidates[1];
+    assert_eq!(join.entry_id, "fixed-join");
+    assert_eq!(least.entry_id, "least-extension");
+    assert_eq!(bytes(&join.clauses), bytes(&least.clauses));
+    assert_eq!(join.intake["source"], least.intake["source"]);
+    assert_ne!(join.intake["target_id"], least.intake["target_id"]);
+    assert_eq!(join.dependency_entries, vec!["least-extension"]);
+    assert!(!handoff.source_admitted && !handoff.proof_credit);
+    assert_eq!(
+        handoff.inventory.entries[2].disposition,
+        Disposition::ReuseExisting
+    );
+    assert_eq!(
+        handoff.inventory.entries[5].disposition,
+        Disposition::KnownInSource
+    );
+    assert_eq!(handoff.proposal_sha256, sha(&proposal));
+}
+
+#[test]
+fn candidate_identity_tracks_exact_selection_and_pins_without_local_labels_or_context() {
+    let (plan, output) = shared_conclusions(&execution());
+    let target_id = |plan: &Plan, output: &Decomposition| {
+        let proposal = bytes(output);
+        validate(plan, &proposal, &bytes(&audit(plan, &proposal)))
+            .unwrap()
+            .candidates
+            .into_iter()
+            .find(|c| c.entry_id == "least-extension")
+            .unwrap()
+            .intake["target_id"]
+            .clone()
+    };
+    let original = target_id(&plan, &output);
+    let mut renamed = output.clone();
+    let least = renamed
+        .entries
+        .iter_mut()
+        .find(|e| e.id == "least-extension")
+        .unwrap();
+    least.title = "A presentation-only title change".into();
+    least
+        .clauses
+        .iter_mut()
+        .find(|c| c.id == "statement")
+        .unwrap()
+        .id = "renamed-conclusion".into();
+    let brief = least.brief.as_mut().unwrap();
+    for field in [
+        &mut brief.quantifiers,
+        &mut brief.conclusions,
+        &mut brief.boundaries,
+        &mut brief.nonvacuity,
+        &mut brief.why_useful,
+    ] {
+        for id in &mut field.clauses {
+            if id.as_str() == "statement" {
+                *id = "renamed-conclusion".into();
+            }
+        }
+    }
+    least.clauses.reverse();
+    // Unselected shared context may change without manufacturing a new result.
+    least.clauses.retain(|c| c.id != "join-statement");
+    assert_eq!(target_id(&plan, &renamed), original);
+
+    let mut input = plan.input.clone();
+    input.members[0].revision = "e".repeat(40);
+    input.base_revision = input.members[0].revision.clone();
+    let repinned = plan_from_bytes(
+        &input,
+        &BTreeMap::from([("paper.txt".into(), plan.sources[0].text.as_bytes().to_vec())]),
+        &packed(&plan.registry),
+        &BTreeMap::from([("intersections".into(), EXISTING.as_bytes().to_vec())]),
+        &execution(),
+    )
+    .unwrap();
+    let mut repinned_output = output;
+    repinned_output.plan_key = repinned.key.clone();
+    repinned_output.producer_operation = operation_key(&repinned, Stage::Proposal);
+    assert_ne!(target_id(&repinned, &repinned_output), original);
+}
+
+#[test]
+fn duplicate_generated_identity_from_conclusion_aliases_cannot_yield_a_handoff() {
+    let plan = fixture();
+    let mut output = proposal(&plan);
+    let first = &mut output.entries[2];
+    let mut alias = first.clauses[0].clone();
+    alias.id = "statement-alias".into();
+    first.clauses.push(alias);
+    let mut second = first.clone();
+    second.id = "alias-result".into();
+    second.primary = false;
+    second
+        .brief
+        .as_mut()
+        .unwrap()
+        .conclusions
+        .clauses
+        .push("statement-alias".into());
+    output.entries.push(second);
+    for block in &mut output.coverage {
+        if block.entries.iter().any(|id| id == "least-extension") {
+            block.entries.push("alias-result".into());
+        }
+    }
+    let proposal = bytes(&output);
+    // Different selector lists can pass the proposal's anchor-vector check,
+    // while canonical binding folds aliases to the same generated identity.
+    validate_proposal(&plan, &proposal).unwrap();
+    let audit = bytes(&audit(&plan, &proposal));
+    let error = validate(&plan, &proposal, &audit).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("duplicate generated candidate target ID"));
 }
 
 #[test]
