@@ -1054,10 +1054,18 @@ fn hosted_cli(a: &Args) -> Result<()> {
             _ => return Err(Error::Invalid("unknown hosted-materials action".into())),
         }
     };
-    let mut status: Value = ["state", "phases", "needs_attention", "waiting", "admitted"]
-        .iter()
-        .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
-        .collect();
+    let mut status: Value = [
+        "state",
+        "phases",
+        "needs_attention",
+        "waiting",
+        "admitted",
+        "admission_mode",
+        "lane_capacity",
+    ]
+    .iter()
+    .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
+    .collect();
     if status["state"].is_null() {
         status["state"] = result["phase"].clone();
     }
