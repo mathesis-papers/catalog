@@ -266,6 +266,13 @@ pub trait Checkpoints {
     fn jobs(&mut self) -> Result<Vec<Value>>;
     /// Persist a fresh intent only while its checkpoint is still absent.
     fn create(&mut self, state: &Value) -> Result<()>;
+    /// Atomically check shared capacity and create an absent paid intent.
+    /// Stores without a serialized or conditional resource snapshot fail closed.
+    fn admit(&mut self, _state: &Value, _capacity: u64) -> Result<bool> {
+        Err(Error::Dependency(
+            "checkpoint store lacks atomic shared paid admission".into(),
+        ))
+    }
     fn save(&mut self, state: &Value) -> Result<()>;
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>>;
     fn preserve(&mut self, state: &Value, path: &str, bytes: &[u8]) -> Result<()>;
@@ -279,6 +286,9 @@ impl Checkpoints for Ledger<'_> {
     }
     fn create(&mut self, state: &Value) -> Result<()> {
         Ledger::create(self, state)
+    }
+    fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
+        Ledger::admit(self, state, capacity)
     }
     fn save(&mut self, state: &Value) -> Result<()> {
         Ledger::save(self, state)
@@ -314,6 +324,15 @@ impl Rehearsal {
         })
     }
 }
+impl Drop for Rehearsal {
+    fn drop(&mut self) {
+        // The store owns this lock's lifetime. A child can temporarily retain
+        // the open file description across spawn, so closing our File alone
+        // need not release it. Unlock before close; File drop remains the
+        // fallback if the OS reports an unlock error that Drop cannot return.
+        let _ = FileExt::unlock(&self._lock);
+    }
+}
 impl Checkpoints for Rehearsal {
     fn get(&mut self, key: &str) -> Result<Option<Value>> {
         self.bytes(&format!("jobs/{key}.json"))?
@@ -342,6 +361,15 @@ impl Checkpoints for Rehearsal {
         )?;
         // open() holds the exclusive rehearsal lock across the check and save.
         self.save(state)
+    }
+    fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
+        // The existing exclusive lock covers the entire rehearsal lifetime.
+        ensure(state["phase"] == "intent", "fresh paid intent required")?;
+        if admission(&self.jobs()?, capacity)? == 0 {
+            return Ok(false);
+        }
+        self.create(state)?;
+        Ok(true)
     }
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
         safe_path(path)?;
@@ -674,11 +702,12 @@ fn stage_output_with(
         saved
     } else {
         if let Some(capacity) = capacity {
-            if admission(&store.jobs()?, capacity)? == 0 {
+            if !store.admit(&expected, capacity)? {
                 return Ok(None);
             }
+        } else {
+            store.create(&expected)?;
         }
-        store.create(&expected)?;
         expected.clone()
     };
     ensure(

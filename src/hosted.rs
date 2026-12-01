@@ -644,7 +644,9 @@ fn reconcile_with_readback(
             if ledger.get(&key)?.is_some() {
                 continue;
             }
-            ledger.save(&state)?;
+            if !ledger.admit(&state, capacity)? {
+                break;
+            }
             if let Err(e) = reconcile_provider(
                 provider,
                 &mut state,

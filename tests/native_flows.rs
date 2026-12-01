@@ -10,6 +10,9 @@ use mathesis_catalog_control::{
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "support/loopback.rs"]
+mod loopback;
+
 #[path = "native_flows/owner_guidance.rs"]
 mod owner_guidance;
 #[path = "native_flows/publication_citation.rs"]
@@ -1360,9 +1363,7 @@ fn sdk_projection_fixture(snapshot: &Path, output: &Path) -> Value {
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
             Err(e) => panic!("{e}"),
         };
-        stream
-            .set_read_timeout(Some(std::time::Duration::from_secs(5)))
-            .unwrap();
+        loopback::blocking_reader(&stream, std::time::Duration::from_secs(5)).unwrap();
         let mut headers = Vec::new();
         let mut byte = [0; 1];
         while !headers.ends_with(b"\r\n\r\n") {

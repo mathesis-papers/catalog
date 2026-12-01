@@ -729,16 +729,14 @@ fn curate_cli(a: &Args) -> Result<()> {
                     && j["identity"]["proposal_digest"] == sha(&packed(&p))
             });
         if !exists {
-            if admission(
-                &fresh,
+            if !ledger.admit(
+                &state,
                 config["authoring_concurrency"].as_u64().unwrap_or(1),
-            )? == 0
-            {
+            )? {
                 return print(
                     &json!({"state":"waiting_for_existing_capacity","request":r["request"],"provider_calls":0,"inventory_publication":publication}),
                 );
             }
-            ledger.save(&state)?;
             provider::reconcile(&mut cma, &mut state, &mut |s| ledger.save(s), None)?;
         }
     }
