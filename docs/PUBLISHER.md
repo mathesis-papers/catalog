@@ -198,8 +198,11 @@ under `site/versions/vN/publication/` for its existing Pages copy step. No rende
 operation or workflow is added.
 
 Current manuscript version and material version are independent identities.
-Readback requires every current snapshot file to equal the sealed SDK projection
-both in Git and on the anonymous site. Historical material readback requires the
+Readback requires every current snapshot file to equal its sealed publication
+expectation both in Git and on the anonymous site. Ordinarily that expectation
+is the SDK projection. For an already owned snapshot, same-version archive DOI
+enrichment retains the original publication metadata bytes, as described below.
+Historical material readback requires the
 exact observed manifest, an older positive version, the corresponding root paper
 identity and original PDF/source hashes, plus reachable advertised products.
 A legacy root source declared only as `manuscript/` is a directory reference;
@@ -211,6 +214,39 @@ or corrupt current snapshot, undeployed files, a changed historical manifest,
 or old products relabelled as current all fail. The catalog's existing page and
 factory table link the current manuscript separately from explicitly labelled
 historical materials; current materials can remain pending.
+
+Same-version DOI attachment does not revise a manuscript. During preparation,
+the Rust publisher compares the current SDK metadata to the existing owned
+`versions/vN/publication/paper.json`. Only null-to-value changes to `work.doi`
+and `work.concept_doi` qualify; every other JSON field must remain exact, and
+formatting alone is not an enrichment. The existing Zenodo verifier checks the
+exact version DOI, concept relation, title, authors, affiliations, licence and
+the actual PDF/source bytes. The existing `archive-index.json` must name that
+same work, version and unique DOI. Unsupported registries or conflicting
+evidence stop preparation; this is not a general metadata migration.
+
+The stage seal covers the original metadata bytes and their Git/SHA identities,
+the unchanged history digest, the fresh projection digest, archive-index digest
+and existing DOI verification evidence in the local
+`output/papers/<repo>/.mathesis/publication-citation.json` expectation. This file
+is stage evidence, not a new publication, queue or credit authority. Apply still
+checks all historical files and the original immutable Git identities; it
+preserves the publication metadata, PDF, source and unchanged history bytes.
+The current DOI remains visible through the existing catalog, factory and
+archive-index interfaces. Readback separately checks the original metadata,
+both exact binaries in Git and Pages, unchanged history, the published current
+archive-index and the actual registry identity/files. Its result distinguishes
+the immutable metadata digest from the fresh citation-bearing projection
+digest. A DOI string, rerender or newly sealed hash cannot replace history.
+
+The regression fixture `tests/fixtures/publication-doi-enrichment.json.gz`
+retains the v6 incident's exact original metadata and reconstructed current
+metadata matching run 46562751085's original seal, pinned Git source/history
+and authored book bytes, and the checked registry record. It captures selected
+owned paths, not the whole runtime. Native integration tests replay ordinary
+apply/readback in memory, current guidance preservation, no-op Git transactions
+and rejected scientific, attribution, binary, history and citation changes;
+they create no public writes, provider operation or proof credit.
 
 Renamed books keep their frozen root `paper.json`, source, DOI, credit and
 request registrations. The existing alias adapter sets `base_url` to the
@@ -446,3 +482,59 @@ and upstream request registrations remain valid. The generated README navigation
 uses the DOI address while its frozen catalog prefix is preserved. Chapters, figures, slides, proofs,
 Lean evidence, source files and PDFs are preserved. Other user edits remain
 protected by the existing ownership checks.
+# Operational contribution guidance on existing papers
+
+An authored paper's scientific root and historical versions stay frozen when
+only contribution instructions change. Ordinary `publish apply` checks the
+current SDK's README contribution section and `CONTRIBUTING.md` against the
+reviewed output in `controls/guidance/`, verifies the installed publisher
+inventory and every owned input's bytes, and updates only these two guides and
+their `.mathesis/generated.json` hashes. It preserves the README's title,
+abstract, citations, version, statement table and appended native book guide.
+The current SDK projection may describe a newer manuscript; none of that
+scientific README content replaces the selected root edition. Existing Git
+optimistic-ref fencing, stage seals, partial receipts and retries still apply.
+
+The admitted guide bytes were rendered by the corrected SDK, compiled offline
+once with one job. `controls/guidance/producer.json` records its renderer and
+binary SHA-256. A different producer policy requires reviewing new output in
+that directory. An old SDK projection, unknown contribution section, missing
+inventory, changed owned bytes or changed modes fails before the book's
+transaction. This is a finite transition from the recorded legacy SDK guide,
+not a facility to adopt arbitrary owner-edited guide bytes.
+
+Owners can prepare the same checked transition directly, without manuscript
+rendering, CMA, another model, a new scientific version or a DOI:
+
+```sh
+mathesis-catalog-control guidance plan \
+  --root /path/to/clean/paper-owner-checkout \
+  --output /path/outside/the/checkout/guide-patch
+```
+
+This native command reads the committed tree of a clean checkout, invokes the
+same planner as publication, and writes `plan.json` plus the changed files under
+`files/`. It does not modify the checkout or publish anything. The plan binds the
+exact base commit and before/after file identities; the owner applies all three
+files together through their existing reviewed maintenance process, after
+checking that base. Never reset hashes by hand to bypass a refusal. An optional
+`--projection /path/to/current-sdk-output/papers/REPO` additionally checks actual
+rendered output. Without it the command uses the already reviewed producer bytes.
+
+The current source regressions capture Hanna at
+`cabdbe110aaebdf62c0054cbdcc53650f12a2826` and McCormack–Zelinsky at
+`15dca6f308c910298382eb631f428d19f4c9eac7` in
+`tests/fixtures/owned-guidance.json.gz`. They check all untouched captured
+science, proof, environment, workflow, book and history bytes, a newer-current
+projection against an older selected root, edited-input refusal, unknown-policy
+refusal and no-op retry. The ordinary caller test uses the real authored Hanna
+data with layer machinery omitted; existing native runtime tests cover that
+separate boundary. No hosted acceptance is claimed by these local tests.
+
+```sh
+cargo test --offline --locked --test guidance
+# With clean real owner inputs, exercise the actual executable as well:
+MATHESIS_GUIDANCE_OWNERS=/path/to/hanna:/path/to/mccormack \
+  cargo test --offline --locked --test guidance native_owner_entrypoint \
+  -- --ignored --test-threads=1
+```

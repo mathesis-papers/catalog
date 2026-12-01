@@ -180,6 +180,14 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
             )?;
             print(&result)
         }
+        "guidance" => match args.action()? {
+            "plan" => print(&crate::guidance::owner_plan(
+                &args.root()?,
+                args.optional("projection").map(Path::new),
+                &args.path("output")?,
+            )?),
+            _ => Err(Error::Invalid("guidance action must be plan".into())),
+        },
         "collection" => match args.action()? {
             "prepare" => crate::collection::prepare(
                 &args.path("projection")?,

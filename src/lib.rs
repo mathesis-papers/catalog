@@ -13,6 +13,8 @@ pub mod curation;
 pub mod doi;
 pub mod github;
 #[cfg(feature = "pipeline")]
+pub mod guidance;
+#[cfg(feature = "pipeline")]
 pub mod hosted;
 #[cfg(feature = "pipeline")]
 pub mod material_evidence;

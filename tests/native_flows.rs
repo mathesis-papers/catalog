@@ -10,6 +10,9 @@ use mathesis_catalog_control::{
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "native_flows/publication_citation.rs"]
+mod publication_citation;
+
 #[derive(Default)]
 struct Git {
     files: BTreeMap<String, Vec<u8>>,
@@ -3521,4 +3524,121 @@ for lang in ['en', 'zh']:
         .iter()
         .all(|(method, path, _)| !path.contains("trureturing-requests") || method == "GET"));
     println!("ordinary native publisher replay: consumers=5; retries stable; foreign work/version and custom managed edit rejected; original canonical request queue untouched; external writes=0");
+}
+
+#[test]
+fn ordinary_apply_refreshes_owned_book_guides_without_scientific_revision() {
+    use std::io::Read;
+    let mut bytes = vec![];
+    flate2::read::GzDecoder::new(include_bytes!("fixtures/owned-guidance.json.gz").as_slice())
+        .read_to_end(&mut bytes)
+        .unwrap();
+    let fixture: Value = serde_json::from_slice(&bytes).unwrap();
+    let row = &fixture["hanna"];
+    let repo = "hanna-a381355";
+    let mut git = Git::default();
+    for (n, b) in object(&row["files"]).unwrap() {
+        // Runtime migration has its own native tests. This caller fixture
+        // retains the real authored/scientific tree without layer machinery.
+        if n.starts_with(".github/workflows/layer-mathesis-") {
+            continue;
+        }
+        git.files
+            .insert(format!("{repo}/{n}"), unb64(s(b)).unwrap());
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    let stage = tmp.path().join("stage");
+    let output = stage.join("output");
+    let projection = output.join("papers").join(repo);
+    for n in ["paper.json", "paper.pdf", "source.archive"] {
+        atomic(
+            &projection.join(n),
+            &git.files[&format!("{repo}/versions/v2/publication/{n}")],
+        )
+        .unwrap();
+    }
+    atomic(
+        &projection.join("README.md"),
+        format!(
+            "# Current metadata ignored\n{}",
+            mathesis_catalog_control::guidance::SECTION
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    atomic(
+        &projection.join("CONTRIBUTING.md"),
+        mathesis_catalog_control::guidance::CONTRIBUTING,
+    )
+    .unwrap();
+    let hashes: Value = ["README.md", "CONTRIBUTING.md"]
+        .iter()
+        .map(|n| {
+            (
+                n.to_string(),
+                json!(sha(&std::fs::read(projection.join(n)).unwrap())),
+            )
+        })
+        .collect();
+    write(
+        &projection.join(".mathesis/generated.json"),
+        &json!({"generated_paths":["README.md","CONTRIBUTING.md"],"sha256":hashes}),
+    )
+    .unwrap();
+    let mapping = json!({repo:repo});
+    let config = json!({"book_works":[repo],"repository_aliases":{}});
+    for (n, v) in [
+        ("publisher.json", config.clone()),
+        ("repositories.json", mapping.clone()),
+        ("publish.json", json!([])),
+    ] {
+        write(&source.join(n), &v).unwrap();
+        git.files.insert(format!("catalog/{n}"), packed(&v));
+    }
+    write(&stage.join("plan.json"),&json!({"original_mapping":mapping,"mapping":mapping,"allow_list":[],"config":config,"new_works":[],"collection_works":[]})).unwrap();
+    write(&output.join("catalog/repositories.json"), &mapping).unwrap();
+    atomic(&output.join("site/CNAME"), b"papers.trureturing.org\n").unwrap();
+    atomic(&output.join("profile/README.md"), b"profile").unwrap();
+    atomic(&stage.join("checklist.md"), b"checklist").unwrap();
+    write(
+        &output.join("formalization/snapshot.json"),
+        &json!({"schema":"mathesis.formalization-repository.v1"}),
+    )
+    .unwrap();
+    write(
+        &output.join("formalization/.mathesis/generated.json"),
+        &json!({}),
+    )
+    .unwrap();
+    write(
+        &stage.join("seal.json"),
+        &publisher::seal_files(&stage).unwrap(),
+    )
+    .unwrap();
+    let before = git.files.clone();
+    let mut receipts = json!({});
+    publisher::apply(&mut git, &source, &stage, &mut receipts).unwrap();
+    assert_eq!(
+        git.files[&format!("{repo}/CONTRIBUTING.md")],
+        mathesis_catalog_control::guidance::CONTRIBUTING
+    );
+    for (path, data) in &before {
+        if let Some(n) = path.strip_prefix(&format!("{repo}/")) {
+            if ![
+                "README.md",
+                "CONTRIBUTING.md",
+                ".mathesis/generated.json",
+                ".mathesis/collection-history.json",
+            ]
+            .contains(&n)
+            {
+                assert_eq!(&git.files[path], data, "{n}");
+            }
+        }
+    }
+    assert!(receipts[repo]["after"].is_string());
+    let stable = git.files.clone();
+    publisher::apply(&mut git, &source, &stage, &mut json!({})).unwrap();
+    assert_eq!(git.files, stable);
 }
