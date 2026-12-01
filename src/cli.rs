@@ -381,8 +381,8 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         );
     }
     ensure(
-        matches!(action, "run" | "resume" | "status" | "publish"),
-        "paper-pipeline action must be resources/plan/run/resume/status/publish",
+        matches!(action, "run" | "resume" | "status" | "revise" | "publish"),
+        "paper-pipeline action must be resources/plan/run/resume/status/revise/publish",
     )?;
     let work = a.path("workspace")?;
     let mut api = if a.flag("rehearsal") {
@@ -439,6 +439,20 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         "not a paper pipeline checkpoint",
     )?;
     let whole_run = run["kind"] == whole::KIND;
+    if action == "revise" {
+        ensure(
+            whole_run,
+            "explicit preparation revision requires a whole-paper run",
+        )?;
+        ensure(
+            a.flag("apply") || a.flag("rehearsal"),
+            "live preparation revision requires --apply",
+        )?;
+        let revised = whole::revise(&run, &mut *store)?;
+        return print(&json!({"key":revised["key"],"state":revised["phase"],
+            "parent_key":run["key"],"provider_calls":0,"proof_credit":false,
+            "next_action":"Explicitly resume this revised key with the original backend/workspace; the original run and operations remain preserved."}));
+    }
     if action == "status" {
         return print(&serde_json::to_value(if whole_run {
             whole::outcome(&run)?
@@ -490,6 +504,15 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             capacity: (!a.flag("rehearsal"))
                 .then(|| config["authoring_concurrency"].as_u64().unwrap_or(1)),
         };
+        if whole_run && action == "resume" {
+            if run["plan"]["revision"].is_object() {
+                ensure(
+                    run["execution_backend"] == backend && run["execution_workspace"] == workspace,
+                    "resume preparation revision with its original backend/workspace",
+                )?;
+            }
+            whole::activate_revision(&mut run, &mut *store)?;
+        }
         let result = if whole_run {
             let repo = a
                 .optional("paper-repository")

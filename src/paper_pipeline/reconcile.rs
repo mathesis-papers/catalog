@@ -166,6 +166,12 @@ fn advance_original(
     controls: &Controls<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
+    if run["kind"] == whole::KIND
+        && run["plan"]["revision"].is_object()
+        && run["revision_activated"] != true
+    {
+        return Err(Error::Dependency("selected preparation revision awaits explicit paper-pipeline resume; no automatic replacement authoring".into()));
+    }
     let prepared_child = run["kind"] == KIND
         && matches!(
             s(&run["phase"]),

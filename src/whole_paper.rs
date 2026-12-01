@@ -24,6 +24,10 @@ const SCHEMA: &str = include_str!("../contracts/whole-paper-v1.schema.json");
 const POLICY_V2: &str = include_str!("../resources/whole-paper-v2.md");
 const SCHEMA_V2: &str = include_str!("../contracts/whole-paper-v2.schema.json");
 
+mod revision;
+pub(crate) use revision::revise_plan;
+pub use revision::PreparationRevision;
+
 /// Saved resources select semantics. Never infer a version from producer bytes
 /// or this executable's current defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,6 +131,8 @@ pub struct Plan {
     pub registry_sha256: String,
     pub existing_targets: BTreeMap<String, String>,
     pub resources: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<PreparationRevision>,
 }
 
 fn prose(text: &str) -> bool {
@@ -444,6 +450,7 @@ fn plan_from_bytes_with_resources(
         registry_sha256,
         existing_targets,
         resources,
+        revision: None,
     })
 }
 
@@ -456,6 +463,9 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
     // documentation/policy deployment and would invite paid reauthoring.
     validate_execution(&plan.resources["execution_policy"])?;
     version(plan)?;
+    if let Some(revision) = &plan.revision {
+        revision.validate(plan)?;
+    }
     ensure(
         plan.schema == "mathesis.whole-paper-plan.v1"
             && digest(&plan.registry_sha256)
@@ -483,14 +493,21 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
         &targets,
         plan.resources.clone(),
     )?;
-    let key = sha(&packed(
-        &json!({"schema":INPUT_SCHEMA,"input":plan.input,"registry_sha256":plan.registry_sha256,"registry":plan.registry,
-        "existing_targets":plan.existing_targets,"resources":plan.resources}),
-    ));
+    let key = plan_key(plan);
     ensure(
         plan.key == key && rebuilt.sources == plan.sources && rebuilt.blocks == plan.blocks,
         "saved whole-paper source, identity or byte coverage differs",
     )
+}
+
+fn plan_key(plan: &Plan) -> String {
+    let mut identity = json!({"schema":INPUT_SCHEMA,"input":plan.input,
+        "registry_sha256":plan.registry_sha256,"registry":plan.registry,
+        "existing_targets":plan.existing_targets,"resources":plan.resources});
+    if let Some(revision) = &plan.revision {
+        identity["revision"] = serde_json::to_value(revision).expect("serializable revision");
+    }
+    sha(&packed(&identity))
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -551,7 +568,16 @@ pub fn operation(
                 serde_json::to_value(derive_claimed_uses(plan, proposal, bytes))?;
         }
     }
-    let prompt = format!("{}\n\nComplete host packet:\n{}\n\nReturn only the prescribed JSON. For CMA save exactly those same output bytes to {destination} under the existing worktree (the sole allowed write). Local Codex returns them as its final answer for host preservation.",s(&plan.resources["instructions"]),serde_json::to_string(&packet)?);
+    let instructions = if let Some(revision) = &plan.revision {
+        format!(
+            "{}\n\n{}",
+            s(&plan.resources["instructions"]),
+            revision.instructions
+        )
+    } else {
+        s(&plan.resources["instructions"]).into()
+    };
+    let prompt = format!("{instructions}\n\nComplete host packet:\n{}\n\nReturn only the prescribed JSON. For CMA save exactly those same output bytes to {destination} under the existing worktree (the sole allowed write). Local Codex returns them as its final answer for host preservation.",serde_json::to_string(&packet)?);
     ensure(
         prompt.len() <= 3 * 1024 * 1024,
         "whole-paper invocation exceeds current native packet bound; do not send a partial paper",

@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 
 pub const KIND: &str = "mathesis.whole-paper-pipeline.v1";
 
+mod revision;
+pub use revision::{activate_revision, revise};
+
 pub fn resources() -> Result<Value> {
     source::resources(&super::resources())
 }
@@ -129,16 +132,24 @@ pub(super) fn selected_conclusion(run: &Value, proposal: &Value) -> Result<()> {
 }
 
 pub fn outcome(run: &Value) -> Result<Outcome> {
+    let mut evidence = json!({"plan_path":evidence_path(s(&run["key"]),"plan"),
+        "plan_sha256":sha(&packed(&run["plan"])),"operations":run["operations"],
+        "handoff_path":run["handoff_path"],"handoff_sha256":run["handoff_sha256"],
+        "handoff":run["handoff"],"candidate_order":run["candidate_order"],
+        "children":run["children"],"active_child":run["active_child"],"last_error":run["last_error"]});
+    if run["preparation_revision"].is_object() {
+        evidence["preparation_revision"] = run["preparation_revision"].clone();
+    }
+    if run["plan"]["revision"].is_object() {
+        evidence["revision_parent_key"] = run["plan"]["revision"]["parent"]["key"].clone();
+        evidence["revision_activated"] = json!(run["revision_activated"] == true);
+    }
     Ok(Outcome {
         schema: KIND.into(),
         key: s(&run["key"]).into(),
         state: serde_json::from_value(run["phase"].clone())?,
         repair: s(&run["repair"]).into(),
-        evidence: json!({"plan_path":evidence_path(s(&run["key"]),"plan"),
-            "plan_sha256":sha(&packed(&run["plan"])),"operations":run["operations"],
-            "handoff_path":run["handoff_path"],"handoff_sha256":run["handoff_sha256"],
-            "handoff":run["handoff"],"candidate_order":run["candidate_order"],
-            "children":run["children"],"active_child":run["active_child"],"last_error":run["last_error"]}),
+        evidence,
         proof_credit: false,
     })
 }
@@ -225,6 +236,7 @@ fn advance_with_planner(
     execution: &Execution<'_>,
     mut planner: impl FnMut(&Intake) -> Result<Value>,
 ) -> Result<Outcome> {
+    revision::gate(run, store)?;
     let plan = saved_plan(run)?;
     let result = (|| -> Result<()> {
         if run["execution_backend"].is_null() {
@@ -318,7 +330,14 @@ fn advance_with_planner(
                 arr(&run["children"]).is_empty(),
                 "revise cannot retain advancing candidates",
             )?;
-            phase(run,Phase::RequiresSourceRevision,"Read the complete retained inventory/audit and omitted clauses. No candidate advances. Revise the source/input explicitly; do not replay the original provider operations.")?;
+            let repair = if plan.revision.is_some() {
+                "Read the retained revised preparation and independent audit. Its one explicit preparation revision is exhausted; no candidate advances or automatic author replay occurs. Repair the source/input explicitly."
+            } else if plan.resources["schema"] == "mathesis.whole-paper-resources.v2" {
+                "Read the complete retained inventory/audit and omitted clauses. No candidate advances. After both original operations complete cleanup, paper-pipeline revise may select one explicit preparation correction without changing the manuscript; resume its returned new key explicitly. Original operations are never replayed."
+            } else {
+                "Read the complete retained inventory/audit and omitted clauses. No candidate advances. Revise the source/input explicitly; do not replay the original provider operations."
+            };
+            phase(run, Phase::RequiresSourceRevision, repair)?;
             return Ok(());
         }
         phase(run,Phase::AwaitingCandidateIntake,"Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery.")?;
