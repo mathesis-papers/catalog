@@ -12,6 +12,138 @@ const RENDERER_INPUTS: [&str; 8] = [
     "tools/install-tectonic.sh",
 ];
 
+pub(super) fn pending_restore(state: &Value) -> bool {
+    state["schema"] == "mathesis.cma-content.v1"
+        && state["kind"].is_null()
+        && state["phase"] == "needs_attention"
+        && state["blocked_stage"] == "source_restore"
+        && state.get("source_restore_recovery").is_none()
+}
+
+/// Probe only the admitted pure SDK; an older pin must defer before any local
+/// source replay, rather than silently invent a transition in this consumer.
+pub(super) fn available_restore(state: &Value) -> Result<()> {
+    let response = material(
+        "resume_source_restore",
+        json!({"state":state,"recovery":null,"observed_at":now()}),
+    )?;
+    ensure(
+        response["changed"] == false && response["state"] == *state,
+        "SDK source-restore availability must preserve the original state",
+    )
+}
+
+pub(super) fn restore_request(state: &Value, repo: &Path, run: &Path) -> Result<Value> {
+    ensure(
+        pending_restore(state),
+        "source restore is not eligible for its original one-time host recovery",
+    )?;
+    let env = read(&run.join("envelope.json"))?;
+    let adaptation = read(&run.join("source-template-adaptation.json"))?;
+    ensure(
+        adaptation["key"]==state["key"] && adaptation["identity"]==state["identity"]
+            && adaptation["original_source_archive_sha256"]==state["source_archive_sha256"]
+            && adaptation["consumed_source_archive_sha256"]==state["source_archive_sha256"]
+            && adaptation["publisher_stage"]==env["publisher_stage"]
+            && adaptation["source_inventory_sha256"]==digest(&content::source_inventory(repo)?)
+            && adaptation["retained_originals_sha256"]==sha(&packed(&adaptation["retained_originals"])),
+        "source-restore preflight no longer matches the original saved source and actual authored inventory",
+    )?;
+    verify_installed(repo, &env["publisher_stage"])?;
+    let handoff_json = String::from_utf8(fs::read(run.join("cma-handoff.json"))?)
+        .map_err(|_| Error::Invalid("original saved handoff is not UTF-8 JSON".into()))?;
+    Ok(
+        json!({"schema":"mathesis.material-policy.v1","action":"resume_source_restore","state":state,"observed_at":now(),
+        "recovery":{"publisher_stage":env["publisher_stage"],"handoff_json":handoff_json,
+            "checked_remote_revision":adaptation["checked_remote_revision"],"checked_remote_tree":adaptation["checked_remote_tree"],
+            "retained_originals_sha256":adaptation["retained_originals_sha256"],"restored_source_inventory_sha256":adaptation["source_inventory_sha256"]}}),
+    )
+}
+
+pub(super) fn admit_restore(state: &Value, repo: &Path, run: &Path) -> Result<Value> {
+    let mut request = restore_request(state, repo, run)?;
+    request.as_object_mut().unwrap().remove("schema");
+    request.as_object_mut().unwrap().remove("action");
+    let response = material("resume_source_restore", request)?;
+    ensure(
+        response["changed"] == true,
+        "SDK retained the original source restore; no host retry was admitted",
+    )?;
+    let mut unchanged = response["state"].clone();
+    ensure(
+        unchanged["phase"] == "sources_saved"
+            && unchanged.get("blocked_stage").is_none()
+            && unchanged["source_restore_recovery"].is_object(),
+        "SDK source restore returned an invalid transition",
+    )?;
+    unchanged["phase"] = state["phase"].clone();
+    unchanged["blocked_stage"] = state["blocked_stage"].clone();
+    unchanged
+        .as_object_mut()
+        .unwrap()
+        .remove("source_restore_recovery");
+    ensure(
+        unchanged == *state,
+        "SDK source restore changed original provider, failure, source or receipt fields",
+    )?;
+    let mut admitted = response["state"].clone();
+    // The SDK marker remains immutable. Bind the freshly prepared envelope and
+    // later QA to that exact capability without relabelling any earlier QA.
+    let capability = digest(&admitted["source_restore_recovery"]);
+    let mut env = read(&run.join("envelope.json"))?;
+    verify_restore_scope(
+        &admitted["source_restore_recovery"],
+        &env["publisher_stage"],
+    )?;
+    env["publisher_stage"]["source_restore_recovery_sha256"] = json!(capability);
+    write(&run.join("envelope.json"), &env)?;
+    let path = run.join("source-template-adaptation.json");
+    let mut adaptation = read(&path)?;
+    adaptation["publisher_stage"] = env["publisher_stage"].clone();
+    write(&path, &adaptation)?;
+    admitted["source_template_adaptation"] = read(&run.join("source-template-adaptation.json"))?;
+    Ok(admitted)
+}
+
+/// A consumed one-time capability can fence a fresh stage for the same source
+/// and native environment. Global publisher seals vary independently; the
+/// immutable source and toolchain scope does not.
+fn bind_consumed_restore(state: &Value, binding: &mut Value) -> Result<()> {
+    let Some(recovery) = state.get("source_restore_recovery") else {
+        return Ok(());
+    };
+    ensure(
+        recovery["schema"] == "mathesis.saved-source-restore-recovery.v1"
+            && state["phase"] == "sources_saved",
+        "source restore capability is consumed; retain the original failed task",
+    )?;
+    verify_restore_scope(recovery, binding)?;
+    binding["source_restore_recovery_sha256"] = json!(digest(recovery));
+    Ok(())
+}
+
+fn verify_restore_scope(recovery: &Value, binding: &Value) -> Result<()> {
+    let original = &recovery["publisher_stage"];
+    ensure(
+        recovery["schema"] == "mathesis.saved-source-restore-recovery.v1"
+            && [
+                "schema",
+                "key",
+                "identity",
+                "source_archive_sha256",
+                "source_revision",
+                "template_commit",
+                "template_manifest_sha256",
+                "production_template_commit",
+                "toolchain_image",
+                "renderer_inputs",
+            ]
+            .iter()
+            .all(|key| !original[key].is_null() && original[key] == binding[key]),
+        "consumed source restore requires the same original source and native environment",
+    )
+}
+
 pub(super) struct Selection {
     pub template: PathBuf,
     pub binding: Value,
@@ -98,20 +230,19 @@ pub(super) fn select(
             && matches(r"^[a-f0-9]{64}$", s(&state["key"])),
         "publisher adaptation requires the original saved source identity",
     )?;
-    Ok(Selection {
-        template,
-        binding: json!({
-            "schema":"mathesis.saved-source-publisher-stage.v1",
-            "key":state["key"],"identity":state["identity"],
-            "source_archive_sha256":state["source_archive_sha256"],
-            "source_revision":source_revision,
-            "stage_seal_sha256":sha(&seal_bytes),"stage_plan_sha256":sha(&plan_bytes),
-            "template_commit":controls["template_commit"],
-            "template_manifest_sha256":sha(&manifest),
-            "production_template_commit":config["template_commit"],
-            "toolchain_image":config["toolchain_image"],"renderer_inputs":inputs,
-        }),
-    })
+    let mut binding = json!({
+        "schema":"mathesis.saved-source-publisher-stage.v1",
+        "key":state["key"],"identity":state["identity"],
+        "source_archive_sha256":state["source_archive_sha256"],
+        "source_revision":source_revision,
+        "stage_seal_sha256":sha(&seal_bytes),"stage_plan_sha256":sha(&plan_bytes),
+        "template_commit":controls["template_commit"],
+        "template_manifest_sha256":sha(&manifest),
+        "production_template_commit":config["template_commit"],
+        "toolchain_image":config["toolchain_image"],"renderer_inputs":inputs,
+    });
+    bind_consumed_restore(state, &mut binding)?;
+    Ok(Selection { template, binding })
 }
 
 pub(super) fn verify_installed(repo: &Path, binding: &Value) -> Result<()> {
@@ -206,6 +337,15 @@ pub(super) fn verify_environment(
 
 pub(super) fn verify_receipt(state: &Value, adaptation: &Value, receipt: &Value) -> Result<()> {
     let binding = &adaptation["publisher_stage"];
+    // Publication can follow QA in later phases. Check the same immutable
+    // capability scope without granting or mutating any transition here.
+    if let Some(recovery) = state.get("source_restore_recovery") {
+        verify_restore_scope(recovery, binding)?;
+        ensure(
+            binding["source_restore_recovery_sha256"] == digest(recovery),
+            "source restore QA is not bound to the consumed capability",
+        )?;
+    }
     if binding.is_null() && receipt["publisher_stage"].is_null() {
         return Ok(());
     }

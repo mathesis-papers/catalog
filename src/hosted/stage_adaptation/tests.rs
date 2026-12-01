@@ -314,6 +314,85 @@ fn owned_attempts_remove_failed_scratch_and_keep_only_ready_work() {
 }
 
 #[test]
+fn consumed_source_restore_allows_fresh_seals_only_in_its_original_scope() {
+    let mut f = Fixture::new();
+    let original = f.select().unwrap().binding;
+    let marker = json!({"schema":"mathesis.saved-source-restore-recovery.v1",
+        "publisher_stage":original,"previous_stage":"source_restore","resumed_at":"2026-12-02T00:00:00Z"});
+    f.state["source_restore_recovery"] = marker.clone();
+    let mut plan = read(&f.stage.join("plan.json")).unwrap();
+    plan["unrelated_publication"] = json!("fresh complete publisher pass");
+    write(&f.stage.join("plan.json"), &plan).unwrap();
+    f.seal();
+    let fresh = f.select().unwrap().binding;
+    assert_ne!(fresh["stage_seal_sha256"], original["stage_seal_sha256"]);
+    assert_ne!(fresh["stage_plan_sha256"], original["stage_plan_sha256"]);
+    assert_eq!(fresh["source_restore_recovery_sha256"], digest(&marker));
+    assert_eq!(f.state["source_restore_recovery"], marker);
+    let adaptation = json!({"publisher_stage":fresh,"template_commit":fresh["template_commit"],"template_manifest_sha256":fresh["template_manifest_sha256"],"retained_source_revision":fresh["source_revision"],"retained_originals":{},"retained_originals_scope":"original_git_source_at_import"});
+    let mut receipt = json!({"publisher_stage":fresh,"checkpoint":{"publisher_stage":fresh},"toolchain_image":f.config["toolchain_image"]});
+    verify_receipt(&f.state, &adaptation, &receipt).unwrap();
+    assert!(
+        verify_receipt(&f.state, &Value::Null, &Value::Null).is_err(),
+        "a legacy receipt cannot bypass a consumed recovery binding"
+    );
+    receipt["checkpoint"]["publisher_stage"]["source_restore_recovery_sha256"] =
+        json!("0".repeat(64));
+    assert!(verify_receipt(&f.state, &adaptation, &receipt).is_err());
+    for key in [
+        "key",
+        "identity",
+        "source_archive_sha256",
+        "source_revision",
+        "template_commit",
+        "template_manifest_sha256",
+        "production_template_commit",
+        "toolchain_image",
+        "renderer_inputs",
+    ] {
+        let mut altered = fresh.clone();
+        altered[key] = json!("different source or admitted native scope");
+        assert!(verify_restore_scope(&marker, &altered).is_err(), "{key}");
+    }
+    // A real new native pin also refuses, despite identical renderer inputs.
+    atomic(
+        &f.stage.join("template/docs/layer-mathesis/mathesis"),
+        b"later native template\n",
+    )
+    .unwrap();
+    let pin = commit(&f.stage.join("template"));
+    let mut controls = read(&f.root.join("publisher.json")).unwrap();
+    controls["template_commit"] = json!(pin);
+    write(&f.root.join("publisher.json"), &controls).unwrap();
+    plan["config"] = controls;
+    write(&f.stage.join("plan.json"), &plan).unwrap();
+    f.seal();
+    assert!(f
+        .select()
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("same original source and native environment"));
+    assert_eq!(f.state["source_restore_recovery"], marker);
+}
+
+#[test]
+fn any_existing_source_restore_marker_refuses_another_parked_recovery() {
+    let mut f = Fixture::new();
+    f.state["phase"] = json!("needs_attention");
+    f.state["blocked_stage"] = json!("source_restore");
+    assert!(pending_restore(&f.state));
+    for marker in [
+        Value::Null,
+        json!({"schema":"mathesis.saved-source-restore-recovery.v1"}),
+    ] {
+        f.state["source_restore_recovery"] = marker;
+        assert!(!pending_restore(&f.state));
+        assert!(f.select().is_err());
+    }
+}
+
+#[test]
 #[ignore = "caller-selected retained Bala source/handoff and pinned native templates; read-only transport, no model/media/Lean/publication"]
 fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_job() {
     use crate::github::State;
@@ -409,11 +488,24 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         "production_template_path":production,"source_repository_path":original_source,"repository_path":authored});
     write(&run.join("envelope.json"), &envelope).unwrap();
     let current = read(&data.join("bala-current-tree.json")).unwrap();
+    let current_commit = read(&data.join("bala-current-commit.json")).unwrap();
+    assert_eq!(
+        current_commit["sha"],
+        "1a4cebbcc68e3a43f66e77614fe82a6f506c4568"
+    );
+    assert_eq!(current_commit["tree"]["sha"], current["sha"]);
+    assert_ne!(
+        current_commit["sha"], current["sha"],
+        "GitHub tree-by-commit may echo the query ref; use the resolved tree object"
+    );
     assert_ne!(current["truncated"], true);
     struct ReadOnly {
         book: State,
         files: BTreeMap<String, Vec<u8>>,
         fail_book_read_once: bool,
+        fail_save: bool,
+        saved: Vec<Value>,
+        workspace: PathBuf,
     }
     impl Api for ReadOnly {
         fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
@@ -445,18 +537,40 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         }
         fn sync(
             &mut self,
-            _: &str,
-            _: &BTreeMap<String, Vec<u8>>,
+            name: &str,
+            files: &BTreeMap<String, Vec<u8>>,
             _: &dyn Fn(&str) -> bool,
             _: &str,
             _: Option<State>,
             _: &BTreeMap<String, String>,
         ) -> Result<Value> {
-            panic!("preflight cannot change phase, receipts or publication")
+            assert_eq!(name, "production-state");
+            assert!(
+                !self.workspace.join("ready.json").exists(),
+                "CAS precedes ready"
+            );
+            assert_eq!(
+                files.len(),
+                1,
+                "only the SDK-authorized job transition may save"
+            );
+            if self.fail_save {
+                self.fail_save = false;
+                return Err(Error::Retryable("captured ledger CAS conflict".into()));
+            }
+            let (path, bytes) = files.iter().next().unwrap();
+            let state: Value = serde_json::from_slice(bytes)?;
+            assert!(path.starts_with("jobs/"));
+            self.saved.push(state);
+            self.files.insert(path.clone(), bytes.clone());
+            Ok(json!({"changed":true}))
         }
     }
     let mut api = ReadOnly {
         fail_book_read_once: true,
+        fail_save: true,
+        saved: Vec::new(),
+        workspace: temp.path().to_path_buf(),
         book: State {
             branch: "main".into(),
             parent: "1a4cebbcc68e3a43f66e77614fe82a6f506c4568".into(),
@@ -473,6 +587,7 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
                 handoff,
             ),
             (format!("sources/{}/sources.tar.gz", s(&state["key"])), pack),
+            (format!("jobs/{}.json", s(&state["key"])), packed(&state)),
         ]),
     };
     let original_state = state.clone();
@@ -556,31 +671,104 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         "sources_prepared",
         "source recovery still requires fresh host QA"
     );
-    write(
-        &temp.path().join("ready.json"),
-        &json!({"repository":authored}),
-    )
-    .unwrap();
-    let kept = ready_attempt.keep();
-    assert!(kept.exists());
+    let request = restore_request(&state, &authored, &run).unwrap();
+    assert_eq!(
+        request["recovery"]["handoff_json"],
+        String::from_utf8(fs::read(data.join("bala-handoff.json")).unwrap()).unwrap()
+    );
+    if let Some(path) = std::env::var_os("MATHESIS_SOURCE_RESTORE_REQUEST_OUTPUT") {
+        write(Path::new(&path), &request).unwrap();
+    }
+    available_restore(&state).unwrap();
+    let mut held = state.clone();
+    let failed_path = ready_attempt.path().to_path_buf();
+    {
+        let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+        assert_eq!(ledger.get(s(&state["key"])).unwrap().unwrap(), state);
+        let prepared = super::super::PreparedSource {
+            repo: authored.clone(),
+            run: run.clone(),
+            attempt: Some(ready_attempt),
+        };
+        assert!(super::super::commit_source_restore(
+            temp.path(),
+            &mut held,
+            prepared,
+            &mut ledger,
+            Some(&stage)
+        )
+        .is_err());
+    }
+    assert_eq!(
+        held, original_state,
+        "CAS failure cannot mutate the held original job"
+    );
+    assert!(
+        !failed_path.exists(),
+        "CAS failure removes its disposable authored attempt"
+    );
+    assert!(!temp.path().join("ready.json").exists());
+    assert!(api.saved.is_empty());
+
+    let (third, attempt) =
+        authored_attempt(&original_source, &attempts, s(&state["publication_base"])).unwrap();
+    authored = third;
+    envelope["repository_path"] = json!(authored);
+    write(&run.join("envelope.json"), &envelope).unwrap();
+    {
+        let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+        assert_eq!(ledger.get(s(&state["key"])).unwrap().unwrap(), state);
+        super::super::restore_sources(&mut ledger, &state, &authored, &run).unwrap();
+        super::super::stage_book_rebase(&root, &state, &authored, &run, ledger.api, Some(&stage))
+            .unwrap();
+        let prepared = super::super::PreparedSource {
+            repo: authored.clone(),
+            run: run.clone(),
+            attempt: Some(attempt),
+        };
+        super::super::commit_source_restore(
+            temp.path(),
+            &mut held,
+            prepared,
+            &mut ledger,
+            Some(&stage),
+        )
+        .unwrap();
+    }
+    assert_eq!(held["phase"], "sources_saved");
+    assert_eq!(api.saved, vec![held.clone()]);
+    assert!(!pending_restore(&held));
+    assert_eq!(
+        read(&temp.path().join("ready.json")).unwrap()["repository"],
+        json!(authored)
+    );
     assert_eq!(
         fs::read_dir(&attempts).unwrap().count(),
         1,
-        "failed retries do not accumulate authored clones"
+        "only the CAS-owned ready attempt survives"
     );
+    let recovery = held["source_restore_recovery"].clone();
+    verify_environment(
+        &root,
+        &stage,
+        &held,
+        &read(&run.join("envelope.json")).unwrap(),
+    )
+    .unwrap();
+    let mut second_request = request.clone();
+    second_request["state"] = held.clone();
+    let replay = material("resume_source_restore", second_request).unwrap();
+    assert_eq!(replay["changed"], false);
+    assert_eq!(replay["state"], held);
+    assert_eq!(held["source_restore_recovery"], recovery);
     let checked_source = content::source_inventory(&authored).unwrap();
     api.book.entries.insert("lean/targets/new/Target.lean".into(),json!({"path":"lean/targets/new/Target.lean","type":"blob","mode":"100644","sha":blob_sha(b"independent owner target") }));
-    assert!(super::super::stage_book_rebase(
-        &root,
-        &state,
-        &authored,
-        &run,
-        &mut api,
-        Some(&stage)
-    )
-    .unwrap_err()
-    .to_string()
-    .contains("outside exact publisher book deployment"));
+    assert!(
+        super::super::stage_book_rebase(&root, &held, &authored, &run, &mut api, Some(&stage))
+            .unwrap_err()
+            .to_string()
+            .contains("outside exact publisher book deployment")
+    );
     assert_eq!(
         content::source_inventory(&authored).unwrap(),
         checked_source,
