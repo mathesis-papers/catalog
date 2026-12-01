@@ -623,6 +623,14 @@ fn reconcile_with_readback(
         )?;
         lane_slots.insert(lane.to_owned(), admission_scoped(&fresh, capacity, &scope)?);
     }
+    // Saved configurations can predate lanes. Retain their SDK-derived status
+    // without granting fresh admission to an unconfigured workspace. Capture
+    // availability before this pass spends slots on newly admitted jobs.
+    let capacity_available = if lane_slots.is_empty() {
+        admission(&fresh, capacity)? > 0
+    } else {
+        lane_slots.values().any(|slots| *slots > 0)
+    };
     let known: BTreeSet<_> = fresh
         .iter()
         .filter(|j| owns_material_job(j))
@@ -683,7 +691,7 @@ fn reconcile_with_readback(
             jobs.push(state);
         }
     }
-    let mut result=ready.unwrap_or_else(||json!({"state":if lane_slots.values().all(|slots|*slots==0){"waiting_for_original_job"}else if !admitted.is_empty(){"authoring_started"}else{"waiting_or_up_to_date"},"admitted":admitted}));
+    let mut result=ready.unwrap_or_else(||json!({"state":if !capacity_available{"waiting_for_original_job"}else if !admitted.is_empty(){"authoring_started"}else{"waiting_or_up_to_date"},"admitted":admitted}));
     let latest = ledger.jobs()?;
     let mut lanes = BTreeMap::new();
     for (lane, workspace) in workspaces {
@@ -2095,6 +2103,54 @@ mod publication_template_tests {
             assert_eq!(git.job, expected, "{name}");
             assert_eq!(provider::request_bytes(&git.job).unwrap(), wire, "{name}");
             assert!(!root.path().join("ready.json").exists(), "{name}");
+        }
+    }
+
+    #[test]
+    fn absent_lanes_preserve_sdk_capacity_status_without_fresh_admission() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            &root.path().join("works.json"),
+            &json!({"works":[{"work":"fresh-not-admitted","current_version":1,"publication":"public"}]}),
+        )
+        .unwrap();
+        // There is intentionally no fresh-admission repository inventory.
+        // Legacy recovery must not consult it or allocate a provider task.
+        for phase in ["published", "authoring"] {
+            for lanes in [None, Some(json!([]))] {
+                let (mut git, public, _) = fixture(phase);
+                git.job["kind"] = json!("mathesis.target-preparation.v1");
+                let original = git.job.clone();
+                let mut config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+                if let Some(lanes) = lanes {
+                    config["lanes"] = lanes;
+                }
+                let result = reconcile_with_readback(
+                    root.path(),
+                    root.path(),
+                    &config,
+                    &mut ledger(&mut git),
+                    &mut NoProvider,
+                    &BTreeMap::new(),
+                    None,
+                    &public,
+                    false,
+                )
+                .unwrap();
+                assert_eq!(
+                    result["state"],
+                    if phase == "authoring" {
+                        "waiting_for_original_job"
+                    } else {
+                        "waiting_or_up_to_date"
+                    }
+                );
+                assert_eq!(result["admitted"], json!([]));
+                assert_eq!(result["lane_capacity"], json!({}));
+                assert_eq!(git.job, original);
+                assert_eq!(git.writes, 0);
+                assert_eq!(public.calls.get(), 0);
+            }
         }
     }
 
