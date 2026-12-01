@@ -1,0 +1,166 @@
+//! Short-lived publisher credentials. Source-fact readers never use this state.
+use super::Http;
+use crate::common::*;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use ring::{
+    rand::SystemRandom,
+    signature::{RsaKeyPair, RSA_PKCS1_SHA256},
+};
+use serde_json::{json, Value};
+
+// Covers the worst-case read: three 60-second attempts plus backoff. Writes
+// still get one attempt; renewal never turns a write into an opaque retry.
+const REFRESH_MARGIN: i64 = 300;
+
+pub(super) struct Installation {
+    app_id: String,
+    installation_id: String,
+    key: RsaKeyPair,
+    issues: bool,
+    cached: Option<(String, i64)>,
+}
+impl Installation {
+    pub(super) fn environment() -> Result<Option<Self>> {
+        let names = [
+            "PUBLISHER_APP_ID",
+            "PUBLISHER_APP_INSTALLATION_ID",
+            "PUBLISHER_APP_PRIVATE_KEY",
+        ];
+        let values: Vec<_> = names.iter().map(std::env::var).collect();
+        if values
+            .iter()
+            .all(|v| matches!(v, Err(std::env::VarError::NotPresent)))
+        {
+            return Ok(None); // existing static-token callers keep their contract
+        }
+        let values: Vec<_> = values
+            .into_iter()
+            .collect::<std::result::Result<_, _>>()
+            .map_err(|_| Error::Invalid("incomplete publisher App credentials".into()))?;
+        let issues = match std::env::var("PUBLISHER_ISSUES").as_deref() {
+            Ok("1") => true,
+            Ok("0") => false,
+            _ => {
+                return Err(Error::Invalid(
+                    "missing publisher App permission selection".into(),
+                ))
+            }
+        };
+        Self::new(&values[0], &values[1], &values[2], issues).map(Some)
+    }
+    fn new(app_id: &str, installation_id: &str, pem: &str, issues: bool) -> Result<Self> {
+        for id in [app_id, installation_id] {
+            ensure(
+                id.parse::<u64>().is_ok_and(|n| n > 0),
+                "invalid publisher App identity",
+            )?;
+        }
+        // GitHub supplies PKCS#1 PEM; also accept standard unencrypted PKCS#8.
+        let pem = pem.trim();
+        let (begin, end, pkcs8) = if pem.starts_with("-----BEGIN RSA PRIVATE KEY-----") {
+            (
+                "-----BEGIN RSA PRIVATE KEY-----",
+                "-----END RSA PRIVATE KEY-----",
+                false,
+            )
+        } else {
+            (
+                "-----BEGIN PRIVATE KEY-----",
+                "-----END PRIVATE KEY-----",
+                true,
+            )
+        };
+        let encoded = pem
+            .strip_prefix(begin)
+            .and_then(|v| v.strip_suffix(end))
+            .ok_or_else(|| Error::Invalid("invalid publisher App private key".into()))?;
+        let encoded: String = encoded
+            .chars()
+            .filter(|c| !c.is_ascii_whitespace())
+            .collect();
+        let der = unb64(&encoded)
+            .map_err(|_| Error::Invalid("invalid publisher App private key".into()))?;
+        let key = if pkcs8 {
+            RsaKeyPair::from_pkcs8(&der)
+        } else {
+            RsaKeyPair::from_der(&der)
+        }
+        .map_err(|_| Error::Invalid("invalid publisher App private key".into()))?;
+        Ok(Self {
+            app_id: app_id.into(),
+            installation_id: installation_id.into(),
+            key,
+            issues,
+            cached: None,
+        })
+    }
+    fn jwt(&self, now: i64) -> Result<String> {
+        let header = URL_SAFE_NO_PAD.encode(br#"{"alg":"RS256","typ":"JWT"}"#);
+        let claims = URL_SAFE_NO_PAD.encode(packed(
+            &json!({"iat":now-60,"exp":now+540,"iss":self.app_id}),
+        ));
+        let message = format!("{header}.{claims}");
+        let mut signature = vec![0; self.key.public().modulus_len()];
+        self.key
+            .sign(
+                &RSA_PKCS1_SHA256,
+                &SystemRandom::new(),
+                message.as_bytes(),
+                &mut signature,
+            )
+            .map_err(|_| Error::Invalid("publisher App signing failed".into()))?;
+        Ok(format!("{message}.{}", URL_SAFE_NO_PAD.encode(signature)))
+    }
+    pub(super) fn token(&mut self, http: &Http, base: &str, now: i64) -> Result<String> {
+        if let Some((token, expires)) = &self.cached {
+            if *expires > now + REFRESH_MARGIN {
+                return Ok(token.clone());
+            }
+        }
+        let mut permissions = json!({"administration":"write","contents":"write","pull_requests":"write","pages":"write","workflows":"write"});
+        if self.issues {
+            permissions["issues"] = json!("write");
+        }
+        let body = packed(&json!({"permissions":permissions}));
+        // No repository restriction: matches the existing organization App mint,
+        // including newly generated paper repositories. No implicit permissions.
+        let response = http
+            .request(
+                "GitHub",
+                "POST",
+                &format!(
+                    "{base}/app/installations/{}/access_tokens",
+                    self.installation_id
+                ),
+                Some(&self.jwt(now)?),
+                Some(&body),
+                None,
+                64 * 1024,
+                false,
+            )?
+            .ok_or_else(|| Error::Invalid("missing publisher App token response".into()))?;
+        let response: Value = serde_json::from_slice(&response)
+            .map_err(|_| Error::Invalid("invalid publisher App token response".into()))?;
+        let token = s(&response["token"]);
+        ensure(
+            !token.is_empty()
+                && token.len() <= 4096
+                && token
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b)),
+            "invalid publisher App token response",
+        )?;
+        let expires = chrono::DateTime::parse_from_rfc3339(s(&response["expires_at"]))
+            .map_err(|_| Error::Invalid("invalid publisher App token expiry".into()))?
+            .timestamp();
+        ensure(
+            expires > now + REFRESH_MARGIN,
+            "publisher App token expires too soon",
+        )?;
+        self.cached = Some((token.into(), expires));
+        Ok(token.into())
+    }
+}
+
+#[cfg(test)]
+mod tests;

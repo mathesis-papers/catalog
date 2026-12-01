@@ -6,7 +6,7 @@ GitHub. Runs execute only on the default branch. Organization-wide concurrency
 `mathesis-papers-publisher`, with cancellation disabled, prevents overlap.
 
 `GITHUB_TOKEN` has only `contents: read` for checkout and canonical queue reads.
-All App tokens use `actions/create-github-app-token` pinned to
+The workflow's phase-boundary App mints use `actions/create-github-app-token` pinned to
 `fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
 owner `mathesis-papers` with access to all repositories in that installation.
 After trusted builds/tests, a separate source-reader token is minted immediately
@@ -24,6 +24,18 @@ The publication write token is minted **after** staging succeeds. It requests ad
 contents, pull-requests, pages, workflows and issues write; metadata read is
 implicit. If that mint fails, the existing fallback requests the same permissions
 without Issues and disables issue creation. No token requests actions permission.
+The projection step also passes that installation ID and the existing App ID/private
+key to the Rust client through step-local `PUBLISHER_APP_*` variables. Within
+`publish apply`, Rust signs RS256 App JWTs and requests installation tokens with
+the exact same explicit permissions, including the selected Issues fallback.
+It reads each token's `expires_at`, caches it only in memory, and renews before
+the next API request when at most five minutes remain, covering all three bounded
+read attempts as well as single-attempt writes. This also covers a long
+sequence of blob writes inside one repository. The first request obtains a token
+with a known expiry instead of guessing the seed action token's remaining life.
+Other callers supplying only `PUBLISHER_TOKEN` retain their existing interface;
+partial App configuration fails closed. The source-fact reader never uses these
+write credentials. No new credential or service is required.
 
 After apply, anonymous public readback and the contribution checkout, source
 curation mints a fresh token with only contents and pull-requests write for the
@@ -32,7 +44,8 @@ reconciliation independently mints contents write immediately before its caller,
 so curation cannot consume its token's lifetime. The CMA-only service probe receives
 no publisher token. After rendering, the existing fresh contents/workflows write
 token still serves material publication and failure checkpointing. Dry runs mint
-none of these tokens. Default post-job revocation remains enabled for every mint.
+none of these tokens. Default post-job revocation remains enabled for action-minted
+tokens; Rust-minted tokens expire at GitHub's returned one-hour deadline.
 
 An unsuccessful projection apply preserves its original step failure and the
 workflow reports it again after independent recovery and receipt collection.
@@ -45,12 +58,20 @@ staging, dry runs and cancelled jobs cannot enter this recovery path. Material
 progress does not establish that the failed projection recovered.
 
 The pinned action's [contract](https://github.com/actions/create-github-app-token/blob/fee1f7d63c2ff003460e3d139729b119787bc349/README.md)
-states that installation tokens expire after one hour. Its `token` output is a
+states that installation tokens expire after one hour, as does GitHub's official
+[installation-token contract](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
+Its `token` output is a
 credential, not a renewing client; expiration is saved privately for post-job
 revocation and is not an action output. These phase boundaries prevent earlier
-apply/readback/curation/render work from aging the next caller's token. They do
-not renew credentials inside an individual authenticated command lasting over
-an hour or retry an uncertain mutation.
+apply/readback/curation/render work from aging the next caller's token. The
+projection client additionally renews inside apply. A failed renewal stops before
+the next publication request. A write returning 401, or disconnecting with an
+uncertain outcome, retains its original error and is never refreshed and replayed.
+Existing partial receipts, optimistic non-force refs, saved-job resume-only
+recovery and the workflow timeout remain authoritative. Focused native HTTP tests
+exercise an 85-minute clock advance, expiry-boundary refresh, both permission
+profiles, JWT signature verification and failure handling. They do not establish
+that a repaired hosted publication has run; deployment/readback remains caller-owned.
 
 Install `mathesis-papers-publisher` on **all repositories** in the organization,
 including future repositories, before enabling publication. Keep

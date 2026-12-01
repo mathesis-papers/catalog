@@ -135,6 +135,11 @@ jobs:
         env:
           PUBLISHER_TOKEN: ${{ steps.app.outputs.token || steps.app_no_issues.outputs.token }}
           PUBLISHER_ISSUES: ${{ steps.app.outcome == 'success' && '1' || '0' }}
+          # Rust renews within apply using the same installation and explicit
+          # permissions selected above; a collection can exceed one token's hour.
+          PUBLISHER_APP_ID: ${{ vars.MATHESIS_APP_ID }}
+          PUBLISHER_APP_INSTALLATION_ID: ${{ steps.app.outputs.installation-id || steps.app_no_issues.outputs.installation-id }}
+          PUBLISHER_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
         run: scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Check deployed pages and frozen files
         id: public_readback

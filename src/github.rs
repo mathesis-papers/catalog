@@ -2,6 +2,7 @@ use crate::common::*;
 use reqwest::{blocking::Client, header::HeaderMap, redirect::Policy, Method};
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, io::Read, time::Duration};
+mod app;
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
 pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
@@ -489,6 +490,7 @@ pub struct Github {
     pub http: Http,
     token: String,
     base: String,
+    app: Option<app::Installation>,
 }
 impl Github {
     pub fn new(token: String, base: &str) -> Result<Self> {
@@ -513,28 +515,35 @@ impl Github {
             http: Http::new()?,
             token,
             base: base.trim_end_matches('/').into(),
+            app: None,
         })
     }
     pub fn environment() -> Result<Self> {
-        Self::new(
+        let mut github = Self::new(
             std::env::var("PUBLISHER_TOKEN")
                 .map_err(|_| Error::Invalid("missing publisher credential".into()))?,
             "https://api.github.com",
-        )
+        )?;
+        github.app = app::Installation::environment()?;
+        Ok(github)
     }
-}
-impl Api for Github {
-    fn call(
+    fn call_at(
         &mut self,
         method: &str,
         path: &str,
         body: Option<&Value>,
         missing: bool,
+        now: i64,
     ) -> Result<Option<Value>> {
         ensure(
             path.starts_with('/') && !path.starts_with("//"),
             "invalid API path",
         )?;
+        // Refresh before transport, including between blobs in a large paper.
+        // Never replay a write after a 401 or an uncertain transport outcome.
+        if let Some(app) = &mut self.app {
+            self.token = app.token(&self.http, &self.base, now)?;
+        }
         let bytes = body.map(|b| legacy_json(b, false, true).into_bytes());
         self.http
             .request(
@@ -555,6 +564,17 @@ impl Api for Github {
                 }
             })
             .transpose()
+    }
+}
+impl Api for Github {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        missing: bool,
+    ) -> Result<Option<Value>> {
+        self.call_at(method, path, body, missing, chrono::Utc::now().timestamp())
     }
 }
 /// Exactly one optimistic Git ledger. Unknown checkpoint fields survive because
