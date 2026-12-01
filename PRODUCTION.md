@@ -42,14 +42,21 @@ No publisher credential is copied to CMA. Rotate it before the expiry recorded
 in the operator's credential receipt. Configure `CMA_COLLECTION_WORKSPACE` and
 `CMA_EXTERNAL_WORKSPACE` for the two existing Mathesis workspaces. Production
 enables both lanes with `execution_mode=isolated` and `authoring_concurrency=6`.
-The total capacity remains six independent Codex content tasks using GPT-6.2 Sol
-with high reasoning effort. Before a new agent is created, both workspace records
-must resolve to distinct active sandboxes. Recovery uses this same fence without
+The configured capacity applies independently to each assigned workspace, using
+GPT-6.2 Sol with high reasoning effort. Material authoring and source preparation
+in the same workspace share that limit. A saturated external workspace does not
+consume the collection workspace's slots. Original jobs with no complete,
+consistent workspace binding remain counted conservatively in both pools; they
+are never deleted or relabelled to free capacity. Official CMA and its legacy
+proxy do not create separate pools for the same workspace. Actual sandbox memory
+and provider limits may further constrain concurrency. Before a new agent is
+created, both workspace records must resolve to distinct active sandboxes.
+Recovery uses this same fence without
 replacing the original request, workspace, operation, body or idempotency key.
 Existing admitted tasks
 keep their original model and operation; model changes apply to new admissions.
 Host rendering and publishing remain serialized. Finished
-sources waiting for the renderer are also bounded by that capacity.
+sources waiting for the renderer are also bounded by their workspace's capacity.
 The pinned renderer performs the complete source, EPUB, browser and media checks.
 Publication reads back its successful receipt and exact source/site inventories;
 it does not rerun container tools on the runner or overwrite the check log.
@@ -161,6 +168,9 @@ Provider waits retain the HTTP status and allowlisted problem code/field, never
 raw provider payloads, headers or credentials. Each reconciliation reports phase
 counts, waiting jobs and parked failures in its Actions log and step summary;
 `needs_attention` must not be described as up to date.
+Material reconciliation additionally reports each configured lane's workspace,
+capacity, in-flight and buffered counts, available slots and conservative
+unscoped reservations, using the same pinned Rust resource policy as admission.
 
 The production toolchain digest must match all eight recorded template input
 hashes, including `requirements.txt`. The 2026-11-21 recovery selects the already

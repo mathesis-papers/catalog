@@ -489,8 +489,13 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
         } else {
             None
         };
-        let workspace = if backend == "cma" {
-            hosted::workspaces()?["collection"].clone()
+        let lanes = if backend == "cma" {
+            Some(hosted::workspaces()?)
+        } else {
+            None
+        };
+        let workspace = if let Some(lanes) = &lanes {
+            lanes["collection"].clone()
         } else {
             "local".into()
         };
@@ -503,6 +508,7 @@ fn paper_pipeline_cli(a: &Args) -> Result<()> {
             work: &work,
             capacity: (!a.flag("rehearsal"))
                 .then(|| config["authoring_concurrency"].as_u64().unwrap_or(1)),
+            lanes: lanes.as_ref().map(|lanes| (&config, lanes)),
         };
         if whole_run && action == "resume" {
             if run["plan"]["revision"].is_object() {
@@ -768,7 +774,8 @@ fn curate_cli(a: &Args) -> Result<()> {
     let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
     let publication = curation::publish_inventory(ledger.api, &out)?;
     let mut cma = Cma::environment()?;
-    let workspace = hosted::workspaces()?["collection"].clone();
+    let workspaces = hosted::workspaces()?;
+    let workspace = workspaces["collection"].clone();
     let commit = cmd(&["git", "rev-parse", "HEAD"], Some(&root))?;
     let http = Http::new()?;
     if let Some(path) = a.optional("audit-proposal") {
@@ -814,7 +821,13 @@ fn curate_cli(a: &Args) -> Result<()> {
                     &json!({"state":"waiting_for_existing_capacity","request":r["request"],"provider_calls":0,"inventory_publication":publication}),
                 );
             }
-            provider::reconcile(&mut cma, &mut state, &mut |s| ledger.save(s), None)?;
+            hosted::reconcile_provider(
+                &mut cma,
+                &mut state,
+                &mut |s| ledger.save(s),
+                &config,
+                &workspaces,
+            )?;
         }
     }
     let mut result = curation::reconcile(
@@ -826,6 +839,7 @@ fn curate_cli(a: &Args) -> Result<()> {
         &commit,
         config["api_base"].as_str(),
         &http,
+        Some((&config, &workspaces)),
     )?;
     let mut files = BTreeMap::new();
     for state in ledger.jobs()? {

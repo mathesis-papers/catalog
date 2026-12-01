@@ -214,13 +214,16 @@ deployment supports them. Unsupported settings fail with their original logs.
 For production, omit `--rehearsal`, pass `--root /path/to/catalog --apply`, and
 provide the existing publisher/state credentials and native catalog SDK binary
 used for shared capacity. The existing private `production-state` ledger is the
-authority. Paper operations share author capacity with material/request jobs.
+authority. Paper operations share author capacity with material/request jobs in
+their original CMA workspace. The collection and external workspaces have
+independent admission pools; unknown legacy reservations remain conservative
+holds in every pool until their original scope or completion is established.
 The run itself consumes no extra provider slot. Unknown jobs and their opaque
 fields are retained; unrecognized phases still fail the existing resource gate.
 Fresh provider stages use `Checkpoints::admit`: the production Ledger reads all
 job blobs from one Git tree, asks the existing SDK admission policy using the
-configured `authoring_concurrency`, and creates the absent intent with that exact
-snapshot as its commit parent. A competing head update rejects the non-force ref
+configured per-workspace `authoring_concurrency`, and creates the absent intent
+with that exact snapshot as its commit parent. A competing head update rejects the non-force ref
 write before a local spawn or CMA request. Full capacity returns a resumable wait;
 a ref conflict requires rereading the ledger. An uncertain write requires
 recovering its original key, because the intent may already have been saved.

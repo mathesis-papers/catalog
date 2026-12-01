@@ -366,7 +366,7 @@ impl Checkpoints for Rehearsal {
     fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
         // The existing exclusive lock covers the entire rehearsal lifetime.
         ensure(state["phase"] == "intent", "fresh paid intent required")?;
-        if admission(&self.jobs()?, capacity)? == 0 {
+        if admission_for(&self.jobs()?, capacity, state)? == 0 {
             return Ok(false);
         }
         self.create(state)?;
@@ -599,6 +599,7 @@ fn local_receipt(op: &mut Value, store: &mut dyn Checkpoints, work: &Path) -> Re
     store.save(op)
 }
 #[allow(clippy::too_many_arguments)]
+#[cfg(test)]
 fn stage_output(
     run: &Value,
     stage: &str,
@@ -615,6 +616,7 @@ fn stage_output(
         workspace,
         work,
         capacity,
+        lanes: None,
     };
     stage_output_with(
         &key,
@@ -751,14 +753,20 @@ fn stage_output_with(
                 resources["deadline_seconds"].as_u64().unwrap_or(900),
             )?;
         } else {
-            provider::reconcile(
-                &mut **provider
-                    .as_mut()
-                    .ok_or_else(|| Error::Dependency("CMA adapter unavailable".into()))?,
-                &mut op,
-                &mut |s| store.save(s),
-                None,
-            )?;
+            let provider = &mut **provider
+                .as_mut()
+                .ok_or_else(|| Error::Dependency("CMA adapter unavailable".into()))?;
+            if let Some((config, workspaces)) = execution.lanes {
+                crate::hosted::reconcile_provider(
+                    provider,
+                    &mut op,
+                    &mut |s| store.save(s),
+                    config,
+                    workspaces,
+                )?;
+            } else {
+                provider::reconcile(provider, &mut op, &mut |s| store.save(s), None)?;
+            }
         }
     }
     if op["phase"] == "needs_attention" {
@@ -860,6 +868,7 @@ pub struct Execution<'a> {
     pub workspace: &'a str,
     pub work: &'a Path,
     pub capacity: Option<u64>,
+    pub lanes: Option<(&'a Value, &'a BTreeMap<String, String>)>,
 }
 
 /// Retry only the original saved CMA cleanup. A successful asynchronous stop
@@ -921,15 +930,22 @@ pub fn advance(
             whole::selected_conclusion(run, &run["proposal"])?;
         }
         if run["proposal"].is_null() {
-            let bytes = stage_output(
-                run,
+            let bytes = stage_output_with(
+                &operation_key(run, "proposal"),
                 "proposal",
-                execution.backend,
-                execution.workspace,
+                &run["resources"],
                 &mut provider,
                 store,
-                execution.work,
-                execution.capacity,
+                execution,
+                |origin| {
+                    operation(
+                        run,
+                        "proposal",
+                        execution.backend,
+                        execution.workspace,
+                        origin,
+                    )
+                },
             )?;
             let Some(bytes) = bytes else {
                 return Ok(());
@@ -952,15 +968,14 @@ pub fn advance(
             )?;
         }
         if run["audit"].is_null() {
-            let bytes = stage_output(
-                run,
+            let bytes = stage_output_with(
+                &operation_key(run, "audit"),
                 "audit",
-                execution.backend,
-                execution.workspace,
+                &run["resources"],
                 &mut provider,
                 store,
-                execution.work,
-                execution.capacity,
+                execution,
+                |origin| operation(run, "audit", execution.backend, execution.workspace, origin),
             )?;
             let Some(bytes) = bytes else {
                 return Ok(());

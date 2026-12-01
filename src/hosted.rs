@@ -31,7 +31,18 @@ pub fn reconcile_provider(
     workspaces: &BTreeMap<String, String>,
 ) -> Result<()> {
     let other = if config["execution_mode"] == "isolated" {
-        let peer = match s(&state["lane"]) {
+        let workspace = s(&state["request"]["workspace_id"]);
+        let lane = if state["lane"].is_null() {
+            workspaces
+                .iter()
+                .find_map(|(lane, configured)| (configured == workspace).then_some(lane.as_str()))
+                .ok_or_else(|| {
+                    Error::Invalid("original workspace is outside configured lanes".into())
+                })?
+        } else {
+            s(&state["lane"])
+        };
+        let peer = match lane {
             "collection" => "external",
             "external" => "collection",
             _ => return Err(Error::Invalid("unknown material lane".into())),
@@ -601,7 +612,17 @@ fn reconcile_with_readback(
         }
     }
     let fresh = ledger.jobs()?;
-    let slots = admission(&fresh, capacity)?;
+    let mut lane_slots = BTreeMap::new();
+    for lane in arr(&config["lanes"]) {
+        let lane = s(lane);
+        let scope = AdmissionScope::new(
+            provider.new_operation_origin(),
+            workspaces
+                .get(lane)
+                .ok_or_else(|| Error::Invalid(format!("missing {lane} workspace")))?,
+        )?;
+        lane_slots.insert(lane.to_owned(), admission_scoped(&fresh, capacity, &scope)?);
+    }
     let known: BTreeSet<_> = fresh
         .iter()
         .filter(|j| owns_material_job(j))
@@ -613,16 +634,16 @@ fn reconcile_with_readback(
         })
         .collect();
     let mut admitted = Vec::new();
-    if slots > 0 && !saved_only {
+    if lane_slots.values().any(|slots| *slots > 0) && !saved_only {
         for w in candidate_works(root)? {
-            if admitted.len() as u64 >= slots {
-                break;
-            }
             if known.contains(&(s(&w["work"]).to_owned(), w["current_version"].as_u64())) {
                 continue;
             }
             let (lane, _) = public_detail(s(&config["api_base"]), &w, &http)?;
             if !arr(&config["lanes"]).iter().any(|v| v == &lane) {
+                continue;
+            }
+            if lane_slots.get(&lane).copied().unwrap_or(0) == 0 {
                 continue;
             }
             let (_repo, _run, env, head) =
@@ -645,8 +666,10 @@ fn reconcile_with_readback(
                 continue;
             }
             if !ledger.admit(&state, capacity)? {
-                break;
+                lane_slots.insert(lane, 0);
+                continue;
             }
+            *lane_slots.get_mut(&lane).unwrap() -= 1;
             if let Err(e) = reconcile_provider(
                 provider,
                 &mut state,
@@ -660,7 +683,14 @@ fn reconcile_with_readback(
             jobs.push(state);
         }
     }
-    let mut result=ready.unwrap_or_else(||json!({"state":if slots==0{"waiting_for_original_job"}else if !admitted.is_empty(){"authoring_started"}else{"waiting_or_up_to_date"},"admitted":admitted}));
+    let mut result=ready.unwrap_or_else(||json!({"state":if lane_slots.values().all(|slots|*slots==0){"waiting_for_original_job"}else if !admitted.is_empty(){"authoring_started"}else{"waiting_or_up_to_date"},"admitted":admitted}));
+    let latest = ledger.jobs()?;
+    let mut lanes = BTreeMap::new();
+    for (lane, workspace) in workspaces {
+        let scope = AdmissionScope::new(provider.new_operation_origin(), workspace)?;
+        lanes.insert(lane, admission_status(&latest, capacity, &scope)?);
+    }
+    result["lane_capacity"] = serde_json::to_value(lanes)?;
     let mut phases = json!({});
     for state in &jobs {
         let p = s(&state["phase"]);

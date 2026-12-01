@@ -217,6 +217,7 @@ fn uncertain_create_keeps_original_request_identity_and_unknown_jobs() {
         workspace: "collection",
         work: root.path(),
         capacity: None,
+        lanes: None,
     };
     assert_eq!(
         advance(&mut run, &mut store, Some(&mut provider), &execution)
@@ -566,6 +567,7 @@ fn missing_owner_admission_and_closed_maintenance_remain_gates() {
         workspace: "local",
         work: temp.path(),
         capacity: None,
+        lanes: None,
     };
     assert_eq!(
         advance(&mut run, &mut store, None, &execution)

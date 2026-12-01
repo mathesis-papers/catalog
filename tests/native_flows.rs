@@ -1211,6 +1211,7 @@ fn saved_proposal_readback_retries_without_provider_authoring_or_losing_bytes() 
         &"a".repeat(40),
         None,
         &http,
+        None,
     )
     .unwrap();
     let actual = ledger.get(&"a".repeat(64)).unwrap().unwrap();

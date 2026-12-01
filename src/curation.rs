@@ -879,6 +879,7 @@ pub fn reconcile(
     commit: &str,
     api_base: Option<&str>,
     http: &dyn crate::doi::Fetch,
+    lanes: Option<(&Value, &BTreeMap<String, String>)>,
 ) -> Result<Value> {
     let jobs = ledger.jobs()?;
     admission(&jobs, capacity)?;
@@ -906,7 +907,17 @@ pub fn reconcile(
                 }
             }
             if matches!(s(&state["phase"]), "intent" | "provisioning" | "authoring") {
-                provider::reconcile(provider, state, &mut |s| ledger.save(s), None)?
+                if let Some((config, workspaces)) = lanes {
+                    crate::hosted::reconcile_provider(
+                        provider,
+                        state,
+                        &mut |s| ledger.save(s),
+                        config,
+                        workspaces,
+                    )?;
+                } else {
+                    provider::reconcile(provider, state, &mut |s| ledger.save(s), None)?;
+                }
             }
             if state["phase"] == "sources_ready" {
                 let artifact = if state["identity"]["stage"] == "proposal" {
@@ -1006,7 +1017,8 @@ pub fn reconcile(
         }
     }
     let fresh = ledger.jobs()?;
-    let slots = admission(&fresh, capacity)?;
+    let scope = AdmissionScope::new(provider.new_operation_origin(), workspace)?;
+    let slots = admission_scoped(&fresh, capacity, &scope)?;
     if slots > 0 {
         let mut pending = Vec::new();
         for state in &own {
@@ -1049,8 +1061,18 @@ pub fn reconcile(
             if !ledger.admit(&state, capacity)? {
                 break;
             }
-            if let Err(e) = provider::reconcile(provider, &mut state, &mut |s| ledger.save(s), None)
-            {
+            let result = if let Some((config, workspaces)) = lanes {
+                crate::hosted::reconcile_provider(
+                    provider,
+                    &mut state,
+                    &mut |s| ledger.save(s),
+                    config,
+                    workspaces,
+                )
+            } else {
+                provider::reconcile(provider, &mut state, &mut |s| ledger.save(s), None)
+            };
+            if let Err(e) = result {
                 state["waiting_stage"] = json!("provider");
                 state["last_error"] = json!({"reason":e.to_string(),"observed_at":now()});
                 ledger.save(&state)?;
@@ -1059,7 +1081,7 @@ pub fn reconcile(
         }
     }
     Ok(
-        json!({"state":"observed","jobs":own.len(),"awaiting_maintenance":own.iter().filter(|s|s["phase"]=="awaiting_maintenance").count()}),
+        json!({"state":"observed","jobs":own.len(),"workspace":workspace,"available_slots":slots,"awaiting_maintenance":own.iter().filter(|s|s["phase"]=="awaiting_maintenance").count()}),
     )
 }
 pub fn publish_inventory(api: &mut dyn Api, output: &Path) -> Result<Value> {

@@ -187,6 +187,7 @@ pub(crate) fn ordinary_stage(
                 workspace: "local",
                 work,
                 capacity,
+                lanes: None,
             },
             |origin| {
                 crate::whole_paper::operation(
