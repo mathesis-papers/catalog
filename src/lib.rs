@@ -31,3 +31,5 @@ pub mod provider;
 pub mod publisher;
 #[cfg(feature = "pipeline")]
 pub mod registration;
+#[cfg(feature = "pipeline")]
+pub mod whole_paper;
