@@ -24,6 +24,16 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 | produce_video.py | `produce-video` / `serial-content video`; content.rs | missing-film-only source task |
 | promote_content.py | `promote-content`; content.rs | local checked collection/book migration |
 | paper_products.py | `paper-products <repository> <evidence-output>`; products.rs | fixed pinned-container QA |
+| Source-first paper discovery (new) | `paper-pipeline resources --whole-paper`, `plan/run --input`, `resume/status --key`; paper_pipeline/whole.rs + whole_paper.rs | explicit Rust CLI/API callers; existing hourly publisher/material bootstrap do not schedule this entry |
+
+The source-first entry reuses `paper_pipeline::stage_output`'s local-Codex/CMA
+lifecycle, native registry/source validators, private Ledger, resource admission
+and original operation recovery. It retains full source/plan/raw discovery/audit/
+handoff and serial candidate links; each candidate still needs protected owner
+maintenance, pinned elaboration and existing publication/readback. See
+[PAPER_PIPELINE.md](PAPER_PIPELINE.md) for commands, exact wait/repair boundaries
+and caller-owned native/real-provider validation. Material/legacy ownership and
+saved handles remain unchanged. CLI integration is not scheduled production.
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 

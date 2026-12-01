@@ -295,6 +295,10 @@ pub fn plan_from_bytes(
             !bytes.is_empty() && sha(bytes) == member.sha256,
             "stale or empty whole-paper source",
         )?;
+        ensure(
+            !bytes.starts_with(b"%PDF-") && !bytes.starts_with(b"PK\x03\x04") && !bytes.contains(&0),
+            "binary document is not a complete readable manuscript; use the existing extraction boundary",
+        )?;
         let text = String::from_utf8(bytes.clone()).map_err(|_| Error::Invalid("complete UTF-8 manuscript required; use the existing source extraction boundary for binary papers".into()))?;
         // Prefer paragraph boundaries, without assuming theorem environments.
         let mut start = 0;
@@ -343,14 +347,25 @@ pub fn plan_from_bytes(
     })
 }
 
-fn validate_plan(plan: &Plan) -> Result<()> {
+pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
     // Fence both original registry bytes and its parsed content. Neither a new
     // environment nor changed historical target records may hide behind a hash.
     validate_input(&plan.input)?;
+    // Validate the retained contract intrinsically. Comparing to this binary's
+    // current include_str! bytes would strand an original operation after a
+    // documentation/policy deployment and would invite paid reauthoring.
+    resources(&plan.resources["execution_policy"])?;
+    let contract: Value = serde_json::from_str(s(&plan.resources["contract"]))?;
     ensure(
         plan.schema == "mathesis.whole-paper-plan.v1"
             && digest(&plan.registry_sha256)
-            && plan.resources == resources(&plan.resources["execution_policy"])?,
+            && plan.resources["schema"] == "mathesis.whole-paper-resources.v1"
+            && prose(s(&plan.resources["instructions"]))
+            && plan.resources["instructions_sha256"]
+                == sha(s(&plan.resources["instructions"]).as_bytes())
+            && prose(s(&plan.resources["contract"]))
+            && plan.resources["contract_sha256"] == sha(s(&plan.resources["contract"]).as_bytes())
+            && contract["$id"] == "mathesis.whole-paper.v1",
         "saved whole-paper resources differ",
     )?;
     let sources = plan
@@ -432,7 +447,7 @@ pub fn operation(
         "auditor_operation":operation_key(plan,Stage::Audit),"proposal":proposal,
         "proposal_original_utf8":proposal_bytes.map(std::str::from_utf8).transpose().map_err(|_|Error::Invalid("proposal must be UTF-8".into()))?,
         "proposal_sha256":proposal_bytes.map(sha)});
-    let prompt = format!("{POLICY}\n\nComplete host packet:\n{}\n\nReturn only the prescribed JSON. For CMA save exactly those same output bytes to {destination} under the existing worktree (the sole allowed write). Local Codex returns them as its final answer for host preservation.",serde_json::to_string(&packet)?);
+    let prompt = format!("{}\n\nComplete host packet:\n{}\n\nReturn only the prescribed JSON. For CMA save exactly those same output bytes to {destination} under the existing worktree (the sole allowed write). Local Codex returns them as its final answer for host preservation.",s(&plan.resources["instructions"]),serde_json::to_string(&packet)?);
     ensure(
         prompt.len() <= 3 * 1024 * 1024,
         "whole-paper invocation exceeds current native packet bound; do not send a partial paper",
@@ -856,6 +871,12 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
                     ),
                     "candidate transitively depends on incomplete source preparation",
                 )?;
+                ensure(
+                    prerequisite.clauses.iter().all(|clause| {
+                        clause.source.member == entry.clauses[0].source.member
+                    }),
+                    "current per-target source contract cannot carry cross-member prerequisites; retain dependent entry as source_incomplete",
+                )?;
                 pending.extend(prerequisite.dependencies.iter().map(String::as_str));
             }
         }
@@ -1126,4 +1147,4 @@ pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Resul
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

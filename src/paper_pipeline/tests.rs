@@ -47,6 +47,7 @@ fn material_recovery_does_not_take_paper_or_unknown_saved_jobs() {
     assert!(crate::hosted::owns_material_job(&material));
     for kind in [
         KIND,
+        whole::KIND,
         OPERATION,
         "mathesis.target-preparation.v1",
         "future-owner-protocol",
