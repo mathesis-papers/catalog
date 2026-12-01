@@ -551,6 +551,52 @@ fn stage_output(
     )
 }
 
+/// Compare the frozen request inputs without mistaking checkpoint object order
+/// for a new prompt. The saved request remains the sole provider wire source.
+fn same_paper_request(saved: &Value, expected: &Value) -> Result<bool> {
+    if saved == expected {
+        return Ok(true);
+    }
+    let (Some(saved_prompt), Some(expected_prompt)) = (
+        saved["initial_message"].as_str(),
+        expected["initial_message"].as_str(),
+    ) else {
+        return Ok(false);
+    };
+    let mut fields = saved.clone();
+    fields["initial_message"] = expected["initial_message"].clone();
+    if fields != *expected {
+        return Ok(false);
+    }
+
+    // Checkpoints sort Value objects, while typed structs regain declaration
+    // order. Only the host-generated JSON packet may differ in object order;
+    // instructions, JSON strings (including original output bytes), arrays and
+    // every other request field must still match. Never rewrite the admitted
+    // request or its original wire representation to perform this comparison.
+    fn packet(prompt: &str) -> Result<(&str, Value, &str)> {
+        let (prefix, tail) = prompt
+            .rsplit_once("\n\nComplete host packet:\n")
+            .ok_or_else(|| Error::Invalid("missing paper host packet".into()))?;
+        let mut stream = serde_json::Deserializer::from_str(tail).into_iter::<Value>();
+        let value = stream
+            .next()
+            .transpose()?
+            .ok_or_else(|| Error::Invalid("missing paper host packet JSON".into()))?;
+        let end = stream.byte_offset();
+        // Both owned builders emit compact JSON. Requiring its exact generated
+        // spelling rejects duplicate keys and other ambiguous/non-generated
+        // packets before comparing values; outer request wire formatting stays
+        // governed by provider::request_bytes and is retained verbatim.
+        ensure(
+            value.is_object() && serde_json::to_string(&value)? == tail[..end],
+            "paper host packet differs from unambiguous generated JSON",
+        )?;
+        Ok((prefix, value, &tail[end..]))
+    }
+    Ok(packet(saved_prompt)? == packet(expected_prompt)?)
+}
+
 /// One provider lifecycle for per-target and whole-paper intents. Intent
 /// construction is the only varying part; recovery, capacity, original bytes,
 /// receipts and cleanup stay here.
@@ -595,7 +641,7 @@ fn stage_output_with(
             && op["key"] == expected["key"]
             && op["execution_backend"] == expected["execution_backend"]
             && op["identity"] == expected["identity"]
-            && op["request"] == expected["request"]
+            && same_paper_request(&op["request"], &expected["request"])?
             && op["idempotency_key"] == expected["idempotency_key"],
         "saved paper operation request/identity/backend differs; do not replace it",
     )?;

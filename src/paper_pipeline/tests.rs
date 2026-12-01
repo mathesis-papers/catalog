@@ -112,6 +112,9 @@ fn uncertain_create_keeps_original_request_identity_and_unknown_jobs() {
         .unwrap()
         .unwrap();
     assert_eq!(original["phase"], "intent");
+    drop(store);
+    let mut store = Rehearsal::open(root.path()).unwrap();
+    run = store.get(s(&run["key"])).unwrap().unwrap();
     assert_eq!(
         advance(&mut run, &mut store, Some(&mut provider), &execution)
             .unwrap()
@@ -172,6 +175,192 @@ fn original_output_is_immutable_and_recovery_reads_it_without_provider_calls() {
         bytes
     );
     assert!(serde_json::from_slice::<Value>(bytes).is_err());
+}
+
+#[test]
+fn per_target_outputs_recover_after_persistence_without_changing_original_wire() {
+    for stage in ["proposal", "audit"] {
+        for whole_paper_child in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let mut store = Rehearsal::open(temp.path()).unwrap();
+            let mut run = run();
+            if stage == "audit" {
+                run["proposal"] =
+                    json!({"statement":"Original synthetic statement", "unknown":{"z":1,"a":2}});
+            }
+            if whole_paper_child {
+                run["whole_paper"] = json!({"plan_key":"e".repeat(64),"candidate":{"entry_id":"fixture","clauses":["second","first"]}});
+            }
+            let mut op = operation(&run, stage, "local-codex", "local", provider::ORIGIN).unwrap();
+            let wire = format!(
+                "\n{}\n",
+                serde_json::to_string_pretty(&sorted(&op["request"])).unwrap()
+            );
+            assert_ne!(op["request_serialized"], wire);
+            op["request_serialized"] = json!(wire);
+            op["opaque_original_receipt"] = json!({"keep":[1,"original"]});
+            op["local_receipt"] = json!({"fixture":"original-receipt"});
+            op["phase"] = json!("awaiting_review");
+            op["cleanup_complete"] = json!(true);
+            let bytes = b"Original output bytes, even if malformed, must be returned verbatim.\n";
+            op["output_saved"] = json!(true);
+            op["output_sha256"] = json!(sha(bytes));
+            let path = output_path(&op, stage);
+            store.save(&run).unwrap();
+            store.preserve(&op, &path, bytes).unwrap();
+            drop(store);
+            for _ in 0..2 {
+                let mut store = Rehearsal::open(temp.path()).unwrap();
+                let recovered = store.get(s(&run["key"])).unwrap().unwrap();
+                let rebuilt =
+                    operation(&recovered, stage, "local-codex", "local", provider::ORIGIN).unwrap();
+                assert_eq!(op["identity"], rebuilt["identity"]);
+                assert_ne!(op["request"], rebuilt["request"]);
+                assert_eq!(
+                    stage_output(
+                        &recovered,
+                        stage,
+                        "local-codex",
+                        "local",
+                        &mut None,
+                        &mut store,
+                        temp.path(),
+                        None
+                    )
+                    .unwrap()
+                    .unwrap(),
+                    bytes
+                );
+                let saved = store.get(s(&op["key"])).unwrap().unwrap();
+                assert_eq!(saved, op);
+                assert_eq!(
+                    provider::request_bytes(&saved).unwrap(),
+                    s(&op["request_serialized"]).as_bytes()
+                );
+                assert_eq!(store.bytes(&path).unwrap().unwrap(), bytes);
+            }
+        }
+    }
+}
+
+fn change_host_packet(request: &mut Value, change: impl FnOnce(&mut Value)) {
+    let (prefix, packet) = s(&request["initial_message"])
+        .rsplit_once("\n\nComplete host packet:\n")
+        .unwrap();
+    let mut packet: Value = serde_json::from_str(packet).unwrap();
+    change(&mut packet);
+    request["initial_message"] = json!(format!(
+        "{prefix}\n\nComplete host packet:\n{}",
+        serde_json::to_string(&packet).unwrap()
+    ));
+}
+
+#[test]
+fn saved_request_semantic_changes_are_rejected_before_reading_retained_output() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = run();
+    run["identity"]["intake"]["brief"] = json!({"conclusions":"Original exact conclusion"});
+    run["identity"]["intake"]["source"]["authors"] = json!(["First author", "Second author"]);
+    let original = operation(&run, "proposal", "local-codex", "local", provider::ORIGIN).unwrap();
+    let mut changes = Vec::new();
+    for pointer in [
+        "/source_bytes",
+        "/intake/brief/conclusions",
+        "/intake/source/sha256",
+        "/environment/lean_toolchain",
+        "/resources/policy",
+        "/resources/model",
+        "/proposal_digest",
+    ] {
+        let mut changed = original.clone();
+        change_host_packet(&mut changed["request"], |packet| {
+            *packet.pointer_mut(pointer).unwrap() = json!("Changed semantic input");
+        });
+        changes.push(changed);
+    }
+    let mut changed = original.clone();
+    change_host_packet(&mut changed["request"], |packet| {
+        packet["intake"]["source"]["authors"]
+            .as_array_mut()
+            .unwrap()
+            .reverse();
+    });
+    changes.push(changed);
+    for pointer in [
+        "/profile/model",
+        "/profile/reasoning_effort",
+        "/workspace_id",
+        "/name",
+    ] {
+        let mut changed = original.clone();
+        *changed["request"].pointer_mut(pointer).unwrap() = json!("Changed request field");
+        changes.push(changed);
+    }
+    let mut changed = original.clone();
+    changed["request"]["initial_message"] = json!(format!(
+        "Changed instructions\n{}",
+        s(&changed["request"]["initial_message"])
+    ));
+    changes.push(changed);
+    let mut changed = original.clone();
+    changed["execution_backend"] = json!("cma");
+    changes.push(changed);
+    let mut changed = original.clone();
+    changed["idempotency_key"] = json!("replacement-operation");
+    changes.push(changed);
+    let mut changed = original.clone();
+    changed["identity"]["input"]["target_id"] = json!("different-target");
+    changes.push(changed);
+    // Duplicate packet keys must not disappear into Value's last-key-wins map.
+    let mut changed = original.clone();
+    changed["request"]["initial_message"] = json!(s(&changed["request"]["initial_message"])
+        .replacen(
+            "Complete host packet:\n{",
+            "Complete host packet:\n{\"source_bytes\":\"conflicting source\",",
+            1
+        ));
+    changes.push(changed);
+    for mut changed in changes {
+        // Keep wire and parsed request consistent: rejection must check meaning,
+        // not rely on a stale request_serialized field to detect these changes.
+        changed["request_serialized"] =
+            json!(serde_json::to_string_pretty(&changed["request"]).unwrap());
+        changed["phase"] = json!("awaiting_review");
+        changed["cleanup_complete"] = json!(true);
+        let bytes = b"Original saved output";
+        changed["output_sha256"] = json!(sha(bytes));
+        store
+            .preserve(&changed, &output_path(&changed, "proposal"), bytes)
+            .unwrap();
+        assert!(stage_output(
+            &run,
+            "proposal",
+            "local-codex",
+            "local",
+            &mut None,
+            &mut store,
+            temp.path(),
+            None
+        )
+        .is_err());
+        assert_eq!(store.get(s(&changed["key"])).unwrap().unwrap(), changed);
+    }
+    let mut changed = original;
+    changed["request_serialized"] = json!("{}");
+    store.save(&changed).unwrap();
+    assert!(stage_output(
+        &run,
+        "proposal",
+        "local-codex",
+        "local",
+        &mut None,
+        &mut store,
+        temp.path(),
+        None
+    )
+    .is_err());
+    assert_eq!(store.get(s(&changed["key"])).unwrap().unwrap(), changed);
 }
 
 #[test]
