@@ -11,6 +11,7 @@ use std::{
     path::Path,
     time::Duration,
 };
+mod catalog_state;
 mod citation;
 mod naming;
 pub use citation::prepare_publication_citations;
@@ -1252,12 +1253,13 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     )?;
     let mut catalog = files(&output.join("catalog"), &[])?;
     catalog.extend(files(&stage.join("factory"), &[])?);
+    let catalog_state = catalog_state::refresh(api, states.remove("catalog"))?;
     receipts["catalog"] = api.sync(
         "catalog",
         &catalog,
         &catalog_managed,
         "Refresh Mathesis catalog and repository mapping",
-        states.remove("catalog"),
+        Some(catalog_state),
         &BTreeMap::new(),
     )?;
     Ok(())

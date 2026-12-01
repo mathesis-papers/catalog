@@ -64,6 +64,17 @@ applied projection. A successful apply retains ordinary new admission. Failed
 staging, dry runs and cancelled jobs cannot enter this recovery path. Material
 progress does not establish that the failed projection recovered.
 
+The final catalog write refreshes its Git state after publishing the paper
+repositories and site. An intervening default-branch commit is admitted only
+when GitHub confirms that it descends from the original preflight and every
+generated catalog path and `publisher.json`, `publish.json` and `production.json`
+retain their original type, mode and blob SHA. New code
+and documentation are preserved as the write's actual base. Generated changes,
+including additions and deletions, changes to those controls, a branch change or rewritten history remain
+conflicts. This refresh applies only to the catalog's final checkpoint; other
+repositories retain their existing fences. The actual ref update is still
+non-forced, and a subsequent race or uncertain write is not retried.
+
 The pinned action's [contract](https://github.com/actions/create-github-app-token/blob/fee1f7d63c2ff003460e3d139729b119787bc349/README.md)
 states that installation tokens expire after one hour, as does GitHub's official
 [installation-token contract](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
