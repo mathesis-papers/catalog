@@ -457,13 +457,13 @@ fn paper_pipeline_cli_with_readback(
 ) -> Result<()> {
     use paper_pipeline::{whole, Checkpoints, Phase};
     let action = a.action()?;
-    if action == "reconcile" {
-        return whole_reconcile_cli(a);
-    }
     ensure(
         !a.flag("snapshot-only") || (action == "run" && a.flag("source-first")),
         "snapshot-only applies to source-first run",
     )?;
+    if action == "reconcile" {
+        return whole_reconcile_cli(a);
+    }
     let whole_requested = a.flag("whole-paper") || a.optional("input").is_some();
     ensure(
         !whole_requested || a.optional("intake").is_none(),
@@ -873,6 +873,21 @@ fn paper_pipeline_cli_with_readback(
 #[cfg(test)]
 #[path = "cli/paper_observe_tests.rs"]
 mod paper_observe_tests;
+#[cfg(test)]
+#[test]
+fn snapshot_only_reconcile_is_rejected_before_dispatch() {
+    let args = Args::parse(vec![
+        "reconcile".into(),
+        "--snapshot-only".into(),
+        "--source-first".into(),
+    ])
+    .unwrap();
+    let error = paper_pipeline_cli(&args).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("snapshot-only applies to source-first run"));
+}
+
 fn whole_reconcile_cli(a: &Args) -> Result<()> {
     ensure(
         a.optional("input").is_none()
