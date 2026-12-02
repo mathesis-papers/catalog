@@ -591,9 +591,12 @@ fn apply_checked(
         state.parent == row["revision"] && state.tree == row["tree"],
         "paper advanced; prepare a fresh migration without reusing the old provider operation",
     )?;
-    let paper = checked_blob(api, current, &state, "paper.json")?;
-    ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
-    let paper: Value = serde_json::from_slice(&paper)?;
+    let root_bytes = checked_blob(api, current, &state, "paper.json")?;
+    ensure(
+        sha(&root_bytes) == row["paper_sha256"],
+        "paper metadata changed",
+    )?;
+    let paper: Value = serde_json::from_slice(&root_bytes)?;
     root_binding(&paper, &row["work"], &evidence["concept_doi"])?;
     let original_title = row.get("original_title").unwrap_or(&row["work"]["title"]);
     ensure(
@@ -611,7 +614,11 @@ fn apply_checked(
                 ),
         "edition descriptor is outside the exact current publication",
     )?;
-    let edition_bytes = checked_blob(api, current, &state, edition_path)?;
+    let edition_bytes = if edition_path == "paper.json" {
+        root_bytes
+    } else {
+        checked_blob(api, current, &state, edition_path)?
+    };
     let expected_edition_sha = row
         .get("edition_paper_sha256")
         .unwrap_or(&row["paper_sha256"]);
@@ -727,11 +734,19 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
         )?;
         full_sha(s(&journal["rows"][work]["compatibility_revision"]))?;
         let info = metadata(api, s(&row["new"]))?;
-        let state = api.state(s(&row["new"]))?;
+        let state = api
+            .call(
+                "GET",
+                &format!("/repos/{ORG}/{}/branches/main", s(&row["new"])),
+                None,
+                false,
+            )?
+            .unwrap();
         ensure(
             info["id"] == row["repository_id"]
-                && state.parent == row["revision"]
-                && state.tree == row["tree"],
+                && state["name"] == "main"
+                && state["commit"]["sha"] == row["revision"]
+                && state["commit"]["commit"]["tree"]["sha"] == row["tree"],
             "current repository differs from the original rename receipt",
         )?;
         ensure(
