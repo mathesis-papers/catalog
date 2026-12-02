@@ -1,0 +1,213 @@
+name: Paper target contribution
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+  workflow_dispatch:
+
+# pull_request_target is used only for its trusted base workflow. No candidate
+# checkout, action, script, package configuration or compiled artifact executes
+# on the host. The Lean process runs in a credential-free offline container.
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: proof-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Paper contribution checks
+    if: github.event_name == 'pull_request_target' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Free disposable runner space for the pinned Mathlib cache
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - name: Attach the contribution gate to the actual PR head
+        if: github.event_name == 'pull_request_target'
+        id: headcheck
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          id=$(jq -n --arg head "$HEAD_SHA" --arg url "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{name:"Mathesis paper proof",head_sha:$head,status:"in_progress",details_url:$url}' | \
+            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq .id)
+          echo "check_id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: contribution
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: the-omega-institute/mathesis
+          ref: __HARNESS_REVISION__
+          path: checker
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0
+        with:
+          toolchain: 1.95.0
+      - name: Build the trusted checker
+        run: cargo build --locked --release --manifest-path checker/sdk/proof-harness/Cargo.toml
+      - name: Read candidate Git objects and select the target
+        id: plan
+        if: github.event_name == 'pull_request_target'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C contribution -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            fetch --no-tags --filter=blob:none origin "refs/pull/$PR_NUMBER/head"
+          test "$(git -C contribution rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          checker_revision=$(git -C checker rev-parse HEAD)
+          test "$checker_revision" = __HARNESS_REVISION__
+          checker/sdk/proof-harness/target/release/mathesis-proof-harness paper-plan \
+            contribution "$GITHUB_EVENT_PATH" "$checker_revision" "$RUNNER_TEMP/plan.json"
+          echo "maintenance=$(jq -r .maintenance "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
+      - name: Extract the pinned foundation from Git data
+        id: environment
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MAINTENANCE: ${{ steps.plan.outputs.maintenance }}
+        run: |
+          set -euo pipefail
+          revision="$BASE_SHA"
+          if [ "$MAINTENANCE" = true ]; then revision="$HEAD_SHA"; fi
+          checker/sdk/proof-harness/target/release/mathesis-proof-harness paper-foundation \
+            contribution "$revision" "$RUNNER_TEMP/proof-image"
+          key=$(sha256sum "$RUNNER_TEMP/proof-image"/environment/* checker/sdk/proof-harness/templates/Dockerfile \
+            checker/sdk/proof-harness/templates/paper/Dockerfile | sha256sum | cut -d' ' -f1)
+          echo "key=paper-proof-foundation-linux-amd64-$key" >> "$GITHUB_OUTPUT"
+      - name: Restore only an exact trusted foundation cache
+        id: cache
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ runner.temp }}/proof-environment.tar
+          key: ${{ steps.environment.outputs.key }}
+      - name: Load the cached Mathlib environment
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: docker load -i "$RUNNER_TEMP/proof-environment.tar"
+      - name: Prepare the pinned offline environment
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/proof-image"
+          baseline="$image"
+          if [ -d "$image/mathlib/environment" ]; then baseline="$image/mathlib"; fi
+          docker build -f checker/sdk/proof-harness/templates/Dockerfile \
+            -t mathesis-proof-environment "$baseline"
+          if [ "$baseline" != "$image" ]; then
+            docker build -f checker/sdk/proof-harness/templates/paper/Dockerfile \
+              -t mathesis-proof-environment "$image"
+          fi
+      - name: Save trusted foundations only from the protected default branch
+        if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
+        run: docker save -o "$RUNNER_TEMP/proof-environment.tar" mathesis-proof-environment
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/proof-environment.tar
+          key: ${{ steps.environment.outputs.key }}
+      # Comparator mounts a fresh /proc in its own PID namespace. Docker's
+      # default masked proc paths otherwise prevent that unprivileged mount.
+      # Outer network, credentials, capabilities and resource bounds stay restricted.
+      - name: Configure the disposable runner for Comparator namespaces
+        run: bash checker/sdk/proof-harness/templates/configure-sandbox.sh
+      - name: Exercise real proof acceptance and rejection in the sandbox
+        if: github.event_name != 'pull_request_target'
+        run: |
+          mkdir "$RUNNER_TEMP/smoke-output"
+          chmod 0777 "$RUNNER_TEMP/smoke-output"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --security-opt=systempaths=unconfined --security-opt=seccomp=unconfined --security-opt "apparmor=$MATHESIS_APPARMOR_PROFILE" --pids-limit=128 --memory=5g --cpus=2 \
+            --mount "type=bind,source=$RUNNER_TEMP/smoke-output,target=/scratch" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/checker/sdk/proof-harness/target/release/mathesis-proof-harness,target=/usr/local/bin/mathesis-proof-harness,readonly" \
+            --env TMPDIR=/scratch mathesis-proof-environment paper-self-test /opt/lean-workspace
+      - name: Check the exact proof in the offline sandbox
+        id: proof
+        if: github.event_name == 'pull_request_target' && steps.plan.outputs.maintenance == 'false'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/proof-output"
+          chmod 0777 "$RUNNER_TEMP/proof-output"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --security-opt=systempaths=unconfined --security-opt=seccomp=unconfined --security-opt "apparmor=$MATHESIS_APPARMOR_PROFILE" --pids-limit=128 --memory=5g --cpus=2 \
+            --mount "type=bind,source=$RUNNER_TEMP/plan.json,target=/input/plan.json,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/proof-output,target=/scratch" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/checker/sdk/proof-harness/target/release/mathesis-proof-harness,target=/usr/local/bin/mathesis-proof-harness,readonly" \
+            --env TMPDIR=/scratch mathesis-proof-environment \
+            paper-verify /input/plan.json /opt/lean-workspace /scratch/receipt.json
+          outcome=$(checker/sdk/proof-harness/target/release/mathesis-proof-harness paper-aggregate \
+            "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/proof-output/receipt.json")
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+      - name: Extract target statements for maintenance validation
+        if: github.event_name != 'pull_request_target' || steps.plan.outputs.maintenance == 'true'
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          checker/sdk/proof-harness/target/release/mathesis-proof-harness paper-targets \
+            contribution "$CANDIDATE_SHA" "$RUNNER_TEMP/target-statements"
+          mkdir "$RUNNER_TEMP/proof-output"
+          chmod 0777 "$RUNNER_TEMP/proof-output"
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --security-opt=systempaths=unconfined --security-opt=seccomp=unconfined --security-opt "apparmor=$MATHESIS_APPARMOR_PROFILE" --pids-limit=128 --memory=5g --cpus=2 \
+            --mount "type=bind,source=$RUNNER_TEMP/target-statements,target=/input,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/proof-output,target=/scratch" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/checker/sdk/proof-harness/target/release/mathesis-proof-harness,target=/usr/local/bin/mathesis-proof-harness,readonly" \
+            --env TMPDIR=/scratch mathesis-proof-environment \
+            paper-elaborate /input /opt/lean-workspace /scratch/elaboration.json
+      - name: Preserve actual inputs and receipts
+        if: always() && (steps.plan.outcome == 'success' || github.event_name != 'pull_request_target')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: paper-proof-${{ github.event.pull_request.number || 'catalog' }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/plan.json
+            ${{ runner.temp }}/proof-output/receipt.json
+            ${{ runner.temp }}/proof-output/kernel.log
+            ${{ runner.temp }}/proof-output/elaboration.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Clean disposable sources and build scratch
+        if: always()
+        run: |
+          docker image rm -f mathesis-proof-environment || true
+          sudo rm -rf "$RUNNER_TEMP/proof-image" "$RUNNER_TEMP/proof-output" "$RUNNER_TEMP/smoke-output" "$RUNNER_TEMP/target-statements" "$RUNNER_TEMP/proof-environment.tar"
+      - name: Publish the result for this proof revision
+        if: always() && steps.headcheck.outputs.check_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_ID: ${{ steps.headcheck.outputs.check_id }}
+          RESULT: ${{ job.status }}
+          MAINTENANCE: ${{ steps.plan.outputs.maintenance }}
+          OUTCOME: ${{ steps.proof.outputs.outcome }}
+        run: |
+          set -euo pipefail
+          conclusion=failure
+          test "$RESULT" != success || conclusion=success
+          title='Contribution checks failed'
+          if [ "$conclusion" = success ]; then
+            if [ "$MAINTENANCE" = true ]; then title='Target maintenance checked; owner review required';
+            else
+              case "$OUTCOME" in
+                proved) title='Exact paper target proved';;
+                disproved) title='Exact paper target disproved';;
+                source-conflict) title='Verified negation of written result; source correspondence needs review';;
+                *) conclusion=failure;;
+              esac
+            fi
+          fi
+          jq -n --arg conclusion "$conclusion" --arg title "$title" \
+            '{status:"completed",conclusion:$conclusion,output:{title:$title,summary:"See the linked trusted workflow and its original proof evidence."}}' | \
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/check-runs/$CHECK_ID" --input - >/dev/null
