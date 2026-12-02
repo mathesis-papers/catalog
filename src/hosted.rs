@@ -1114,6 +1114,24 @@ pub fn checked_book_rebase(
         .collect())
 }
 
+/// The expected Git tree already admits the exact file deletion. Git cannot
+/// represent the empty directory that can remain in the disposable checkout.
+/// Remove only empty ancestors of those paths so filesystem-based layout
+/// validation receives the same installed tree.
+fn prune_removed_parents(repo: &Path, removed: &Path) -> Result<()> {
+    let mut parent = removed.parent();
+    while let Some(dir) = parent.filter(|dir| *dir != repo) {
+        match fs::remove_dir(dir) {
+            Ok(()) => (),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+            Err(error) if error.kind() == std::io::ErrorKind::DirectoryNotEmpty => break,
+            Err(error) => return Err(error.into()),
+        }
+        parent = dir.parent();
+    }
+    Ok(())
+}
+
 fn stage_book_rebase(
     root: &Path,
     state: &Value,
@@ -1164,13 +1182,22 @@ fn stage_book_rebase(
         Path::new(s(&env["template_path"])),
     )?;
     let changed = checked_book_rebase(&original, &expected, &remote)?;
+    let mut removed = Vec::new();
     for n in changed {
         let path = confined(repo, &n)?;
         if let Some((data, mode)) = expected.get(&n) {
             put_file(&path, data, mode)?;
-        } else if fs::symlink_metadata(&path).is_ok() {
-            fs::remove_file(path)?;
+        } else {
+            match fs::symlink_metadata(&path) {
+                Ok(_) => fs::remove_file(&path)?,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+                Err(error) => return Err(error.into()),
+            }
+            removed.push(path);
         }
+    }
+    for path in removed {
+        prune_removed_parents(repo, &path)?;
     }
     if env["publisher_stage"].is_object() {
         stage_adaptation::verify_installed(repo, &env["publisher_stage"])?;
