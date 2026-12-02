@@ -20,6 +20,71 @@ fn commit(root: &Path) -> String {
     cmd(&["git", "rev-parse", "HEAD"], Some(root)).unwrap()
 }
 
+#[test]
+fn recovery_seed_keeps_existing_book_originals_and_collection_conversion_separate() {
+    for existing_book in [true, false] {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let preview = temp.path().join("preview");
+        for (path, book, history) in [
+            (
+                &source,
+                existing_book,
+                b"Exact original publication history".as_slice(),
+            ),
+            (&preview, true, b"Independent preview history".as_slice()),
+        ] {
+            fs::create_dir_all(path).unwrap();
+            run_git(path, &["init", "-q", "-b", "main"]).unwrap();
+            atomic(&path.join("paper.txt"), b"Immutable mathematical source").unwrap();
+            if book {
+                atomic(&path.join(".mathesis/book.json"), b"{}").unwrap();
+            }
+            atomic(&path.join(".mathesis/collection-history.json"), history).unwrap();
+            commit(path);
+        }
+        let source_head = cmd(&["git", "rev-parse", "HEAD"], Some(&source)).unwrap();
+        let preview_head = cmd(&["git", "rev-parse", "HEAD"], Some(&preview)).unwrap();
+        let original = content::tracked_tree(&source).unwrap();
+        let original_worktree = content::source_inventory(&source).unwrap();
+        let expected =
+            content::tracked_tree(if existing_book { &source } else { &preview }).unwrap();
+        let attempts = temp.path().join("attempts");
+        let (authored, attempt) =
+            recovery_attempt(&source, &preview, &attempts, &source_head).unwrap();
+        assert_eq!(content::tracked_tree(&authored).unwrap(), expected);
+        assert_eq!(
+            cmd(&["git", "rev-parse", "HEAD"], Some(&authored)).unwrap(),
+            if existing_book {
+                source_head.clone()
+            } else {
+                preview_head
+            }
+        );
+        let scratch = attempt.path().to_path_buf();
+        drop(attempt);
+        assert!(!scratch.exists());
+        if existing_book {
+            assert!(recovery_attempt(&source, &preview, &attempts, &"f".repeat(40)).is_err());
+            atomic(
+                &source.join("untracked-owner-note.txt"),
+                b"Keep the owner's work",
+            )
+            .unwrap();
+            let dirty = content::source_inventory(&source).unwrap();
+            assert!(recovery_attempt(&source, &preview, &attempts, &source_head).is_err());
+            assert_eq!(content::source_inventory(&source).unwrap(), dirty);
+            fs::remove_file(source.join("untracked-owner-note.txt")).unwrap();
+            assert_eq!(fs::read_dir(&attempts).unwrap().count(), 0);
+        }
+        assert_eq!(content::tracked_tree(&source).unwrap(), original);
+        assert_eq!(
+            content::source_inventory(&source).unwrap(),
+            original_worktree
+        );
+    }
+}
+
 struct Fixture {
     _temp: tempfile::TempDir,
     root: PathBuf,
@@ -418,6 +483,7 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
     let pack = fs::read(data.join("bala-sources.tar.gz")).unwrap();
     assert_eq!(sha(&pack), state["source_archive_sha256"]);
     let before = content::tracked_tree(&original_source).unwrap();
+    let original_worktree = content::source_inventory(&original_source).unwrap();
     assert_eq!(
         cmd(&["git", "rev-parse", "HEAD^{tree}"], Some(&original_source)).unwrap(),
         "eef54429349099281d047fa6d679075afba7f122"
@@ -596,6 +662,118 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         ]),
     };
     let original_state = state.clone();
+    // Exercise the ordinary caller, including the original frozen packet. That
+    // packet deliberately has no book/history: it is mathematical input, not
+    // the immutable Git base used to retain omitted publication originals.
+    let workspace = temp.path().join("ordinary-materials");
+    let folder = workspace.join(format!(
+        "job-{}",
+        digest(&json!({"work":state["identity"]["paper"]["id"],"version":state["identity"]["paper"]["version"]}))
+    ));
+    let ordinary_source = folder.join("papers").join(work);
+    authored_copy(
+        &original_source,
+        &ordinary_source,
+        s(&state["publication_base"]),
+    )
+    .unwrap();
+    run_git(
+        &ordinary_source,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            &format!(
+                "https://github.com/{}.git",
+                s(&state["identity"]["paper"]["repository"])
+            ),
+        ],
+    )
+    .unwrap();
+    let ordinary_worktree = content::source_inventory(&ordinary_source).unwrap();
+    let ordinary_production = workspace
+        .join("templates")
+        .join(s(&config["template_commit"]));
+    authored_copy(
+        &production,
+        &ordinary_production,
+        s(&config["template_commit"]),
+    )
+    .unwrap();
+    run_git(
+        &ordinary_production,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/mathesis-papers/paper-template.git",
+        ],
+    )
+    .unwrap();
+    atomic(
+        &root.join("skills/mathesis-paper-production/SKILL.md"),
+        &fs::read(source_root.join("skills/mathesis-paper-production/SKILL.md")).unwrap(),
+    )
+    .unwrap();
+    let (ordinary_authored, ordinary_run, ordinary_env, ordinary_head, ordinary_attempt) =
+        super::super::prepare(
+            &root,
+            &workspace,
+            &paper["work"],
+            &config,
+            Some(&state),
+            Some(&stage),
+        )
+        .unwrap();
+    assert_eq!(ordinary_head, state["publication_base"]);
+    assert_eq!(
+        ordinary_env["source_repository_path"],
+        json!(ordinary_source)
+    );
+    assert!(!Path::new(s(&ordinary_env["input_projection_path"]))
+        .join(".mathesis/book.json")
+        .exists());
+    assert!(!Path::new(s(&ordinary_env["input_projection_path"]))
+        .join(".mathesis/collection-history.json")
+        .exists());
+    super::super::restore_sources(
+        &mut Ledger::new(&mut api, "production-state").unwrap(),
+        &state,
+        &ordinary_authored,
+        &ordinary_run,
+    )
+    .expect("ordinary preparation must preserve exact omitted Git originals before import");
+    let ordinary_adaptation = read(&ordinary_run.join("source-template-adaptation.json")).unwrap();
+    assert_eq!(
+        ordinary_adaptation["retained_originals"][".mathesis/collection-history.json"]["sha256"],
+        sha(&before[".mathesis/collection-history.json"].0)
+    );
+    api.fail_book_read_once = false;
+    super::super::stage_book_rebase(
+        &root,
+        &state,
+        &ordinary_authored,
+        &ordinary_run,
+        &mut api,
+        Some(&stage),
+    )
+    .unwrap();
+    let ordinary_request = restore_request(&state, &ordinary_authored, &ordinary_run).unwrap();
+    let ordinary_transition = material("resume_source_restore", ordinary_request).unwrap();
+    assert_eq!(ordinary_transition["changed"], true);
+    assert_eq!(ordinary_transition["state"]["phase"], "sources_saved");
+    assert_eq!(content::tracked_tree(&ordinary_source).unwrap(), before);
+    assert_eq!(
+        content::source_inventory(&ordinary_source).unwrap(),
+        ordinary_worktree
+    );
+    assert_eq!(
+        content::source_inventory(&original_source).unwrap(),
+        original_worktree
+    );
+    assert_eq!(state, original_state);
+    drop(ordinary_attempt);
+    api.fail_book_read_once = true;
     super::super::restore_sources(
         &mut Ledger::new(&mut api, "production-state").unwrap(),
         &state,

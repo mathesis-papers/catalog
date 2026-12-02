@@ -89,6 +89,12 @@ and provider limits may further constrain concurrency. Before a new agent is
 created, both workspace records must resolve to distinct active sandboxes.
 Recovery uses this same fence without
 replacing the original request, workspace, operation, body or idempotency key.
+Saved recovery of an existing book seeds its disposable authored copy from the
+exact held original Git revision. The frozen input packet still defines the
+original authoring identity; a preview generated from that packet cannot replace
+the book's tracked originals or publication history. Collection-to-book recovery
+continues to seed from the admitted converted preview. Dirty original checkouts
+and changed source revisions remain refused before import.
 Existing admitted tasks
 keep their original model and operation; model changes apply to new admissions.
 Host rendering and publishing remain serialized. Finished
