@@ -255,6 +255,29 @@ published matching image rather than rebuilding or editing upstream. Its
 source archive and that exact image. Each recovery ID runs once. Another build
 failure remains parked; it never asks CMA to regenerate completed mathematics.
 
+Before entering that image, the publisher's Rust `hosted-materials prepare-runtime`
+reuses the exact selected template's admitted native Mathesis helper. It records
+the helper's source identity and executable SHA-256 against the envelope, original
+source inventory and renderer digest. The existing container mounts only that
+executable read-only and disables native bootstrap. Before `paper front`, the
+Rust build entry checks those bindings and executes both the selected-template
+and paper launchers inside the actual renderer. A missing loader or incompatible
+ABI is therefore an explicit preflight failure. Both runtime receipts enter the
+existing private QA evidence; host execution alone is not container validation.
+No renderer input, upstream template or image is changed by this adaptation.
+When saved-source import installs a native layer into an older book, the ready
+boundary derives its control argv again from the restored book and selected
+template before binding the runtime receipt. The original authoring identity
+and source-restore marker retain their exact values.
+
+The `2026-12-02-bala-host-native-runtime` saved-build recovery applies only to
+original job `82f8e60db628e64bcf325401613d906da35ca229ae8202202eb0981776e9546b`,
+its original `d001e411…` source archive and the unchanged `bfd5d789…` image.
+It uses the existing one-shot `resume_build` contract after the original
+source-restore capability was consumed. Previous build history, source-restore
+marker and failed QA receipts remain intact; this authorizes fresh full host QA,
+not another source restoration or model authoring attempt.
+
 Host QA failures retain the exact failed command, exit code and bounded final
 output in the existing job checkpoint. Publication failures name their own
 stage while preserving the successful build receipt. The private ledger keeps

@@ -758,10 +758,97 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         Some(&stage),
     )
     .unwrap();
-    let ordinary_request = restore_request(&state, &ordinary_authored, &ordinary_run).unwrap();
-    let ordinary_transition = material("resume_source_restore", ordinary_request).unwrap();
-    assert_eq!(ordinary_transition["changed"], true);
-    assert_eq!(ordinary_transition["state"]["phase"], "sources_saved");
+    let ordinary_admitted = admit_restore(&state, &ordinary_authored, &ordinary_run).unwrap();
+    assert_eq!(ordinary_admitted["phase"], "sources_saved");
+    let ordinary_recovery = ordinary_admitted["source_restore_recovery"].clone();
+    let ordinary_ready = super::super::ready_source(
+        &workspace,
+        &ordinary_admitted,
+        super::super::PreparedSource {
+            repo: ordinary_authored.clone(),
+            run: ordinary_run.clone(),
+            attempt: ordinary_attempt,
+        },
+        Some(&stage),
+    )
+    .unwrap();
+    assert_eq!(ordinary_ready["state"], "ready_for_host_qa");
+    let ready_envelope = read(&ordinary_run.join("envelope.json")).unwrap();
+    assert_eq!(
+        ready_envelope["identity"]["template_commit"],
+        controls["template_commit"]
+    );
+    assert_eq!(ready_envelope["hosted_job"]["identity"], state["identity"]);
+    assert_ne!(
+        ordinary_env["paper_control"], ready_envelope["paper_control"],
+        "legacy import installs the native paper launcher"
+    );
+    assert_eq!(
+        ready_envelope["paper_control"],
+        json!(content::paper_args_at(&ordinary_authored, &[], Some(&selected.template)).unwrap())
+    );
+    assert_eq!(
+        ready_envelope["paper_control"][0],
+        json!(ordinary_authored.join("docs/layer-mathesis/mathesis"))
+    );
+    let ready_sources = content::source_inventory(&ordinary_authored).unwrap();
+    let runtime = crate::material_runtime::prepare(&root, &ordinary_run)
+        .expect("actual ordinary Bala ready run must supply its already prepared native helper");
+    assert_eq!(runtime["identity"], ready_envelope["identity"]);
+    assert_eq!(
+        runtime["publisher_stage"],
+        ready_envelope["publisher_stage"]
+    );
+    assert_eq!(runtime["publisher_stage"]["identity"], state["identity"]);
+    assert_eq!(
+        runtime["publisher_stage"]["renderer_inputs"],
+        selected.binding["renderer_inputs"]
+    );
+    assert_eq!(
+        object(&runtime["publisher_stage"]["renderer_inputs"])
+            .unwrap()
+            .len(),
+        8
+    );
+    assert_eq!(
+        runtime["publisher_stage"]["source_restore_recovery_sha256"],
+        digest(&ordinary_recovery)
+    );
+    assert_eq!(runtime["source_inventory_sha256"], digest(&ready_sources));
+    let prepared_binary = PathBuf::from(
+        std::env::var_os("MATHESIS_LAYER_BIN").expect("prebuilt matching native helper"),
+    )
+    .canonicalize()
+    .unwrap();
+    assert_eq!(runtime["binary"], json!(prepared_binary));
+    assert_eq!(
+        runtime["binary_sha256"],
+        sha(&fs::read(&prepared_binary).unwrap())
+    );
+    assert_eq!(
+        runtime["runtime_identity"],
+        cmd(
+            &[prepared_binary.to_str().unwrap(), "runtime-identity"],
+            None
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        content::source_inventory(&ordinary_authored).unwrap(),
+        ready_sources
+    );
+    assert_eq!(
+        ordinary_admitted["source_restore_recovery"],
+        ordinary_recovery
+    );
+    assert_eq!(
+        read(&ordinary_run.join("envelope.json")).unwrap(),
+        ready_envelope
+    );
+    assert!(
+        !ordinary_run.join("native-runtime-check.json").exists(),
+        "host preparation is not actual container QA"
+    );
     assert_eq!(content::tracked_tree(&ordinary_source).unwrap(), before);
     assert_eq!(
         content::source_inventory(&ordinary_source).unwrap(),
@@ -772,7 +859,6 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         original_worktree
     );
     assert_eq!(state, original_state);
-    drop(ordinary_attempt);
     api.fail_book_read_once = true;
     super::super::restore_sources(
         &mut Ledger::new(&mut api, "production-state").unwrap(),

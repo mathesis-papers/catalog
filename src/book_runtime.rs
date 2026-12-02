@@ -32,7 +32,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    fn binary(&mut self, template: &Path, revision: &str, repo: &str) -> Result<&Path> {
+    pub(crate) fn binary(&mut self, template: &Path, revision: &str, repo: &str) -> Result<&Path> {
         if self.resolved.is_none() {
             let launcher = template.join("docs/layer-mathesis/mathesis");
             let identity = execute(

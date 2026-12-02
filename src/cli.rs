@@ -2,7 +2,7 @@ use crate::{
     common::*,
     content, curation,
     github::{Github, Http, Ledger},
-    hosted, material_evidence, paper_pipeline,
+    hosted, material_evidence, material_runtime, paper_pipeline,
     provider::{self, Cma, Provider},
     publisher,
 };
@@ -940,6 +940,15 @@ fn hosted_cli(a: &Args) -> Result<()> {
     let workspace = a.path("workspace")?;
     fs::create_dir_all(&workspace)?;
     let action = a.action()?;
+    if action == "prepare-runtime" {
+        let run = a.path("run")?;
+        let runtime = material_runtime::prepare(&root, &run).inspect_err(|e| {
+            if let Err(capture) = content::record_failure(&run, "native runtime preparation", e) {
+                eprintln!("could not checkpoint native runtime preparation failure: {capture}");
+            }
+        })?;
+        return print(&runtime);
+    }
     if action == "plan" {
         return print(
             &json!({"schema":"mathesis.hosted-material-plan.v1","candidates":hosted::candidate_works(&root)?.iter().map(|w|json!({"work":w["work"],"version":w["current_version"]})).collect::<Vec<_>>(),"provider_calls":0}),
@@ -964,11 +973,22 @@ fn hosted_cli(a: &Args) -> Result<()> {
     let result = if matches!(action, "build" | "evidence") {
         let run = a.path("run")?;
         let env = read(&run.join("envelope.json"))?;
-        let result = content::validate_run(
-            Path::new(s(&env["repository_path"])),
-            &run,
-            action == "build",
-        );
+        let runtime = if action == "build" {
+            material_runtime::verify(&run).map(|_| ()).inspect_err(|e| {
+                if let Err(capture) = content::record_failure(&run, "native runtime preflight", e) {
+                    eprintln!("could not checkpoint native runtime failure: {capture}");
+                }
+            })
+        } else {
+            Ok(())
+        };
+        let result = runtime.and_then(|()| {
+            content::validate_run(
+                Path::new(s(&env["repository_path"])),
+                &run,
+                action == "build",
+            )
+        });
         if let Err(e) = &result {
             if action == "build"
                 && !read(&run.join("checkpoint.json")).unwrap_or(Value::Null)["last_failure"]
