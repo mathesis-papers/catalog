@@ -316,6 +316,15 @@ fn ready_source(
 ) -> Result<Value> {
     let PreparedSource { repo, run, attempt } = prepared;
     let mut envelope = read(&run.join("envelope.json"))?;
+    // Saved-source import can install the admitted native layer into a legacy
+    // book. Its earlier preparation selected the external template launcher.
+    // Project the actual post-import control before binding host QA to this run.
+    let control = content::paper_args_at(
+        &repo,
+        &[],
+        envelope["template_path"].as_str().map(Path::new),
+    )?;
+    envelope["paper_control"] = json!(control);
     envelope["hosted_job"] = material_evidence::job_binding(state);
     write(&run.join("envelope.json"), &envelope)?;
     write(

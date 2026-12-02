@@ -265,6 +265,10 @@ and paper launchers inside the actual renderer. A missing loader or incompatible
 ABI is therefore an explicit preflight failure. Both runtime receipts enter the
 existing private QA evidence; host execution alone is not container validation.
 No renderer input, upstream template or image is changed by this adaptation.
+When saved-source import installs a native layer into an older book, the ready
+boundary derives its control argv again from the restored book and selected
+template before binding the runtime receipt. The original authoring identity
+and source-restore marker retain their exact values.
 
 The `2026-12-02-bala-host-native-runtime` saved-build recovery applies only to
 original job `82f8e60db628e64bcf325401613d906da35ca229ae8202202eb0981776e9546b`,
