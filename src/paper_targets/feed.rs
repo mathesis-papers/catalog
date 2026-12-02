@@ -78,6 +78,16 @@ impl<'a> Feed<'a> {
                         "referenced repository location differs from its target",
                     )?;
                     used.insert(key);
+                } else {
+                    let name = s(&row["repository_url"])
+                        .strip_prefix("https://github.com/")
+                        .filter(|name| repository(name))
+                        .ok_or_else(|| Error::Invalid("invalid v2 target repository".into()))?;
+                    ensure(
+                        !s(&row["id"]).is_empty()
+                            && row["identity"] == format!("{name}/{}", s(&row["id"])),
+                        "repository location reference required for migrated target",
+                    )?;
                 }
             } else {
                 ensure(
@@ -234,7 +244,14 @@ mod tests {
             row["repository_location_ref"] = json!(key);
         }
         Feed::new(&framed).unwrap();
-        for mutation in ["digest", "missing", "mixed", "mismatch", "unreferenced"] {
+        for mutation in [
+            "digest",
+            "missing",
+            "mixed",
+            "mismatch",
+            "unreferenced",
+            "omitted",
+        ] {
             let mut invalid = framed.clone();
             match mutation {
                 "digest" => {
@@ -249,6 +266,14 @@ mod tests {
                     let another = json!({"another":"unused"});
                     let unused_key = compact_digest(&another);
                     invalid["repository_locations"][unused_key] = another;
+                }
+                "omitted" => {
+                    for row in invalid["targets"].as_array_mut().unwrap() {
+                        row.as_object_mut()
+                            .unwrap()
+                            .remove("repository_location_ref");
+                    }
+                    invalid["repository_locations"] = json!({});
                 }
                 _ => unreachable!(),
             }
