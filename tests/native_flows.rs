@@ -3516,7 +3516,11 @@ for lang in ['en', 'zh']:
             &template,
             &saved,
             "chen-chen-step-m-eulerian-parity-positivity",
-            "chen-chen-step-m-eulerian-parity-positivity"
+            mathesis_catalog_control::registration::AliasNavigation {
+                aliases: &[json!("chen-chen-step-m-eulerian-parity-positivity")],
+                provider_id: None,
+                lookup: &mut |_| panic!("legacy pair needs no extra alias navigation"),
+            },
         )
         .is_err());
         assert_eq!(git.files, unchanged);
