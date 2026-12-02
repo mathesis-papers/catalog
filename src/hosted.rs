@@ -1188,6 +1188,7 @@ pub fn checked_control_rebase(
         .nth(1)
         .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
     let mut controls = crate::collection::deployment_files();
+    crate::control_pin::Retention::default().preserve(api, repo, remote, &mut controls)?;
     let names: BTreeSet<_> = original
         .keys()
         .chain(remote.entries.keys())

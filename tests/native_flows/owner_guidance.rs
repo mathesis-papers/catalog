@@ -82,6 +82,70 @@ struct Replay {
     repo: String,
     api: HistoryGit,
 }
+
+#[test]
+fn pages_client_evidence_failure_precedes_paper_metadata_pages_and_ref_mutations() {
+    struct UnavailableCatalog {
+        inner: HistoryGit,
+        attempted: bool,
+        writes: usize,
+    }
+    impl Api for UnavailableCatalog {
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            body: Option<&Value>,
+            absent: bool,
+        ) -> Result<Option<Value>> {
+            if method != "GET" {
+                self.writes += 1;
+            }
+            if path.starts_with("/repos/mathesis-papers/catalog/git/commits/") {
+                self.attempted = true;
+                return Err(Error::Retryable(
+                    "captured immutable catalog read outage".into(),
+                ));
+            }
+            self.inner.call(method, path, body, absent)
+        }
+        fn repo(&mut self, name: &str, absent: bool) -> Result<Option<Value>> {
+            self.inner.repo(name, absent)
+        }
+        fn state(&mut self, name: &str) -> Result<State> {
+            self.inner.state(name)
+        }
+        fn blob(&mut self, name: &str, entry: &Value) -> Result<Vec<u8>> {
+            self.inner.blob(name, entry)
+        }
+    }
+    let replay = Replay::new(&capture()["mccormack"]);
+    let root = replay.stage.join("papers").join(&replay.repo);
+    let lock = mathesis_catalog_control::control_pin::LOCK;
+    atomic(&root.join(lock), &collection::deployment_files()[lock]).unwrap();
+    write(
+        &replay.stage.join("seal.json"),
+        &publisher::seal_files(&replay.stage).unwrap(),
+    )
+    .unwrap();
+    let before = replay.api.git.files.clone();
+    let mut api = UnavailableCatalog {
+        inner: replay.api,
+        attempted: false,
+        writes: 0,
+    };
+    let result = publisher::apply(&mut api, &replay.source, &replay.stage, &mut json!({}));
+    assert!(
+        matches!(result,Err(Error::Retryable(ref reason)) if reason=="captured immutable catalog read outage")
+    );
+    assert!(api.attempted);
+    assert_eq!(
+        api.writes, 0,
+        "no repository metadata, Pages or Git mutation is attempted"
+    );
+    assert_eq!(api.inner.git.files, before);
+}
+
 impl Replay {
     fn new(row: &Value) -> Self {
         let temp = tempfile::tempdir().unwrap();

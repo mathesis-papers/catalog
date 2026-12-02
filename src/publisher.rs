@@ -462,7 +462,7 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
         .collect();
     write(
         &stage.join("plan.json"),
-        &json!({"original_mapping":mapping,"mapping":planned,"new_works":new,"collection_works":collected,"allow_list":allowed,"config":config}),
+        &json!({"publisher_revision":env!("MATHESIS_CATALOG_CONTROL_REVISION"),"original_mapping":mapping,"mapping":planned,"new_works":new,"collection_works":collected,"allow_list":allowed,"config":config}),
     )?;
     let accepted = read(&snapshot.join("raw/papers.json"))?;
     let mut details = BTreeMap::new();
@@ -890,6 +890,7 @@ fn merge_book_guidance(
 
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
     let mut native_runtime = crate::book_runtime::Runtime::default();
+    let mut pages_control = crate::control_pin::Retention::default();
     let source_reader = Http::new()?.paper_source_reader()?;
     ensure(
         read(&stage.join("seal.json"))? == seal_files(stage)?,
@@ -1129,6 +1130,21 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 &mut native_runtime,
             )?);
         }
+        // Authenticate optional pin reuse during the read-only preflight, before
+        // metadata/Pages or Git changes. The sealed staged bytes stay intact.
+        let selected_pages_pin = if is_collection && entries.contains_key("paper.json") {
+            let path = confined(&stage.join("papers").join(repo), crate::control_pin::LOCK)?;
+            if path.is_file() {
+                let mut control =
+                    BTreeMap::from([(crate::control_pin::LOCK.into(), read_cap(&path, 4096)?)]);
+                pages_control.preserve(api, repo, &remote, &mut control)?;
+                control.remove(crate::control_pin::LOCK)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         // A custom hook/ownership conflict is resolved before any mutation to
         // this book, including metadata and Pages configuration.
         let projection = read(&output.join("papers").join(repo).join("paper.json"))?;
@@ -1180,6 +1196,9 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     }
                 }
                 carry_collection_history(api, repo, entries, &previous, &mut local, &mut modes)?;
+                if let Some(bytes) = selected_pages_pin {
+                    local.insert(crate::control_pin::LOCK.into(), bytes);
+                }
                 let version = serde_json::from_slice::<Value>(&local["paper.json"])?["work"]
                     ["current_version"]
                     .clone();
