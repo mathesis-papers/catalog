@@ -1778,9 +1778,9 @@ pub fn readback(
         )?;
     }
     for visual in arr(&current["visualizations"]) {
-        crate::publisher::media_url(base, s(&visual["url"]))?;
+        crate::publisher::media_url(observed_base, s(&visual["url"]))?;
         ensure(
-            String::from_utf8_lossy(&http.fetch(s(&visual["url"]), 8 * 1024 * 1024)?)
+            String::from_utf8_lossy(&http.fetch(&navigate(s(&visual["url"]))?, 8 * 1024 * 1024)?)
                 .to_lowercase()
                 .contains("<html"),
             "visual readback failed",
@@ -2051,6 +2051,62 @@ mod publication_template_tests {
         let mut ledger = Ledger::new(git, "production-state").unwrap();
         ledger.get(KEY).unwrap();
         ledger
+    }
+
+    #[test]
+    fn migrated_material_readback_uses_current_visual_and_preserves_original_manifest() {
+        for projected in [false, true] {
+            let (mut git, mut public, mut state) = fixture("published");
+            state["build_receipt"]["source_template_adaptation"] = Value::Null;
+            state["material_repository_location"] =
+                json!({"current_repository":"mathesis-papers/current"});
+            state["visualization"]["decision"] = json!("built");
+            let old_base = format!("{SITE}/fixture/");
+            let current_base = format!("{SITE}/current/");
+            state["expected_manifest"]["repository_url"] =
+                json!("https://github.com/mathesis-papers/fixture");
+            state["expected_manifest"]["visualizations"] =
+                json!([{"url":format!("{old_base}viz/example/")}]);
+            let original = state.clone();
+            let manifest = if projected {
+                crate::collection::relocate_materials(
+                    &state["expected_manifest"],
+                    "fixture",
+                    "current",
+                )
+                .unwrap()
+            } else {
+                state["expected_manifest"].clone()
+            };
+            let mut responses = BTreeMap::new();
+            for (url, bytes) in std::mem::take(&mut public.responses) {
+                if let Some(path) = url.strip_prefix(&old_base) {
+                    responses.insert(format!("{current_base}{path}"), bytes);
+                } else {
+                    responses.insert(
+                        url.replace(
+                            "/repos/mathesis-papers/fixture/",
+                            "/repos/mathesis-papers/current/",
+                        ),
+                        bytes,
+                    );
+                }
+            }
+            responses.insert(
+                format!("{current_base}mathesis-materials.json"),
+                packed(&manifest),
+            );
+            responses.insert(
+                format!("{current_base}viz/example/"),
+                b"<html>Visual rendering</html>".to_vec(),
+            );
+            public.responses = responses;
+            git.job = state.clone();
+            // Older template receipts still require public products; the original
+            // saved manifest and Pages evidence remain byte-identical.
+            assert!(readback(&mut ledger(&mut git), &mut state, &public).unwrap());
+            assert_eq!(state, original);
+        }
     }
 
     fn advance_publisher(git: &mut Git) {
