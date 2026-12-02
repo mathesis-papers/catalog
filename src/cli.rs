@@ -118,11 +118,19 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     match command.as_str() {
         "lean4human-delivery" => {
             let root = args.root()?;
-            let state = args.path("state-dir")?;
             match args.action()? {
+                "reconcile" => {
+                    ensure(args.flag("apply"), "reconcile requires --apply")?;
+                    print(&crate::lean4human_delivery::reconcile(
+                        &root,
+                        &args.path("factory-stage")?,
+                        args.get("service-id")?,
+                        args.get("connection-id")?,
+                    )?)
+                }
                 "prepare" => print(&crate::lean4human_delivery::prepare(
                     &root,
-                    &state,
+                    &args.path("state-dir")?,
                     args.get("identity")?,
                     args.get("service-id")?,
                     args.get("connection-id")?,
@@ -135,13 +143,13 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     )?;
                     print(&crate::lean4human_delivery::run(
                         &root,
-                        &state,
+                        &args.path("state-dir")?,
                         args.get("key")?,
                         apply,
                     )?)
                 }
                 _ => Err(Error::Invalid(
-                    "lean4human-delivery action must be prepare/status/resume".into(),
+                    "lean4human-delivery action must be prepare/status/resume/reconcile".into(),
                 )),
             }
         }

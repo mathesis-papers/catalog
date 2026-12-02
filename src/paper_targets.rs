@@ -134,8 +134,8 @@ fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u
 /// Form one exportable source packet from the independently checked catalog row.
 /// The exact current registry, source member, target and original native packets
 /// must remain available and retain their admitted content digests.
-pub(crate) fn delivery_packet(root: &Path, identity: &str) -> Result<Value> {
-    let feed = read(&root.join(FEED))?;
+pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Result<Value> {
+    let feed = read(&catalog.join(FEED))?;
     ensure(
         feed["schema"] == "mathesis.paper-targets-index.v1",
         "invalid target feed",
@@ -150,7 +150,7 @@ pub(crate) fn delivery_packet(root: &Path, identity: &str) -> Result<Value> {
         row["state"] == "ready" && arr(&row["proofs"]).is_empty(),
         "source target must currently await proof",
     )?;
-    let works = read(&root.join("works.json"))?;
+    let works = read(&catalog.join("works.json"))?;
     let matching: Vec<_> = arr(&works["works"])
         .iter()
         .filter(|work| work["work"] == row["work"])

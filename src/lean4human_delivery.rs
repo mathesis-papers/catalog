@@ -1,5 +1,9 @@
 //! Immutable external delivery, owned by Mathesis Catalog. Separate from publication.
-use crate::{common::*, github::Http, paper_targets};
+use crate::{
+    common::*,
+    github::{Github, Http, Ledger},
+    paper_targets,
+};
 use fs2::FileExt;
 use serde_json::{json, Value};
 use std::{fs, path::Path};
@@ -68,7 +72,7 @@ pub fn prepare(
 ) -> Result<Value> {
     uuid(service_id)?;
     uuid(connection_id)?;
-    let packet = paper_targets::delivery_packet(root, identity)?;
+    let packet = paper_targets::delivery_packet(root, root, identity)?;
     let external_key = key(&packet)?;
     let bytes = serde_json::to_vec(&packet)?;
     ensure(
@@ -114,8 +118,8 @@ fn validate_state(state: &Value, external_key: &str, bytes: &[u8]) -> Result<()>
     uuid(s(&state["connectionId"]))
 }
 
-fn current_source(root: &Path, state: &Value) -> Result<()> {
-    let packet = paper_targets::delivery_packet(root, s(&state["identity"]["claimId"]))?;
+fn current_source(root: &Path, catalog: &Path, state: &Value) -> Result<()> {
+    let packet = paper_targets::delivery_packet(root, catalog, s(&state["identity"]["claimId"]))?;
     ensure(
         key(&packet)? == state["externalKey"]
             && sha(&serde_json::to_vec(&packet)?) == state["requestDigest"],
@@ -160,7 +164,7 @@ impl Receiver for NyxId {
     }
 }
 
-fn observe(directory: &Path, state: &mut Value, bytes: &[u8], packet: &Value) -> Result<()> {
+fn observe(state: &mut Value, bytes: &[u8], packet: &Value) -> Result<()> {
     let receipt: Value = serde_json::from_slice(bytes)?;
     ensure(
         receipt["externalKey"] == state["externalKey"]
@@ -223,12 +227,6 @@ fn observe(directory: &Path, state: &mut Value, bytes: &[u8], packet: &Value) ->
     // Keep delivery status distinct from verification or library integration. The
     // consumer must independently validate receipts before assigning Mathesis credit.
     let response_digest = sha(bytes);
-    let history = directory
-        .join("receipts")
-        .join(format!("{response_digest}.json"));
-    if !history.exists() {
-        atomic(&history, bytes)?;
-    }
     state["status"] = json!("accepted");
     state["receiptDigest"] = json!(response_digest);
     state["receipt"] = receipt;
@@ -238,20 +236,19 @@ fn observe(directory: &Path, state: &mut Value, bytes: &[u8], packet: &Value) ->
 
 fn sync(
     receiver: &dyn Receiver,
-    directory: &Path,
     mut state: Value,
     bytes: &[u8],
     allow_submit: bool,
     allow_recover: bool,
+    checkpoint: &mut dyn FnMut(&Value, Option<&[u8]>) -> Result<()>,
 ) -> Result<Value> {
     let packet: Value = serde_json::from_slice(bytes)?;
-    let saved = directory.join("state.json");
     let read = receiver.call("GET", &state, false, None)?;
     let receipt = match read {
         Some(receipt) => receipt,
         None if allow_submit && state.get("receipt").is_none() => {
             state["status"] = json!("delivery_unknown");
-            write(&saved, &state)?;
+            checkpoint(&state, None)?;
             receiver
                 .call("PUT", &state, false, Some(bytes))?
                 .ok_or_else(|| Error::Uncertain("delivery acceptance response absent".into()))?
@@ -263,19 +260,31 @@ fn sync(
         }
         None => return Ok(state),
     };
-    observe(directory, &mut state, &receipt, &packet)?;
-    write(&saved, &state)?;
+    observe(&mut state, &receipt, &packet)?;
+    checkpoint(&state, Some(&receipt))?;
     if allow_recover && state["receipt"]["problem"]["stage"] != "ready" {
         state["recoveryPending"] = json!(true);
-        write(&saved, &state)?;
+        checkpoint(&state, None)?;
         let receipt = receiver
             .call("POST", &state, true, None)?
             .ok_or_else(|| Error::Uncertain("recovery response absent".into()))?;
-        observe(directory, &mut state, &receipt, &packet)?;
+        observe(&mut state, &receipt, &packet)?;
         state["recoveryPending"] = json!(false);
-        write(&saved, &state)?;
+        checkpoint(&state, Some(&receipt))?;
     }
     Ok(state)
+}
+
+fn local_checkpoint(directory: &Path, state: &Value, receipt: Option<&[u8]>) -> Result<()> {
+    if let Some(bytes) = receipt {
+        let history = directory
+            .join("receipts")
+            .join(format!("{}.json", sha(bytes)));
+        if !history.exists() {
+            atomic(&history, bytes)?;
+        }
+    }
+    write(&directory.join("state.json"), state)
 }
 
 pub fn run(root: &Path, directory: &Path, external_key: &str, apply: bool) -> Result<Value> {
@@ -289,7 +298,7 @@ pub fn run(root: &Path, directory: &Path, external_key: &str, apply: bool) -> Re
     let state = read(&directory.join("state.json"))?;
     validate_state(&state, external_key, &bytes)?;
     if apply {
-        current_source(root, &state)?;
+        current_source(root, root, &state)?;
     }
     let token = std::env::var("MATHESIS_LEAN4HUMAN_NYXID_TOKEN")
         .map_err(|_| Error::Dependency("configured Lean4Human NyxID credential required".into()))?;
@@ -299,12 +308,165 @@ pub fn run(root: &Path, directory: &Path, external_key: &str, apply: bool) -> Re
             http: Http::new()?,
             token,
         },
-        &directory,
         state,
         &bytes,
         apply,
         apply,
+        &mut |state, receipt| local_checkpoint(&directory, state, receipt),
     )
+}
+
+/// The hourly publisher invokes this consumer after a checked public stage.
+/// Its checkpoint namespace is independent of paid material jobs and survives
+/// runner replacement, with the original immutable bytes stored before effects.
+pub fn reconcile(
+    root: &Path,
+    stage: &Path,
+    service_id: &str,
+    connection_id: &str,
+) -> Result<Value> {
+    uuid(service_id)?;
+    uuid(connection_id)?;
+    ensure(
+        read(&stage.join("seal.json"))? == crate::publisher::seal_files(stage)?,
+        "staged catalog changed after checking",
+    )?;
+    let catalog = stage.join("output/catalog");
+    let feed = read(&catalog.join(paper_targets::FEED))?;
+    ensure(
+        feed["schema"] == "mathesis.paper-targets-index.v1",
+        "invalid staged target feed",
+    )?;
+    let token = std::env::var("MATHESIS_LEAN4HUMAN_NYXID_TOKEN")
+        .map_err(|_| Error::Dependency("configured Lean4Human NyxID credential required".into()))?;
+    ensure(!token.is_empty(), "missing Lean4Human NyxID credential")?;
+    let receiver = NyxId {
+        http: Http::new()?,
+        token,
+    };
+    let mut api = Github::environment()?;
+    let mut ledger = Ledger::new(&mut api, "production-state")?;
+    let snapshot = ledger.api.state("production-state")?;
+    let mut saved_claims = std::collections::BTreeSet::new();
+    let mut saved_keys = std::collections::BTreeSet::new();
+    let mut saved = Vec::new();
+    for path in snapshot.entries.keys() {
+        if let Some(key) = path
+            .strip_prefix("lean4human/")
+            .and_then(|path| path.strip_suffix("/state.json"))
+        {
+            ensure(
+                matches(r"^[0-9a-f]{64}$", key),
+                "invalid durable delivery checkpoint path",
+            )?;
+            let state: Value = serde_json::from_slice(
+                &ledger
+                    .api
+                    .blob("production-state", &snapshot.entries[path])?,
+            )?;
+            saved_keys.insert(key.to_owned());
+            saved_claims.insert(s(&state["identity"]["claimId"]).to_owned());
+            saved.push((s(&state["observedAt"]).to_owned(), key.to_owned()));
+        }
+    }
+    saved.sort();
+    let mut summaries = Vec::new();
+    // Bound observations by oldest observed time so one waiting publication
+    // cannot permanently starve the others. Missing/withdrawn sources are
+    // read back without extending their public provisioning.
+    for (_, key) in saved.into_iter().take(10) {
+        let state_path = format!("lean4human/{key}/state.json");
+        let request_path = format!("lean4human/{key}/request.json");
+        let state: Value = serde_json::from_slice(
+            &ledger
+                .get_bytes(&state_path)?
+                .ok_or_else(|| Error::Conflict("delivery checkpoint disappeared".into()))?,
+        )?;
+        let bytes = ledger
+            .get_bytes(&request_path)?
+            .ok_or_else(|| Error::Invalid("immutable delivery request missing".into()))?;
+        validate_state(&state, &key, &bytes)?;
+        ensure(
+            state["serviceId"] == service_id && state["connectionId"] == connection_id,
+            "saved delivery belongs to another configured NyxID connection",
+        )?;
+        let source_current = current_source(root, &catalog, &state).is_ok();
+        let mut state = state;
+        state["sourceCurrent"] = json!(source_current);
+        state["observedAt"] = json!(now());
+        ledger.put_lean4human(&state, Default::default())?;
+        let observed = sync(
+            &receiver,
+            state,
+            &bytes,
+            source_current,
+            source_current,
+            &mut |state, response| durable_checkpoint(&mut ledger, &key, state, response),
+        )?;
+        summaries.push(json!({"externalKey":key,"sourceCurrent":source_current,"status":observed["status"],"problemStage":observed["receipt"]["problem"]["stage"]}));
+    }
+    // One new unaliased exact target per publisher run. Canonical shared
+    // request aliases retain their present action until shared-credit cutover.
+    for row in arr(&feed["targets"]) {
+        if row["state"] != "ready"
+            || !arr(&row["proofs"]).is_empty()
+            || !row["request_alias"].is_null()
+        {
+            continue;
+        }
+        let identity = s(&row["identity"]);
+        if saved_claims.contains(identity) {
+            continue;
+        }
+        let packet = paper_targets::delivery_packet(root, &catalog, identity)?;
+        let key = key(&packet)?;
+        if saved_keys.contains(&key) {
+            continue;
+        }
+        let bytes = serde_json::to_vec(&packet)?;
+        ensure(
+            bytes.len() <= MAX_PACKET,
+            "source delivery exceeds receiver body bound",
+        )?;
+        let state_path = format!("lean4human/{key}/state.json");
+        let request_path = format!("lean4human/{key}/request.json");
+        ensure(
+            ledger.get_bytes(&state_path)?.is_none() && ledger.get_bytes(&request_path)?.is_none(),
+            "delivery intent already exists; reconcile original",
+        )?;
+        let state = json!({"schema":SCHEMA,"externalKey":key,"requestDigest":sha(&bytes),"identity":packet["identity"],"serviceId":service_id,"connectionId":connection_id,"status":"awaiting_downstream","preparedAt":now(),"sourceCurrent":true});
+        ledger.put_lean4human(
+            &state,
+            [(request_path, bytes.clone())].into_iter().collect(),
+        )?;
+        let observed = sync(
+            &receiver,
+            state,
+            &bytes,
+            true,
+            true,
+            &mut |state, response| durable_checkpoint(&mut ledger, &key, state, response),
+        )?;
+        summaries.push(json!({"externalKey":key,"sourceCurrent":true,"status":observed["status"],"problemStage":observed["receipt"]["problem"]["stage"]}));
+        break;
+    }
+    Ok(json!({"schema":SCHEMA,"deliveries":summaries}))
+}
+
+fn durable_checkpoint(
+    ledger: &mut Ledger<'_>,
+    key: &str,
+    state: &Value,
+    response: Option<&[u8]>,
+) -> Result<()> {
+    let mut files = std::collections::BTreeMap::new();
+    if let Some(bytes) = response {
+        files.insert(
+            format!("lean4human/{key}/receipts/{}.json", sha(bytes)),
+            bytes.to_vec(),
+        );
+    }
+    ledger.put_lean4human(state, files)
 }
 
 #[cfg(test)]
@@ -356,11 +518,11 @@ mod tests {
         };
         assert!(sync(
             &first,
-            directory.path(),
             state.clone(),
             &request,
             true,
-            true
+            true,
+            &mut |state, bytes| local_checkpoint(directory.path(), state, bytes)
         )
         .is_err());
         state = read(&directory.path().join("state.json")).unwrap();
@@ -373,7 +535,10 @@ mod tests {
             ])),
             request: request.clone(),
         };
-        let state = sync(&retry, directory.path(), state, &request, true, true).unwrap();
+        let state = sync(&retry, state, &request, true, true, &mut |state, bytes| {
+            local_checkpoint(directory.path(), state, bytes)
+        })
+        .unwrap();
         assert_eq!(retry.calls.into_inner(), ["GET", "POST"]);
         assert_eq!(state["status"], "accepted");
         assert_eq!(state["receipt"], receipt);
@@ -388,25 +553,12 @@ mod tests {
         let packet = packet();
         let request = serde_json::to_vec(&packet).unwrap();
         let mut state = json!({"schema":SCHEMA,"externalKey":key(&packet).unwrap(),"identity":packet["identity"],"requestDigest":sha(&request),"status":"awaiting_downstream"});
-        let directory = tempfile::tempdir().unwrap();
         let mut receipt = accepted(&packet, &state);
         receipt["requestDigest"] = json!("changed");
-        assert!(observe(
-            directory.path(),
-            &mut state,
-            &serde_json::to_vec(&receipt).unwrap(),
-            &packet
-        )
-        .is_err());
+        assert!(observe(&mut state, &serde_json::to_vec(&receipt).unwrap(), &packet).is_err());
         receipt["requestDigest"] = state["requestDigest"].clone();
         receipt["problem"]["stage"] = json!("ready");
-        assert!(observe(
-            directory.path(),
-            &mut state,
-            &serde_json::to_vec(&receipt).unwrap(),
-            &packet
-        )
-        .is_err());
+        assert!(observe(&mut state, &serde_json::to_vec(&receipt).unwrap(), &packet).is_err());
         assert_eq!(state["status"], "awaiting_downstream");
     }
 }
