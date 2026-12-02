@@ -1,0 +1,267 @@
+use super::*;
+use crate::github::State;
+
+const OLD: &str = "old-paper";
+const NEW: &str = "10.5281-zenodo.100-a-useful-theorem";
+
+struct Fetcher(BTreeMap<String, Vec<u8>>);
+impl Fetch for Fetcher {
+    fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+        self.0
+            .get(url)
+            .cloned()
+            .ok_or_else(|| Error::Invalid(format!("uncaptured public URL: {url}")))
+    }
+}
+
+struct Git {
+    name: String,
+    files: BTreeMap<String, Vec<u8>>,
+    hub: BTreeMap<String, Vec<u8>>,
+    revision: String,
+    tree: String,
+    writes: usize,
+    lost_response: bool,
+    live_publisher: bool,
+    hub_built: bool,
+}
+
+impl Git {
+    fn info(&self) -> Value {
+        json!({"id":42,"name":self.name,"full_name":format!("{ORG}/{}",self.name),
+            "private":false,"archived":false,"default_branch":"main"})
+    }
+}
+impl Api for Git {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        _: bool,
+    ) -> Result<Option<Value>> {
+        if path.contains("/actions/workflows/publish.yml/runs?") {
+            return Ok(Some(json!({"total_count":u64::from(self.live_publisher)})));
+        }
+        if method == "GET" && path == "/repositories/42" {
+            return Ok(Some(self.info()));
+        }
+        if method == "GET" && path.ends_with("/pages/builds/latest") {
+            return Ok(Some(
+                json!({"status":if self.hub_built {"built"} else {"building"},"commit":"b".repeat(40)}),
+            ));
+        }
+        if method == "PATCH" && path == format!("/repos/{ORG}/{OLD}") {
+            assert_eq!(body.unwrap(), &json!({"name":NEW}));
+            self.writes += 1;
+            self.name = NEW.into();
+            if self.lost_response {
+                self.lost_response = false;
+                return Err(Error::Uncertain("lost rename response".into()));
+            }
+            return Ok(Some(self.info()));
+        }
+        Err(Error::Invalid(format!(
+            "uncaptured GitHub request: {method} {path}"
+        )))
+    }
+    fn repo(&mut self, name: &str, missing: bool) -> Result<Option<Value>> {
+        if name == self.name {
+            return Ok(Some(self.info()));
+        }
+        assert!(missing);
+        Ok(None)
+    }
+    fn state(&mut self, name: &str) -> Result<State> {
+        let hub = name == HUB;
+        let files = if hub {
+            &self.hub
+        } else {
+            assert_eq!(name, self.name);
+            &self.files
+        };
+        Ok(State {
+            branch: "main".into(),
+            parent: if hub {
+                "b".repeat(40)
+            } else {
+                self.revision.clone()
+            },
+            tree: self.tree.clone(),
+            entries: files
+                .iter()
+                .map(|(path, bytes)| {
+                    (
+                        path.clone(),
+                        json!({"path":path,"type":"blob","mode":"100644","sha":blob_sha(bytes)}),
+                    )
+                })
+                .collect(),
+        })
+    }
+    fn blob(&mut self, name: &str, entry: &Value) -> Result<Vec<u8>> {
+        let files = if name == HUB { &self.hub } else { &self.files };
+        Ok(files[s(&entry["path"])].clone())
+    }
+}
+
+fn fixture(root: &Path) -> (Git, Fetcher, Value) {
+    let pdf = b"frozen PDF".to_vec();
+    let source = b"frozen TeX".to_vec();
+    let work = json!({"work":"example","title":"A useful theorem","current_version":1,
+        "doi":"10.5281/zenodo.102","concept_doi":"10.5281/zenodo.100",
+        "authors":[{"name":"A. Researcher","affiliation":"Example University"}],"license":"CC-BY-4.0",
+        "pdf":{"bytes":pdf.len(),"sha256":sha(&pdf)},"source":{"bytes":source.len(),"sha256":sha(&source)}});
+    let record = json!({"id":102,"metadata":{"doi":work["doi"],"title":work["title"],"version":"1",
+        "creators":work["authors"],"license":{"id":"cc-by-4.0"},"relations":{"version":[{"parent":{"pid_value":"100"}}]}},
+        "files":[{"key":"paper.pdf","size":pdf.len()},{"key":"source.zip","size":source.len()}]});
+    let fetch = Fetcher(BTreeMap::from([
+        ("https://zenodo.org/api/records/102".into(), packed(&record)),
+        (
+            "https://zenodo.org/api/records/102/files/paper.pdf/content".into(),
+            pdf,
+        ),
+        (
+            "https://zenodo.org/api/records/102/files/source.zip/content".into(),
+            source,
+        ),
+    ]));
+    write(&root.join("repositories.json"), &json!({"example":OLD})).unwrap();
+    write(&root.join("works.json"), &json!({"works":[work.clone()]})).unwrap();
+    write(
+        &root.join("publisher.json"),
+        &json!({"repository_aliases":{}}),
+    )
+    .unwrap();
+    let git = Git {
+        name: OLD.into(),
+        files: BTreeMap::from([("paper.json".into(), packed(&json!({"work":work.clone()})))]),
+        hub: BTreeMap::new(),
+        revision: "a".repeat(40),
+        tree: "c".repeat(40),
+        writes: 0,
+        lost_response: false,
+        live_publisher: false,
+        hub_built: true,
+    };
+    (git, fetch, work)
+}
+
+fn staged(root: &Path, git: &mut Git, fetch: &Fetcher) -> (std::path::PathBuf, std::path::PathBuf) {
+    let path = root.join("migration.json");
+    prepare(root, &path, git, fetch).unwrap();
+    let output = root.join("aliases");
+    redirects(&path, &output, fetch).unwrap();
+    git.hub = files(&output, &[]).unwrap();
+    assert!(!git.hub.contains_key("404.html"));
+    (path, root.join("receipts.json"))
+}
+
+#[test]
+fn immutable_identity_rename_recovers_a_lost_response_without_another_write() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    git.lost_response = true;
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    assert_eq!(
+        read(&journal).unwrap()["rows"]["example"]["state"],
+        "intent"
+    );
+    assert_eq!(git.writes, 1);
+    let observed = apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(observed["state"], "renamed");
+    assert_eq!(observed["repository_id"], 42);
+    assert_eq!(observed["revision"], "a".repeat(40));
+    apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(git.writes, 1);
+    let result = controls(&path, &journal, temp.path(), &mut git).unwrap();
+    assert_eq!(result["mapping"]["example"], NEW);
+    assert_eq!(result["aliases"]["example"], json!([OLD]));
+}
+
+#[test]
+fn active_publisher_stale_source_and_missing_alias_build_all_prevent_a_write() {
+    for failure in [
+        "publisher",
+        "source",
+        "pages",
+        "alias",
+        "pdf",
+        "enrolled",
+        "doi",
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let (mut git, mut fetch, _) = fixture(temp.path());
+        let (path, journal) = staged(temp.path(), &mut git, &fetch);
+        match failure {
+            "publisher" => git.live_publisher = true,
+            "source" => git.revision = "d".repeat(40),
+            "pages" => git.hub_built = false,
+            "alias" => {
+                git.hub
+                    .insert(format!("{OLD}/index.html"), b"unrelated HTML".to_vec());
+            }
+            "pdf" => {
+                git.hub
+                    .insert(format!("{OLD}/paper.pdf"), b"different PDF".to_vec());
+            }
+            "enrolled" => {
+                git.files.insert(REGISTRY.into(), b"{}".to_vec());
+            }
+            "doi" => {
+                fetch.0.insert(
+                    "https://zenodo.org/api/records/102/files/source.zip/content".into(),
+                    b"changed source".to_vec(),
+                );
+            }
+            _ => unreachable!(),
+        }
+        assert!(
+            apply(&path, &journal, "example", &mut git, &fetch).is_err(),
+            "{failure}"
+        );
+        assert_eq!(git.writes, 0, "{failure}");
+    }
+}
+
+#[test]
+fn empty_enrolled_registry_still_requires_owner_admission_and_unknown_doi_stays_put() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, mut work) = fixture(temp.path());
+    git.files.insert(
+        REGISTRY.into(),
+        packed(&json!({"repository":format!("{ORG}/{OLD}"),"targets":{}})),
+    );
+    let plan = prepare(
+        temp.path(),
+        &temp.path().join("migration.json"),
+        &mut git,
+        &fetch,
+    )
+    .unwrap();
+    assert_eq!(
+        plan["rows"]["example"]["status"],
+        "owner_admission_required"
+    );
+    assert_eq!(plan["proposed_mapping"]["example"], OLD);
+    work["doi"] = Value::Null;
+    write(&temp.path().join("works.json"), &json!({"works":[work]})).unwrap();
+    assert!(prepare(
+        temp.path(),
+        &temp.path().join("migration.json"),
+        &mut git,
+        &fetch
+    )
+    .is_err());
+    let next = prepare(
+        temp.path(),
+        &temp.path().join("new-migration.json"),
+        &mut git,
+        &fetch,
+    )
+    .unwrap();
+    assert_eq!(next["rows"]["example"]["status"], "blocked");
+    assert_eq!(next["proposed_mapping"]["example"], OLD);
+    assert_eq!(git.writes, 0);
+}

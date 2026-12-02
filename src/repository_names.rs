@@ -1,0 +1,477 @@
+//! Owner-operated historical name migration. A rename changes navigation only.
+//! Provider IDs, Git history, source bytes and enrolled target origins survive.
+use crate::{
+    collection,
+    common::*,
+    doi::{self, Fetch},
+    github::{Api, ORG, SITE},
+    publisher,
+};
+use serde_json::{json, Value};
+use std::{collections::BTreeMap, fs, path::Path};
+
+const SCHEMA: &str = "mathesis.repository-name-migration.v1";
+const REGISTRY: &str = "lean/targets.json";
+const CONTINUITY: &str = "lean/repository-continuity.json";
+const HUB: &str = "mathesis-papers.github.io";
+const CAP: usize = 128 * 1024 * 1024;
+
+fn metadata(api: &mut dyn Api, name: &str) -> Result<Value> {
+    let info = api
+        .repo(name, false)?
+        .ok_or_else(|| Error::Invalid("missing paper repository".into()))?;
+    ensure(
+        info["full_name"] == format!("{ORG}/{name}")
+            && info["id"].as_u64().is_some_and(|id| id > 0)
+            && info["private"] == false
+            && info["archived"] == false
+            && info["default_branch"] == "main",
+        "migration requires the exact public active paper repository",
+    )?;
+    Ok(info)
+}
+
+fn checked_blob(
+    api: &mut dyn Api,
+    name: &str,
+    state: &crate::github::State,
+    path: &str,
+) -> Result<Vec<u8>> {
+    let entry = state
+        .entries
+        .get(path)
+        .ok_or_else(|| Error::Invalid(format!("missing {path}")))?;
+    ensure(
+        entry["type"] == "blob" && entry["mode"] == "100644",
+        "migration input must be an ordinary Git blob",
+    )?;
+    let bytes = api.blob(name, entry)?;
+    ensure(
+        bytes.len() <= CAP && blob_sha(&bytes) == entry["sha"],
+        "migration blob differs",
+    )?;
+    Ok(bytes)
+}
+
+fn verified_name(work: &Value, fetch: &dyn Fetch) -> Result<(String, Value)> {
+    let doi = s(&work["doi"]);
+    let id = doi
+        .strip_prefix("10.5281/zenodo.")
+        .filter(|id| matches(r"^[1-9][0-9]*$", id))
+        .ok_or_else(|| {
+            Error::Invalid("no exact-version Zenodo DOI; retain the existing name".into())
+        })?;
+    let record: Value = serde_json::from_slice(&fetch.fetch(
+        &format!("https://zenodo.org/api/records/{id}"),
+        2 * 1024 * 1024,
+    )?)?;
+    ensure(
+        record["id"].as_u64().map(|id| id.to_string()).as_deref() == Some(id),
+        "DOI registry identity differs",
+    )?;
+    let expected = json!({"pdf":work["pdf"],"source":work["source"]});
+    for kind in ["pdf", "source"] {
+        ensure(
+            expected[kind]["bytes"]
+                .as_u64()
+                .is_some_and(|n| n > 0 && n <= CAP as u64)
+                && matches(r"^[a-f0-9]{64}$", s(&expected[kind]["sha256"])),
+            "invalid frozen paper descriptor",
+        )?;
+    }
+    let verified = doi::verify_record(&record, work, &expected, fetch)?;
+    let evidence = json!({"schema":"mathesis.paper-doi-discovery.v1","status":"verified",
+        "work":work["work"],"title":work["title"],"version":work["current_version"],
+        "catalog_doi":work["doi"],"concept_doi":verified["concept_doi"],
+        "version_doi":verified["doi"],"files":verified["files"]});
+    let mut row = work.clone();
+    row["repository_naming_evidence"] = evidence.clone();
+    let planned = publisher::plan_repositories(
+        &json!({}),
+        &[s(&work["work"]).into()],
+        &BTreeMap::from([(s(&work["work"]).into(), row)]),
+        "doi-title-v1",
+    )?;
+    Ok((s(&planned[s(&work["work"])]).into(), evidence))
+}
+
+fn paper_matches(paper: &Value, work: &Value) -> Result<()> {
+    for field in [
+        "work",
+        "title",
+        "doi",
+        "concept_doi",
+        "current_version",
+        "authors",
+        "license",
+    ] {
+        ensure(paper["work"][field] == work[field], format!("published paper {field} differs from catalog; complete the ordinary publisher first"))?;
+    }
+    for kind in ["pdf", "source"] {
+        ensure(
+            paper["work"][kind]["sha256"] == work[kind]["sha256"]
+                && paper["work"][kind]["bytes"] == work[kind]["bytes"],
+            "published frozen paper differs from catalog",
+        )?;
+    }
+    Ok(())
+}
+
+fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> Result<Value> {
+    let (new, evidence) = verified_name(work, fetch)?;
+    if new.eq_ignore_ascii_case(old) {
+        return Ok(json!({"status":"unchanged","old":old,"new":new}));
+    }
+    let info = metadata(api, old)?;
+    let state = api.state(old)?;
+    full_sha(&state.parent)?;
+    let paper_bytes = checked_blob(api, old, &state, "paper.json")?;
+    paper_matches(&serde_json::from_slice(&paper_bytes)?, work)?;
+    let mut row = json!({"status":"ready","work":work,"old":old,"new":new,
+        "repository_id":info["id"],"revision":state.parent,"tree":state.tree,
+        "paper_sha256":sha(&paper_bytes),"naming_evidence":evidence});
+    if state.entries.contains_key(REGISTRY) {
+        // Empty enrolled registries have the same immutable-origin contract.
+        // Only the owning native adapter can authenticate an admitted rename.
+        let registry_bytes = checked_blob(api, old, &state, REGISTRY)?;
+        let registry: Value = serde_json::from_slice(&registry_bytes)?;
+        if !state.entries.contains_key(CONTINUITY) {
+            row["status"] = json!("owner_admission_required");
+            row["reason"] = json!("adopt the compatible checker, then admit exact same-provider location continuity through the protected owner PR");
+            row["registry_sha256"] = json!(sha(&registry_bytes));
+        } else {
+            let bytes = checked_blob(api, old, &state, CONTINUITY)?;
+            let origin = crate::paper_targets::location::authenticate_repository_origin(
+                &format!("{ORG}/{old}"),
+                &registry,
+                &info,
+                &state.parent,
+                Some(&bytes),
+            )?;
+            ensure(
+                origin.origin() == s(&registry["repository"]),
+                "native registry origin differs",
+            )?;
+            let continuity: Value = serde_json::from_slice(&bytes)?;
+            ensure(
+                continuity["current_repository"] == format!("{ORG}/{new}"),
+                "existing continuity admits a different destination",
+            )?;
+            row["registry_sha256"] = json!(sha(&registry_bytes));
+            row["continuity_sha256"] = json!(sha(&bytes));
+        }
+    }
+    if row["status"] == "ready" {
+        ensure(
+            api.repo(&new, true)?.is_none(),
+            "destination already exists; do not replace or create repositories",
+        )?;
+    }
+    Ok(row)
+}
+
+pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch) -> Result<Value> {
+    let mapping = read(&root.join("repositories.json"))?;
+    let works = read(&root.join("works.json"))?;
+    let publisher = read(&root.join("publisher.json"))?;
+    let context = json!({"mapping":mapping,"works":works,"publisher":publisher});
+    let mut plan = if output.is_file() {
+        let plan = read(output)?;
+        ensure(
+            plan["schema"] == SCHEMA && plan["context_digest"] == digest(&context),
+            "migration context changed; preserve the original plan and prepare a new one",
+        )?;
+        plan
+    } else {
+        json!({"schema":SCHEMA,"context_digest":digest(&context),"mapping":mapping,
+            "aliases":publisher["repository_aliases"],"rows":{},"completed":false})
+    };
+    for work in arr(&works["works"]) {
+        let id = s(&work["work"]);
+        let old = s(&mapping[id]);
+        ensure(!old.is_empty(), "work missing durable repository mapping")?;
+        if !plan["rows"][id].is_null() {
+            continue;
+        }
+        let row = candidate(api, fetch, work, old).unwrap_or_else(
+            |error| json!({"status":"blocked","old":old,"reason":error.to_string()}),
+        );
+        plan["rows"][id] = row;
+        write(output, &plan)?;
+    }
+    // Validate all proposed navigation names together, including retained gaps.
+    let mut proposed = mapping.clone();
+    let mut aliases = publisher["repository_aliases"].clone();
+    if aliases.is_null() {
+        aliases = json!({});
+    }
+    for (work, row) in object(&plan["rows"])? {
+        if row["status"] == "ready" {
+            proposed[work] = row["new"].clone();
+            let mut names = arr(&aliases[work]).to_vec();
+            if !names.contains(&row["old"]) {
+                names.push(row["old"].clone());
+            }
+            aliases[work] = json!(names);
+        }
+    }
+    let mut used = std::collections::BTreeSet::new();
+    for name in object(&proposed)?.values() {
+        ensure(
+            used.insert(s(name).to_ascii_lowercase()),
+            "proposed repository names collide",
+        )?;
+    }
+    collection::validate_aliases(&proposed, &aliases)?;
+    plan["proposed_mapping"] = proposed;
+    plan["proposed_aliases"] = aliases;
+    plan["completed"] = json!(true);
+    write(output, &plan)?;
+    Ok(plan)
+}
+
+fn plan(path: &Path) -> Result<Value> {
+    let plan = read(path)?;
+    ensure(
+        plan["schema"] == SCHEMA && plan["completed"] == true,
+        "migration plan is incomplete",
+    )?;
+    collection::validate_aliases(&plan["proposed_mapping"], &plan["proposed_aliases"])?;
+    Ok(plan)
+}
+
+/// Generate only new compatibility paths. The existing hub and its 404 survive.
+pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value> {
+    let plan = plan(path)?;
+    ensure(!output.exists(), "redirect output must be new")?;
+    let temp = tempfile::tempdir()?;
+    let mut mapping = json!({});
+    let mut aliases = json!({});
+    for (work, row) in object(&plan["rows"])? {
+        if row["status"] != "ready" {
+            continue;
+        }
+        let name = s(&row["new"]);
+        mapping[work] = row["new"].clone();
+        aliases[work] = json!([row["old"]]);
+        let expected = &row["naming_evidence"]["files"]["pdf"];
+        let bytes = fetch.fetch(s(&expected["url"]), CAP)?;
+        ensure(
+            expected["sha256"] == sha(&bytes) && expected["bytes"] == bytes.len(),
+            "compatibility PDF differs",
+        )?;
+        atomic(&temp.path().join(name).join("paper.pdf"), &bytes)?;
+    }
+    collection::redirects(output, &mapping, &aliases, temp.path())?;
+    if output.join("404.html").is_file() {
+        fs::remove_file(output.join("404.html"))?;
+    }
+    let inventory: Value = files(output, &[])?
+        .into_iter()
+        .map(|(path, bytes)| (path, json!(sha(&bytes))))
+        .collect();
+    Ok(
+        json!({"schema":"mathesis.repository-redirect-stage.v1","plan_digest":digest(&plan),"files":inventory}),
+    )
+}
+
+fn no_live_publisher(api: &mut dyn Api) -> Result<()> {
+    for status in ["in_progress", "queued", "waiting", "pending", "requested"] {
+        let result = api.call("GET", &format!("/repos/{ORG}/catalog/actions/workflows/publish.yml/runs?status={status}&per_page=100"), None, false)?.unwrap();
+        ensure(
+            result["total_count"] == 0,
+            "ordinary publisher is active; retain its handle and finish before renaming",
+        )?;
+    }
+    Ok(())
+}
+
+/// Every replay observes the immutable provider ID before deciding to write.
+pub fn apply(
+    path: &Path,
+    receipts: &Path,
+    work: &str,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    let plan = plan(path)?;
+    let row = &plan["rows"][work];
+    ensure(
+        row["status"] == "ready",
+        "paper is not admitted for this migration",
+    )?;
+    no_live_publisher(api)?;
+    let (name, evidence) = verified_name(&row["work"], fetch)?;
+    ensure(
+        name == row["new"] && evidence == row["naming_evidence"],
+        "current DOI evidence differs from the frozen migration",
+    )?;
+    let id = row["repository_id"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("missing provider ID".into()))?;
+    let actual = api
+        .call("GET", &format!("/repositories/{id}"), None, false)?
+        .unwrap();
+    let old = s(&row["old"]);
+    let new = s(&row["new"]);
+    let current = s(&actual["name"]);
+    ensure(
+        current == old || current == new,
+        "provider repository moved outside the admitted migration",
+    )?;
+    let info = metadata(api, current)?;
+    ensure(info["id"] == id, "provider repository ID changed")?;
+    let state = api.state(current)?;
+    ensure(
+        state.parent == row["revision"] && state.tree == row["tree"],
+        "paper advanced; prepare a fresh migration without reusing the old provider operation",
+    )?;
+    let paper = checked_blob(api, current, &state, "paper.json")?;
+    ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
+    paper_matches(&serde_json::from_slice(&paper)?, &row["work"])?;
+    if state.entries.contains_key(REGISTRY) {
+        let registry_bytes = checked_blob(api, current, &state, REGISTRY)?;
+        let bytes = checked_blob(api, current, &state, CONTINUITY)?;
+        ensure(
+            row["registry_sha256"] == sha(&registry_bytes)
+                && row["continuity_sha256"] == sha(&bytes),
+            "protected registry/continuity differs",
+        )?;
+        let registry: Value = serde_json::from_slice(&registry_bytes)?;
+        crate::paper_targets::location::authenticate_repository_origin(
+            &format!("{ORG}/{current}"),
+            &registry,
+            &info,
+            &state.parent,
+            Some(&bytes),
+        )?;
+    } else {
+        ensure(
+            row["registry_sha256"].is_null() && row["continuity_sha256"].is_null(),
+            "enrolled registry disappeared",
+        )?;
+    }
+    // GitHub redirects repository URLs, but not old project Pages paths. Verify
+    // exact compatibility source and its completed legacy Pages build first.
+    let hub = api.state(HUB)?;
+    let builds = api
+        .call(
+            "GET",
+            &format!("/repos/{ORG}/{HUB}/pages/builds/latest"),
+            None,
+            false,
+        )?
+        .unwrap();
+    ensure(
+        builds["status"] == "built" && builds["commit"] == hub.parent,
+        "compatibility Pages publication has not completed at the current hub revision",
+    )?;
+    for suffix in ["index.html", "en/index.html", "zh/index.html", "paper.pdf"] {
+        let bytes = checked_blob(api, HUB, &hub, &format!("{old}/{suffix}"))?;
+        if suffix == "paper.pdf" {
+            ensure(
+                row["work"]["pdf"]["sha256"] == sha(&bytes),
+                "old Pages PDF compatibility bytes differ",
+            )?;
+        } else {
+            let text = std::str::from_utf8(&bytes)
+                .map_err(|_| Error::Invalid("invalid compatibility HTML".into()))?;
+            let destination = format!(
+                "{SITE}/{new}/{}",
+                suffix.strip_suffix("index.html").unwrap()
+            );
+            ensure(
+                text.contains(&format!("href=\"{destination}\""))
+                    && text.contains("location.replace")
+                    && text.contains(&format!("\"{old}\":\"{new}\"")),
+                "old Pages alias does not name the exact new destination",
+            )?;
+        }
+    }
+    let mut journal = if receipts.is_file() {
+        read(receipts)?
+    } else {
+        json!({"schema":"mathesis.repository-name-receipts.v1","plan_digest":digest(&plan),"rows":{}})
+    };
+    ensure(
+        journal["schema"] == "mathesis.repository-name-receipts.v1"
+            && journal["plan_digest"] == digest(&plan),
+        "receipt journal belongs to a different frozen migration",
+    )?;
+    if current == old {
+        ensure(api.repo(new, true)?.is_none(), "rename destination exists")?;
+        journal["rows"][work] = json!({"state":"intent","repository_id":id,"old":old,"new":new,"revision":state.parent});
+        write(receipts, &journal)?;
+        // An uncertain response is never blindly replayed: the next invocation
+        // GETs /repositories/{id}, then verifies the original unchanged tree.
+        api.call(
+            "PATCH",
+            &format!("/repos/{ORG}/{old}"),
+            Some(&json!({"name":new})),
+            false,
+        )?;
+    }
+    let observed = metadata(api, new)?;
+    let observed_state = api.state(new)?;
+    ensure(
+        observed["id"] == id
+            && observed_state.parent == state.parent
+            && observed_state.tree == state.tree,
+        "rename observation changed repository identity or Git content",
+    )?;
+    journal["rows"][work] = json!({"state":"renamed","repository_id":id,"old":old,"new":new,"revision":state.parent,"tree":state.tree,"compatibility_revision":hub.parent});
+    write(receipts, &journal)?;
+    Ok(journal["rows"][work].clone())
+}
+
+pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) -> Result<Value> {
+    let plan = plan(path)?;
+    no_live_publisher(api)?;
+    let journal = read(receipts)?;
+    ensure(
+        journal["schema"] == "mathesis.repository-name-receipts.v1"
+            && journal["plan_digest"] == digest(&plan),
+        "migration receipts differ",
+    )?;
+    let mut mapping = read(&root.join("repositories.json"))?;
+    let mut config = read(&root.join("publisher.json"))?;
+    for (work, row) in object(&plan["rows"])? {
+        if row["status"] != "ready" {
+            continue;
+        }
+        ensure(
+            journal["rows"][work]["state"] == "renamed"
+                && journal["rows"][work]["repository_id"] == row["repository_id"]
+                && journal["rows"][work]["old"] == row["old"]
+                && journal["rows"][work]["new"] == row["new"]
+                && journal["rows"][work]["revision"] == row["revision"]
+                && journal["rows"][work]["tree"] == row["tree"],
+            "complete every admitted rename before updating publisher controls",
+        )?;
+        let info = metadata(api, s(&row["new"]))?;
+        let state = api.state(s(&row["new"]))?;
+        ensure(
+            info["id"] == row["repository_id"]
+                && state.parent == row["revision"]
+                && state.tree == row["tree"],
+            "current repository differs from the original rename receipt",
+        )?;
+        ensure(
+            mapping[work] == row["old"] || mapping[work] == row["new"],
+            "durable repository mapping changed independently",
+        )?;
+        mapping[work] = row["new"].clone();
+        let mut aliases = arr(&config["repository_aliases"][work]).to_vec();
+        if !aliases.contains(&row["old"]) {
+            aliases.push(row["old"].clone());
+        }
+        config["repository_aliases"][work] = json!(aliases);
+    }
+    collection::validate_aliases(&mapping, &config["repository_aliases"])?;
+    write(&root.join("repositories.json"), &mapping)?;
+    write(&root.join("publisher.json"), &config)?;
+    Ok(json!({"mapping":mapping,"aliases":config["repository_aliases"]}))
+}
+
+#[cfg(test)]
+mod tests;

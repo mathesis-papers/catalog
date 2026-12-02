@@ -116,6 +116,41 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     let command = raw.remove(0);
     let args = Args::parse(raw)?;
     match command.as_str() {
+        "repository-names" => {
+            let output = args.path("state")?;
+            match args.action()? {
+                "prepare" => print(&crate::repository_names::prepare(
+                    &args.root()?,
+                    &output,
+                    &mut Github::environment()?,
+                    &Http::new()?,
+                )?),
+                "redirects" => print(&crate::repository_names::redirects(
+                    &output,
+                    &args.path("output")?,
+                    &Http::new()?,
+                )?),
+                "apply" => {
+                    ensure(args.flag("apply"), "repository rename requires --apply")?;
+                    print(&crate::repository_names::apply(
+                        &output,
+                        &args.path("receipts")?,
+                        args.get("work")?,
+                        &mut Github::environment()?,
+                        &Http::new()?,
+                    )?)
+                }
+                "controls" => print(&crate::repository_names::controls(
+                    &output,
+                    &args.path("receipts")?,
+                    &args.root()?,
+                    &mut Github::environment()?,
+                )?),
+                _ => Err(Error::Invalid(
+                    "repository-names action must be prepare/redirects/apply/controls".into(),
+                )),
+            }
+        }
         "pins" => {
             let root = args.root()?;
             let config = read(&root.join("publisher.json"))?;
