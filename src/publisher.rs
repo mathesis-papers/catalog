@@ -838,6 +838,8 @@ fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
     }
     Err(Error::Invalid("issue enumeration exceeds bound".into()))
 }
+mod filemap;
+
 /// The ordinary book deployment and saved-material recovery replay the same
 /// checked snapshot, admitted runtime and owned operational-guide transition.
 /// This plans bytes only; the caller retains its exact-tree and Git ref fences.
@@ -851,11 +853,20 @@ pub fn book_deployment_plan(
     runtime: &mut crate::book_runtime::Runtime,
 ) -> Result<crate::book_runtime::Update> {
     let mut updates = publication_snapshot(api, repo, remote, projection)?;
+    let registration = filemap::update(api, repo, remote, template, &updates)?;
     updates.extend(navigation);
     let mut planned =
         crate::book_runtime::plan_with_runtime(api, repo, remote, template, &updates, runtime)?;
     updates.extend(planned.files);
     merge_book_guidance(api, repo, remote, projection, &mut updates)?;
+    if let Some((path, bytes)) = registration {
+        ensure(
+            !updates.contains_key(&path) && !planned.managed.contains(&path),
+            "publication FILEMAP overlaps native layer ownership",
+        )?;
+        planned.modes.insert(path.clone(), "100644".into());
+        updates.insert(path, bytes);
+    }
     planned.files = updates;
     Ok(planned)
 }
@@ -1251,12 +1262,10 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 );
             }
             if !is_collection {
-                local.extend(publication_snapshot(
-                    api,
-                    repo,
-                    &remote,
-                    &output.join("papers").join(repo),
-                )?);
+                let snapshot =
+                    publication_snapshot(api, repo, &remote, &output.join("papers").join(repo))?;
+                filemap::initial(&stage.join("template"), &mut local, &snapshot)?;
+                local.extend(snapshot);
             }
             // The settings intent belongs to the paper, not the collection's
             // recurring output. Add it only after ownership is calculated.
