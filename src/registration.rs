@@ -8,7 +8,11 @@ use crate::{
     github::{Api, State, ORG},
 };
 use serde_json::Value;
-use std::{collections::BTreeMap, path::Path, process::Command};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    process::Command,
+};
 
 /// Resolve one complete existing identity, without manufacturing registrations
 /// or relaxing tbook's same-document marker/source requirement.
@@ -93,6 +97,12 @@ pub fn resolve(
     Ok(complete.remove(0))
 }
 
+pub struct AliasNavigation<'a> {
+    pub aliases: &'a [Value],
+    pub provider_id: Option<u64>,
+    pub lookup: &'a mut dyn FnMut(&str) -> Result<Value>,
+}
+
 /// Ordinary publisher adaptation, before its optimistic book transaction. Only
 /// admitted template code runs; manuscript/book code is data in a scratch root.
 pub fn relocate(
@@ -101,8 +111,8 @@ pub fn relocate(
     remote: &State,
     template: &Path,
     saved: &BTreeMap<String, Vec<u8>>,
-    old: &str,
     work: &str,
+    navigation: AliasNavigation<'_>,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     let paper: Value = serde_json::from_slice(&saved["paper.json"])?;
     ensure(
@@ -165,18 +175,197 @@ pub fn relocate(
             .map_err(|_| Error::Invalid("invalid site config".into()))?,
     )
     .map_err(|e| Error::Invalid(e.to_string()))?;
-    let configured = config
-        .get("site")
+    let site = config.get("site");
+    let configured = site
         .and_then(|site| site.get("repo"))
         .and_then(toml::Value::as_str)
         .unwrap_or("");
-    let candidates = vec![
-        format!("{ORG}/{}", s(&paper["work"]["repository_name"])),
-        format!("{ORG}/{repo}"),
-    ];
+    let aliases: Vec<_> = navigation.aliases.iter().map(s).collect();
+    let old = aliases
+        .first()
+        .copied()
+        .ok_or_else(|| Error::Invalid("missing original book alias".into()))?;
+    ensure(
+        aliases
+            .iter()
+            .all(|name| matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", name)),
+        "invalid book alias",
+    )?;
+    let frozen = s(&paper["work"]["repository_name"]);
+    let candidates: Vec<_> = aliases
+        .iter()
+        .copied()
+        .chain(std::iter::once(repo))
+        .map(|name| format!("{ORG}/{name}"))
+        .collect();
+    let prefix = format!("{ORG}/");
+    let site_prefix = format!("{}/", crate::github::SITE);
+    let base = site
+        .and_then(|site| site.get("base_url"))
+        .and_then(toml::Value::as_str)
+        .and_then(|url| url.strip_prefix(&site_prefix))
+        .and_then(|url| url.strip_suffix('/'))
+        .unwrap_or("");
+    let mut verified = BTreeSet::new();
+    let mut verify = |name, already_admitted| -> Result<()> {
+        if name != repo
+            && name != already_admitted
+            && aliases.contains(&name)
+            && verified.insert(name)
+        {
+            let requested = format!("{ORG}/{name}");
+            let observed = (navigation.lookup)(&requested)?;
+            ensure(
+                navigation.provider_id.is_some_and(|id| id > 0)
+                    && observed["id"].as_u64() == navigation.provider_id
+                    && observed["full_name"] == format!("{ORG}/{repo}")
+                    && observed["private"] == false
+                    && observed["archived"] == false,
+                format!("{work}: historical registration alias {requested} did not resolve to the current paper repository"),
+            )?;
+        }
+        Ok(())
+    };
+    verify(frozen, old)?;
+    verify(configured.strip_prefix(&prefix).unwrap_or(""), frozen)?;
+    verify(base, old)?;
     let registration = resolve(&groups, configured, &candidates, &mut |p| {
         api.call("GET", p, None, false)?
             .ok_or_else(|| Error::Invalid("canonical registration absent".into()))
     })?;
-    collection::relocate_book(saved, old, repo, &registration)
+    verify(registration.strip_prefix(&prefix).unwrap_or(""), frozen)?;
+    collection::relocate_book_with_aliases(saved, old, repo, &registration, &verified)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const WORK: &str = "a320043-square-values-refutation";
+    const FROZEN: &str = "6af0f0e8964ba435e7b3ffca";
+    const CURRENT: &str = "10.5281-zenodo.24058056-oeis-a320043-comments-revision-43-a-square-value-refutation-extending-zhu-s";
+    const ID: u64 = 1456942858;
+    const CLAUSE: &str = "DOI:10.5281/zenodo.24058057 | The main theorem";
+
+    struct ReadOnly {
+        documents: Vec<String>,
+    }
+    impl Api for ReadOnly {
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            _: Option<&Value>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            assert_eq!(method, "GET");
+            let issue_path = format!("/repos/{QUEUE}/issues/42");
+            let document = if path == issue_path {
+                json!({"number":42,"body":self.documents[0],"comments":self.documents.len()-1})
+            } else {
+                assert_eq!(path, format!("{issue_path}/comments?per_page=100&page=1"));
+                json!([{ "body":self.documents[1] }])
+            };
+            Ok(Some(document))
+        }
+        fn blob(&mut self, _: &str, _: &Value) -> Result<Vec<u8>> {
+            Ok(packed(&json!({"work":WORK,"book":WORK,"version":2})))
+        }
+    }
+
+    #[test]
+    fn migrated_book_registration_requires_same_provider_and_same_document_proof() {
+        let temp = tempfile::tempdir().unwrap();
+        let inventory = json!([{"request":format!("https://github.com/{QUEUE}/issues/42"),
+            "uses":[{"book":WORK,"id":"main","doi":"10.5281/zenodo.24058057","source":"The main theorem"}]}]);
+        atomic(
+            &temp.path().join("tbook"),
+            format!("cat <<'FIXTURE'\n{inventory}\nFIXTURE\n").as_bytes(),
+        )
+        .unwrap();
+        let paper =
+            packed(&json!({"work":{"work":WORK,"repository_name":FROZEN,"current_version":2}}));
+        let intro = b"Frozen source and credit\n";
+        let guide = format!("Open {}/{WORK}/\n", crate::github::SITE);
+        let files = BTreeMap::from([
+            ("paper.json".into(), paper.clone()),
+            (
+                ".mathesis/generated.json".into(),
+                packed(&json!({"sha256":{"paper.json":sha(&paper),"README.md":sha(intro)}})),
+            ),
+            (
+                "README.md".into(),
+                [
+                    intro.as_slice(),
+                    collection::FRONT.as_bytes(),
+                    guide.as_bytes(),
+                ]
+                .concat(),
+            ),
+            (
+                "site.toml".into(),
+                format!(
+                    "[site]\nrepo = \"{ORG}/{WORK}\"\nbase_url = \"{}/{WORK}/\"\n",
+                    crate::github::SITE
+                )
+                .into_bytes(),
+            ),
+        ]);
+        let state = State {
+            branch: "main".into(),
+            parent: "a".repeat(40),
+            tree: "b".repeat(40),
+            entries: BTreeMap::from([(
+                ".mathesis/book.json".into(),
+                json!({"type":"blob","mode":"100644"}),
+            )]),
+        };
+        let aliases = [json!(FROZEN), json!(WORK)];
+        let marker = format!("<!-- tbook:{ORG}/{WORK}:{WORK}:main -->");
+        let original = format!("{marker}\n{CLAUSE}");
+        let adapt = |provider_id, documents| {
+            relocate(
+                &mut ReadOnly { documents },
+                CURRENT,
+                &state,
+                temp.path(),
+                &files,
+                WORK,
+                AliasNavigation {
+                    aliases: &aliases,
+                    provider_id: Some(ID),
+                    lookup: &mut |requested| {
+                        assert_eq!(requested, format!("{ORG}/{WORK}"));
+                        Ok(
+                            json!({"id":provider_id,"full_name":format!("{ORG}/{CURRENT}"),"private":false,"archived":false}),
+                        )
+                    },
+                },
+            )
+        };
+        let moved = adapt(ID, vec![original.clone()]).unwrap();
+        assert_eq!(moved["paper.json"], files["paper.json"]);
+        assert_eq!(
+            moved[".mathesis/generated.json"],
+            files[".mathesis/generated.json"]
+        );
+        let config = std::str::from_utf8(&moved["site.toml"]).unwrap();
+        assert!(config.contains(&format!("repo = \"{ORG}/{WORK}\"")));
+        assert!(config.contains(&format!(
+            "base_url = \"{}/{CURRENT}/\"",
+            crate::github::SITE
+        )));
+        assert!(std::str::from_utf8(&moved["README.md"])
+            .unwrap()
+            .contains(&format!("{}/{CURRENT}/", crate::github::SITE)));
+        assert!(adapt(ID + 1, vec![original])
+            .unwrap_err()
+            .to_string()
+            .contains("did not resolve to the current paper repository"));
+        assert!(adapt(ID, vec![marker, CLAUSE.into()])
+            .unwrap_err()
+            .to_string()
+            .contains("expected one complete admitted identity, found 0"));
+    }
 }

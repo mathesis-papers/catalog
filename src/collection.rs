@@ -88,6 +88,16 @@ pub fn relocate_book(
     new: &str,
     registration_repo: &str,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
+    relocate_book_with_aliases(files, old, new, registration_repo, &BTreeSet::new())
+}
+
+pub(crate) fn relocate_book_with_aliases(
+    files: &BTreeMap<String, Vec<u8>>,
+    old: &str,
+    new: &str,
+    registration_repo: &str,
+    verified_aliases: &BTreeSet<&str>,
+) -> Result<BTreeMap<String, Vec<u8>>> {
     let paper: Value = serde_json::from_slice(&files["paper.json"])?;
     let marker: Value = serde_json::from_slice(&files[".mathesis/generated.json"])?;
     ensure(
@@ -95,7 +105,10 @@ pub fn relocate_book(
         "book metadata edited outside publisher",
     )?;
     let current = s(&paper["work"]["repository_name"]);
-    ensure(current == old || current == new, "book repository differs")?;
+    ensure(
+        current == old || current == new || verified_aliases.contains(current),
+        "book repository differs",
+    )?;
     let config = String::from_utf8(files["site.toml"].clone())
         .map_err(|_| Error::Invalid("invalid site config".into()))?;
     let parsed: toml::Value = toml::from_str(&config).map_err(|e| Error::Invalid(e.to_string()))?;
@@ -106,34 +119,50 @@ pub fn relocate_book(
         .and_then(|site| site.get("repo"))
         .and_then(toml::Value::as_str)
         .unwrap_or("");
+    let local_repo = |name: &str| {
+        name == source_repo
+            || name == consumer_repo
+            || name
+                .strip_prefix(&format!("{ORG}/"))
+                .is_some_and(|alias| verified_aliases.contains(alias))
+    };
     ensure(
-        registration_repo == source_repo || registration_repo == consumer_repo,
+        local_repo(registration_repo),
         "unsupported registration repository",
     )?;
     ensure(
-        (configured_repo == source_repo || configured_repo == consumer_repo)
+        local_repo(configured_repo)
             && config
                 .matches(&format!("repo = \"{configured_repo}\""))
                 .count()
                 == 1,
         "book repository config differs",
     )?;
-    let addresses = [
-        format!("base_url = \"{SITE}/{old}/\""),
-        format!("base_url = \"{SITE}/{new}/\""),
-    ];
-    let found: Vec<_> = addresses
-        .iter()
-        .filter(|a| config.matches(a.as_str()).count() == 1)
-        .collect();
-    ensure(found.len() == 1, "book address config differs")?;
+    let base_url = parsed
+        .get("site")
+        .and_then(|site| site.get("base_url"))
+        .and_then(toml::Value::as_str)
+        .unwrap_or("");
+    let base_repo = base_url
+        .strip_prefix(&format!("{SITE}/"))
+        .and_then(|name| name.strip_suffix('/'))
+        .unwrap_or("");
+    let base_setting = format!("base_url = \"{base_url}\"");
+    ensure(
+        (base_repo == old || base_repo == new || verified_aliases.contains(base_repo))
+            && config.matches(&base_setting).count() == 1,
+        "book address config differs",
+    )?;
     let prefix = front_prefix(&files["README.md"])?;
     ensure(
         marker["sha256"]["README.md"] == sha(prefix),
         "book README prefix differs",
     )?;
-    let guide = String::from_utf8_lossy(&files["README.md"][prefix.len()..])
-        .replace(&format!("{SITE}/{old}/"), &format!("{SITE}/{new}/"));
+    let new_base = format!("{SITE}/{new}/");
+    let mut guide = String::from_utf8_lossy(&files["README.md"][prefix.len()..]).into_owned();
+    for alias in std::iter::once(old).chain(verified_aliases.iter().copied()) {
+        guide = guide.replace(&format!("{SITE}/{alias}/"), &new_base);
+    }
     let mut out = files.clone();
     out.insert(
         "site.toml".into(),
@@ -142,7 +171,7 @@ pub fn relocate_book(
                 &format!("repo = \"{configured_repo}\""),
                 &format!("repo = \"{registration_repo}\""),
             )
-            .replace(found[0], &format!("base_url = \"{SITE}/{new}/\""))
+            .replace(&base_setting, &format!("base_url = \"{new_base}\""))
             .into_bytes(),
     );
     out.insert("README.md".into(), [prefix, guide.as_bytes()].concat());

@@ -1285,8 +1285,17 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     &remote,
                     &template,
                     &saved,
-                    s(&aliases[&work][0]),
                     &work,
+                    crate::registration::AliasNavigation {
+                        aliases: arr(&aliases[&work]),
+                        provider_id: info["id"].as_u64(),
+                        lookup: &mut |requested| {
+                            crate::paper_targets::location::source_repository(
+                                &source_reader,
+                                requested,
+                            )
+                        },
+                    },
                 )?);
             }
             if entries.contains_key("template.d/mathesis.toml")
