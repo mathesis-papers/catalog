@@ -24,6 +24,9 @@ frozen PDF and original source bytes. Missing or inconsistent DOIs remain explic
 blocked rows with their existing names. Per-work checkpoints avoid redownloading
 completed discoveries after an interruption; a changed catalog context needs a
 new plan. Proposed names are checked together for namespace collisions.
+Original paper metadata may predate DOI registration and contain null DOI fields;
+the exact frozen repository PDF and source must still match the verified deposit.
+Their original metadata bytes are preserved. A conflicting non-null DOI is held.
 
 Empty enrolled Lean registries still have immutable semantic origins. They
 require the existing compatible checker and protected owner PR admitting
@@ -34,8 +37,10 @@ that admission. Non-enrolled collection repositories require no synthetic source
 admission.
 
 Publish the generated compatibility paths in the existing organization Pages
-repository, preserving its unrelated files and global `404.html`. The generated
-tree contains only old root/English/Chinese landing paths and byte-identical PDFs.
+repository, preserving its unrelated files. The generated tree adds old
+root/English/Chinese landing paths and byte-identical PDFs, and extends the
+publisher-managed `404.html` with both historical and new aliases so old deep
+reading links navigate to the corresponding new path.
 Complete that repository's ordinary Pages build before any physical rename.
 GitHub repository redirects alone do not preserve project Pages paths.
 
@@ -56,7 +61,10 @@ the command rechecks the ordinary publisher immediately before writing and check
 the unchanged head/tree afterward. A completed rename returning to its old name
 requires explicit owner investigation, rather than overwriting the original
 receipt. To retry blocked discovery after restoring its actual prerequisite,
-preserve the original plan and prepare a new file.
+use `repository-names retry-blocked` with the same `--root` and `--state` before
+publishing aliases or performing any rename. This preserves the prior discovery
+in each row's history. A different catalog context requires a new plan. Any
+existing journal remains bound to its exact original plan digest.
 
 After every ready row has its observed rename receipt, prepare the reviewed
 publisher controls in an isolated catalog checkout:

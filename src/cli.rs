@@ -125,6 +125,12 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     &mut Github::environment()?,
                     &Http::new()?,
                 )?),
+                "retry-blocked" => print(&crate::repository_names::retry_blocked(
+                    &args.root()?,
+                    &output,
+                    &mut Github::environment()?,
+                    &Http::new()?,
+                )?),
                 "redirects" => print(&crate::repository_names::redirects(
                     &output,
                     &args.path("output")?,

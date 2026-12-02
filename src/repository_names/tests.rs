@@ -135,7 +135,11 @@ fn fixture(root: &Path) -> (Git, Fetcher, Value) {
     .unwrap();
     let git = Git {
         name: OLD.into(),
-        files: BTreeMap::from([("paper.json".into(), packed(&json!({"work":work.clone()})))]),
+        files: BTreeMap::from([
+            ("paper.json".into(), packed(&json!({"work":work.clone()}))),
+            ("paper.pdf".into(), b"frozen PDF".to_vec()),
+            ("source.archive".into(), b"frozen TeX".to_vec()),
+        ]),
         hub: BTreeMap::new(),
         revision: "a".repeat(40),
         tree: "c".repeat(40),
@@ -153,7 +157,7 @@ fn staged(root: &Path, git: &mut Git, fetch: &Fetcher) -> (std::path::PathBuf, s
     let output = root.join("aliases");
     redirects(&path, &output, fetch).unwrap();
     git.hub = files(&output, &[]).unwrap();
-    assert!(!git.hub.contains_key("404.html"));
+    assert!(git.hub.contains_key("404.html"));
     (path, root.join("receipts.json"))
 }
 
@@ -263,5 +267,60 @@ fn empty_enrolled_registry_still_requires_owner_admission_and_unknown_doi_stays_
     .unwrap();
     assert_eq!(next["rows"]["example"]["status"], "blocked");
     assert_eq!(next["proposed_mapping"]["example"], OLD);
+    assert_eq!(git.writes, 0);
+}
+
+#[test]
+fn a_later_verified_doi_can_name_original_bytes_without_rewriting_legacy_metadata() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let mut paper: Value = serde_json::from_slice(&git.files["paper.json"]).unwrap();
+    paper["work"]["doi"] = Value::Null;
+    paper["work"]["concept_doi"] = Value::Null;
+    let original = packed(&paper);
+    git.files.insert("paper.json".into(), original.clone());
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(git.files["paper.json"], original);
+    assert_eq!(git.writes, 1);
+}
+
+#[test]
+fn changed_repository_archive_is_rejected_and_explicit_retry_preserves_original_failure() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let path = temp.path().join("migration.json");
+    git.files
+        .insert("source.archive".into(), b"altered original".to_vec());
+    let blocked = prepare(temp.path(), &path, &mut git, &fetch).unwrap();
+    assert_eq!(blocked["rows"]["example"]["status"], "blocked");
+    git.files
+        .insert("source.archive".into(), b"frozen TeX".to_vec());
+    let unchanged = prepare(temp.path(), &path, &mut git, &fetch).unwrap();
+    assert_eq!(unchanged, blocked);
+    struct InspectCheckpoint<'a> {
+        path: &'a Path,
+        inner: &'a Fetcher,
+    }
+    impl Fetch for InspectCheckpoint<'_> {
+        fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+            let partial = read(self.path)?;
+            assert_eq!(partial["completed"], false);
+            assert!(partial.get("proposed_mapping").is_none());
+            assert!(partial.get("proposed_aliases").is_none());
+            assert!(plan(self.path).is_err());
+            self.inner.fetch(url, cap)
+        }
+    }
+    let checked = InspectCheckpoint {
+        path: &path,
+        inner: &fetch,
+    };
+    let retried = retry_blocked(temp.path(), &path, &mut git, &checked).unwrap();
+    assert_eq!(retried["rows"]["example"]["status"], "ready");
+    assert_eq!(
+        retried["rows"]["example"]["previous_discoveries"][0],
+        blocked["rows"]["example"]
+    );
     assert_eq!(git.writes, 0);
 }

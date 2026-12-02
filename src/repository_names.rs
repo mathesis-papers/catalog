@@ -8,7 +8,7 @@ use crate::{
     publisher,
 };
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, path::Path};
 
 const SCHEMA: &str = "mathesis.repository-name-migration.v1";
 const REGISTRY: &str = "lean/targets.json";
@@ -96,22 +96,47 @@ fn verified_name(work: &Value, fetch: &dyn Fetch) -> Result<(String, Value)> {
 }
 
 fn paper_matches(paper: &Value, work: &Value) -> Result<()> {
-    for field in [
-        "work",
-        "title",
-        "doi",
-        "concept_doi",
-        "current_version",
-        "authors",
-        "license",
-    ] {
+    for field in ["work", "title", "current_version", "authors", "license"] {
         ensure(paper["work"][field] == work[field], format!("published paper {field} differs from catalog; complete the ordinary publisher first"))?;
+    }
+    for field in ["doi", "concept_doi"] {
+        ensure(
+            paper["work"][field].is_null() || paper["work"][field] == work[field],
+            format!("published paper {field} conflicts with the verified catalog identity"),
+        )?;
     }
     for kind in ["pdf", "source"] {
         ensure(
             paper["work"][kind]["sha256"] == work[kind]["sha256"]
                 && paper["work"][kind]["bytes"] == work[kind]["bytes"],
             "published frozen paper differs from catalog",
+        )?;
+    }
+    Ok(())
+}
+
+fn frozen_files(
+    api: &mut dyn Api,
+    name: &str,
+    state: &crate::github::State,
+    paper: &Value,
+    work: &Value,
+) -> Result<()> {
+    for kind in ["pdf", "source"] {
+        let info = &paper["files"][kind];
+        let path = info["original_path"]
+            .as_str()
+            .or_else(|| info["path"].as_str())
+            .unwrap_or(if kind == "pdf" {
+                "paper.pdf"
+            } else {
+                "source.archive"
+            });
+        safe_path(path)?;
+        let bytes = checked_blob(api, name, state, path)?;
+        ensure(
+            sha(&bytes) == work[kind]["sha256"] && bytes.len() == work[kind]["bytes"],
+            format!("repository frozen {kind} bytes differ from the verified archive"),
         )?;
     }
     Ok(())
@@ -126,7 +151,9 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     let state = api.state(old)?;
     full_sha(&state.parent)?;
     let paper_bytes = checked_blob(api, old, &state, "paper.json")?;
-    paper_matches(&serde_json::from_slice(&paper_bytes)?, work)?;
+    let paper: Value = serde_json::from_slice(&paper_bytes)?;
+    paper_matches(&paper, work)?;
+    frozen_files(api, old, &state, &paper, work)?;
     let mut row = json!({"status":"ready","work":work,"old":old,"new":new,
         "repository_id":info["id"],"revision":state.parent,"tree":state.tree,
         "paper_sha256":sha(&paper_bytes),"naming_evidence":evidence});
@@ -171,6 +198,25 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
 }
 
 pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch) -> Result<Value> {
+    prepare_inner(root, output, api, fetch, false)
+}
+
+pub fn retry_blocked(
+    root: &Path,
+    output: &Path,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    prepare_inner(root, output, api, fetch, true)
+}
+
+fn prepare_inner(
+    root: &Path,
+    output: &Path,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+    retry: bool,
+) -> Result<Value> {
     let mapping = read(&root.join("repositories.json"))?;
     let works = read(&root.join("works.json"))?;
     let publisher = read(&root.join("publisher.json"))?;
@@ -186,16 +232,37 @@ pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch)
         json!({"schema":SCHEMA,"context_digest":digest(&context),"mapping":mapping,
             "aliases":publisher["repository_aliases"],"rows":{},"completed":false})
     };
+    // Derived collision checks belong to the whole completed discovery, not an
+    // intermediate retry checkpoint. A crash must leave that plan unapplyable.
+    plan["completed"] = json!(false);
+    for field in ["proposed_mapping", "proposed_aliases"] {
+        plan.as_object_mut().unwrap().remove(field);
+    }
+    write(output, &plan)?;
     for work in arr(&works["works"]) {
         let id = s(&work["work"]);
         let old = s(&mapping[id]);
         ensure(!old.is_empty(), "work missing durable repository mapping")?;
-        if !plan["rows"][id].is_null() {
+        let previous = plan["rows"][id].clone();
+        if !previous.is_null()
+            && (!retry
+                || !matches!(
+                    s(&previous["status"]),
+                    "blocked" | "owner_admission_required"
+                ))
+        {
             continue;
         }
-        let row = candidate(api, fetch, work, old).unwrap_or_else(
+        let mut row = candidate(api, fetch, work, old).unwrap_or_else(
             |error| json!({"status":"blocked","old":old,"reason":error.to_string()}),
         );
+        if !previous.is_null() {
+            let mut history = arr(&previous["previous_discoveries"]).to_vec();
+            let mut old = previous;
+            old.as_object_mut().unwrap().remove("previous_discoveries");
+            history.push(old);
+            row["previous_discoveries"] = json!(history);
+        }
         plan["rows"][id] = row;
         write(output, &plan)?;
         eprintln!("repository-names {id}: {}", s(&plan["rows"][id]["status"]));
@@ -254,7 +321,7 @@ fn compatibility(plan: &Value) -> Result<(Value, Value)> {
     Ok((mapping, aliases))
 }
 
-/// Generate only new compatibility paths. The existing hub and its 404 survive.
+/// Generate compatibility paths and extend the existing managed 404 alias map.
 pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value> {
     let plan = plan(path)?;
     ensure(!output.exists(), "redirect output must be new")?;
@@ -277,8 +344,10 @@ pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value>
         atomic(&temp.path().join(name).join("paper.pdf"), &bytes)?;
     }
     collection::redirects(output, &mapping, &aliases, temp.path())?;
-    if output.join("404.html").is_file() {
-        fs::remove_file(output.join("404.html"))?;
+    let documents =
+        collection::redirect_documents(&plan["proposed_mapping"], &plan["proposed_aliases"])?;
+    if let Some(bytes) = documents.get("404.html") {
+        atomic(&output.join("404.html"), bytes)?;
     }
     let inventory: Value = files(output, &[])?
         .into_iter()
@@ -342,7 +411,9 @@ pub fn apply(
     )?;
     let paper = checked_blob(api, current, &state, "paper.json")?;
     ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
-    paper_matches(&serde_json::from_slice(&paper)?, &row["work"])?;
+    let paper: Value = serde_json::from_slice(&paper)?;
+    paper_matches(&paper, &row["work"])?;
+    frozen_files(api, current, &state, &paper, &row["work"])?;
     if state.entries.contains_key(REGISTRY) {
         let registry_bytes = checked_blob(api, current, &state, REGISTRY)?;
         let bytes = checked_blob(api, current, &state, CONTINUITY)?;
@@ -382,6 +453,12 @@ pub fn apply(
     )?;
     let (alias_mapping, alias_names) = compatibility(&plan)?;
     let expected_documents = collection::redirect_documents(&alias_mapping, &alias_names)?;
+    let complete_documents =
+        collection::redirect_documents(&plan["proposed_mapping"], &plan["proposed_aliases"])?;
+    ensure(
+        complete_documents.get("404.html") == Some(&checked_blob(api, HUB, &hub, "404.html")?),
+        "managed 404 must retain historical aliases and the new deep-page routes",
+    )?;
     for suffix in ["index.html", "en/index.html", "zh/index.html", "paper.pdf"] {
         let path = format!("{old}/{suffix}");
         let bytes = checked_blob(api, HUB, &hub, &path)?;
