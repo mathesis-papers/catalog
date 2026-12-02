@@ -182,6 +182,22 @@ fn immutable_identity_rename_recovers_a_lost_response_without_another_write() {
     let result = controls(&path, &journal, temp.path(), &mut git).unwrap();
     assert_eq!(result["mapping"]["example"], NEW);
     assert_eq!(result["aliases"]["example"], json!([OLD]));
+    assert_eq!(
+        result["material_locations"]["example"]["provider_repository_id"],
+        42
+    );
+    assert_eq!(
+        result["material_locations"]["example"]["original_repository"],
+        format!("{ORG}/{OLD}")
+    );
+    assert_eq!(
+        result["material_locations"]["example"]["current_repository"],
+        format!("{ORG}/{NEW}")
+    );
+    assert_eq!(
+        result["material_locations"]["example"]["observation"],
+        observed
+    );
 }
 
 #[test]

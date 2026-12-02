@@ -149,6 +149,13 @@ fn frozen_files(
 }
 
 fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> Result<Value> {
+    // Existing allocations retain their address across ordinary title/version
+    // changes, just as the normal publisher's naming policy does.
+    if matches(r"^10\.5281-zenodo\.[1-9][0-9]*-[a-z0-9][a-z0-9-]*$", old) {
+        return Ok(
+            json!({"status":"unchanged","old":old,"new":old,"reason":"existing DOI-title allocation retained"}),
+        );
+    }
     let (new, evidence) = verified_name(work, fetch)?;
     if new.eq_ignore_ascii_case(old) {
         return Ok(json!({"status":"unchanged","old":old,"new":new}));
@@ -341,6 +348,21 @@ pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value>
         }
         let name = s(&row["new"]);
         mapping[work] = row["new"].clone();
+        let record = json!({"schema":"mathesis.material-repository-location.v1",
+            "work":work,"version":row["work"]["current_version"],
+            "original_repository":format!("{ORG}/{}",s(&row["old"])),
+            "current_repository":format!("{ORG}/{}",s(&row["new"])),
+            "provider_repository_id":row["repository_id"],"original_revision":row["revision"],
+            "original_tree":row["tree"],"original_paper_sha256":row["paper_sha256"],
+            "pdf":{"sha256":row["work"]["pdf"]["sha256"],"bytes":row["work"]["pdf"]["bytes"]},
+            "source":{"sha256":row["work"]["source"]["sha256"],"bytes":row["work"]["source"]["bytes"]},
+            "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work]});
+        ensure(
+            config["repository_material_locations"][work].is_null()
+                || config["repository_material_locations"][work] == record,
+            "an existing material location cannot be replaced with another migration",
+        )?;
+        config["repository_material_locations"][work] = record;
         aliases[work] = json!([row["old"]]);
         let expected = &row["naming_evidence"]["files"]["pdf"];
         let bytes = fetch.fetch(s(&expected["url"]), CAP)?;
@@ -572,7 +594,9 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
     collection::validate_aliases(&mapping, &config["repository_aliases"])?;
     write(&root.join("repositories.json"), &mapping)?;
     write(&root.join("publisher.json"), &config)?;
-    Ok(json!({"mapping":mapping,"aliases":config["repository_aliases"]}))
+    Ok(
+        json!({"mapping":mapping,"aliases":config["repository_aliases"],"material_locations":config["repository_material_locations"]}),
+    )
 }
 
 #[cfg(test)]
