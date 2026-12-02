@@ -18,6 +18,7 @@ pub(super) struct Installation {
     key: RsaKeyPair,
     permissions: Value,
     cached: Option<(String, i64)>,
+    repository_ids: Option<Vec<u64>>,
 }
 impl Installation {
     pub(super) fn environment() -> Result<Option<Self>> {
@@ -56,6 +57,72 @@ impl Installation {
         ]
         .map(std::env::var);
         Self::source_values(values)
+    }
+    pub(super) fn core_environment() -> Result<Option<Self>> {
+        let values = [
+            "PUBLISHER_CORE_APP_ID",
+            "PUBLISHER_CORE_APP_INSTALLATION_ID",
+            "PUBLISHER_CORE_APP_PRIVATE_KEY",
+        ]
+        .map(std::env::var);
+        if values.iter().all(|v| {
+            matches!(v, Err(std::env::VarError::NotPresent)) || matches!(v,Ok(s)if s.is_empty())
+        }) {
+            return Ok(None);
+        }
+        let values: Vec<_> = values
+            .into_iter()
+            .collect::<std::result::Result<_, _>>()
+            .map_err(|_| Error::Invalid("incomplete core publisher App credentials".into()))?;
+        let profile = std::env::var("PUBLISHER_CORE_PROFILE")
+            .map_err(|_| Error::Invalid("missing core publisher App permission profile".into()))?;
+        Self::core(&values[0], &values[1], &values[2], &profile).map(Some)
+    }
+    fn core(app_id: &str, installation_id: &str, pem: &str, profile: &str) -> Result<Self> {
+        let (permissions, ids) = match profile {
+            "state" => (json!({"contents":"write"}), vec![1464303124]),
+            "publisher" => (
+                json!({"contents":"write","pull_requests":"write"}),
+                super::routing::CORES.iter().map(|r| r.id).collect(),
+            ),
+            _ => {
+                return Err(Error::Invalid(
+                    "core publisher App requires the state or publisher permission profile".into(),
+                ))
+            }
+        };
+        let mut installation = Self::with_permissions(app_id, installation_id, pem, permissions)?;
+        installation.repository_ids = Some(ids);
+        Ok(installation)
+    }
+    pub(super) fn core_source_environment() -> Result<Option<Self>> {
+        let values = [
+            "MATHESIS_CORE_SOURCE_APP_ID",
+            "MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID",
+            "MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY",
+        ]
+        .map(std::env::var);
+        if values.iter().all(|v| {
+            matches!(v, Err(std::env::VarError::NotPresent)) || matches!(v,Ok(s)if s.is_empty())
+        }) {
+            return Ok(None);
+        }
+        let values: Vec<_> = values
+            .into_iter()
+            .collect::<std::result::Result<_, _>>()
+            .map_err(|_| Error::Invalid("incomplete core source App credentials".into()))?;
+        Self::core_source(&values[0], &values[1], &values[2]).map(Some)
+    }
+    fn core_source(app_id: &str, installation_id: &str, pem: &str) -> Result<Self> {
+        let mut installation = Self::source(app_id, installation_id, pem)?;
+        installation.repository_ids = Some(
+            super::routing::CORES
+                .iter()
+                .filter(|r| !r.private)
+                .map(|r| r.id)
+                .collect(),
+        );
+        Ok(installation)
     }
     fn source_values(
         values: [std::result::Result<String, std::env::VarError>; 3],
@@ -131,6 +198,7 @@ impl Installation {
             key,
             permissions,
             cached: None,
+            repository_ids: None,
         })
     }
     fn jwt(&self, now: i64) -> Result<String> {
@@ -180,9 +248,13 @@ impl Installation {
                 return Ok(token.clone());
             }
         }
-        let body = packed(&json!({"permissions":self.permissions}));
-        // No repository restriction: matches the existing organization App mint,
-        // including newly generated paper repositories. No implicit permissions.
+        let mut request = json!({"permissions":self.permissions});
+        if let Some(ids) = &self.repository_ids {
+            request["repository_ids"] = json!(ids);
+        }
+        let body = packed(&request);
+        // Paper profiles retain their existing organization scope, including new
+        // paper repositories. Core profiles restrict the mint to original IDs.
         let response = http
             .request(
                 "GitHub",
