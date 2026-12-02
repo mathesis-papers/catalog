@@ -94,6 +94,7 @@ impl PublishedFixture {
             config: json!({"api_base":crate::github::APP}),
             http: Http::new()?,
             checkouts: BTreeMap::new(),
+            source_first: false,
         };
         let (archive, names) = source.package(&self.work)?;
         ensure(names == self.names, "complete fixture inventory differs")?;

@@ -148,6 +148,9 @@ fn planned(parent: &Value, revision: Value) -> Value {
         "phase":"awaiting_preparation","registry":parent["registry"],"source_bytes":parent["source_bytes"],
         "resources_sha256":parent["resources_sha256"],"resources":parent["resources"],"proof_credit":false,
         "execution_backend":revision["backend"],"execution_workspace":revision["workspace"],"revision":revision});
+    if let Some(profile) = parent.get("preparation_profile") {
+        child["preparation_profile"] = profile.clone();
+    }
     if let Some(context) = parent.get("whole_paper") {
         child["whole_paper"] = context.clone();
     }
@@ -170,6 +173,7 @@ fn linked(parent: &Value, child: &Value, store: &mut dyn Checkpoints) -> Result<
                 "resources_sha256",
                 "resources",
                 "whole_paper",
+                "preparation_profile",
                 "execution_backend",
                 "execution_workspace",
                 "revision",

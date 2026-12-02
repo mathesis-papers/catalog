@@ -182,14 +182,16 @@ fn advance_original(
     let prepared_child = run["kind"] == KIND
         && matches!(
             s(&run["phase"]),
-            "awaiting_owner_admission"
+            "prepared"
+                | "awaiting_owner_admission"
                 | "awaiting_elaboration"
                 | "awaiting_discovery"
                 | "published"
                 | "requires_source_revision"
         );
     let terminal_whole = run["kind"] == whole::KIND
-        && (run["phase"] == "candidate_intake_complete"
+        && (run["phase"] == "prepared"
+            || run["phase"] == "candidate_intake_complete"
             || (run["phase"] == "requires_source_revision" && run["active_child"].is_null()));
     if prepared_child || terminal_whole {
         // These shortcuts still own saved paid operations. Retry their exact
@@ -243,7 +245,7 @@ fn advance_original(
         ),
         lanes: lanes.as_ref().map(|lanes| (config, lanes)),
     };
-    let repo = if run["kind"] == whole::KIND {
+    let repo = if run["kind"] == whole::KIND && run["plan"]["source_preparation"].is_null() {
         Some(sources.repository(run)?)
     } else {
         None
@@ -346,7 +348,7 @@ pub fn reconcile(
             {
                 if sources.same_source(&candidate, original)? {
                     return Ok(
-                        json!({"source":identity,"status":"retained_original","key":original["key"]}),
+                        json!({"source":identity,"status":if original["kind"]==OPERATION{"recover_original_parent"}else{"retained_original"},"key":if original["kind"]==OPERATION{&original["identity"]["run"]}else{&original["key"]}}),
                     );
                 }
             }
@@ -371,16 +373,22 @@ pub fn reconcile(
             run["published_source"] = identity.clone();
             run["execution_backend"] = json!("cma");
             run["execution_workspace"] = json!(controls.workspace);
-            if let Some(existing) = ledger.get(s(&run["key"]))? {
-                ensure(
-                    existing["plan"] == run["plan"],
-                    "same-key original plan differs",
-                )?;
+            if let Some(existing) = ledger.reserve_source(&run, &mut |original| {
+                if !matches!(s(&original["kind"]), KIND | whole::KIND | OPERATION) {
+                    return Ok(false);
+                }
+                sources.same_source(&candidate, original)
+            })? {
+                if existing["key"] == run["key"] {
+                    ensure(
+                        existing["plan"] == run["plan"],
+                        "same-key original plan differs",
+                    )?;
+                }
                 return Ok(
-                    json!({"source":identity,"status":"retained_original","key":existing["key"]}),
+                    json!({"source":identity,"status":if existing["kind"]==OPERATION{"recover_original_parent"}else{"retained_original"},"key":if existing["kind"]==OPERATION{&existing["identity"]["run"]}else{&existing["key"]}}),
                 );
             }
-            ledger.create(&run)?;
             created = true;
             advance_original(
                 &mut run,

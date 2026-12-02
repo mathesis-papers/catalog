@@ -75,6 +75,7 @@ pub enum Phase {
     AwaitingAudit,
     AwaitingCandidateIntake,
     CandidateIntakeComplete,
+    Prepared,
     RequiresSourceRevision,
     AwaitingOwnerAdmission,
     AwaitingElaboration,
@@ -263,11 +264,55 @@ fn loaded_plan(
     )
 }
 
+fn independent_plan(
+    intake: &Intake,
+    source: String,
+    plan: &crate::whole_paper::Plan,
+    context: Value,
+) -> Result<Value> {
+    validate_intake(intake)?;
+    let source_preparation = plan
+        .source_preparation
+        .as_ref()
+        .ok_or_else(|| Error::Invalid("source-first context required".into()))?;
+    ensure(
+        sha(source.as_bytes()) == intake.source.sha256,
+        "candidate original source differs",
+    )?;
+    let identity = json!({"intake":intake,"source_preparation":{"plan_key":plan.key,"profile_sha256":sha(&packed(&source_preparation.profile)),"source_context_sha256":sha(&packed(&serde_json::to_value(source_preparation)?)),"handoff_sha256":context["handoff_sha256"]}});
+    let key = sha(&packed(&identity));
+    let resource = &plan.resources["execution_policy"];
+    Ok(
+        json!({"schema":KIND,"kind":KIND,"key":key,"identity":identity,"phase":"awaiting_preparation","registry":null,"preparation_profile":source_preparation.profile,"source_bytes":source,"whole_paper":context,"resources_sha256":sha(&packed(resource)),"resources":resource,"proof_credit":false}),
+    )
+}
+
+fn independent(run: &Value) -> bool {
+    run["identity"]["source_preparation"].is_object()
+}
+
+fn environment(run: &Value) -> &Value {
+    if independent(run) {
+        &run["preparation_profile"]["environment"]
+    } else {
+        &run["registry"]["environment"]
+    }
+}
+
 pub trait Checkpoints {
     fn get(&mut self, key: &str) -> Result<Option<Value>>;
     fn jobs(&mut self) -> Result<Vec<Value>>;
     /// Persist a fresh intent only while its checkpoint is still absent.
     fn create(&mut self, state: &Value) -> Result<()>;
+    fn reserve_source(
+        &mut self,
+        _state: &Value,
+        _matches_original: &mut dyn FnMut(&Value) -> Result<bool>,
+    ) -> Result<Option<Value>> {
+        Err(Error::Dependency(
+            "checkpoint store lacks atomic edition reservation".into(),
+        ))
+    }
     /// Atomically check shared capacity and create an absent paid intent.
     /// Stores without a serialized or conditional resource snapshot fail closed.
     fn admit(&mut self, _state: &Value, _capacity: u64) -> Result<bool> {
@@ -288,6 +333,13 @@ impl Checkpoints for Ledger<'_> {
     }
     fn create(&mut self, state: &Value) -> Result<()> {
         Ledger::create(self, state)
+    }
+    fn reserve_source(
+        &mut self,
+        state: &Value,
+        matches_original: &mut dyn FnMut(&Value) -> Result<bool>,
+    ) -> Result<Option<Value>> {
+        Ledger::reserve_source(self, state, matches_original)
     }
     fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
         Ledger::admit(self, state, capacity)
@@ -364,6 +416,22 @@ impl Checkpoints for Rehearsal {
         // open() holds the exclusive rehearsal lock across the check and save.
         self.save(state)
     }
+    fn reserve_source(
+        &mut self,
+        state: &Value,
+        matches_original: &mut dyn FnMut(&Value) -> Result<bool>,
+    ) -> Result<Option<Value>> {
+        if let Some(existing) = self.get(s(&state["key"]))? {
+            return Ok(Some(existing));
+        }
+        for original in crate::github::source_reservation_order(&self.jobs()?) {
+            if matches_original(original)? {
+                return Ok(Some(original.clone()));
+            }
+        }
+        self.create(state)?;
+        Ok(None)
+    }
     fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
         // The existing exclusive lock covers the entire rehearsal lifetime.
         ensure(state["phase"] == "intent", "fresh paid intent required")?;
@@ -416,10 +484,20 @@ pub fn operation(
         run["resources_sha256"] == sha(&packed(&run["resources"])),
         "saved instruction bytes differ",
     )?;
+    if independent(run) {
+        ensure(
+            run["registry"].is_null()
+                && run["identity"]["source_preparation"]["profile_sha256"]
+                    == sha(&packed(&run["preparation_profile"]))
+                && run["identity"]["source_preparation"]["handoff_sha256"]
+                    == run["whole_paper"]["handoff_sha256"],
+            "source-first candidate context differs",
+        )?;
+    }
     let input = &run["identity"]["intake"];
     let key = operation_key(run, stage);
     let mut packet = json!({"stage":stage,"intake":input,"source_bytes":run["source_bytes"],
-        "environment":run["registry"]["environment"],"producer_operation":operation_key(run,"proposal"),
+        "environment":environment(run),"producer_operation":operation_key(run,"proposal"),
         "auditor_operation":operation_key(run,"audit"),"proposal":run["proposal"],
         "proposal_digest":run.get("proposal").map(|p|sha(&packed(p))),"resources":run["resources"]});
     // Add discovery provenance only for the new route. Existing single-target
@@ -429,6 +507,10 @@ pub fn operation(
     }
     if let Some(revision) = run.get("revision") {
         packet["preparation_revision"] = revision.clone();
+    }
+    if independent(run) {
+        packet["source_preparation"] = run["identity"]["source_preparation"].clone();
+        packet["preparation_profile"] = run["preparation_profile"].clone();
     }
     let destination = format!("mathesis-content/{key}/{stage}.json");
     let prompt = format!("{}\n\nThis is the {stage} operation. Return exactly the JSON packet described by policy. For CMA file handoff also save those SAME JSON bytes to {destination} under the worktree; this is the only permitted file write. All other tool use remains prohibited. Local Codex returns the JSON as its final answer; the host saves it.\n\nComplete host packet:\n{}", s(&run["resources"]["policy"]), serde_json::to_string(&packet)?);
@@ -875,7 +957,7 @@ fn finalize_proposal(run: &Value, bytes: &[u8]) -> Result<Value> {
             && proposal["repository"] == input["repository"]
             && proposal["target_id"] == input["target_id"]
             && proposal["kind"] == input["kind"]
-            && proposal["environment"] == run["registry"]["environment"],
+            && proposal["environment"] == *environment(run),
         "producer changed exact source/input/environment identity",
     )?;
     let lean = proposal["target"]["lean"]
@@ -958,6 +1040,18 @@ fn recover_saved_cleanup(
 }
 
 fn validate_preparation(run: &Value) -> Result<Value> {
+    if independent(run) {
+        ensure(
+            run["identity"]["source_preparation"]["profile_sha256"]
+                == sha(&packed(&run["preparation_profile"]))
+                && run["registry"].is_null(),
+            "source-first candidate profile differs",
+        )?;
+        return preparation(
+            "paper-validate-independent",
+            json!({"repository":run["identity"]["intake"]["repository"],"profile":run["preparation_profile"],"target_id":run["identity"]["intake"]["target_id"],"proposal":run["proposal"],"audit":run["audit"],"source":run["source_bytes"]}),
+        );
+    }
     let mut validation = preparation(
         "paper-validate",
         json!({"registry":run["registry"], "target_id":run["identity"]["intake"]["target_id"],
@@ -1001,7 +1095,8 @@ pub fn advance(
     }
     if matches!(
         s(&run["phase"]),
-        "awaiting_owner_admission"
+        "prepared"
+            | "awaiting_owner_admission"
             | "awaiting_elaboration"
             | "awaiting_discovery"
             | "published"
@@ -1080,6 +1175,15 @@ pub fn advance(
         run["candidate_registry"] = validation["registry"].clone();
         if run["audit"]["disposition"] == "revise" {
             phase(run,Phase::RequiresSourceRevision,"Inspect the original independent clause audit and omitted_source_clauses. Prepare an explicitly revised intake/target; do not retry the original operation or open proof intake.")?;
+        } else if independent(run) {
+            ensure(
+                validation["state"] == "prepared"
+                    && validation["admitted"] == false
+                    && validation["proof_credit"] == false
+                    && validation["registry"].is_null(),
+                "independent validation cannot carry admission or proof credit",
+            )?;
+            phase(run,Phase::Prepared,"Candidate proposition and original independent source audit are prepared; later owner admission and pinned elaboration are separate operations.")?;
         } else {
             phase(run,Phase::AwaitingOwnerAdmission,"Review the complete source/proposal/audit in the protected paper maintenance PR. Its existing pinned closed-Prop CI and authenticated owner merge are required; no public readiness or proof credit yet.")?;
         }
@@ -1118,6 +1222,10 @@ pub fn bundle(
     owner_pr: Option<u64>,
     audit_bytes: &[u8],
 ) -> Result<BTreeMap<String, Vec<u8>>> {
+    ensure(
+        !independent(run),
+        "source-first preparation has no owner registry candidate",
+    )?;
     ensure(
         run["revision"].is_null() || run["revision_activated"] == true,
         "target correction awaits explicit activation",
@@ -1197,6 +1305,10 @@ pub fn original_audit(run: &Value, store: &mut dyn Checkpoints) -> Result<Vec<u8
 /// source archive check, owner merge and actual elaboration-release validation.
 /// It cannot manufacture a display row from a model or local elaboration file.
 pub fn observe_feed(run: &mut Value, feed: &Value) -> Result<()> {
+    ensure(
+        !independent(run),
+        "source-first preparation is independent of discovery and owner admission",
+    )?;
     let feed = crate::paper_targets::feed::Feed::new(feed)?;
     let input = &run["identity"]["intake"];
     let identity = format!("{}/{}", s(&input["repository"]), s(&input["target_id"]));

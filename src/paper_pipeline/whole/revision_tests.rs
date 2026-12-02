@@ -461,7 +461,7 @@ fn ordinary_reconciliation_retains_an_unactivated_revision_without_provider_call
     let child = revise(&parent, &mut ledger).unwrap();
     drop(ledger);
     let before = objects.lock().unwrap().files();
-    let feed = json!({"targets":[]});
+    let feed = json!({"schema":"mathesis.paper-targets-index.v1","targets":[]});
     let controls = super::super::super::reconcile::Controls {
         apply: true,
         work: temp.path(),

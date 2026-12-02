@@ -61,6 +61,7 @@ impl PreparationRevision {
                 && plan.registry == self.parent.registry
                 && plan.registry_sha256 == self.parent.registry_sha256
                 && plan.existing_targets == self.parent.existing_targets
+                && plan.source_preparation == self.parent.source_preparation
                 && plan.resources["execution_policy"] == self.parent.resources["execution_policy"],
             "revision changed original source, targets, execution policy or retained contract",
         )
@@ -86,7 +87,9 @@ pub(crate) fn revise_plan(parent: &Plan, proposal: &[u8], audit: &[u8]) -> Resul
     let mut plan = parent.clone();
     // Only the new plan consumes the current contract with revision support.
     // The exact parent resources above are never upgraded or reinterpreted.
-    plan.resources = resources(&parent.resources["execution_policy"])?;
+    if parent.source_preparation.is_none() {
+        plan.resources = resources(&parent.resources["execution_policy"])?;
+    }
     plan.revision = Some(revision);
     plan.key = plan_key(&plan);
     validate_plan(&plan)?;

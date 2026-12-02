@@ -735,6 +735,23 @@ impl Api for Github {
         self.call_at(method, path, body, missing, chrono::Utc::now().timestamp())
     }
 }
+/// Prefer an already-bound publication, and within each group prefer the
+/// original whole parent, per-target parent, then any orphaned operation.
+pub(crate) fn source_reservation_order(jobs: &[Value]) -> Vec<&Value> {
+    let mut ordered: Vec<_> = jobs.iter().collect();
+    ordered.sort_by_key(|job| {
+        (
+            !job["published_source"].is_object(),
+            match s(&job["kind"]) {
+                "mathesis.whole-paper-pipeline.v1" => 0,
+                "mathesis.paper-pipeline.v1" => 1,
+                "mathesis.paper-preparation.v1" => 2,
+                _ => 3,
+            },
+        )
+    });
+    ordered
+}
 /// Exactly one optimistic Git ledger. Unknown checkpoint fields survive because
 /// records remain JSON Values; sources are immutable and keyed by original IDs.
 pub struct Ledger<'a> {
@@ -912,6 +929,37 @@ impl<'a> Ledger<'a> {
         safe_path(key)?;
         self.expected.insert(format!("jobs/{key}.json"), None);
         self.save(state)
+    }
+    /// Reserve an edition and its first parent checkpoint from the same Git
+    /// snapshot used as the conditional ref-update parent.
+    pub(crate) fn reserve_source(
+        &mut self,
+        state: &Value,
+        matches_original: &mut dyn FnMut(&Value) -> Result<bool>,
+    ) -> Result<Option<Value>> {
+        let key = s(&state["key"]);
+        safe_path(key)?;
+        let path = format!("jobs/{key}.json");
+        let current = self.api.state("production-state")?;
+        let jobs = self.jobs_at(&current)?;
+        if let Some(existing) = jobs.iter().find(|job| job["key"] == key) {
+            self.expected.insert(
+                path,
+                current
+                    .entries
+                    .get(&format!("jobs/{key}.json"))
+                    .map(|row| s(&row["sha"]).to_owned()),
+            );
+            return Ok(Some(existing.clone()));
+        }
+        for original in source_reservation_order(&jobs) {
+            if matches_original(original)? {
+                return Ok(Some(original.clone()));
+            }
+        }
+        self.expected.insert(path, None);
+        self.put_at(state, BTreeMap::new(), current)?;
+        Ok(None)
     }
     /// Reserve shared paid capacity and create the immutable first intent in
     /// one conditional ledger transition. Policy reads EVERY job from this

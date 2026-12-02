@@ -29,6 +29,7 @@ impl Args {
             "allow-request-registration",
             "rehearsal",
             "whole-paper",
+            "source-first",
         ];
         let mut i = 0;
         while i < raw.len() {
@@ -470,7 +471,24 @@ fn paper_pipeline_cli_with_readback(
             paper_pipeline::resources()
         });
     }
+    if a.flag("source-first") {
+        ensure(
+            a.optional("input").is_none()
+                && a.optional("intake").is_none()
+                && matches!(action, "plan" | "run"),
+            "source-first plan/run uses the existing published repository name",
+        )?;
+    }
     if action == "plan" {
+        if a.flag("source-first") {
+            return print(
+                &crate::paper_targets::whole_source::PublishedSources::direct_plan(
+                    &a.root()?,
+                    read(&a.root()?.join("publisher.json"))?,
+                    a.get("repository")?,
+                )?,
+            );
+        }
         if whole_requested {
             let input = serde_json::from_value(read(&a.path("input")?)?)?;
             return print(&whole::plan(&a.path("paper-repository")?, &input)?);
@@ -485,7 +503,7 @@ fn paper_pipeline_cli_with_readback(
     ensure(
         matches!(
             action,
-            "run" | "resume" | "status" | "revise" | "observe" | "publish"
+            "run" | "resume" | "status" | "revise" | "observe" | "publish" | "export"
         ),
         "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish",
     )?;
@@ -510,14 +528,35 @@ fn paper_pipeline_cli_with_readback(
             a.flag("apply") || a.flag("rehearsal"),
             "live paper run requires --apply; use --rehearsal for isolated provider testing",
         )?;
-        let planned = if whole_requested {
+        let planned = if a.flag("source-first") {
+            let plan = crate::paper_targets::whole_source::PublishedSources::direct_plan(
+                &a.root()?,
+                read(&a.root()?.join("publisher.json"))?,
+                a.get("repository")?,
+            )?;
+            plan
+        } else if whole_requested {
             let input = serde_json::from_value(read(&a.path("input")?)?)?;
             whole::plan(&a.path("paper-repository")?, &input)?
         } else {
             let intake = serde_json::from_value(read(&a.path("intake")?)?)?;
             paper_pipeline::plan(&a.path("paper-repository")?, &intake)?
         };
-        let saved = store.get(s(&planned["key"]))?;
+        let saved = if a.flag("source-first") {
+            let retained = store.reserve_source(&planned, &mut |original| {
+                crate::paper_targets::whole_source::reserved_by(&planned, original)
+            })?;
+            if let Some(original) = &retained {
+                if original["key"] != planned["key"] {
+                    return print(
+                        &json!({"status":if original["kind"]==paper_pipeline::OPERATION {"recover_original_parent"} else {"retained_original"},"key":if original["kind"]==paper_pipeline::OPERATION {&original["identity"]["run"]}else{&original["key"]},"operation_key":if original["kind"]==paper_pipeline::OPERATION{original["key"].clone()}else{Value::Null},"phase":original["phase"],"provider_calls":0,"proof_credit":false,"published_source":planned["published_source"]}),
+                    );
+                }
+            }
+            retained.or_else(|| Some(planned.clone()))
+        } else {
+            store.get(s(&planned["key"]))?
+        };
         if let Some(saved) = saved {
             ensure(
                 saved["kind"] == planned["kind"]
@@ -544,6 +583,22 @@ fn paper_pipeline_cli_with_readback(
         "not a paper pipeline checkpoint",
     )?;
     let whole_run = run["kind"] == whole::KIND;
+    if action == "export" {
+        ensure(
+            whole_run,
+            "export requires an original whole-paper checkpoint",
+        )?;
+        let version = a
+            .get("version")?
+            .parse::<u64>()
+            .map_err(|_| Error::Invalid("published version required".into()))?;
+        let export = whole::export(&run, store.as_mut(), &a.path("paper-repository")?, version)?;
+        let output = a.path("output")?;
+        atomic(&output, &packed(&export))?;
+        return print(
+            &json!({"schema":export["schema"],"state":export["state"],"output":output,"provider_calls":0,"new_admission":false,"new_proof_credit":false}),
+        );
+    }
     if action == "revise" {
         ensure(
             a.flag("apply") || a.flag("rehearsal"),
@@ -719,6 +774,10 @@ fn paper_pipeline_cli_with_readback(
             paper_pipeline::outcome(&run)?
         })?);
     }
+    ensure(
+        run["identity"]["source_preparation"].is_null(),
+        "source-first preparation is independent of publication",
+    )?;
     ensure(!whole_run,"publish uses the active per-target child key from whole-paper status; original owner/CI/discovery gates apply to each target")?;
     ensure(!a.flag("rehearsal"), "rehearsal cannot publish")?;
     paper_pipeline::revision::gate(&run, &mut *store)?;
@@ -811,6 +870,9 @@ fn whole_reconcile_cli(a: &Args) -> Result<()> {
         read(&root.join("publisher.json"))?,
         http.clone(),
     )?;
+    if a.flag("source-first") {
+        sources = sources.prepare_sources();
+    }
     let mut api = Github::environment()?;
     // Missing/unsupported saved execution is reported by the caller as an
     // actionable wait. Never substitute local Codex or change its workspace.

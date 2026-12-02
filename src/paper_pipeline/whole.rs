@@ -7,7 +7,9 @@ use std::collections::BTreeSet;
 
 pub const KIND: &str = "mathesis.whole-paper-pipeline.v1";
 
+mod export;
 mod revision;
+pub use export::export;
 pub use revision::{activate_revision, revise};
 
 pub fn resources() -> Result<Value> {
@@ -184,6 +186,37 @@ pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
 /// Topological traversal includes supporting/reused entries. Filtering only
 /// after traversal preserves dependencies through noncandidate intermediates.
 fn candidate_order(handoff: &Handoff) -> Vec<String> {
+    if let Some(selection) = &handoff.inventory.selection {
+        let mut remaining: BTreeMap<_, _> = handoff
+            .inventory
+            .entries
+            .iter()
+            .map(|entry| (entry.id.clone(), entry))
+            .collect();
+        let mut seen = BTreeSet::new();
+        let mut order = Vec::new();
+        while let Some(id) = remaining
+            .values()
+            .filter(|entry| entry.dependencies.iter().all(|dep| seen.contains(dep)))
+            .min_by_key(|entry| {
+                (
+                    selection
+                        .get(&entry.id)
+                        .map(|row| row.priority)
+                        .unwrap_or(0),
+                    &entry.id,
+                )
+            })
+            .map(|entry| entry.id.clone())
+        {
+            remaining.remove(&id);
+            if selection.contains_key(&id) {
+                order.push(id.clone());
+            }
+            seen.insert(id);
+        }
+        return order;
+    }
     fn visit(id: &str, h: &Handoff, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
         if !seen.insert(id.into()) {
             return;
@@ -344,7 +377,16 @@ fn advance_with_planner(
             phase(run, Phase::RequiresSourceRevision, repair)?;
             return Ok(());
         }
-        phase(run,Phase::AwaitingCandidateIntake,"Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery.")?;
+        let independent = plan.source_preparation.is_some();
+        phase(
+            run,
+            Phase::AwaitingCandidateIntake,
+            if independent {
+                "Prepare candidate propositions in audited priority and prerequisite order through the existing independent source-audit stages."
+            } else {
+                "Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery."
+            },
+        )?;
         let order = candidate_order(&handoff);
         run["candidate_order"] = json!(order);
         let mut base = plan.input.base_revision.clone();
@@ -384,7 +426,18 @@ fn advance_with_planner(
                 // Only a preceding child's validated existing publication can
                 // advance the registry base. Original handoff remains immutable.
                 intake.base_revision = base.clone();
-                let mut planned = planner(&intake)?;
+                let original_source = plan
+                    .sources
+                    .iter()
+                    .find(|source| source.member.path == intake.source.path)
+                    .unwrap()
+                    .text
+                    .clone();
+                let mut planned = if independent {
+                    super::independent_plan(&intake, original_source, &plan, context.clone())?
+                } else {
+                    planner(&intake)?
+                };
                 // A delayed candidate inherits this run's retained execution
                 // policy, even if the catalog default changed since discovery.
                 planned["resources"] = plan.resources["execution_policy"].clone();
@@ -399,26 +452,29 @@ fn advance_with_planner(
                                 .find(|s| s.member.path == intake.source.path)
                                 .unwrap()
                                 .text
-                        && planned["registry"]["environment"] == plan.registry["environment"],
+                        && (independent
+                            || planned["registry"]["environment"] == plan.registry["environment"]),
                     "candidate plan changed original source, intake or pinned environment",
                 )?;
-                for (id, original) in object(&plan.registry["targets"])? {
-                    for field in ["target_digest", "source", "kind"] {
+                if !independent {
+                    for (id, original) in object(&plan.registry["targets"])? {
+                        for field in ["target_digest", "source", "kind"] {
+                            ensure(
+                                planned["registry"]["targets"][id][field] == original[field],
+                                "candidate registry changed an original target binding",
+                            )?;
+                        }
+                    }
+                    for prior in &completed {
+                        let id = s(&prior["identity"]["intake"]["target_id"]);
                         ensure(
-                            planned["registry"]["targets"][id][field] == original[field],
-                            "candidate registry changed an original target binding",
+                            planned["registry"]["targets"][id]["target_digest"]
+                                == prior["proposal"]["target"]["target_digest"]
+                                && planned["registry"]["targets"][id]["source"]
+                                    == prior["identity"]["intake"]["source"],
+                            "next candidate registry omits/changes preceding published target",
                         )?;
                     }
-                }
-                for prior in &completed {
-                    let id = s(&prior["identity"]["intake"]["target_id"]);
-                    ensure(
-                        planned["registry"]["targets"][id]["target_digest"]
-                            == prior["proposal"]["target"]["target_digest"]
-                            && planned["registry"]["targets"][id]["source"]
-                                == prior["identity"]["intake"]["source"],
-                        "next candidate registry omits/changes preceding published target",
-                    )?;
                 }
                 planned["whole_paper"] = context;
                 let child = if let Some(saved) = store.get(s(&planned["key"]))? {
@@ -469,6 +525,14 @@ fn advance_with_planner(
                     link["outcome"] = serde_json::to_value(&state)?;
                 }
             }
+            if independent {
+                if state.state != Phase::Prepared {
+                    phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume the original whole-paper key to continue preparation.",state.key,state.repair))?;
+                    return Ok(());
+                }
+                completed.push(child);
+                continue;
+            }
             if state.state != Phase::Published {
                 phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume this whole-paper key for preparation/maintenance; use paper-pipeline publish with the child key for existing owner/CI/discovery gates.",state.key,state.repair))?;
                 return Ok(());
@@ -485,6 +549,9 @@ fn advance_with_planner(
             completed.push(child);
         }
         run["active_child"] = Value::Null;
+        if independent {
+            return phase(run,Phase::Prepared,"The complete source inventory and original independently audited candidate propositions are prepared. Inspect all gaps and auxiliary evidence; owner admission, elaboration and publication are separate.");
+        }
         phase(run,Phase::CandidateIntakeComplete,"All supported candidates passed through the existing per-target publication route, or the complete inventory has no candidates. Inspect retained incomplete/uncertain entries; this is not a whole-paper proof/coverage or credit claim.")
     })();
     if let Err(error) = result {

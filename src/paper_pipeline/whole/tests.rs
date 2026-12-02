@@ -1375,3 +1375,148 @@ fn frozen_v1_child_context_is_byte_identical_and_v2_index_tampering_fails_recove
         assert_eq!(provider.creates.len(), 2);
     }
 }
+
+fn source_first_fixture() -> Plan {
+    let original = fixture();
+    let environment = original.registry["environment"].clone();
+    let file = "fixture profile bytes";
+    let context = source::SourcePreparation {
+        work: json!({"publication":"public","license":"CC-BY-4.0","work":"closure-fixture","current_version":1,"source":{"sha256":"f".repeat(64),"bytes":100}}),
+        repository_id: 123,
+        current_repository: original.input.repository.clone(),
+        tree: "d".repeat(40),
+        archive_format: "zip".into(),
+        archive_members: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), m.clone()))
+            .collect(),
+        member_kinds: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), source::member_kind(&m.path).into()))
+            .collect(),
+        registry_original_utf8: None,
+        prior_formalization: json!({"coverage":"unknown","published_index":[{"fixture":"reported existing intersection result"}]}),
+        profile: json!({"schema":"mathesis.paper-preparation-profile.v1","profile":"mathlib","environment":environment,"files":{"lean-toolchain":file},"file_sha256":{"lean-toolchain":sha(file.as_bytes())}}),
+    };
+    source::source_first_plan(
+        &original.input,
+        &original
+            .sources
+            .iter()
+            .map(|s| (s.member.path.clone(), s.text.as_bytes().to_vec()))
+            .collect(),
+        &BTreeMap::new(),
+        context,
+        &super::super::resources(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_registry() {
+    let plan = source_first_fixture();
+    assert!(plan.registry.is_null());
+    assert!(plan.existing_targets.is_empty());
+    assert_eq!(
+        plan.source_preparation
+            .as_ref()
+            .unwrap()
+            .prior_formalization["coverage"],
+        "unknown"
+    );
+    let mut proposal = source::tests::proposal(&plan);
+    for entry in &mut proposal.entries {
+        entry.comparisons.clear();
+        if entry.disposition == source::Disposition::ReuseExisting {
+            entry.disposition = source::Disposition::KnownInSource;
+        }
+    }
+    let relationships = proposal.entries.iter().filter(|entry|entry.role != source::Role::Definition && entry.id != "least-extension").map(|entry|(entry.id.clone(),source::EntryRelationship{relation:source::EntryRelation::Distinct,argument:"Fixture inventory reasoning covers the mathematical conclusion and assumptions.".into(),independent_use:"The least extension result has a separate use of canonical closure constraints.".into()})).collect();
+    proposal.selection = Some(BTreeMap::from([(
+        "least-extension".into(),
+        source::Selection {
+            priority: 1,
+            reason: "Main result establishes the canonical least extension of a closure operator."
+                .into(),
+            relationships,
+        },
+    )]));
+    let mut false_interface = proposal.clone();
+    let candidate = false_interface
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == "least-extension")
+        .unwrap();
+    candidate.disposition = source::Disposition::InterfaceLimit;
+    candidate
+        .gaps
+        .push("Fixture claims a cross-member gap, but all dependencies share one source.".into());
+    false_interface.selection.as_mut().unwrap().clear();
+    assert!(source::validate_proposal(
+        &plan,
+        &packed(&serde_json::to_value(false_interface).unwrap())
+    )
+    .is_err());
+    let mut equivalent = proposal.clone();
+    equivalent
+        .selection
+        .as_mut()
+        .unwrap()
+        .get_mut("least-extension")
+        .unwrap()
+        .relationships
+        .get_mut("intersection-result")
+        .unwrap()
+        .relation = source::EntryRelation::Equivalent;
+    assert!(
+        source::validate_proposal(&plan, &packed(&serde_json::to_value(equivalent).unwrap()))
+            .is_err()
+    );
+    let mut incomplete_context = plan.clone();
+    incomplete_context
+        .source_preparation
+        .as_mut()
+        .unwrap()
+        .archive_members
+        .clear();
+    assert!(source::validate_plan(&incomplete_context).is_err());
+    let raw = packed(&serde_json::to_value(&proposal).unwrap());
+    let mut audit = source::tests::audit(&plan, &raw);
+    audit.selection_checks = Some(BTreeMap::from([(
+        "least-extension".into(),
+        "Separate fixture auditor checks the priority and related result assessments.".into(),
+    )]));
+    let audit = packed(&serde_json::to_value(&audit).unwrap());
+    let handoff = source::validate(&plan, &raw, &audit).unwrap();
+    assert_eq!(candidate_order(&handoff), vec!["least-extension"]);
+    let mut provider = Replay::new(&plan, raw, audit);
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    let result = advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("source-first preparation cannot invoke owner registry planning"),
+    )
+    .unwrap();
+    assert_eq!(result.state, Phase::AwaitingPreparation);
+    assert_eq!(provider.creates.len(), 3);
+    let child = store.get(s(&run["active_child"])).unwrap().unwrap();
+    assert!(child["registry"].is_null());
+    assert!(child["candidate_registry"].is_null());
+    assert_eq!(
+        child["identity"]["source_preparation"]["plan_key"],
+        plan.key
+    );
+    assert_eq!(
+        child["preparation_profile"],
+        plan.source_preparation.unwrap().profile
+    );
+    assert!(super::super::bundle(&child, None, b"{}").is_err());
+}

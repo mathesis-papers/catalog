@@ -557,3 +557,60 @@ tree; registry drift or unrelated branch edits require explicit repair. Original
 provider requests, operation keys, handoffs, receipts and credit remain intact;
 no author is restarted. The existing owner review, exact Lean CI and publication
 gates still apply. Missing/rejected source credentials cannot admit a migration.
+
+## Source-first preparation of an existing publication
+
+Source-first preparation uses the published edition's archive before installing
+any owner target registry or proof workflow. A direct read-only plan uses the
+current public repository, its authenticated numeric provider identity and exact
+Git commit/tree, its versioned publication record and matching public source
+archive. It loads every readable archive member and checks its exact Git bytes.
+The repository's existing registry and target bytes, when present, are retained
+as source evidence. A missing registry is recorded at the pinned tree and
+formalization coverage remains unknown. Auxiliary code and data enter the packet
+as source text, with no execution or certificate verification receipt.
+
+The native proof harness exposes its exact Mathlib or Trureturing preparation
+profile, including file bytes and digests, without installing it. The existing
+durable producer and independent source audit read the whole manuscript. The new
+source-first contract requires mathematical priority justification and comparison
+with other results, including independent utility of consequences and
+specializations. The auditor checks these judgments. Candidate order respects
+prerequisites and ranks available candidates by the audited priority with a
+stable entry-ID tie break. The current single-member target interface has an
+explicit `interface_limit` disposition for a completely stated cross-member
+result. A source gap has the existing `source_incomplete` disposition.
+
+Each candidate enters the same durable per-target preparation and independent
+source audit. The pure checker validates the candidate and source correspondence
+using the pinned profile, with `admitted: false` and `proof_credit: false`.
+`prepared` records this evidence. Subsequent owner admission, elaboration and
+publication require their existing interfaces and actual receipts.
+
+```
+scripts/catalog-control paper-pipeline plan --source-first --repository OWNER/PAPER
+scripts/catalog-control paper-pipeline run --source-first --repository OWNER/PAPER \
+  --workspace WORKSPACE --apply
+scripts/catalog-control paper-pipeline reconcile --source-first --stage STAGE \
+  --workspace WORKSPACE --apply
+scripts/catalog-control paper-pipeline status --key ORIGINAL_RUN_KEY --workspace WORKSPACE
+```
+
+A direct source-first run consults the existing original job identities before
+admitting work against an edition. A matching historical scope reserves that
+edition, including a partial historical package. Reconciliation continues to
+respect the existing durable controls and original saved requests. The direct
+entry requires the scoped source reader and a current native proof harness that
+supports `paper-preparation-profile` and `paper-validate-independent`.
+
+An existing full-source checkpoint can be exported without any new model calls.
+The export preserves the original complete published archive, exact Git members,
+actual producer and auditor bytes and identities, inventory, handoff and
+original/effective child artifacts. Historical auxiliary members outside the
+original audit scope retain that fact separately from the candidate outcome.
+
+```
+scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
+  --workspace WORKSPACE --paper-repository IMMUTABLE_GIT_CHECKOUT \
+  --version N --output PREPARED_SOURCE_EXPORT.json
+```

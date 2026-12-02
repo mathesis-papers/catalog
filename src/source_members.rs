@@ -221,7 +221,7 @@ pub fn read(archive: &Path) -> Result<Package> {
     parse(&read_cap(archive, ARCHIVE_LIMIT)?)
 }
 
-fn parse(bytes: &[u8]) -> Result<Package> {
+pub(crate) fn parse(bytes: &[u8]) -> Result<Package> {
     let (format, members) = if bytes.starts_with(b"PK") {
         ("zip", zip(bytes)?)
     } else if bytes.starts_with(&[0x1f, 0x8b]) {

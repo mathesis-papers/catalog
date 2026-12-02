@@ -8,6 +8,7 @@ pub(crate) struct PublishedSources {
     config: Value,
     http: Http,
     checkouts: BTreeMap<String, (tempfile::TempDir, PathBuf)>,
+    source_first: bool,
 }
 
 impl PublishedSources {
@@ -17,7 +18,381 @@ impl PublishedSources {
             config,
             http: http.paper_source_reader()?,
             checkouts: BTreeMap::new(),
+            source_first: false,
         })
+    }
+
+    pub(crate) fn prepare_sources(mut self) -> Self {
+        self.source_first = true;
+        self
+    }
+
+    fn plan_source_first(
+        &mut self,
+        staged: Option<(&Value, &Path)>,
+        direct_root: Option<&Path>,
+        requested: &str,
+    ) -> Result<Value> {
+        let info = location::source_repository(&self.http, requested)?;
+        let current = s(&info["full_name"]);
+        let branch = s(&info["default_branch"]);
+        ensure(
+            repository(current)
+                && info["private"] == false
+                && info["archived"] == false
+                && info["id"].as_u64().is_some_and(|id| id > 0)
+                && matches(r"^[A-Za-z0-9._/-]{1,100}$", branch)
+                && !branch.starts_with('-')
+                && !branch.contains(".."),
+            "source preparation requires a public active repository and exact provider identity",
+        )?;
+        let reference = api(
+            &self.http,
+            current,
+            &format!("branches/{}", urlpart(branch)),
+        )?;
+        let head = s(&reference["commit"]["sha"]);
+        full_sha(head)?;
+        let checkout = self.checkout(current, head)?;
+        let tree = cmd(
+            &["git", "rev-parse", &format!("{head}^{{tree}}")],
+            Some(&checkout),
+        )?;
+        full_sha(&tree)?;
+        ensure(
+            reference["commit"]["commit"]["tree"]["sha"] == tree,
+            "Git tree differs from authenticated provider branch",
+        )?;
+        let installed = cmd(&["git", "ls-tree", head, "--", REGISTRY], Some(&checkout))?;
+        let mut targets = BTreeMap::new();
+        let (origin, registry) = if installed.is_empty() {
+            (RepositoryOrigin::strict(current), None)
+        } else {
+            let bytes = whole_paper::blob(&checkout, head, REGISTRY, CAP)?;
+            let manifest: Value = serde_json::from_slice(&bytes)?;
+            let continuity = raw(&self.http, current, head, CONTINUITY_PATH)?;
+            let origin = location::authenticate_repository_origin_using(
+                &self.http,
+                requested,
+                &manifest,
+                &info,
+                head,
+                continuity.as_deref(),
+            )?;
+            ensure(
+                object(&manifest["targets"])?.len() <= 128,
+                "existing target inventory exceeds bound",
+            )?;
+            for id in object(&manifest["targets"])?.keys() {
+                ensure(
+                    matches(r"^[A-Za-z0-9_-]{1,100}$", id),
+                    "invalid existing target ID",
+                )?;
+                targets.insert(
+                    id.clone(),
+                    whole_paper::blob(
+                        &checkout,
+                        head,
+                        &format!("lean/targets/{id}/Target.lean"),
+                        whole_paper::SOURCE_LIMIT,
+                    )?,
+                );
+            }
+            (
+                origin,
+                Some(
+                    String::from_utf8(bytes)
+                        .map_err(|_| Error::Invalid("registry is not UTF-8".into()))?,
+                ),
+            )
+        };
+        let direct_record;
+        let direct_archive;
+        let (candidate, archive_bytes) = match staged {
+            Some((candidate, archive)) => (
+                candidate,
+                read_cap(archive, crate::source_members::ARCHIVE_LIMIT)?,
+            ),
+            None => {
+                let paper: Value = serde_json::from_slice(&whole_paper::blob(
+                    &checkout,
+                    head,
+                    "paper.json",
+                    CAP,
+                )?)?;
+                let root = direct_root
+                    .ok_or_else(|| Error::Invalid("published catalog root required".into()))?;
+                let mapping = read(&root.join("repositories.json"))?;
+                let document = read(&root.join("works.json"))?;
+                let matching: Vec<_> = arr(&document["works"])
+                    .iter()
+                    .filter(|work| {
+                        work["publication"] == "public"
+                            && discovered_repository(work, &mapping)
+                                .is_some_and(|repo| repo == current || repo == requested)
+                    })
+                    .collect();
+                ensure(
+                    matching.len() == 1,
+                    "existing publication mapping does not uniquely bind the requested repository",
+                )?;
+                direct_record = matching[0].clone();
+                let candidate = &direct_record;
+                ensure(
+                    [
+                        "work",
+                        "current_version",
+                        "publication",
+                        "license",
+                        "source",
+                        "authors",
+                        "title",
+                    ]
+                    .iter()
+                    .all(|field| candidate[*field] == paper["work"][*field]),
+                    "Git repository record differs from existing Mathesis catalog work",
+                )?;
+                let (lane, detail) = crate::hosted::public_detail(
+                    s(&self.config["api_base"]),
+                    candidate,
+                    &self.http,
+                )?;
+                if lane == "collection" {
+                    ensure(
+                        detail["authors"] == candidate["authors"]
+                            && detail["source"] == candidate["source"]
+                            && detail["title"] == candidate["title"],
+                        "live Mathesis collection authors or source differs from catalog",
+                    )?;
+                } else {
+                    ensure(
+                        detail["summary"]["record"] == candidate["record"]
+                            && detail["summary"]["authors"] == candidate["authors"]
+                            && detail["summary"]["title"] == candidate["title"]
+                            && detail["archive"]["marker"] == "public-archive-2026-11-12"
+                            && detail["archive"]["licence"] == candidate["license"]
+                            && detail["archive"]["source"] == candidate["source"],
+                        "live public paper archive consent, authors or source differs from catalog",
+                    )?;
+                }
+                crate::paper_pipeline::reconcile::source_identity(candidate)?;
+                let version = candidate["current_version"].as_u64().unwrap();
+                let published: Value = serde_json::from_slice(&whole_paper::blob(
+                    &checkout,
+                    head,
+                    &format!("versions/v{version}/publication/paper.json"),
+                    CAP,
+                )?)?;
+                ensure(
+                    [
+                        "work",
+                        "current_version",
+                        "publication",
+                        "license",
+                        "source",
+                        "authors",
+                    ]
+                    .iter()
+                    .all(|field| candidate[*field] == published["work"][*field]),
+                    "current and versioned published source facts differ",
+                )?;
+                direct_archive = whole_paper::blob(
+                    &checkout,
+                    head,
+                    &format!("versions/v{version}/publication/source.archive"),
+                    crate::source_members::ARCHIVE_LIMIT,
+                )?;
+                let url = s(&candidate["source"]["url"]);
+                ensure(
+                    self.config["api_base"] == crate::github::APP
+                        && url.starts_with("/api/v1/")
+                        && !url.contains(".."),
+                    "invalid published source URL",
+                )?;
+                ensure(
+                    self.http.get(
+                        &format!("{}{url}", crate::github::APP),
+                        crate::source_members::ARCHIVE_LIMIT,
+                    )? == direct_archive,
+                    "current public archive differs from its immutable Git copy",
+                )?;
+                (candidate, direct_archive)
+            }
+        };
+        ensure(
+            candidate["source"]["sha256"] == sha(&archive_bytes)
+                && candidate["source"]["bytes"] == archive_bytes.len(),
+            "published source archive digest and length differ",
+        )?;
+        // Staged and direct work both require the immutable, already-published
+        // edition in the actual owning Git tree.
+        let edition = candidate["current_version"]
+            .as_u64()
+            .ok_or_else(|| Error::Invalid("published edition missing".into()))?;
+        let published: Value = serde_json::from_slice(&whole_paper::blob(
+            &checkout,
+            head,
+            &format!("versions/v{edition}/publication/paper.json"),
+            CAP,
+        )?)?;
+        ensure(
+            [
+                "work",
+                "current_version",
+                "publication",
+                "license",
+                "source",
+                "authors",
+            ]
+            .iter()
+            .all(|field| candidate[*field] == published["work"][*field]),
+            "Git versioned publication record differs from selected edition",
+        )?;
+        ensure(
+            whole_paper::blob(
+                &checkout,
+                head,
+                &format!("versions/v{edition}/publication/source.archive"),
+                crate::source_members::ARCHIVE_LIMIT,
+            )? == archive_bytes,
+            "Git published archive differs from selected source archive",
+        )?;
+        let package = crate::source_members::parse(&archive_bytes)?;
+        let version = candidate["current_version"]
+            .as_u64()
+            .ok_or_else(|| Error::Invalid("published edition missing".into()))?;
+        let mut members = BTreeMap::new();
+        let mut sources = BTreeMap::new();
+        for (name, bytes) in &package.members {
+            let relative = edition_relative(name, version)?;
+            let paths = [
+                crate::source_members::published_path(name, version)?,
+                format!("versions/v{version}/manuscript/{relative}"),
+                format!("manuscript/{relative}"),
+                name.clone(),
+            ];
+            let path = paths.into_iter().find(|path| whole_paper::blob(&checkout, head, path, whole_paper::SOURCE_LIMIT).is_ok_and(|actual| &actual == bytes)).ok_or_else(|| Error::Dependency(format!("complete published archive member {name} lacks an exact immutable Git manuscript binding")))?;
+            ensure(
+                sources.insert(path.clone(), bytes.clone()).is_none(),
+                "duplicate manuscript member Git binding",
+            )?;
+            members.insert(
+                name.clone(),
+                whole_paper::Member {
+                    revision: head.into(),
+                    path,
+                    sha256: sha(bytes),
+                },
+            );
+        }
+        let input = whole_paper::Input {
+            schema: whole_paper::INPUT_SCHEMA.into(),
+            repository: origin.origin().into(),
+            branch: branch.into(),
+            base_revision: head.into(),
+            members: members.values().cloned().collect(),
+            authors: arr(&candidate["authors"])
+                .iter()
+                .map(|a| s(&a["name"]).into())
+                .collect(),
+            prior_credit: serde_json::to_string(
+                &json!({"work":candidate["work"], "version":candidate["current_version"], "authors":candidate["authors"], "doi":candidate["doi"], "concept_doi":candidate["concept_doi"],"license":candidate["license"], "source":candidate["source"]}),
+            )?,
+        };
+        let mut prior_index = Vec::new();
+        let mut prior_targets = Vec::new();
+        let mut prior_gaps = Vec::new();
+        let feed_document = if staged.is_some() {
+            for path in glob::glob(&format!(
+                "{}/output/formalization/index/papers/*.json",
+                self.stage.display()
+            ))
+            .map_err(|e| Error::Invalid(e.to_string()))?
+            {
+                let row = read(&path.map_err(|e| Error::Invalid(e.to_string()))?)?;
+                if row["work"] == candidate["work"] {
+                    prior_index.push(row);
+                }
+            }
+            Some(feed::read(&self.stage.join("output/site").join(FEED))?)
+        } else {
+            let public_snapshot = self.http.json(
+                &format!("{}/api/v1/formalization-requests", crate::github::APP),
+                feed::MAX_BYTES,
+            );
+            match public_snapshot {
+                Ok(snapshot) if snapshot["requests"].is_array() => prior_index.extend(arr(&snapshot["requests"]).iter().filter(|row|row["work"] == candidate["work"] || row["source_work"] == candidate["work"]).cloned()),
+                Ok(_) => prior_gaps.push("Current public formalization request snapshot has no request inventory"),
+                Err(_) => prior_gaps.push("Current public formalization request snapshot unavailable within the read bound"),
+            }
+            match self.http.json(
+                &format!("{}/{}", crate::github::SITE, FEED),
+                feed::MAX_BYTES,
+            ) {
+                Ok(document) => Some(document),
+                Err(_) => {
+                    prior_gaps
+                        .push("Current public paper target feed unavailable within the read bound");
+                    None
+                }
+            }
+        };
+        if let Some(document) = &feed_document {
+            let published_feed = feed::Feed::new(document)?;
+            for row in published_feed.rows() {
+                if row["repository_url"] == format!("https://github.com/{current}")
+                    || s(&row["identity"]).starts_with(&format!("{}/", origin.origin()))
+                {
+                    prior_targets.push(
+                        published_feed
+                            .target(s(&row["identity"]))?
+                            .expect("selected row exists"),
+                    );
+                }
+            }
+        }
+        let profile_name = match registry.as_deref() {
+            Some(registry)
+                if !arr(&serde_json::from_str::<Value>(registry)?["environment"]["libraries"])
+                    .is_empty() =>
+            {
+                "trureturing"
+            }
+            _ => "mathlib",
+        };
+        let profile = preparation("paper-preparation-profile", json!({"profile":profile_name}))?;
+        let context = whole_paper::SourcePreparation {
+            work: candidate.clone(),
+            repository_id: info["id"].as_u64().unwrap(),
+            current_repository: current.into(),
+            tree,
+            archive_format: package.format.into(),
+            member_kinds: members
+                .keys()
+                .map(|name| (name.clone(), whole_paper::member_kind(name).into()))
+                .collect(),
+            archive_members: members,
+            registry_original_utf8: registry,
+            profile,
+            prior_formalization: json!({"coverage":"unknown", "published_index":prior_index,"published_targets":prior_targets,"coverage_gaps":prior_gaps,"lean_source":candidate["lean_source"]}),
+        };
+        let mut run = crate::paper_pipeline::whole::start(whole_paper::source_first_plan(
+            &input,
+            &sources,
+            &targets,
+            context,
+            &crate::paper_pipeline::resources(),
+        )?)?;
+        run["published_source"] = crate::paper_pipeline::reconcile::source_identity(candidate)?;
+        Ok(run)
+    }
+
+    pub(crate) fn direct_plan(root: &Path, config: Value, requested: &str) -> Result<Value> {
+        Self::new(Path::new(""), config, Http::new()?)?.plan_source_first(
+            None,
+            Some(root),
+            requested,
+        )
     }
 
     fn projection(&self, candidate: &Value) -> Result<PathBuf> {
@@ -50,7 +425,14 @@ impl PublishedSources {
         // Existing source_in_archive supports ZIP. Other extraction formats
         // remain explicit gaps. Enumerate ALL members; never truncate/filter a
         // manuscript to the first TeX file or omit an appendix/binary member.
-        let names = archive_members(&archive)?;
+        let names = if self.source_first {
+            crate::source_members::read(&archive)?
+                .members
+                .into_keys()
+                .collect()
+        } else {
+            archive_members(&archive)?
+        };
         Ok((archive, names))
     }
 
@@ -193,6 +575,43 @@ fn source_input(run: &Value) -> &Value {
     }
 }
 
+/// Reserve the exact edition for legacy jobs even when a renamed origin or
+/// partial package cannot support a newly generated source-first key.
+pub(crate) fn reserved_by(planned: &Value, original: &Value) -> Result<bool> {
+    if original["published_source"].is_object() {
+        return Ok(original["published_source"] == planned["published_source"]);
+    }
+    if !matches!(
+        s(&original["kind"]),
+        crate::paper_pipeline::KIND
+            | crate::paper_pipeline::whole::KIND
+            | crate::paper_pipeline::OPERATION
+    ) {
+        return Ok(false);
+    }
+    let original_repository = s(&source_input(original)["repository"]);
+    if original_repository != s(&planned["plan"]["input"]["repository"])
+        && original_repository != s(&planned["plan"]["source_preparation"]["current_repository"])
+    {
+        return Ok(false);
+    }
+    let context = &planned["plan"]["source_preparation"];
+    let version = planned["published_source"]["version"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("published version missing".into()))?;
+    let members = object(&context["archive_members"])?;
+    let originals = original_members(original)?;
+    Ok(!originals.is_empty()
+        && originals.iter().all(|member| {
+            edition_relative(s(&member["path"]), version).is_ok_and(|relative| {
+                members.iter().any(|(name, known)| {
+                    edition_relative(name, version).is_ok_and(|path| path == relative)
+                        && member["sha256"] == known["sha256"]
+                })
+            })
+        }))
+}
+
 fn original_members(run: &Value) -> Result<Vec<Value>> {
     let input = source_input(run);
     if input["members"].is_array() {
@@ -283,6 +702,39 @@ impl Sources for PublishedSources {
             candidate,
             &json!({(s(&candidate["work"])):candidate["repository_name"]}),
         );
+        if self.source_first {
+            let package = crate::source_members::read(&archive)?;
+            let version = candidate["current_version"].as_u64().unwrap_or(0);
+            let members = original_members(run)?;
+            if members.is_empty()
+                || members.iter().any(|member| {
+                    let relative = edition_relative(s(&member["path"]), version);
+                    !relative.is_ok_and(|relative| {
+                        package.members.iter().any(|(name, bytes)| {
+                            edition_relative(name, version).is_ok_and(|path| path == relative)
+                                && member["sha256"] == sha(bytes)
+                        })
+                    })
+                })
+            {
+                return Ok(false);
+            }
+            // Potential legacy matches are rare. Preserve their scope before
+            // any new paid intent, including old partial source selections.
+            let requested = candidates.first().ok_or_else(|| {
+                Error::Dependency("published repository association missing".into())
+            })?;
+            let info = location::source_repository(&self.http, requested)?;
+            let original = s(&source_input(run)["repository"]);
+            if original != requested && original != s(&info["full_name"]) {
+                let (origin, _, _) = self.installed(requested, false)?;
+                if !origin.contains(original) {
+                    return Ok(false);
+                }
+            }
+            ensure(members.len() == names.len(), format!("Original job {} already reserves this edition and audited {} of {} archive members; retain its immutable evidence and record partial coverage.",s(&run["key"]),members.len(),names.len()))?;
+            return Ok(true);
+        }
         let (origin, _, _) = self.installed(
             candidates.first().ok_or_else(|| {
                 Error::Dependency("published repository association missing".into())
@@ -299,6 +751,9 @@ impl Sources for PublishedSources {
             &json!({(s(&candidate["work"])):candidate["repository_name"]}),
         )
         .ok_or_else(|| Error::Dependency("published repository association missing".into()))?;
+        if self.source_first {
+            return self.plan_source_first(Some((candidate, &archive)), None, &requested);
+        }
         let (origin, registry, head) = self.installed(&requested, true)?;
         let checkout = self.checkout(origin.current(), &head)?;
         // The existing native installed-target check validates the fixed
@@ -473,6 +928,7 @@ mod tests {
             config: json!({"api_base":crate::github::APP}),
             http: Http::new().unwrap(),
             checkouts: BTreeMap::new(),
+            source_first: false,
         };
         (source, work)
     }

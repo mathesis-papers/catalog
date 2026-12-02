@@ -280,7 +280,7 @@ pub(crate) fn proposal(plan: &Plan) -> Decomposition {
         })
         .collect();
     Decomposition {schema:version(plan).unwrap().proposal().into(),plan_key:plan.key.clone(),producer_operation:operation_key(plan,Stage::Proposal),
-        story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage}
+        story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage,selection:None}
 }
 
 /// A later teaching-source version adds a written join result. The old target,
@@ -388,7 +388,7 @@ pub(crate) fn audit(plan: &Plan, proposal_bytes: &[u8]) -> Audit {
         }).collect(),
         coverage:plan.blocks.iter().map(|b|BlockAudit {block_id:b.id.clone(),verdict:Verdict::Matches,
             argument:format!("Fixture coverage argument for complete paragraph {}. No source bytes are excluded from the packet.",b.id)}).collect(),
-        omitted_source_clauses:vec![],completeness_argument:"This test packet accounts for the closure definitions, the intersection and least-extension arguments, the redundant empty-family consequence, the source-reported known iteration and the incomplete weighted question. It is a transport fixture and is not an independent mathematical audit.".into()}
+        omitted_source_clauses:vec![],completeness_argument:"This test packet accounts for the closure definitions, the intersection and least-extension arguments, the redundant empty-family consequence, the source-reported known iteration and the incomplete weighted question. It is a transport fixture and is not an independent mathematical audit.".into(),selection_checks:None}
 }
 
 #[test]
