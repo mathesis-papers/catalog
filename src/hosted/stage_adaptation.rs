@@ -194,9 +194,14 @@ pub(super) fn select(
     )?;
     let paper = &state["identity"]["paper"];
     let work = s(&paper["id"]);
-    let repo = s(&paper["repository"])
-        .strip_prefix(&format!("{ORG}/"))
-        .ok_or_else(|| Error::Invalid("publisher adaptation repository differs".into()))?;
+    let repo = super::material_location::slug(state)?;
+    if !state["material_repository_location"].is_null() {
+        ensure(
+            controls["repository_material_locations"][work]
+                == state["material_repository_location"],
+            "publisher stage material location differs from reviewed control",
+        )?;
+    }
     ensure(
         plan["mapping"][work] == repo,
         "publisher adaptation mapping differs from the original paper",
@@ -241,6 +246,9 @@ pub(super) fn select(
         "production_template_commit":config["template_commit"],
         "toolchain_image":config["toolchain_image"],"renderer_inputs":inputs,
     });
+    if !state["material_repository_location"].is_null() {
+        binding["material_repository_location"] = state["material_repository_location"].clone();
+    }
     bind_consumed_restore(state, &mut binding)?;
     Ok(Selection { template, binding })
 }
