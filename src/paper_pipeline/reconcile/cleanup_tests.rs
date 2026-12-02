@@ -124,6 +124,9 @@ fn saved(whole: bool, phase: &str, stage: &str) -> (Facts, Value, Value, Vec<u8>
             "source_bytes":"Original synthetic source; no mathematical acceptance.",
             "resources_sha256":sha(&packed(&resources)),"resources":resources})
     };
+    if !whole {
+        run["key"] = json!(sha(&packed(&run["identity"])));
+    }
     run["phase"] = json!(phase);
     run["published_source"] = source_identity(&facts.candidate).unwrap();
     run["execution_backend"] = json!("cma");

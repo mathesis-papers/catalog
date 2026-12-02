@@ -227,6 +227,10 @@ pub fn revise(parent: &Value, correction: &str, store: &mut dyn Checkpoints) -> 
 
 pub fn gate(run: &Value, store: &mut dyn Checkpoints) -> Result<()> {
     if run.get("revision").is_none() {
+        ensure(
+            run["key"] == sha(&packed(&run["identity"])),
+            "original target identity or correction link missing",
+        )?;
         if run.get("preparation_revision").is_some() {
             effective(run.clone(), store)?;
         }

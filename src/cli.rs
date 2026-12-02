@@ -632,6 +632,10 @@ fn paper_pipeline_cli_with_readback(
         run["preparation_revision"].is_null(),
         "use the selected target correction key for publication",
     )?;
+    if run["revision"].is_object() {
+        let audit = paper_pipeline::original_audit(&run, &mut *store)?;
+        paper_pipeline::bundle(&run, None, &audit)?;
+    }
     // Existing publisher prepares the whole admitted snapshot and seals its
     // inputs. No new feed writer, owner validator or publication authority.
     let root = a.root()?;

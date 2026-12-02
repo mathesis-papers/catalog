@@ -69,6 +69,9 @@ fn explicit_selection_activation_idempotency_and_original_freeze() {
     let mut changed = child.clone();
     changed["source_bytes"] = json!("tampered source");
     assert!(gate(&changed, &mut store).is_err());
+    let mut missing_link = child.clone();
+    missing_link.as_object_mut().unwrap().remove("revision");
+    assert!(gate(&missing_link, &mut store).is_err());
     let execution = Execution {
         backend: "local-codex",
         workspace: "local",
