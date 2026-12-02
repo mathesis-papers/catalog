@@ -1,5 +1,6 @@
 use super::*;
 use crate::github::State;
+use std::fs;
 
 const OLD: &str = "old-paper";
 const NEW: &str = "10.5281-zenodo.100-a-useful-theorem";
@@ -15,6 +16,7 @@ impl Fetch for Fetcher {
 }
 
 struct Git {
+    id: u64,
     name: String,
     files: BTreeMap<String, Vec<u8>>,
     hub: BTreeMap<String, Vec<u8>>,
@@ -24,11 +26,13 @@ struct Git {
     lost_response: bool,
     live_publisher: bool,
     hub_built: bool,
+    history: BTreeMap<String, (String, BTreeMap<String, Vec<u8>>)>,
+    ancestry_valid: bool,
 }
 
 impl Git {
     fn info(&self) -> Value {
-        json!({"id":42,"name":self.name,"full_name":format!("{ORG}/{}",self.name),
+        json!({"id":self.id,"name":self.name,"full_name":format!("{ORG}/{}",self.name),
             "private":false,"archived":false,"default_branch":"main"})
     }
 }
@@ -59,6 +63,40 @@ impl Api for Git {
                 json!({"name":"main","commit":{"sha":self.revision,"commit":{"tree":{"sha":self.tree}}}}),
             ));
         }
+        if method == "GET" {
+            let prefix = format!("/repos/{ORG}/{}/", self.name);
+            if let Some(route) = path.strip_prefix(&prefix) {
+                if let Some(revision) = route.strip_prefix("git/commits/") {
+                    let tree = if revision == self.revision {
+                        &self.tree
+                    } else {
+                        &self.history[revision].0
+                    };
+                    return Ok(Some(json!({"sha":revision,"tree":{"sha":tree}})));
+                }
+                if let Some(tree) = route
+                    .strip_prefix("git/trees/")
+                    .and_then(|p| p.strip_suffix("?recursive=1"))
+                {
+                    let files = if tree == self.tree {
+                        &self.files
+                    } else {
+                        &self.history.values().find(|(id, _)| id == tree).unwrap().1
+                    };
+                    return Ok(Some(
+                        json!({"sha":tree,"truncated":false,"tree":files.iter().map(|(path,bytes)|json!({"path":path,"type":"blob","mode":"100644","sha":blob_sha(bytes)})).collect::<Vec<_>>()}),
+                    ));
+                }
+                if let Some((base, _head)) = route
+                    .strip_prefix("compare/")
+                    .and_then(|p| p.split_once("..."))
+                {
+                    return Ok(Some(
+                        json!({"status":if self.ancestry_valid {"ahead"} else {"diverged"},"merge_base_commit":{"sha":base},"base_commit":{"sha":base},"ahead_by":5,"behind_by":0}),
+                    ));
+                }
+            }
+        }
         if method == "PATCH" && path == format!("/repos/{ORG}/{OLD}") {
             assert_eq!(body.unwrap(), &json!({"name":NEW}));
             self.writes += 1;
@@ -77,8 +115,11 @@ impl Api for Git {
         if name == self.name {
             return Ok(Some(self.info()));
         }
-        assert!(missing);
-        Ok(None)
+        if missing {
+            Ok(None)
+        } else {
+            Err(Error::Invalid("fixture repository missing".into()))
+        }
     }
     fn state(&mut self, name: &str) -> Result<State> {
         let hub = name == HUB;
@@ -143,6 +184,7 @@ fn fixture(root: &Path) -> (Git, Fetcher, Value) {
     )
     .unwrap();
     let git = Git {
+        id: 42,
         name: OLD.into(),
         files: BTreeMap::from([
             ("paper.json".into(), packed(&json!({"work":work.clone()}))),
@@ -156,8 +198,135 @@ fn fixture(root: &Path) -> (Git, Fetcher, Value) {
         lost_response: false,
         live_publisher: false,
         hub_built: true,
+        history: BTreeMap::new(),
+        ancestry_valid: true,
     };
     (git, fetch, work)
+}
+
+fn advance(git: &mut Git, revision: char, tree: char) {
+    git.history
+        .insert(git.revision.clone(), (git.tree.clone(), git.files.clone()));
+    git.revision = revision.to_string().repeat(40);
+    git.tree = tree.to_string().repeat(40);
+    git.files
+        .insert("tools/engineering.toml".into(), b"owner update".to_vec());
+}
+
+#[test]
+fn explicit_source_adoption_preserves_plan_alias_and_observation() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    let frozen = fs::read(&path).unwrap();
+    advance(&mut git, 'd', 'e');
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    assert_eq!(git.writes, 0);
+    let admitted = adopt_source(&path, &journal, "example", &mut git).unwrap();
+    assert_eq!(admitted["original_revision"], "a".repeat(40));
+    assert_eq!(admitted["revision"], "d".repeat(40));
+    let observation = apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(observation["revision"], admitted["revision"]);
+    assert_eq!(
+        observation["original_pdf"],
+        read(&path).unwrap()["rows"]["example"]["root_pdf"]
+    );
+    let saved = fs::read(&journal).unwrap();
+    advance(&mut git, 'f', '1');
+    let result = controls(&path, &journal, temp.path(), &mut git).unwrap();
+    assert_eq!(
+        result["material_locations"]["example"]["observation"],
+        observation
+    );
+    assert_eq!(
+        result["material_locations"]["example"]["original_revision"],
+        admitted["revision"]
+    );
+    assert_eq!(fs::read(&path).unwrap(), frozen);
+    assert_eq!(fs::read(&journal).unwrap(), saved);
+}
+
+#[test]
+fn moved_intent_recovers_admitted_descendant_without_second_rename() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    git.lost_response = true;
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    let intent = read(&journal).unwrap()["rows"]["example"].clone();
+    advance(&mut git, 'd', 'e');
+    let entered = adopt_source(&path, &journal, "example", &mut git).unwrap();
+    assert_eq!(entered["prior_intent"], intent);
+    let observation = apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(observation["revision"], "d".repeat(40));
+    assert_eq!(git.writes, 1);
+    assert_eq!(
+        read(&journal).unwrap()["source_adoptions"]["example"]["prior_intent"],
+        intent
+    );
+}
+
+#[test]
+fn changed_protected_source_or_history_rewrite_rejects_adoption() {
+    for path in [
+        "paper.json",
+        "source.archive",
+        "versions/v1/paper.tex",
+        "lean/targets.json",
+        "rewrite",
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let (mut git, fetch, _) = fixture(temp.path());
+        let (plan, journal) = staged(temp.path(), &mut git, &fetch);
+        advance(&mut git, 'd', 'e');
+        if path == "rewrite" {
+            git.ancestry_valid = false;
+        } else {
+            git.files.insert(path.into(), b"altered".to_vec());
+        }
+        assert!(
+            adopt_source(&plan, &journal, "example", &mut git).is_err(),
+            "{path}"
+        );
+        assert!(!journal.exists());
+        assert_eq!(git.writes, 0);
+    }
+}
+
+#[test]
+fn removed_version_changed_identity_and_unsettled_old_intent_reject_adoption() {
+    for failure in [
+        "removed-version",
+        "repository-id",
+        "old-intent",
+        "unknown-row",
+        "observed",
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let (mut git, fetch, _) = fixture(temp.path());
+        git.files
+            .insert("versions/v1/paper.tex".into(), b"original".to_vec());
+        let (path, journal) = staged(temp.path(), &mut git, &fetch);
+        let plan = read(&path).unwrap();
+        if failure == "observed" {
+            apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+        } else if matches!(failure, "old-intent" | "unknown-row") {
+            write(&journal, &json!({"schema":"mathesis.repository-name-receipts.v1","plan_digest":digest(&plan),"rows":{"example":{"state":if failure=="old-intent" {"intent"} else {"unknown"},"repository_id":42,"old":OLD,"new":NEW,"revision":"a".repeat(40)}}})).unwrap();
+        }
+        advance(&mut git, 'd', 'e');
+        if failure == "removed-version" {
+            git.files.remove("versions/v1/paper.tex");
+        }
+        if failure == "repository-id" {
+            git.id = 43;
+        }
+        let before = fs::read(&journal).ok();
+        assert!(
+            adopt_source(&path, &journal, "example", &mut git).is_err(),
+            "{failure}"
+        );
+        assert_eq!(fs::read(&journal).ok(), before);
+    }
 }
 
 fn staged(root: &Path, git: &mut Git, fetch: &Fetcher) -> (std::path::PathBuf, std::path::PathBuf) {
