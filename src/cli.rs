@@ -318,9 +318,9 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                 .parse::<u64>()
                 .map_err(|_| Error::Invalid("invalid attempts".into()))?;
             ensure((1..=10).contains(&attempts), "attempts must be 1..10")?;
-            let prepared_required = read(&args.root()?.join("production.json"))?["whole_paper"]
-                ["prepared_publication"]
-                == true;
+            let production_path = args.root()?.join("production.json");
+            let prepared_required = production_path.try_exists()?
+                && read(&production_path)?["whole_paper"]["prepared_publication"] == true;
             let http = Http::new()?;
             for n in 0..attempts {
                 let r = publisher::verify(&stage, &http)?;

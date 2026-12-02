@@ -931,16 +931,23 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
         "generated CNAME differs",
     )?;
-    let works = read(&output.join("catalog/works.json"))?;
-    let (works, eligible) = select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
-    let public_works = eligible
-        .into_iter()
-        .filter_map(|key| works.get(&key).cloned().map(|work| (key, work)))
-        .filter(|(_, work)| work["source"].is_object())
-        .collect();
-    let production = read(&source.join("production.json"))?;
-    let prepared_projection = if production["whole_paper"]["prepared_publication"] == true {
+    let production_path = source.join("production.json");
+    let production = if production_path.try_exists()? {
+        read(&production_path)?
+    } else {
+        Value::Null
+    };
+    let prepared_enabled = production["whole_paper"]["prepared_publication"] == true;
+    let prepared_projection = if prepared_enabled {
         let projected = (|| {
+            let works = read(&output.join("catalog/works.json"))?;
+            let (works, eligible) =
+                select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
+            let public_works = eligible
+                .into_iter()
+                .filter_map(|key| works.get(&key).cloned().map(|work| (key, work)))
+                .filter(|(_, work)| work["source"].is_object())
+                .collect();
             let mut ledger = crate::github::Ledger::new(api, s(&production["state_repository"]))?;
             prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)
         })();
@@ -1401,19 +1408,21 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         Some(catalog_state),
         &BTreeMap::new(),
     )?;
-    let prepared_receipt = prepared_projection
-        .map(|projection| {
-            let digests: BTreeMap<_, _> = projection
-                .into_iter()
-                .map(|(name, bytes)| (name, sha(&bytes)))
-                .collect();
-            json!(digests)
-        })
-        .unwrap_or(Value::Null);
-    write(
-        &stage.join("applied-prepared-targets.json"),
-        &prepared_receipt,
-    )?;
+    if prepared_enabled {
+        let prepared_receipt = prepared_projection
+            .map(|projection| {
+                let digests: BTreeMap<_, _> = projection
+                    .into_iter()
+                    .map(|(name, bytes)| (name, sha(&bytes)))
+                    .collect();
+                json!(digests)
+            })
+            .unwrap_or(Value::Null);
+        write(
+            &stage.join("applied-prepared-targets.json"),
+            &prepared_receipt,
+        )?;
+    }
     Ok(())
 }
 /// Reconcile only the existing native owner's exact operational guide plan.
