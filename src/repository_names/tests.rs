@@ -367,7 +367,12 @@ fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
     let temp = tempfile::tempdir().unwrap();
     let (mut git, mut fetch, mut work) = fixture(temp.path());
     let original_root = git.files["paper.json"].clone();
+    let original_pdf = git.files["paper.pdf"].clone();
+    let current_pdf = b"second edition PDF with new results".to_vec();
+    let current_source = b"second edition TeX with new proofs".to_vec();
     work["current_version"] = json!(2);
+    work["pdf"] = json!({"sha256":sha(&current_pdf),"bytes":current_pdf.len()});
+    work["source"] = json!({"sha256":sha(&current_source),"bytes":current_source.len()});
     write(
         &temp.path().join("works.json"),
         &json!({"works":[work.clone()]}),
@@ -376,26 +381,104 @@ fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
     let url = "https://zenodo.org/api/records/102";
     let mut deposit: Value = serde_json::from_slice(&fetch.0[url]).unwrap();
     deposit["metadata"]["version"] = json!("2");
+    deposit["files"][0]["size"] = json!(current_pdf.len());
+    deposit["files"][1]["size"] = json!(current_source.len());
     fetch.0.insert(url.into(), packed(&deposit));
+    fetch.0.insert(
+        "https://zenodo.org/api/records/102/files/paper.pdf/content".into(),
+        current_pdf.clone(),
+    );
+    fetch.0.insert(
+        "https://zenodo.org/api/records/102/files/source.zip/content".into(),
+        current_source.clone(),
+    );
+    fetch.0.insert(
+        format!(
+            "https://raw.githubusercontent.com/{ORG}/{OLD}/{}/paper.pdf",
+            git.revision
+        ),
+        original_pdf.clone(),
+    );
     git.files.insert(
         "versions/v2/publication/paper.json".into(),
         packed(&json!({"work":work})),
     );
     git.files.insert(
         "versions/v2/publication/paper.pdf".into(),
-        b"frozen PDF".to_vec(),
+        current_pdf.clone(),
     );
     git.files.insert(
         "versions/v2/publication/source.archive".into(),
-        b"frozen TeX".to_vec(),
+        current_source,
     );
     let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    let pinned = read(&path).unwrap();
+    let mut legacy = pinned.clone();
+    legacy["rows"]["example"]
+        .as_object_mut()
+        .unwrap()
+        .remove("root_pdf");
+    write(&path, &legacy).unwrap();
+    assert!(redirects(&path, &temp.path().join("unsafe-aliases"), &fetch).is_err());
+    assert!(!temp.path().join("unsafe-aliases").exists());
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    let upgraded = retry_blocked(temp.path(), &path, &mut git, &fetch).unwrap();
+    assert_eq!(
+        upgraded["rows"]["example"]["root_pdf"],
+        pinned["rows"]["example"]["root_pdf"]
+    );
+    assert_eq!(git.writes, 0);
     assert_eq!(
         read(&path).unwrap()["rows"]["example"]["edition_paper_path"],
         "versions/v2/publication/paper.json"
     );
+    assert_eq!(git.hub[&format!("{OLD}/paper.pdf")], original_pdf);
+    // Current-edition bytes must never replace the original public PDF.
+    git.hub.insert(format!("{OLD}/paper.pdf"), current_pdf);
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    assert_eq!(git.writes, 0);
+    git.hub
+        .insert(format!("{OLD}/paper.pdf"), original_pdf.clone());
+    git.files
+        .insert("paper.pdf".into(), b"wrong old PDF".to_vec());
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    assert_eq!(git.writes, 0);
+    git.files.insert("paper.pdf".into(), original_pdf.clone());
+    // Recovery uses the current repository name for API reads while retaining
+    // the exact original revision/path in the frozen compatibility descriptor.
+    git.lost_response = true;
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
     apply(&path, &journal, "example", &mut git, &fetch).unwrap();
     assert_eq!(git.files["paper.json"], original_root);
+    assert_eq!(git.files["paper.pdf"], original_pdf);
+    assert_eq!(git.hub[&format!("{OLD}/paper.pdf")], original_pdf);
+    assert_eq!(git.writes, 1);
+}
+
+#[test]
+fn a_preoperation_refresh_preserves_the_original_discovery_and_fences_started_journals() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, fetch, _) = fixture(temp.path());
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    git.revision = "d".repeat(40);
+    assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
+    let mut interrupted = read(&path).unwrap();
+    interrupted["completed"] = json!(false);
+    for field in ["proposed_mapping", "proposed_aliases"] {
+        interrupted.as_object_mut().unwrap().remove(field);
+    }
+    write(&path, &interrupted).unwrap();
+    let refreshed =
+        refresh_work(temp.path(), &path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(refreshed["rows"]["example"]["revision"], "d".repeat(40));
+    assert_eq!(
+        refreshed["rows"]["example"]["previous_discoveries"][0]["revision"],
+        "a".repeat(40)
+    );
+    apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    let before = std::fs::read(&path).unwrap();
+    assert!(refresh_work(temp.path(), &path, &journal, "example", &mut git, &fetch).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), before);
     assert_eq!(git.writes, 1);
 }
 

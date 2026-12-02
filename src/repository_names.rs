@@ -180,6 +180,67 @@ fn frozen_files(
     Ok(blobs)
 }
 
+fn original_pdf(
+    api: &mut dyn Api,
+    navigation: &str,
+    state: &crate::github::State,
+    root: &Value,
+    row: &Value,
+    edition_blobs: &BTreeMap<String, String>,
+) -> Result<Value> {
+    let work = &row["work"];
+    let old = s(&row["old"]);
+    let edition_path = row["edition_paper_path"].as_str().unwrap_or("paper.json");
+    let descriptor = &root["files"]["pdf"];
+    let path = descriptor["original_path"]
+        .as_str()
+        .or_else(|| descriptor["path"].as_str())
+        .unwrap_or("paper.pdf");
+    safe_path(path)?;
+    let hash = descriptor["sha256"]
+        .as_str()
+        .or_else(|| root["work"]["pdf"]["sha256"].as_str())
+        .unwrap_or("");
+    let bytes = descriptor["bytes"]
+        .as_u64()
+        .or_else(|| root["work"]["pdf"]["bytes"].as_u64())
+        .unwrap_or(0);
+    ensure(
+        matches(r"^[a-f0-9]{64}$", hash) && bytes > 0 && bytes <= CAP as u64,
+        "original PDF descriptor is incomplete",
+    )?;
+    let blob = if edition_path == "paper.json" {
+        ensure(
+            work["pdf"]["sha256"] == hash && work["pdf"]["bytes"] == bytes,
+            "current root PDF differs from its verified edition",
+        )?;
+        edition_blobs["pdf"].clone()
+    } else {
+        let source = checked_blob(api, navigation, state, path)?;
+        ensure(
+            sha(&source) == hash && source.len() as u64 == bytes,
+            "original root PDF bytes differ",
+        )?;
+        blob_sha(&source)
+    };
+    if path != "paper.pdf" {
+        ensure(
+            blob_sha(&checked_blob(api, navigation, state, "paper.pdf")?) == blob,
+            "original public paper.pdf differs from the root PDF descriptor",
+        )?;
+    }
+    let url = if work["pdf"]["sha256"] == hash && work["pdf"]["bytes"] == bytes {
+        s(&row["naming_evidence"]["files"]["pdf"]["url"]).to_owned()
+    } else {
+        let path = path.split('/').map(urlpart).collect::<Vec<_>>().join("/");
+        format!(
+            "https://raw.githubusercontent.com/{ORG}/{old}/{}/{path}",
+            state.parent
+        )
+    };
+    Ok(json!({"path":path,"bytes":bytes,"sha256":hash,"git_blob_sha":blob,"url":url}))
+}
+
 fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> Result<Value> {
     // Existing allocations retain their address across ordinary title/version
     // changes, just as the normal publisher's naming policy does.
@@ -218,12 +279,13 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     let edition: Value = serde_json::from_slice(&edition_bytes)?;
     let prefix = edition_path.strip_suffix("paper.json").unwrap();
     paper_matches(&edition, work)?;
-    frozen_files(api, old, &state, &edition, work, prefix)?;
+    let edition_blobs = frozen_files(api, old, &state, &edition, work, prefix)?;
     let mut row = json!({"status":"ready","work":work,"old":old,"new":new,
         "repository_id":info["id"],"revision":state.parent,"tree":state.tree,
         "paper_sha256":sha(&paper_bytes),"original_title":paper["work"]["title"],
         "catalog_title":work["title"],"edition_paper_path":edition_path,
         "edition_paper_sha256":sha(&edition_bytes),"naming_evidence":evidence});
+    row["root_pdf"] = original_pdf(api, old, &state, &paper, &row, &edition_blobs)?;
     if state.entries.contains_key(REGISTRY) {
         // Empty enrolled registries have the same immutable-origin contract.
         // Only the owning native adapter can authenticate an admitted rename.
@@ -321,7 +383,7 @@ fn candidate_with_citation(
 }
 
 pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch) -> Result<Value> {
-    prepare_inner(root, output, api, fetch, false)
+    prepare_inner(root, output, api, fetch, false, None)
 }
 
 pub fn retry_blocked(
@@ -330,7 +392,28 @@ pub fn retry_blocked(
     api: &mut dyn Api,
     fetch: &dyn Fetch,
 ) -> Result<Value> {
-    prepare_inner(root, output, api, fetch, true)
+    prepare_inner(root, output, api, fetch, true, None)
+}
+
+/// Refresh one independently advanced repository before the rename journal is
+/// started. Preserve the prior discovery; never change an existing operation.
+pub fn refresh_work(
+    root: &Path,
+    output: &Path,
+    receipts: &Path,
+    work: &str,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    ensure(
+        !receipts.exists(),
+        "migration journal already exists; retain its frozen plan",
+    )?;
+    ensure(
+        !read(output)?["rows"][work].is_null(),
+        "refresh requires an existing discovery",
+    )?;
+    prepare_inner(root, output, api, fetch, true, Some(work))
 }
 
 fn prepare_inner(
@@ -339,6 +422,7 @@ fn prepare_inner(
     api: &mut dyn Api,
     fetch: &dyn Fetch,
     retry: bool,
+    refresh: Option<&str>,
 ) -> Result<Value> {
     let mapping = read(&root.join("repositories.json"))?;
     let works = read(&root.join("works.json"))?;
@@ -367,12 +451,22 @@ fn prepare_inner(
         let old = s(&mapping[id]);
         ensure(!old.is_empty(), "work missing durable repository mapping")?;
         let previous = plan["rows"][id].clone();
-        if !previous.is_null()
+        if refresh.is_some_and(|wanted| wanted != id) {
+            continue;
+        }
+        let legacy_edition = previous["status"] == "ready"
+            && previous["root_pdf"].is_null()
+            && previous["edition_paper_path"]
+                .as_str()
+                .is_some_and(|path| path != "paper.json");
+        if refresh.is_none()
+            && !previous.is_null()
             && (!retry
-                || !matches!(
-                    s(&previous["status"]),
-                    "blocked" | "owner_admission_required"
-                ))
+                || (!legacy_edition
+                    && !matches!(
+                        s(&previous["status"]),
+                        "blocked" | "owner_admission_required"
+                    )))
         {
             continue;
         }
@@ -459,7 +553,15 @@ pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value>
         let name = s(&row["new"]);
         mapping[work] = row["new"].clone();
         aliases[work] = json!([row["old"]]);
-        let expected = &row["naming_evidence"]["files"]["pdf"];
+        let expected = if row["root_pdf"].is_null() {
+            ensure(
+                row["edition_paper_path"].as_str().unwrap_or("paper.json") == "paper.json",
+                "legacy versioned migration needs its original root PDF pinned before staging",
+            )?;
+            &row["naming_evidence"]["files"]["pdf"]
+        } else {
+            &row["root_pdf"]
+        };
         let bytes = fetch.fetch(s(&expected["url"]), CAP)?;
         ensure(
             expected["sha256"] == sha(&bytes) && expected["bytes"] == bytes.len(),
@@ -715,7 +817,21 @@ fn apply_checked(
             "enrolled registry disappeared",
         )?;
     }
-    hub.blob(&format!("{old}/paper.pdf"), &frozen_blobs["pdf"])?;
+    let root_blob = if row["root_pdf"].is_null() {
+        ensure(
+            edition_path == "paper.json",
+            "legacy versioned migration needs its original root PDF pinned before applying",
+        )?;
+        frozen_blobs["pdf"].clone()
+    } else {
+        let observed = original_pdf(api, current, &state, &paper, row, &frozen_blobs)?;
+        ensure(
+            observed == row["root_pdf"],
+            "original public PDF differs from the frozen migration",
+        )?;
+        s(&observed["git_blob_sha"]).to_owned()
+    };
+    hub.blob(&format!("{old}/paper.pdf"), &root_blob)?;
     let mut journal = if receipts.is_file() {
         read(receipts)?
     } else {

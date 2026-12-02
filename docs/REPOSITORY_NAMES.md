@@ -37,6 +37,10 @@ edition's `paper.json`, PDF and original source archive when the root is older
 or has legacy incomplete descriptors. It pins both the untouched root metadata
 and selected edition metadata, and rechecks their bytes before renaming. A
 missing edition, changed frozen file or mismatched version remains blocked.
+The original public root PDF is pinned separately by hash, byte length and Git
+blob identity. Compatibility `paper.pdf` paths retain those original bytes even
+when the selected current archive contains a newer PDF. Versioned plans prepared
+without this pin must be refreshed before staging aliases or applying renames.
 For a snapshot whose DOI is still null, preparation can read a later authoritative
 Mathesis archive sidecar at the configured public origin. It requires the same
 work, source version, licence and PDF/source hashes and lengths, preserves the
@@ -88,6 +92,12 @@ use `repository-names retry-blocked` with the same `--root` and `--state` before
 publishing aliases or performing any rename. This preserves the prior discovery
 in each row's history. A different catalog context requires a new plan. Any
 existing journal remains bound to its exact original plan digest.
+If another owner task advanced one repository before the first rename, use
+`repository-names refresh-work --root CATALOG --state PLAN.json --receipts RECEIPTS.json --work WORK`
+before staging the final aliases. The original discovery stays in history;
+the selected current head and frozen files are independently checked again.
+This action refuses an existing journal and can resume an interrupted discovery
+under the same original catalog context.
 
 After every ready row has its observed rename receipt, prepare the reviewed
 publisher controls in an isolated catalog checkout:

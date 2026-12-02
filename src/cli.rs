@@ -131,6 +131,14 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     &mut Github::environment()?,
                     &Http::new()?,
                 )?),
+                "refresh-work" => print(&crate::repository_names::refresh_work(
+                    &args.root()?,
+                    &output,
+                    &args.path("receipts")?,
+                    args.get("work")?,
+                    &mut Github::environment()?,
+                    &Http::new()?,
+                )?),
                 "redirects" => print(&crate::repository_names::redirects(
                     &output,
                     &args.path("output")?,
@@ -155,7 +163,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     &mut Github::environment()?,
                 )?),
                 _ => Err(Error::Invalid(
-                    "repository-names action must be prepare/retry-blocked/redirects/apply/controls".into(),
+                    "repository-names action must be prepare/retry-blocked/refresh-work/redirects/apply/controls".into(),
                 )),
             }
         }
