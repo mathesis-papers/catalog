@@ -28,7 +28,7 @@ impl Zenodo {
             Err(_) => return Err(Error::Invalid("invalid Zenodo credential".into())),
         };
         Ok(Self {
-            client: Client::builder().redirect(Policy::none()).timeout(Duration::from_secs(120))
+            client: Client::builder().redirect(Policy::none()).retry(reqwest::retry::never()).timeout(Duration::from_secs(120))
                 .user_agent("MathesisCatalog/1.0 (+https://mathesis-omega-research.apps.chrono-ai.fun; contact@chrono-ai.fun)")
                 .build().map_err(|_| Error::Dependency("Zenodo HTTP client setup failed".into()))?,
             token,

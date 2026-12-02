@@ -68,8 +68,26 @@ stage_index = publisher_steps.index { |step| step['id'] == 'stage' }
 source_index = publisher_steps.index { |step| step['id'] == 'paper_source_app' }
 core_source_index = publisher_steps.index { |step| step['id'] == 'core_source_app' }
 test_index = publisher_steps.index { |step| step['name'] == 'Test native publisher, provider recovery and source curation' }
+archive_mint_index = publisher_steps.index { |step| step['id'] == 'archive_core_app' }
+archive_index = publisher_steps.index { |step| step['id'] == 'archives' }
+archives = publisher_steps.fetch(archive_index)
+archive_mint = publisher_steps.fetch(archive_mint_index)
+raise 'accepted archives need their own state-only Core token after tests and before source mints' unless
+  archive_mint_index == test_index + 1 && archive_index == archive_mint_index + 1 &&
+  archive_mint['if'] == '${{ !inputs.dry_run }}' && !archive_mint['continue-on-error'] &&
+  archive_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
+  archive_mint['with'] == core_state_mint
+raise 'Zenodo authority must stay in the native accepted-archive caller and be empty in dry runs' unless
+  archives.dig('env', 'MATHESIS_ZENODO_ACCESS_TOKEN') == "${{ !inputs.dry_run && (secrets.MATHESIS_ZENODO_ACCESS_TOKEN || secrets.ZENODO_TOKEN) || '' }}" &&
+  archives.dig('env', 'ARCHIVE_DRY_RUN') == "${{ inputs.dry_run && 'true' || 'false' }}" &&
+  archives.dig('env', 'ARCHIVE_PRODUCTION_ENABLED') == "${{ vars.MATHESIS_ACCEPTED_ARCHIVES || 'disabled' }}" &&
+  archives['run'].include?('[ "$ARCHIVE_PRODUCTION_ENABLED" = enabled ]') &&
+  !archives.fetch('env').key?('PUBLISHER_TOKEN') &&
+  archives['run'].include?('archive-publications reconcile') &&
+  archives['run'].include?('mode+=(--apply)') &&
+  publisher_steps.select { |step| step.fetch('env', {}).key?('MATHESIS_ZENODO_ACCESS_TOKEN') } == [archives]
 raise 'source token must follow trusted tests and immediately precede stage' unless
-  test_index && source_index && core_source_index && source_index == test_index + 1 &&
+  test_index && source_index && core_source_index && source_index == archive_index + 1 &&
   core_source_index == source_index + 1 && stage_index == core_source_index + 1
 source_mint = publisher_steps.fetch(source_index)
 raise 'source token must be read-only, default-revoked and absent in dry-run' unless
@@ -218,6 +236,7 @@ raise 'post-render publication and failure checkpointing require fresh separate 
   material_attention['name'] == 'Preserve a build or publication failure without restarting authoring' &&
   [material_publish, material_attention].all? { |step| step.dig('env', 'PUBLISHER_TOKEN') == '${{ steps.material_app.outputs.token }}' }
 core_callers = {
+  archives => core_env('archive_core_app', 'state', true),
   projection => core_env('core_app', 'publisher'),
   delivery => core_env('lean4human_app', 'state'),
   whole => core_env('whole_core_app', 'state', true),
@@ -250,7 +269,7 @@ raise 'Core source credentials escaped their native host callers' unless
   publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_CORE_SOURCE_') } } == core_source_callers.keys
 raise 'an unreviewed installation mint was added to the production caller' unless
   publisher_steps.select { |step| step.fetch('uses', '').include?('create-github-app-token') }.map { |step| step['id'] } ==
-    %w[paper_source_app core_source_app app app_no_issues core_app lean4human_app whole_app whole_core_app curation_app reconcile_app reconcile_core_app material_app material_core_app]
+    %w[archive_core_app paper_source_app core_source_app app app_no_issues core_app lean4human_app whole_app whole_core_app curation_app reconcile_app reconcile_core_app material_app material_core_app]
 publisher_steps.drop(readback_index + 1).each do |step|
   token = step.fetch('env', {}).fetch('PUBLISHER_TOKEN', '')
   raise 'upfront App token reused after public readback' if token.match?(/steps\.app(?:_no_issues)?\./)

@@ -242,7 +242,12 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
             let source = args.root()?;
             let stage = args.path("stage")?;
             match args.action()? {
-                "prepare" => publisher::prepare(&args.path("catalog-binary")?, &source, &stage),
+                "prepare" => publisher::prepare_with_archives(
+                    &args.path("catalog-binary")?,
+                    &source,
+                    &stage,
+                    args.optional("archive-report").map(Path::new),
+                ),
                 "apply" => {
                     let report = args
                         .optional("report")

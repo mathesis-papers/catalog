@@ -79,6 +79,37 @@ jobs:
         run: bash scripts/build-catalog.sh "$GITHUB_WORKSPACE/mathesis/sdk/catalog"
       - name: Test native publisher, provider recovery and source curation
         run: cargo test --locked
+      # Only this native stage can publish author-consented Mathesis archives.
+      # Collected-paper DOI production stays with its existing upstream.
+      - name: Mint a state-only Core App token for accepted-paper archiving
+        if: ${{ !inputs.dry_run }}
+        id: archive_core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
+      - name: Reconcile exact accepted-paper archives before repository allocation
+        id: archives
+        env:
+          MATHESIS_ZENODO_ACCESS_TOKEN: ${{ !inputs.dry_run && (secrets.MATHESIS_ZENODO_ACCESS_TOKEN || secrets.ZENODO_TOKEN) || '' }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.archive_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ steps.archive_core_app.outputs.token && vars.MATHESIS_CORE_APP_ID || '' }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.archive_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ steps.archive_core_app.outputs.token && secrets.MATHESIS_CORE_APP_PRIVATE_KEY || '' }}
+          PUBLISHER_CORE_PROFILE: state
+          ARCHIVE_DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          # Enable only after Core's source.archive consumer is deployed.
+          ARCHIVE_PRODUCTION_ENABLED: ${{ vars.MATHESIS_ACCEPTED_ARCHIVES || 'disabled' }}
+        run: |
+          mode=()
+          if [ "$ARCHIVE_DRY_RUN" != true ] && [ "$ARCHIVE_PRODUCTION_ENABLED" = enabled ]; then
+            mode+=(--apply)
+          fi
+          scripts/catalog-control archive-publications reconcile \
+            --output "$RUNNER_TEMP/mathesis-accepted-archives.json" "${mode[@]}"
       - name: Mint a read-only App token for paper source facts
         if: ${{ !inputs.dry_run }}
         id: paper_source_app
@@ -121,6 +152,7 @@ jobs:
           set -euo pipefail
           scripts/catalog-control publish prepare \
             --catalog-binary "$GITHUB_WORKSPACE/mathesis/sdk/catalog/target/release/mathesis-catalog" \
+            --archive-report "$RUNNER_TEMP/mathesis-accepted-archives.json" \
             --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Mint a short-lived organization App token
         if: ${{ !inputs.dry_run }}

@@ -35,11 +35,14 @@ struct Remote {
     creates: usize,
     newversions: usize,
     publishes: usize,
+    uploads: usize,
+    metadata_puts: usize,
     calls: usize,
     lose_create: bool,
     hide_created: bool,
     lose_publish: bool,
     lose_newversion: bool,
+    async_publish: bool,
     reject_create: bool,
     fail_upload: bool,
 }
@@ -134,6 +137,11 @@ impl Registry for FakeRegistry {
         }
         if method == "POST" && path.ends_with("/actions/publish") {
             remote.publishes += 1;
+            if remote.async_publish {
+                return Err(Error::Uncertain(
+                    "publication is asynchronously admitted".into(),
+                ));
+            }
             let deposit = remote.deposits.get_mut(&id).unwrap();
             deposit["submitted"] = json!(true);
             deposit["state"] = json!("done");
@@ -144,6 +152,7 @@ impl Registry for FakeRegistry {
             return Ok(response(remote.deposits[&id].clone()));
         }
         if method == "PUT" {
+            remote.metadata_puts += 1;
             remote.deposits.get_mut(&id).unwrap()["metadata"] = body.unwrap()["metadata"].clone();
         }
         Ok(response(remote.deposits[&id].clone()))
@@ -151,6 +160,7 @@ impl Registry for FakeRegistry {
     fn upload(&mut self, _: &str, name: &str, bytes: &[u8]) -> Result<Receipt> {
         let mut remote = self.remote.borrow_mut();
         remote.calls += 1;
+        remote.uploads += 1;
         if remote.fail_upload {
             remote.fail_upload = false;
             return Err(Error::Uncertain("lost upload".into()));
@@ -187,7 +197,7 @@ fn source(remote: Rc<RefCell<Remote>>) -> Source {
     let source = b"\\documentclass{article} exact accepted source".to_vec();
     Source {
         detail: RefCell::new(
-            json!({"summary":{"record":RECORD,"title":"A precise theorem","authors":[{"name":"Wenlin Zhang","affiliation":"National University of Singapore; Chrono AI, Singapore"},{"name":"Haobo Ma","affiliation":"Chrono AI, Singapore"}],"abstract_text":"A self-contained mathematical result.","kind":"paper","archive_consent":true,"accepted_at":"2026-12-01T00:00:00Z"},
+            json!({"summary":{"record":RECORD,"public":true,"title":"A precise theorem","authors":[{"name":"Wenlin Zhang","affiliation":"National University of Singapore; Chrono AI, Singapore"},{"name":"Haobo Ma","affiliation":"Chrono AI, Singapore"}],"abstract_text":"A self-contained mathematical result.","kind":"paper","archive_consent":true,"accepted_at":"2026-12-01T00:00:00Z"},
         "publication":{"version":1},"archive":{"marker":CONSENT,"licence":"CC-BY-4.0","consent_time":"2026-12-01T00:01:00Z",
             "pdf":{"url":"/api/v1/papers/files/pdf","sha256":sha(&pdf),"bytes":pdf.len()},
             "source":{"url":"/api/v1/papers/files/source","sha256":sha(&source),"bytes":source.len()}}}),
@@ -203,7 +213,7 @@ impl Fetch for Source {
     fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
         if url.starts_with(&format!("{APP}/api/v1/papers?")) {
             return Ok(packed(
-                &json!({"items":[self.detail.borrow()["summary"].clone()],"next_before":null}),
+                &json!({"items":if self.detail.borrow()["summary"]["public"]==true {vec![self.detail.borrow()["summary"].clone()]}else{vec![]},"next_before":null}),
             ));
         }
         if url == format!("{APP}/api/v1/papers/{RECORD}") {
@@ -224,8 +234,21 @@ impl Fetch for Source {
         let parts: Vec<_> = suffix.split('/').collect();
         let id: u64 = parts[0].parse().unwrap();
         let remote = self.remote.borrow();
-        let deposit = &remote.deposits[&id];
-        assert_eq!(deposit["submitted"], true);
+        let Some(deposit) = remote
+            .deposits
+            .get(&id)
+            .filter(|deposit| deposit["submitted"] == true)
+        else {
+            return Err(Error::Http {
+                service: "Zenodo".into(),
+                method: "GET".into(),
+                path: url.into(),
+                status: 404,
+                code: None,
+                field: None,
+                diagnostic: String::new(),
+            });
+        };
         if parts.len() > 1 {
             return Ok(remote.files[&id][parts[2]].clone());
         }
@@ -238,7 +261,9 @@ impl Fetch for Source {
             .iter()
             .map(|(name, data)| json!({"key":name,"size":data.len()}))
             .collect();
-        Ok(packed(&json!({"id":id,"metadata":metadata,"files":files})))
+        Ok(packed(
+            &json!({"id":id,"doi":format!("10.5281/zenodo.{id}"),"conceptdoi":format!("10.5281/zenodo.{}",s(&deposit["conceptrecid"])),"submitted":true,"state":"done","metadata":metadata,"files":files}),
+        ))
     }
 }
 fn setup() -> (FakeRegistry, Source, Store) {
@@ -369,7 +394,7 @@ fn new_manuscript_edition_reuses_owned_concept() {
 }
 
 #[test]
-fn lost_newversion_recovers_the_original_draft() {
+fn lost_newversion_does_not_claim_an_unmarked_inherited_draft() {
     let (mut registry, source, mut store) = setup();
     reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
     source.detail.borrow_mut()["publication"]["version"] = json!(2);
@@ -379,8 +404,188 @@ fn lost_newversion_recovers_the_original_draft() {
         "uncertain"
     );
     let result = reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
-    assert_eq!(result["verified"]["concept_doi"], "10.5281/zenodo.50");
+    assert_eq!(result["status"], "uncertain");
     assert_eq!(registry.remote.borrow().newversions, 1);
+    assert_eq!(registry.remote.borrow().publishes, 1);
+}
+
+#[test]
+fn preexisting_manual_version_draft_is_never_claimed_or_changed() {
+    let (mut registry, source, mut store) = setup();
+    reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
+    registry
+        .json(
+            "POST",
+            "/api/deposit/depositions/51/actions/newversion",
+            None,
+        )
+        .unwrap();
+    let before = {
+        let remote = registry.remote.borrow();
+        (remote.uploads, remote.metadata_puts, remote.publishes)
+    };
+    source.detail.borrow_mut()["publication"]["version"] = json!(2);
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "uncertain"
+    );
+    let remote = registry.remote.borrow();
+    assert_eq!(
+        (remote.uploads, remote.metadata_puts, remote.publishes),
+        before
+    );
+}
+
+#[test]
+fn acknowledged_version_id_survives_a_later_upload_failure() {
+    let (mut registry, source, mut store) = setup();
+    reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
+    source.detail.borrow_mut()["publication"]["version"] = json!(2);
+    registry.remote.borrow_mut().fail_upload = true;
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "uncertain"
+    );
+    let job = store
+        .jobs
+        .values()
+        .find(|job| job["identity"]["version"] == 2)
+        .unwrap();
+    assert_eq!(job["deposit_id"], 52);
+    assert_eq!(job["draft_identity"]["id"], 52);
+    assert!(job["steps"]["new_version"]["receipt"].is_object());
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "verified"
+    );
+    assert_eq!(registry.remote.borrow().newversions, 1);
+}
+
+#[test]
+fn uncertain_publish_allows_reads_only_even_if_draft_files_changed() {
+    let (mut registry, source, mut store) = setup();
+    registry.remote.borrow_mut().async_publish = true;
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "uncertain"
+    );
+    let before = {
+        let mut remote = registry.remote.borrow_mut();
+        remote
+            .files
+            .get_mut(&51)
+            .unwrap()
+            .insert("paper.pdf".into(), b"changed externally".to_vec());
+        (remote.uploads, remote.metadata_puts, remote.publishes)
+    };
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "uncertain"
+    );
+    let remote = registry.remote.borrow();
+    assert_eq!(
+        (remote.uploads, remote.metadata_puts, remote.publishes),
+        before
+    );
+}
+
+#[test]
+fn superseded_or_private_sources_allow_only_original_publication_readback() {
+    let (mut registry, source, mut store) = setup();
+    registry.remote.borrow_mut().lose_publish = true;
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["status"],
+        "uncertain"
+    );
+    source.detail.borrow_mut()["publication"]["version"] = json!(2);
+    let report = reconcile(true, &mut registry, &source, &mut store).unwrap();
+    assert_eq!(report["recovered_originals"][0]["status"], "verified");
+    assert_eq!(report["entries"][0]["status"], "verified");
+    assert_eq!(registry.remote.borrow().publishes, 2);
+    let (mut registry, source, mut store) = setup();
+    registry.remote.borrow_mut().lose_publish = true;
+    reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
+    source.detail.borrow_mut()["summary"]["public"] = json!(false);
+    registry.configured = false;
+    let before = registry.remote.borrow().calls;
+    let report = reconcile(true, &mut registry, &source, &mut store).unwrap();
+    assert_eq!(report["recovered_originals"][0]["status"], "verified");
+    assert!(arr(&report["entries"]).is_empty());
+    assert_eq!(registry.remote.borrow().calls, before);
+}
+
+#[test]
+fn public_record_shape_file_classes_and_producer_work_identity_are_required() {
+    let (mut registry, source, mut store) = setup();
+    *source.source.borrow_mut() = source.pdf.clone();
+    {
+        let mut detail = source.detail.borrow_mut();
+        detail["archive"]["source"]["sha256"] = json!(sha(&source.pdf));
+        detail["archive"]["source"]["bytes"] = json!(source.pdf.len());
+    }
+    reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
+    let publication = load(RECORD, &source).unwrap();
+    registry
+        .remote
+        .borrow_mut()
+        .files
+        .get_mut(&51)
+        .unwrap()
+        .remove("source.archive");
+    assert!(verify_public(51, &publication, &source)
+        .unwrap_err()
+        .to_string()
+        .contains("class is missing or ambiguous"));
+    registry
+        .remote
+        .borrow_mut()
+        .files
+        .get_mut(&51)
+        .unwrap()
+        .insert("source.archive".into(), source.pdf.clone());
+    registry
+        .remote
+        .borrow_mut()
+        .files
+        .get_mut(&51)
+        .unwrap()
+        .insert("duplicate.zip".into(), source.pdf.clone());
+    assert!(verify_public(51, &publication, &source).is_err());
+    registry
+        .remote
+        .borrow_mut()
+        .files
+        .get_mut(&51)
+        .unwrap()
+        .remove("duplicate.zip");
+    let mut wrong = publication.work.clone();
+    wrong["work"] = json!("WP-2026-0008");
+    let record: Value = serde_json::from_slice(
+        &source
+            .fetch("https://zenodo.org/api/records/51", CAP)
+            .unwrap(),
+    )
+    .unwrap();
+    let expected =
+        json!({"pdf":publication.identity["pdf"],"source":publication.identity["source"]});
+    assert!(verify_registry_record(&record, &wrong, &expected, &source)
+        .unwrap_err()
+        .to_string()
+        .contains("another work"));
+    let mut invalid = record.clone();
+    invalid["submitted"] = json!(false);
+    assert!(verify_registry_record(&invalid, &publication.work, &expected, &source).is_err());
+}
+
+#[test]
+fn resumed_checkpoint_binds_the_original_exact_consent_time() {
+    let (mut registry, source, mut store) = setup();
+    registry.remote.borrow_mut().fail_upload = true;
+    reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap();
+    source.detail.borrow_mut()["archive"]["consent_time"] = json!("2026-12-02T00:00:00Z");
+    let before = registry.remote.borrow().calls;
+    assert!(reconcile_record(RECORD, true, &mut registry, &source, &mut store).is_err());
+    assert_eq!(registry.remote.borrow().calls, before);
 }
 
 #[test]
@@ -460,6 +665,70 @@ fn existing_doi_is_preserved_and_collected_records_are_never_produced() {
     )
     .is_err());
 }
+
+#[test]
+fn reusing_a_legacy_doi_does_not_grant_ownership_or_create_a_second_concept() {
+    let (mut registry, source, mut original) = setup();
+    reconcile_record(RECORD, true, &mut registry, &source, &mut original).unwrap();
+    let mut store = Store::default();
+    {
+        let mut detail = source.detail.borrow_mut();
+        detail["archive"]["doi"] = json!("10.5281/zenodo.51");
+        detail["archive"]["concept_doi"] = json!("10.5281/zenodo.50");
+    }
+    assert_eq!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store).unwrap()["publication"],
+        "retained"
+    );
+    assert_eq!(
+        store.jobs.values().next().unwrap()["ownership"],
+        "reference_only"
+    );
+    {
+        let mut detail = source.detail.borrow_mut();
+        detail["publication"]["version"] = json!(2);
+        detail["archive"]["doi"] = Value::Null;
+        detail["archive"]["concept_doi"] = Value::Null;
+    }
+    assert!(
+        reconcile_record(RECORD, true, &mut registry, &source, &mut store)
+            .unwrap_err()
+            .to_string()
+            .contains("original concept lineage")
+    );
+    assert_eq!(registry.remote.borrow().creates, 1);
+    assert_eq!(registry.remote.borrow().newversions, 0);
+}
+#[test]
+fn saved_publication_stage_rechecks_live_archive_authority() {
+    let (mut registry, source, mut store) = setup();
+    let report = reconcile(true, &mut registry, &source, &mut store).unwrap();
+    let mut publication = load(RECORD, &source).unwrap();
+    publication.work["repository_name"] = json!(RECORD);
+    let output = tempfile::tempdir().unwrap();
+    let projection = output.path().join("papers").join(RECORD);
+    fs::create_dir_all(&projection).unwrap();
+    for (name, bytes) in &publication.files {
+        fs::write(projection.join(name), bytes).unwrap();
+    }
+    write(
+        &projection.join("paper.json"),
+        &json!({"work":publication.work,"files":publication.identity}),
+    )
+    .unwrap();
+    write(
+        &output.path().join("catalog/works.json"),
+        &json!({"works":[publication.work]}),
+    )
+    .unwrap();
+    guard_report(output.path(), &report, None, &source).unwrap();
+    source.detail.borrow_mut()["archive"]["doi"] = json!("10.5281/zenodo.999");
+    assert!(guard_report(output.path(), &report, None, &source).is_err());
+    source.detail.borrow_mut()["archive"]["doi"] = Value::Null;
+    source.detail.borrow_mut()["summary"]["archive_consent"] = json!(false);
+    assert!(guard_report(output.path(), &report, Some(RECORD), &source).is_err());
+}
+
 #[test]
 fn real_ledger_fences_competing_archive_intents() {
     use crate::github::ledger_tests::Git;

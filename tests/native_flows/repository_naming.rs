@@ -46,6 +46,39 @@ fn plan(mapping: &Value, rows: &BTreeMap<String, Value>) -> Result<Value> {
 }
 
 #[test]
+fn missing_new_dois_defer_only_their_own_repositories() {
+    let temp = tempfile::tempdir().unwrap();
+    let ready = verified_row(temp.path(), "A useful theorem", 102, 100);
+    let missing = |work: &str, record: &str| json!({"work":work,"record":record,"current_version":1,"title":"Awaiting archive","doi":null,"repository_naming_evidence":{"status":"unconfirmed","limitation":"No exact-version DOI confirmed"}});
+    let rows = BTreeMap::from([
+        ("example".into(), ready),
+        (
+            "WP-2026-0007".into(),
+            missing("WP-2026-0007", "WP-2026-0007"),
+        ),
+        ("collected".into(), missing("collected", "legacy-source")),
+        ("retained".into(), missing("retained", "legacy-source")),
+    ]);
+    let mapping = json!({"retained":"original-repository"});
+    let requested = vec![
+        "example".into(),
+        "WP-2026-0007".into(),
+        "collected".into(),
+        "retained".into(),
+    ];
+    let (admitted, deferred) =
+        publisher::split_doi_publications(&mapping, &requested, &rows).unwrap();
+    assert_eq!(admitted, vec!["example", "retained"]);
+    assert_eq!(deferred.len(), 2);
+    assert_eq!(deferred[0]["responsibility"], "mathesis_accepted_archive");
+    assert_eq!(deferred[1]["responsibility"], "upstream_publication");
+    let names = publisher::plan_repositories(&mapping, &admitted, &rows, "doi-title-v1").unwrap();
+    assert_eq!(names["retained"], "original-repository");
+    assert!(names["example"].is_string());
+    assert!(names["collected"].is_null());
+}
+
+#[test]
 fn doi_title_names_use_verified_concepts_and_readable_bounded_words() {
     let temp = tempfile::tempdir().unwrap();
     let row = verified_row(
