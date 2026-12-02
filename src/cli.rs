@@ -859,7 +859,7 @@ fn paper_pipeline_cli_with_readback(
                     "paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
                 ledger.save(&target)?;
                 if whole_run {
-                    whole::observe_child(&mut run, &target)?;
+                    whole::observe_child(&mut run, &target, &mut ledger)?;
                     ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&parent_checkpoint),
                         "whole-paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
                     ledger.save(&run)?;

@@ -213,10 +213,8 @@ pub fn adoption_files(
         let original = store
             .get(s(&link["key"]))?
             .ok_or_else(|| Error::Dependency("original prepared candidate missing".into()))?;
-        let effective = super::super::super::revision::effective(original.clone(), store)?;
-        copy_target(&original, store, &mut files)?;
-        if effective["key"] != original["key"] {
-            copy_target(&effective, store, &mut files)?;
+        for child in super::super::super::revision::history(original, store)? {
+            copy_target(&child, store, &mut files)?;
         }
     }
     Ok((run, files))

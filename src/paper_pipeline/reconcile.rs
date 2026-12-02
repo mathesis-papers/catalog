@@ -4,6 +4,8 @@ use super::*;
 use crate::{doi::Fetch, github::Ledger};
 use std::collections::BTreeSet;
 
+const TARGET_CORRECTION: &str = "Correct only the deterministically rejected fields or the correspondence gaps identified by the independent audit. Preserve the selected manuscript conclusion, its exact source references, hypotheses, quantifiers, scopes and dependency identities. Prepare a closed Lean proposition and its source correspondence for a fresh independent audit. Leave any unsupported claim unresolved.";
+
 /// Fact acquisition is replaceable for controlled caller tests. Production
 /// uses the frozen publisher projection and scoped App source reader.
 pub trait Sources {
@@ -161,6 +163,69 @@ fn finish_child(
     Ok(())
 }
 
+fn recover_run_cleanup(
+    run: &Value,
+    store: &mut dyn Checkpoints,
+    provider: &mut Option<&mut dyn Provider>,
+) -> Result<bool> {
+    let mut pending = false;
+    for mut op in store
+        .jobs()?
+        .into_iter()
+        .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
+    {
+        pending |= recover_saved_cleanup(&mut op, store, provider)?;
+    }
+    Ok(pending)
+}
+
+pub(super) fn correct_target(
+    run: &mut Value,
+    store: &mut dyn Checkpoints,
+    provider: &mut Option<&mut dyn Provider>,
+    workspace: &str,
+) -> Result<bool> {
+    if !independent(run) || !revision::can_correct(run) {
+        return Ok(false);
+    }
+    let Some(whole) = store.get(s(&run["whole_paper"]["plan_key"]))? else {
+        return Ok(false);
+    };
+    if whole["kind"] != whole::KIND
+        || whole["active_child"] != run["key"]
+        || whole["key"] != run["identity"]["source_preparation"]["plan_key"]
+        || whole["handoff_sha256"] != run["whole_paper"]["handoff_sha256"]
+        || !whole["plan"]["source_preparation"].is_object()
+        || whole["execution_backend"] != "cma"
+        || whole["execution_workspace"] != workspace
+    {
+        return Ok(false);
+    }
+    if run["preparation_revision"].is_object() {
+        let selected = store
+            .get(s(&run["preparation_revision"]["key"]))?
+            .ok_or_else(|| {
+                Error::Dependency("selected target correction checkpoint missing".into())
+            })?;
+        if selected["revision_activated"] == true
+            || selected["revision"]["correction"] != TARGET_CORRECTION
+        {
+            return Ok(false);
+        }
+    }
+    let (backend, workspace) = backend(run, &store.jobs()?, workspace)?;
+    ensure(
+        !recover_run_cleanup(run, store, provider)?,
+        "original target cleanup pending before bounded correction",
+    )?;
+    let mut selected = revision::revise(run, TARGET_CORRECTION, store)?;
+    revision::activate(&mut selected, store, &backend, &workspace)?;
+    *run = store
+        .get(s(&run["key"]))?
+        .ok_or_else(|| Error::Dependency("original corrected target checkpoint missing".into()))?;
+    Ok(true)
+}
+
 fn advance_original(
     run: &mut Value,
     ledger: &mut Ledger<'_>,
@@ -172,32 +237,32 @@ fn advance_original(
 ) -> Result<()> {
     let automatic = config["whole_paper"]["new_admissions"] == true
         && sources.source_first()
+        && provider.is_some();
+    if automatic
+        && run["kind"] == KIND
+        && correct_target(run, ledger, provider, controls.workspace)?
+    {
+        return Ok(());
+    }
+    if automatic
         && run["kind"] == whole::KIND
         && run["plan"]["source_preparation"].is_object()
-        && run["execution_backend"] == "cma";
-    if automatic
+        && run["execution_backend"] == "cma"
         && matches!(
             s(&run["phase"]),
             "needs_repair" | "requires_source_revision"
         )
         && run["active_child"].is_null()
-        && provider.is_some()
     {
         let plan: crate::whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
         let eligible = plan.revision.is_none()
             || run["phase"] == "requires_source_revision"
                 && plan.can_revise_audit_after_mechanical();
         if eligible {
-            for mut op in ledger
-                .jobs()?
-                .into_iter()
-                .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
-            {
-                ensure(
-                    !recover_saved_cleanup(&mut op, ledger, provider)?,
-                    "original cleanup pending before bounded source-first correction",
-                )?;
-            }
+            ensure(
+                !recover_run_cleanup(run, ledger, provider)?,
+                "original cleanup pending before bounded source-first correction",
+            )?;
             match whole::revise(run, ledger) {
                 Ok(mut correction) => {
                     whole::activate_revision(&mut correction, ledger)?;
@@ -242,16 +307,8 @@ fn advance_original(
         // original cleanup even with fresh admissions off, without constructing
         // another intent or requiring source/planner/execution capabilities.
         let cleanup = (|| -> Result<()> {
-            let mut pending = false;
-            for mut op in ledger
-                .jobs()?
-                .into_iter()
-                .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
-            {
-                pending |= recover_saved_cleanup(&mut op, ledger, provider)?;
-            }
             ensure(
-                !pending,
+                !recover_run_cleanup(run, ledger, provider)?,
                 if provider.is_none() {
                     "original CMA adapter/configuration unavailable for saved cleanup; retain the original intent, output, receipts and handles"
                 } else {
@@ -312,7 +369,7 @@ fn advance_original(
                 Error::Dependency("original child absent; recover it without replacement".into())
             })?;
             finish_child(&mut child, ledger, controls, fetch)?;
-            whole::observe_child(run, &child)?;
+            whole::observe_child(run, &child, ledger)?;
             ledger.save(run)?;
         }
     } else {

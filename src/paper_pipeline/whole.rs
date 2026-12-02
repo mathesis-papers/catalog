@@ -159,7 +159,7 @@ pub fn outcome(run: &Value) -> Result<Outcome> {
 
 /// Reflect the existing owner-maintenance operation without claiming owner
 /// authentication or advancing another candidate before publication.
-pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
+pub fn observe_child(run: &mut Value, child: &Value, store: &mut dyn Checkpoints) -> Result<()> {
     ensure(
         run["active_child"] == child["key"],
         "not the active original candidate",
@@ -170,12 +170,15 @@ pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
         .ok_or_else(|| Error::Invalid("invalid child links".into()))?;
     let link = links
         .iter_mut()
-        .find(|c| {
-            c["key"] == child["key"]
-                || (c["effective_key"] == child["key"]
-                    && c["key"] == child["revision"]["parent_key"])
-        })
+        .find(|c| c["effective_key"].as_str().unwrap_or(s(&c["key"])) == child["key"])
         .ok_or_else(|| Error::Invalid("missing original candidate link".into()))?;
+    let original = store
+        .get(s(&link["key"]))?
+        .ok_or_else(|| Error::Dependency("original candidate checkpoint missing".into()))?;
+    ensure(
+        super::revision::effective(original, store)? == *child,
+        "candidate observation differs from the active correction history",
+    )?;
     link["outcome"] = serde_json::to_value(&result)?;
     phase(
         run,
@@ -506,7 +509,8 @@ fn advance_with_planner(
                 child
             };
             let original_key = child["key"].clone();
-            child = super::revision::effective(child, store)?;
+            let mut history = super::revision::history(child, store)?;
+            child = history.pop().unwrap();
             let link = run["children"]
                 .as_array_mut()
                 .unwrap()
@@ -515,9 +519,14 @@ fn advance_with_planner(
                 .unwrap();
             if link.get("effective_key").is_some() {
                 ensure(
-                    link["effective_key"] == child["key"] && child["key"] != original_key,
+                    child["key"] != original_key
+                        && (link["effective_key"] == child["key"]
+                            || history
+                                .get(1)
+                                .is_some_and(|previous| link["effective_key"] == previous["key"])),
                     "original candidate correction link changed or deactivated",
                 )?;
+                link["effective_key"] = child["key"].clone();
             } else if child["key"] != original_key {
                 link["original_outcome"] = link["outcome"].clone();
                 link["effective_key"] = child["key"].clone();

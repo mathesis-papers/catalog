@@ -135,17 +135,20 @@ pub fn export(
             .iter()
             .find(|c| c["entry_id"] == link["entry_id"])
             .ok_or_else(|| Error::Invalid("child is outside original discovery".into()))?;
+        let original = store
+            .get(s(&link["key"]))?
+            .ok_or_else(|| Error::Dependency("original child checkpoint missing".into()))?;
+        let checkpoints = super::super::revision::history(original, store)?;
+        ensure(
+            checkpoints.last().unwrap()["key"]
+                == link["effective_key"].as_str().unwrap_or(s(&link["key"])),
+            "effective correction differs from the original candidate history",
+        )?;
         let mut history = Vec::new();
-        for key in [Some(s(&link["key"])), link["effective_key"].as_str()]
-            .into_iter()
-            .flatten()
-        {
-            let child = store
-                .get(key)?
-                .ok_or_else(|| Error::Dependency("original child checkpoint missing".into()))?;
+        for child in checkpoints {
+            let key = s(&child["key"]);
             ensure(
-                child["key"] == key
-                    && child["whole_paper"]["candidate"] == *candidate
+                child["whole_paper"]["candidate"] == *candidate
                     && child["whole_paper"]["handoff_sha256"] == run["handoff_sha256"]
                     && child["identity"]["intake"]["source"] == candidate["intake"]["source"],
                 "candidate/source/child linkage differs",
@@ -174,12 +177,6 @@ pub fn export(
                         && parsed["reviewer_operation"] == operation_key(&child, "audit")
                         && child["audit_sha256"] == child_audit["checkpoint"]["output_sha256"],
                     "child independent audit bytes or identity differ",
-                )?;
-            }
-            if link["effective_key"] == key {
-                ensure(
-                    child["revision"]["parent_key"] == link["key"],
-                    "effective correction does not bind original child",
                 )?;
             }
             history.push(json!({"checkpoint":child,"producer":child_producer,"audit":child_audit,"finalized_proposal":finalized}));

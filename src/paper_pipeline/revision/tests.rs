@@ -198,7 +198,7 @@ fn retained_rejected_provider_bytes_are_replayable_without_reauthoring() {
     assert_eq!(link["original_outcome"]["state"], "needs_repair");
     let retained_original_outcome = link["original_outcome"].clone();
     let current_child = store.get(s(&child["key"])).unwrap().unwrap();
-    whole::observe_child(&mut whole, &current_child).unwrap();
+    whole::observe_child(&mut whole, &current_child, &mut store).unwrap();
     assert_eq!(
         whole["children"][2]["original_outcome"],
         retained_original_outcome
@@ -269,4 +269,87 @@ fn independently_rejected_audit_reuses_native_validator_and_preserves_both_raw_p
     activate(&mut child, &mut store, "local-codex", "local").unwrap();
     assert_eq!(store.get(s(&producer["key"])).unwrap().unwrap(), producer);
     assert_eq!(store.get(s(&auditor["key"])).unwrap().unwrap(), auditor);
+}
+
+#[test]
+#[ignore = "requires caller-built native harness and retained prepared source-first target bytes"]
+fn source_first_mechanical_then_audit_correction_preserves_every_receipt() {
+    let checkpoint =
+        PathBuf::from(std::env::var_os("MATHESIS_PREPARED_SOURCE_FIRST_TARGET").unwrap());
+    let accepted = read(&checkpoint).unwrap();
+    assert!(independent(&accepted));
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut root = json!({"schema":KIND,"kind":KIND,"key":accepted["key"],"phase":"awaiting_preparation","identity":accepted["identity"],"source_bytes":accepted["source_bytes"],"registry":accepted["registry"],"resources":accepted["resources"],"resources_sha256":accepted["resources_sha256"],"whole_paper":accepted["whole_paper"],"preparation_profile":accepted["preparation_profile"]});
+    let rejected = b"{}";
+    let original = save_terminal(&mut store, &root, "proposal", rejected);
+    root["phase"] = json!("needs_repair");
+    root["last_error"] = json!({"message":finalize_proposal(&root,rejected).unwrap_err().to_string(),"uncertain":false});
+    store.save(&root).unwrap();
+
+    let mut mechanical = revise(&root, CORRECTION, &mut store).unwrap();
+    activate(&mut mechanical, &mut store, "local-codex", "local").unwrap();
+    let mut proposal = accepted["proposal"].clone();
+    proposal["producer_operation"] = json!(operation_key(&mechanical, "proposal"));
+    proposal["review_scope"]["preparer"] = proposal["producer_operation"].clone();
+    proposal["review_scope"]["reviewer"] = json!(operation_key(&mechanical, "audit"));
+    proposal["review_scope"]["correspondence"]["reviewer"] =
+        proposal["review_scope"]["reviewer"].clone();
+    let raw = packed(&proposal);
+    let producer = save_terminal(&mut store, &mechanical, "proposal", &raw);
+    mechanical["proposal"] = finalize_proposal(&mechanical, &raw).unwrap();
+    mechanical["producer_raw_sha256"] = json!(sha(&raw));
+    mechanical["proposal_sha256"] = json!(sha(&packed(&mechanical["proposal"])));
+    store
+        .preserve(
+            &mechanical,
+            &format!(
+                "paper-sources/{}/finalized-proposal.json",
+                s(&producer["key"])
+            ),
+            &packed(&mechanical["proposal"]),
+        )
+        .unwrap();
+    let mut audit = accepted["audit"].clone();
+    audit["reviewer_operation"] = json!(operation_key(&mechanical, "audit"));
+    audit["proposal_digest"] = mechanical["proposal_sha256"].clone();
+    audit["disposition"] = json!("revise");
+    audit["clauses"][0]["verdict"] = json!("gap");
+    audit["omitted_source_clauses"] = json!(["Synthetic source correspondence gap"]);
+    let audit_raw = packed(&audit);
+    let auditor = save_terminal(&mut store, &mechanical, "audit", &audit_raw);
+    mechanical["audit"] = audit;
+    mechanical["audit_sha256"] = json!(sha(&audit_raw));
+    let validated = validate_preparation(&mechanical).unwrap();
+    assert_eq!(validated["validation"]["state"], "requires_source_revision");
+    mechanical["validation"] = validated["validation"].clone();
+    mechanical["candidate_registry"] = validated["registry"].clone();
+    mechanical["phase"] = json!("requires_source_revision");
+    store.save(&mechanical).unwrap();
+
+    let mut mathematical = revise(&mechanical, CORRECTION, &mut store).unwrap();
+    let mechanical = store.get(s(&mechanical["key"])).unwrap().unwrap();
+    let root = store.get(s(&root["key"])).unwrap().unwrap();
+    assert_eq!(
+        revise(&mechanical, CORRECTION, &mut store).unwrap(),
+        mathematical
+    );
+    assert_eq!(effective(root.clone(), &mut store).unwrap(), mechanical);
+    assert!(gate(&mathematical, &mut store).is_err());
+    activate(&mut mathematical, &mut store, "local-codex", "local").unwrap();
+    assert_eq!(
+        history(root.clone(), &mut store).unwrap(),
+        vec![root, mechanical, mathematical.clone()]
+    );
+    assert_eq!(
+        s(&mathematical["revision"]["original_audit"]["raw"]).as_bytes(),
+        audit_raw
+    );
+    mathematical["phase"] = json!("requires_source_revision");
+    assert!(!can_correct(&mathematical));
+    store.save(&mathematical).unwrap();
+    assert!(revise(&mathematical, CORRECTION, &mut store).is_err());
+    for op in [original, producer, auditor] {
+        assert_eq!(store.get(s(&op["key"])).unwrap().unwrap(), op);
+    }
 }

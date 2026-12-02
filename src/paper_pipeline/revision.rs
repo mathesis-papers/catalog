@@ -1,8 +1,22 @@
-//! Explicit correction of a completed, rejected target preparation.
+//! Bounded correction of a completed, rejected target preparation.
 use super::*;
 
 const SCHEMA: &str = "mathesis.paper-target-preparation-revision.v1";
 const LINK: &str = "mathesis.paper-target-preparation-revision-link.v1";
+
+pub(super) fn can_correct(run: &Value) -> bool {
+    match s(&run["phase"]) {
+        "needs_repair" => run.get("revision").is_none(),
+        "requires_source_revision" => {
+            run.get("revision").is_none()
+                || independent(run)
+                    && run["revision_activated"] == true
+                    && run["revision"].is_object()
+                    && run["revision"]["original_audit"].is_null()
+        }
+        _ => false,
+    }
+}
 
 fn completed_operation(
     parent: &Value,
@@ -58,13 +72,12 @@ fn original_evidence(
 ) -> Result<Value> {
     ensure(
         parent["kind"] == KIND && parent["schema"] == KIND
-            && matches!(s(&parent["phase"]), "needs_repair" | "requires_source_revision")
-            && parent.get("revision").is_none()
-            && parent["key"] == sha(&packed(&parent["identity"]))
+            && can_correct(parent)
+            && parent["key"] == sha(&packed(parent.get("revision").unwrap_or(&parent["identity"])))
             && parent["identity"]["intake"]["source"]["sha256"] == sha(s(&parent["source_bytes"]).as_bytes())
             && ["maintenance", "publication", "publication_receipts", "readback"].iter().all(|f| parent[*f].is_null())
             && !correction.trim().is_empty() && correction.len() <= 12000,
-        "correction requires an original rejected preparation with no owner or publication activity",
+        "correction requires a rejected preparation with remaining budget and no owner or publication activity",
     )?;
     let key = operation_key(parent, "proposal");
     let producer = store
@@ -90,13 +103,14 @@ fn original_evidence(
             .err()
             .ok_or_else(|| {
                 Error::Invalid("original proposal now passes deterministic finalization".into())
-            })?
-            .to_string();
+            })?;
         ensure(
-            parent["last_error"]["message"] == rejection,
+            parent["last_error"]["message"] == rejection.to_string()
+                && (!independent(parent)
+                    || matches!(rejection, Error::Invalid(_) | Error::Json(_))),
             "original deterministic rejection differs",
         )?;
-        (rejection, Value::Null)
+        (rejection.to_string(), Value::Null)
     } else {
         // A complete independent source audit explicitly rejected the statement.
         let proposal = finalize_proposal(parent, raw.as_bytes())?;
@@ -162,7 +176,7 @@ fn linked(parent: &Value, child: &Value, store: &mut dyn Checkpoints) -> Result<
     let expected = planned(parent, revision);
     ensure(
         parent["preparation_revision"] == json!({"schema":LINK,"key":expected["key"]})
-            && child.get("preparation_revision").is_none()
+            && (child.get("preparation_revision").is_none() || can_correct(child))
             && [
                 "schema",
                 "kind",
@@ -189,6 +203,9 @@ pub fn revise(parent: &Value, correction: &str, store: &mut dyn Checkpoints) -> 
         store.get(s(&parent["key"]))?.as_ref() == Some(parent),
         "original target checkpoint changed",
     )?;
+    if parent.get("revision").is_some() {
+        gate(parent, store)?;
+    }
     let revision = original_evidence(parent, correction, store)?;
     let proposed = planned(parent, revision);
     if parent["preparation_revision"].is_object() {
@@ -200,7 +217,7 @@ pub fn revise(parent: &Value, correction: &str, store: &mut dyn Checkpoints) -> 
         linked(parent, &child, store)?;
         ensure(
             child["revision"] == proposed["revision"],
-            "the one target correction has already been selected",
+            "a correction has already been selected for this target checkpoint",
         )?;
         return Ok(child);
     }
@@ -208,7 +225,7 @@ pub fn revise(parent: &Value, correction: &str, store: &mut dyn Checkpoints) -> 
         parent.get("preparation_revision").is_none(),
         "invalid target correction link",
     )?;
-    // Check packet bounds before reserving the sole correction.
+    // Check packet bounds before reserving the correction.
     operation(
         &proposed,
         "proposal",
@@ -247,6 +264,16 @@ pub fn gate(run: &Value, store: &mut dyn Checkpoints) -> Result<()> {
     let parent = store
         .get(s(&run["revision"]["parent_key"]))?
         .ok_or_else(|| Error::Dependency("original target correction parent missing".into()))?;
+    if parent.get("revision").is_some() {
+        let root = store
+            .get(s(&parent["revision"]["parent_key"]))?
+            .ok_or_else(|| Error::Dependency("original target correction root missing".into()))?;
+        ensure(
+            root.get("revision").is_none(),
+            "target correction budget exhausted",
+        )?;
+        linked(&root, &parent, store)?;
+    }
     linked(&parent, run, store)?;
     ensure(
         run["revision_activated"] == true,
@@ -280,22 +307,30 @@ pub fn activate(
 }
 
 pub(super) fn effective(original: Value, store: &mut dyn Checkpoints) -> Result<Value> {
-    if original.get("preparation_revision").is_none() {
-        return Ok(original);
-    }
+    Ok(history(original, store)?.pop().unwrap())
+}
+
+pub(super) fn history(original: Value, store: &mut dyn Checkpoints) -> Result<Vec<Value>> {
     ensure(
-        original["preparation_revision"].is_object(),
-        "invalid target correction link",
+        original.get("revision").is_none(),
+        "target history expects its original checkpoint",
     )?;
-    let child = store
-        .get(s(&original["preparation_revision"]["key"]))?
-        .ok_or_else(|| Error::Dependency("selected target correction checkpoint missing".into()))?;
-    linked(&original, &child, store)?;
-    if child["revision_activated"] == true {
-        Ok(child)
-    } else {
-        Ok(original)
+    let mut history = vec![original];
+    while let Some(link) = history.last().unwrap().get("preparation_revision") {
+        ensure(
+            link.is_object() && history.len() < 3,
+            "invalid target correction link or budget",
+        )?;
+        let child = store.get(s(&link["key"]))?.ok_or_else(|| {
+            Error::Dependency("selected target correction checkpoint missing".into())
+        })?;
+        linked(history.last().unwrap(), &child, store)?;
+        if child["revision_activated"] != true {
+            break;
+        }
+        history.push(child);
     }
+    Ok(history)
 }
 
 #[cfg(test)]

@@ -1524,4 +1524,75 @@ fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_re
         plan.source_preparation.unwrap().profile
     );
     assert!(super::super::bundle(&child, None, b"{}").is_err());
+
+    let producer_key = operation_key(&child, "proposal");
+    provider
+        .outputs
+        .insert(producer_key.clone(), b"{}".to_vec());
+    advance(
+        &mut run,
+        None,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "needs_repair");
+    let mut rejected = store.get(s(&child["key"])).unwrap().unwrap();
+    let original_producer = store.get(&producer_key).unwrap().unwrap();
+    assert_eq!(original_producer["cleanup_complete"], true);
+    let mut bad_receipt = original_producer.clone();
+    bad_receipt["output_sha256"] = json!("changed");
+    store.save(&bad_receipt).unwrap();
+    let mut adapter = Some(&mut provider as &mut dyn Provider);
+    assert!(super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .is_err());
+    assert!(rejected["preparation_revision"].is_null());
+    store.save(&original_producer).unwrap();
+    assert!(!super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "different-workspace"
+    )
+    .unwrap());
+    assert!(super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .unwrap());
+    assert!(!super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .unwrap());
+    assert_eq!(provider.creates.len(), 3);
+    let correction_key = rejected["preparation_revision"]["key"].clone();
+    advance(
+        &mut run,
+        None,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+    )
+    .unwrap();
+    assert_eq!(provider.creates.len(), 4);
+    assert_eq!(run["active_child"], correction_key);
+    assert_eq!(
+        run["children"][0]["original_outcome"]["state"],
+        "needs_repair"
+    );
+    assert_eq!(
+        store.get(&producer_key).unwrap().unwrap(),
+        original_producer
+    );
 }

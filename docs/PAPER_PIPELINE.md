@@ -332,15 +332,21 @@ proposal and both independent audit and native preflight evidence. Selection
 requires the absence of owner or publication activity. The derived key binds
 the immutable target identity, original execution profile, rejection and
 correction. Selection spends zero provider calls and repeated selection of the
-same correction returns the same key. The original record keeps its evidence
-and gains a single fenced link to the correction. A second correction is
-refused. Only explicit resume of the returned key activates new authoring,
-using the same backend, workspace, source, environment and target ID. The new
-source auditor reads the original context and the new proposal. A whole-paper
-run follows the activated child and retains the preceding candidates and the
-original child key and outcome. Use the effective child key for maintenance
-and public observation, then resume the whole-paper record normally. Unknown
-provider, cleanup or owner outcomes remain on their original handles.
+same correction returns the same key. Each rejected record retains its evidence
+and gains one fenced link to its selected correction. A source-first target may
+receive one mechanical correction followed by one mathematical correction when
+the mechanical child's independent audit requests revision. An audit-only
+correction uses the full budget, as does the single correction for a legacy
+target. Explicit resume activates the selected key. When new admissions and CMA
+source-first reconciliation are enabled, the scheduled caller may select and
+activate a correction of the active target after verifying completed cleanup
+and both the rejection and its evidence. The correction retains the backend,
+workspace, exact source, environment and target ID. The fresh source auditor
+reads the original context and new proposal. The whole-paper run follows the
+activated child and retains the preceding candidates, original child key and
+outcome. Prepared export and adoption retain every activated checkpoint and its
+receipts. Unknown provider, cleanup or owner outcomes remain on their original
+handles.
 
 After the paper owner's maintenance merge, CI and ordinary catalog publication,
 observe the original per-target job without starting a publisher or model:
