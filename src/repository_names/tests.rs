@@ -387,3 +387,36 @@ fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
     assert_eq!(git.files["paper.json"], original_root);
     assert_eq!(git.writes, 1);
 }
+
+#[test]
+fn a_versioned_descriptor_cannot_hide_a_conflicting_root_doi() {
+    for field in ["doi", "concept_doi"] {
+        let temp = tempfile::tempdir().unwrap();
+        let (mut git, fetch, work) = fixture(temp.path());
+        let mut root: Value = serde_json::from_slice(&git.files["paper.json"]).unwrap();
+        root["work"]["pdf"]["sha256"] = Value::Null;
+        root["work"][field] = json!("10.5281/zenodo.999");
+        git.files.insert("paper.json".into(), packed(&root));
+        git.files.insert(
+            "versions/v1/publication/paper.json".into(),
+            packed(&json!({"work":work})),
+        );
+        git.files.insert(
+            "versions/v1/publication/paper.pdf".into(),
+            b"frozen PDF".to_vec(),
+        );
+        git.files.insert(
+            "versions/v1/publication/source.archive".into(),
+            b"frozen TeX".to_vec(),
+        );
+        let plan = prepare(
+            temp.path(),
+            &temp.path().join("plan.json"),
+            &mut git,
+            &fetch,
+        )
+        .unwrap();
+        assert_eq!(plan["rows"]["example"]["status"], "blocked", "{field}");
+        assert_eq!(git.writes, 0);
+    }
+}

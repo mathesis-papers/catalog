@@ -121,6 +121,30 @@ fn paper_matches(paper: &Value, work: &Value) -> Result<()> {
     Ok(())
 }
 
+fn root_binding(paper: &Value, work: &Value, concept: &Value) -> Result<()> {
+    let root = &paper["work"];
+    ensure(
+        root["work"] == work["work"],
+        "original repository work differs",
+    )?;
+    ensure(
+        !root["current_version"]
+            .as_u64()
+            .is_some_and(|version| version > work["current_version"].as_u64().unwrap_or(0)),
+        "repository already contains a newer root edition; refresh the catalog first",
+    )?;
+    ensure(
+        root["concept_doi"].is_null() || root["concept_doi"] == *concept,
+        "original root concept DOI conflicts with the verified archive",
+    )?;
+    ensure(
+        root["current_version"] != work["current_version"]
+            || root["doi"].is_null()
+            || root["doi"] == work["doi"],
+        "original root exact-version DOI conflicts with the verified archive",
+    )
+}
+
 fn frozen_files(
     api: &mut dyn Api,
     name: &str,
@@ -167,16 +191,7 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     full_sha(&state.parent)?;
     let paper_bytes = checked_blob(api, old, &state, "paper.json")?;
     let paper: Value = serde_json::from_slice(&paper_bytes)?;
-    ensure(
-        paper["work"]["work"] == work["work"],
-        "original repository work differs",
-    )?;
-    ensure(
-        !paper["work"]["current_version"]
-            .as_u64()
-            .is_some_and(|version| version > work["current_version"].as_u64().unwrap_or(0)),
-        "repository already contains a newer root edition; refresh the catalog first",
-    )?;
+    root_binding(&paper, work, &evidence["concept_doi"])?;
     let edition_path = if paper["work"]["current_version"] != work["current_version"]
         || ["pdf", "source"]
             .into_iter()
@@ -458,10 +473,7 @@ pub fn apply(
     let paper = checked_blob(api, current, &state, "paper.json")?;
     ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
     let paper: Value = serde_json::from_slice(&paper)?;
-    ensure(
-        paper["work"]["work"] == row["work"]["work"],
-        "original repository work differs",
-    )?;
+    root_binding(&paper, &row["work"], &evidence["concept_doi"])?;
     let original_title = row.get("original_title").unwrap_or(&row["work"]["title"]);
     ensure(
         paper["work"]["title"] == *original_title
