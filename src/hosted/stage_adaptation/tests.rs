@@ -1082,3 +1082,36 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         "new remote proof/target paths cannot be adopted by saved-source adaptation"
     );
 }
+
+#[test]
+fn material_location_selects_current_stage_without_rewriting_saved_identity() {
+    let mut fixture = Fixture::new();
+    let original = fixture.state.clone();
+    let location = json!({"schema":"mathesis.material-repository-location.v1","work":"fixture","version":2,"original_repository":"mathesis-papers/fixture-paper","current_repository":"mathesis-papers/current-paper","provider_repository_id":1});
+    fixture.state["material_repository_location"] = location.clone();
+    let mapping = json!({"fixture":"current-paper"});
+    write(&fixture.root.join("repositories.json"), &mapping).unwrap();
+    let mut controls = read(&fixture.root.join("publisher.json")).unwrap();
+    controls["repository_material_locations"]["fixture"] = location.clone();
+    write(&fixture.root.join("publisher.json"), &controls).unwrap();
+    let mut plan = read(&fixture.stage.join("plan.json")).unwrap();
+    plan["config"] = controls;
+    plan["mapping"] = mapping.clone();
+    plan["original_mapping"] = mapping;
+    write(&fixture.stage.join("plan.json"), &plan).unwrap();
+    write(
+        &fixture.stage.join("output/papers/current-paper/paper.json"),
+        &json!({"work":{"work":"fixture","current_version":2,"repository_name":"current-paper"}}),
+    )
+    .unwrap();
+    fixture.seal();
+    let selected = fixture.select().unwrap();
+    assert_eq!(selected.binding["identity"], original["identity"]);
+    assert_eq!(selected.binding["material_repository_location"], location);
+    assert_eq!(fixture.state["request"], original["request"]);
+    assert_eq!(fixture.state["key"], original["key"]);
+    assert_eq!(
+        fixture.state["source_archive_sha256"],
+        original["source_archive_sha256"]
+    );
+}
