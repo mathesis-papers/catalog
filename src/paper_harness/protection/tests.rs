@@ -147,7 +147,21 @@ fn single_use_rule_is_exact_and_capability_requires_real_protected_workflows() {
     let f = Fixture::new();
     let bootstrap = f.install();
     let registry = read(&f.root.join("lean/targets.json")).unwrap();
-    let policy = |protected| {
+    // Exact published SDK templates at 681b062bdb46f03dd3a5452142589cfd9464b2db.
+    // Keep the independent expected bytes available to the ordinary publisher,
+    // which provides the pinned binary but no SDK source-checkout variable.
+    let templates = BTreeMap::from([
+        (
+            "sdk/proof-harness/templates/paper/proof.yml",
+            include_bytes!("../../../tests/fixtures/paper-workflows-681b062/proof.yml").as_slice(),
+        ),
+        (
+            "sdk/proof-harness/templates/paper/publish.yml",
+            include_bytes!("../../../tests/fixtures/paper-workflows-681b062/publish.yml")
+                .as_slice(),
+        ),
+    ]);
+    let policy = |protected, installed: &BTreeMap<String, Vec<u8>>| {
         crate::paper_targets::protected_preparation_policy_using(
             &format!("{ORG}/{REPO}"),
             &"a".repeat(40),
@@ -155,18 +169,17 @@ fn single_use_rule_is_exact_and_capability_requires_real_protected_workflows() {
             &json!({"protected":protected}),
             &json!({"mathesis_repository":"the-omega-institute/mathesis"}),
             |checker| Ok(checker == REVISION),
-            |repository, _, path| {
+            |repository, revision, path| {
                 if repository == format!("{ORG}/{REPO}") {
-                    return Ok(bootstrap.bundle.get(path).cloned());
+                    return Ok(installed.get(path).cloned());
                 }
-                let source = std::env::var("MATHESIS_PROOF_HARNESS_SOURCE").unwrap();
-                Ok(Some(fs::read(
-                    Path::new(&source).join(path.strip_prefix("sdk/proof-harness/").unwrap()),
-                )?))
+                assert_eq!(repository, "the-omega-institute/mathesis");
+                assert_eq!(revision, REVISION);
+                Ok(templates.get(path).map(|bytes| bytes.to_vec()))
             },
         )
     };
-    assert!(policy(false).is_err());
+    assert!(policy(false, &bootstrap.bundle).is_err());
     let mut api = Git::default();
     let result = api.protect(&bootstrap).unwrap();
     assert_eq!(result.remote.parent, api.head());
@@ -182,7 +195,18 @@ fn single_use_rule_is_exact_and_capability_requires_real_protected_workflows() {
         {"actor_id":123,"actor_type":"Integration","bypass_mode":"always"},
         {"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"always"}])
     );
-    assert!(policy(true).is_ok());
+    assert!(policy(true, &bootstrap.bundle).is_ok());
+    for workflow in [
+        ".github/workflows/paper-proof.yml",
+        ".github/workflows/paper-publish.yml",
+    ] {
+        let mut changed = bootstrap.bundle.clone();
+        changed
+            .get_mut(workflow)
+            .unwrap()
+            .extend_from_slice(b"\n# unadmitted owner change\n");
+        assert!(policy(true, &changed).is_err(), "each installed workflow must match its separately captured admitted template: {workflow}");
+    }
     let intent = api.files[MARKER].clone();
     api.protect(&bootstrap).unwrap();
     assert_eq!(api.posts, 1);

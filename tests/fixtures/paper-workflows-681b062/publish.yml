@@ -1,0 +1,49 @@
+name: Preserve paper proof receipts
+
+on:
+  workflow_run:
+    workflows: [Paper target contribution]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Proof PR whose successful receipt should be preserved
+        required: false
+      elaboration_run:
+        description: Successful default-branch elaboration run to recover
+        required: false
+      elaboration_attempt:
+        description: Original elaboration run attempt
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: paper-proof-receipts-${{ github.event.workflow_run.id || github.event.pull_request.number || inputs.pull_request || inputs.elaboration_run }}
+  cancel-in-progress: false
+
+jobs:
+  preserve:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'  && (github.event.workflow_run.event == 'pull_request_target' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: the-omega-institute/mathesis
+          ref: __HARNESS_REVISION__
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1961bfc0c4a8bf07e0a0c98e1e2459c642ea70a0
+        with:
+          toolchain: 1.95.0
+      - run: cargo build --locked --release --manifest-path sdk/proof-harness/Cargo.toml
+      - name: Preserve the original receipt with exact execution provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sdk/proof-harness/target/release/mathesis-proof-harness paper-publish "$GITHUB_EVENT_PATH" "$GITHUB_REPOSITORY" __HARNESS_REVISION__
