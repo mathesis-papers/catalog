@@ -127,12 +127,13 @@ fn fixture(root: &Path) -> (Git, Fetcher, Value) {
         ("https://zenodo.org/api/records/102".into(), packed(&record)),
         (
             "https://zenodo.org/api/records/102/files/paper.pdf/content".into(),
-            pdf,
+            pdf.clone(),
         ),
         (
             "https://zenodo.org/api/records/102/files/source.zip/content".into(),
             source,
         ),
+        (original_pdf_url(OLD, &"a".repeat(40)), pdf),
     ]));
     write(&root.join("repositories.json"), &json!({"example":OLD})).unwrap();
     write(&root.join("works.json"), &json!({"works":[work.clone()]})).unwrap();
@@ -434,7 +435,8 @@ fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
     );
     assert_eq!(git.hub[&format!("{OLD}/paper.pdf")], original_pdf);
     // Current-edition bytes must never replace the original public PDF.
-    git.hub.insert(format!("{OLD}/paper.pdf"), current_pdf);
+    git.hub
+        .insert(format!("{OLD}/paper.pdf"), current_pdf.clone());
     assert!(apply(&path, &journal, "example", &mut git, &fetch).is_err());
     assert_eq!(git.writes, 0);
     git.hub
@@ -453,6 +455,35 @@ fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
     assert_eq!(git.files["paper.pdf"], original_pdf);
     assert_eq!(git.hub[&format!("{OLD}/paper.pdf")], original_pdf);
     assert_eq!(git.writes, 1);
+
+    // A subsequent ordinary publisher first prepares the current edition, then
+    // restores the checked migration binding before sealing. Its public
+    // readback must independently detect an overwritten historical PDF.
+    controls(&path, &journal, temp.path(), &mut git).unwrap();
+    let config = read(&temp.path().join("publisher.json")).unwrap();
+    let mapping = read(&temp.path().join("repositories.json")).unwrap();
+    let site = temp.path().join("ordinary-site");
+    let projections = temp.path().join("ordinary-projections");
+    atomic(&projections.join(NEW).join("paper.pdf"), &current_pdf).unwrap();
+    collection::redirects(&site, &mapping, &config["repository_aliases"], &projections).unwrap();
+    assert_eq!(
+        std::fs::read(site.join(OLD).join("paper.pdf")).unwrap(),
+        current_pdf
+    );
+    fetch
+        .0
+        .insert(original_pdf_url(NEW, &git.revision), original_pdf.clone());
+    stage_alias_pdfs(&site, &config, &mapping, &fetch).unwrap();
+    assert_eq!(
+        std::fs::read(site.join(OLD).join("paper.pdf")).unwrap(),
+        original_pdf
+    );
+    let public = format!("{SITE}/{OLD}/paper.pdf");
+    fetch.0.insert(public.clone(), original_pdf);
+    let published = json!({"config":config,"mapping":mapping});
+    verify_alias_pdf("example", &published, &fetch).unwrap();
+    fetch.0.insert(public, current_pdf);
+    assert!(verify_alias_pdf("example", &published, &fetch).is_err());
 }
 
 #[test]

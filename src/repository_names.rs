@@ -4,7 +4,7 @@ use crate::{
     collection,
     common::*,
     doi::{self, Fetch},
-    github::{Api, ORG},
+    github::{Api, ORG, SITE},
     publisher,
 };
 use serde_json::{json, Value};
@@ -562,7 +562,10 @@ pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value>
         } else {
             &row["root_pdf"]
         };
-        let bytes = fetch.fetch(s(&expected["url"]), CAP)?;
+        // The independently checked DOI supplied the descriptor. Stage the
+        // original immutable Git publication, avoiding duplicate archive reads.
+        let url = original_pdf_url(s(&row["old"]), s(&row["revision"]));
+        let bytes = fetch.fetch(&url, CAP)?;
         ensure(
             expected["sha256"] == sha(&bytes) && expected["bytes"] == bytes.len(),
             "compatibility PDF differs",
@@ -817,21 +820,19 @@ fn apply_checked(
             "enrolled registry disappeared",
         )?;
     }
-    let root_blob = if row["root_pdf"].is_null() {
+    let original = original_pdf(api, current, &state, &paper, row, &frozen_blobs)?;
+    if row["root_pdf"].is_null() {
         ensure(
             edition_path == "paper.json",
             "legacy versioned migration needs its original root PDF pinned before applying",
         )?;
-        frozen_blobs["pdf"].clone()
     } else {
-        let observed = original_pdf(api, current, &state, &paper, row, &frozen_blobs)?;
         ensure(
-            observed == row["root_pdf"],
+            original == row["root_pdf"],
             "original public PDF differs from the frozen migration",
         )?;
-        s(&observed["git_blob_sha"]).to_owned()
-    };
-    hub.blob(&format!("{old}/paper.pdf"), &root_blob)?;
+    }
+    hub.blob(&format!("{old}/paper.pdf"), s(&original["git_blob_sha"]))?;
     let mut journal = if receipts.is_file() {
         read(receipts)?
     } else {
@@ -876,9 +877,99 @@ fn apply_checked(
             && observed_state["commit"]["commit"]["tree"]["sha"] == state.tree,
         "rename observation changed repository identity or Git content",
     )?;
-    journal["rows"][work] = json!({"state":"renamed","repository_id":id,"old":old,"new":new,"revision":state.parent,"tree":state.tree,"compatibility_revision":hub.state.parent});
+    journal["rows"][work] = json!({"state":"renamed","repository_id":id,"old":old,"new":new,"revision":state.parent,"tree":state.tree,"compatibility_revision":hub.state.parent,"original_pdf":original});
     write(receipts, &journal)?;
     Ok(journal["rows"][work].clone())
+}
+
+fn original_pdf_url(repository: &str, revision: &str) -> String {
+    format!("https://raw.githubusercontent.com/{ORG}/{repository}/{revision}/paper.pdf")
+}
+
+fn alias_pdf(
+    config: &Value,
+    mapping: &Value,
+    work: &str,
+) -> Result<Option<(String, Value, String)>> {
+    let record = &config["repository_material_locations"][work];
+    let pdf = &record["original_alias_pdf"];
+    if pdf.is_null() {
+        return Ok(None);
+    }
+    let old = s(&record["original_repository"])
+        .strip_prefix(&format!("{ORG}/"))
+        .ok_or_else(|| {
+            Error::Invalid("original PDF repository is outside its organization".into())
+        })?;
+    let revision = s(&record["original_revision"]);
+    full_sha(revision)?;
+    ensure(
+        record["schema"] == "mathesis.material-repository-location.v1"
+            && record["work"] == work
+            && record["current_repository"] == format!("{ORG}/{}", s(&mapping[work]))
+            && matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", old)
+            && arr(&config["repository_aliases"][work]).contains(&json!(old))
+            && record["provider_repository_id"]
+                .as_u64()
+                .is_some_and(|id| id > 0)
+            && record["observation"]["state"] == "renamed"
+            && record["observation"]["repository_id"] == record["provider_repository_id"]
+            && record["observation"]["old"] == old
+            && record["observation"]["new"] == mapping[work]
+            && record["observation"]["revision"] == revision
+            && record["observation"]["original_pdf"] == *pdf,
+        "original PDF differs from its admitted repository migration",
+    )?;
+    ensure(
+        pdf["bytes"]
+            .as_u64()
+            .is_some_and(|n| n > 0 && n <= CAP as u64)
+            && matches(r"^[a-f0-9]{64}$", s(&pdf["sha256"]))
+            && matches(r"^[a-f0-9]{40}$", s(&pdf["git_blob_sha"])),
+        "original PDF binding is incomplete",
+    )?;
+    Ok(Some((
+        old.into(),
+        pdf.clone(),
+        original_pdf_url(s(&mapping[work]), revision),
+    )))
+}
+
+fn check_alias_pdf(bytes: &[u8], pdf: &Value) -> Result<()> {
+    ensure(
+        pdf["bytes"] == bytes.len()
+            && pdf["sha256"] == sha(bytes)
+            && pdf["git_blob_sha"] == blob_sha(bytes),
+        "original alias PDF bytes differ",
+    )
+}
+
+/// Ordinary publication must keep each migrated historical PDF at its original
+/// bytes, even after the current manuscript advances to a different edition.
+pub fn stage_alias_pdfs(
+    site: &Path,
+    config: &Value,
+    mapping: &Value,
+    fetch: &dyn Fetch,
+) -> Result<()> {
+    if config["repository_material_locations"].is_null() {
+        return Ok(());
+    }
+    for work in object(&config["repository_material_locations"])?.keys() {
+        if let Some((old, pdf, url)) = alias_pdf(config, mapping, work)? {
+            let bytes = fetch.fetch(&url, CAP)?;
+            check_alias_pdf(&bytes, &pdf)?;
+            atomic(&site.join(old).join("paper.pdf"), &bytes)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn verify_alias_pdf(work: &str, plan: &Value, fetch: &dyn Fetch) -> Result<()> {
+    if let Some((old, pdf, _)) = alias_pdf(&plan["config"], &plan["mapping"], work)? {
+        check_alias_pdf(&fetch.fetch(&format!("{SITE}/{old}/paper.pdf"), CAP)?, &pdf)?;
+    }
+    Ok(())
 }
 
 pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) -> Result<Value> {
@@ -927,6 +1018,23 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
             "durable repository mapping changed independently",
         )?;
         mapping[work] = row["new"].clone();
+        let original = &journal["rows"][work]["original_pdf"];
+        ensure(
+            !original.is_null(),
+            "rename receipt has no original public PDF binding",
+        )?;
+        if !row["root_pdf"].is_null() {
+            ensure(
+                *original == row["root_pdf"],
+                "original PDF observation differs from its plan",
+            )?;
+        } else {
+            ensure(
+                original["bytes"] == row["work"]["pdf"]["bytes"]
+                    && original["sha256"] == row["work"]["pdf"]["sha256"],
+                "original root PDF differs from its verified edition",
+            )?;
+        }
         let record = json!({"schema":"mathesis.material-repository-location.v1",
             "work":work,"version":row["work"]["current_version"],
             "original_repository":format!("{ORG}/{}",s(&row["old"])),
@@ -935,7 +1043,8 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
             "original_tree":row["tree"],"original_paper_sha256":row["paper_sha256"],
             "pdf":{"sha256":row["work"]["pdf"]["sha256"],"bytes":row["work"]["pdf"]["bytes"]},
             "source":{"sha256":row["work"]["source"]["sha256"],"bytes":row["work"]["source"]["bytes"]},
-            "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work]});
+            "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work],
+            "original_alias_pdf":journal["rows"][work]["original_pdf"]});
         ensure(
             config["repository_material_locations"][work].is_null()
                 || config["repository_material_locations"][work] == record,

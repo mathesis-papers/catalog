@@ -112,7 +112,14 @@ pre/post observations under `publisher.json.repository_material_locations` for
 the native material consumer. That consumer independently authenticates current
 navigation, original ancestry and exact frozen inputs while preserving original
 job, request, archive and receipt identities. An existing material location cannot
-be silently replaced. Enrolled proof identities retain their separate owning
+be silently replaced. Each observed rename also retains `original_alias_pdf`,
+bound to the original receipt and immutable Git revision. Ordinary publisher
+staging fetches these PDFs through the admitted current repository name, checks
+their byte lengths, SHA-256 hashes and Git blob identities, and restores the
+historical aliases before sealing. Ordinary public readback checks each original
+alias PDF as well as the current edition. Archive files are not redownloaded for
+alias staging; DOI verification remains an independent migration admission gate.
+Enrolled proof identities retain their separate owning
 continuity gate. Blocked/owner-admission rows retain their names. Merge through
 the ordinary native checks, then run one normal publisher from that revision.
 Its source, origin, historical receipt, frozen-file and public-readback checks
