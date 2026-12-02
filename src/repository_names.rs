@@ -4,7 +4,7 @@ use crate::{
     collection,
     common::*,
     doi::{self, Fetch},
-    github::{Api, ORG},
+    github::{Api, ORG, SITE},
     publisher,
 };
 use serde_json::{json, Value};
