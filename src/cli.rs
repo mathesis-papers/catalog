@@ -144,6 +144,12 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     &args.path("output")?,
                     &Http::new()?,
                 )?),
+                "adopt-source" => print(&crate::repository_names::adopt_source(
+                    &output,
+                    &args.path("receipts")?,
+                    args.get("work")?,
+                    &mut Github::environment()?,
+                )?),
                 "apply" => {
                     ensure(args.flag("apply"), "repository rename requires --apply")?;
                     let mut api=Github::environment()?;
@@ -163,7 +169,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                     &mut Github::environment()?,
                 )?),
                 _ => Err(Error::Invalid(
-                    "repository-names action must be prepare/retry-blocked/refresh-work/redirects/apply/controls".into(),
+                    "repository-names action must be prepare/retry-blocked/refresh-work/redirects/adopt-source/apply/controls".into(),
                 )),
             }
         }

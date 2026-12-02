@@ -163,8 +163,7 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
             && work["license"] == "CC-BY-4.0",
         "current source edition or explicit export license differs",
     )?;
-    let repository_url = s(&row["repository_url"]);
-    let repo = repository_url
+    let requested = s(&row["repository_url"])
         .strip_prefix("https://github.com/")
         .filter(|repo| repository(repo))
         .ok_or_else(|| Error::Invalid("invalid source repository".into()))?;
@@ -173,6 +172,19 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
     let id = s(&row["id"]);
     ensure(matches(r"^[A-Za-z0-9_-]{1,100}$", id), "invalid target id")?;
     let http = Http::new()?.paper_source_reader()?;
+    // Only metadata lookup follows the provider's former address. Read exact
+    // artifacts at the returned current address, and authenticate continuity
+    // before treating it as the original paper's source.
+    let info = match api(&http, requested, "") {
+        Err(Error::Http {
+            status: 301 | 302 | 307 | 308,
+            ..
+        }) => location::source_repository(&http, requested)?,
+        result => result?,
+    };
+    let repo = s(&info["full_name"]);
+    ensure(repository(repo), "invalid current source repository")?;
+    let repository_url = format!("https://github.com/{repo}");
     let pinned = |revision: &str, path: &str| -> Result<Vec<u8>> {
         full_sha(revision)?;
         safe_path(path)?;
@@ -193,10 +205,8 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
             && manifest["environment"] == row["environment"],
         "original target identity differs",
     )?;
-    let info = api(&http, repo, "")?;
     ensure(
-        info["full_name"] == repo
-            && info["private"] == false
+        info["private"] == false
             && info["archived"] == false
             && info["default_branch"] == manifest["branch"],
         "source repository is no longer publicly eligible",
@@ -207,8 +217,22 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
         current["commit"]["sha"] == revision,
         "source repository advanced; refresh catalog evidence",
     )?;
+    let installed = raw(&http, repo, revision, CONTINUITY_PATH)?;
+    let origin = location::authenticate_repository_origin_using(
+        &http,
+        requested,
+        &manifest,
+        &info,
+        revision,
+        installed.as_deref(),
+    )?;
+    ensure(
+        origin.origin() == original_repo && origin.current() == repo,
+        "delivery repository location differs",
+    )?;
     let target = &manifest["targets"][id];
     let source = &target["source"];
+    let navigation = delivery_navigation(&origin, row, source, id, revision)?;
     ensure(
         target["state"] == "ready"
             && target["target_digest"] == row["target_sha256"]
@@ -273,6 +297,14 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
     )?;
     let owner = &row["admission"]["owner_admission"];
     let evidence = &owner["evidence"];
+    let owner_pr = evidence["owner_pull_request"]
+        .as_u64()
+        .filter(|number| *number > 0)
+        .ok_or_else(|| Error::Invalid("missing original owner admission".into()))?;
+    ensure(
+        owner["pull_url"] == format!("https://github.com/{original_repo}/pull/{owner_pr}"),
+        "original owner admission navigation differs",
+    )?;
     let proposal = pinned(
         s(&owner["head"]),
         &format!("lean/preparation/{id}/proposal.json"),
@@ -322,13 +354,56 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
         matches!(kind, "written-result" | "open-question"),
         "invalid target kind",
     )?;
-    Ok(json!({
+    let mut packet = json!({
         "schema":"mathesis.source-delivery.v1",
         "identity":{"producer":"mathesis","workId":work["work"],"sourceVersion":version,"claimsRevision":null,"claimId":identity,"deliveryRevision":1},
         "content":{"title":reading["title"],"statement":reading["statement"],"source":format!("{} — {} ({source_url})", s(&work["title"]), s(&source["locator"])),"assumptions":assumptions,
             "leanStatement":lean,"leanInputKind":"file","subjects":[],"references":[{"citation":work["title"],"url":source_url,"locator":source["locator"]}]},
         "sourceEvidence":{"sourceUrl":source_url,"archiveSha256":row["source_sha256"],"memberPath":source_path,"memberSha256":source["sha256"],"sourceRevision":source_revision,"locator":source["locator"],"licence":work["license"],"authors":source["authors"],"proposalSha256":evidence["proposal_sha256"],"auditSha256":evidence["audit_sha256"],"targetId":id,"targetKind":kind,"targetDigest":target["target_digest"],"checkerRevision":manifest["harness_revision"],"environment":manifest["environment"],"environmentFiles":environment_files,
             "provenance":{"originalRepository":original_repo,"providerRepositoryId":info["id"],"currentRepositoryUrl":repository_url,"registryRevision":revision,"registrySha256":row["registry_sha256"],"targetUrl":row["target_url"],"ownerAdmission":{"pullUrl":owner["pull_url"],"head":owner["head"],"mergeCommit":owner["merge_commit"],"actorId":owner["actor"]["id"]},"proposalUrl":format!("{repository_url}/blob/{}/lean/preparation/{id}/proposal.json",s(&owner["head"])),"auditUrl":format!("{repository_url}/blob/{}/lean/preparation/{id}/audit.json",s(&owner["head"])),"elaboration":row["elaboration"],"requestAlias":row["request_alias"],"priorCredit":source["prior_credit"],"translations":target["reading"]}}
+    });
+    if let Some(navigation) = navigation {
+        packet["sourceEvidence"]["provenance"]["currentSourceUrl"] =
+            navigation["sourceUrl"].clone();
+        packet["sourceEvidence"]["provenance"]["currentTargetUrl"] =
+            navigation["targetUrl"].clone();
+        packet["sourceEvidence"]["provenance"]["ownerAdmission"]["currentPullUrl"] =
+            json!(format!("{repository_url}/pull/{owner_pr}"));
+        packet["content"]["references"][0]["url"] = navigation["sourceUrl"].clone();
+        packet["content"]["source"] = json!(format!(
+            "{} — {} ({})",
+            s(&work["title"]),
+            s(&source["locator"]),
+            s(&navigation["sourceUrl"])
+        ));
+    }
+    Ok(packet)
+}
+
+fn delivery_navigation(
+    origin: &RepositoryOrigin,
+    row: &Value,
+    source: &Value,
+    id: &str,
+    revision: &str,
+) -> Result<Option<Value>> {
+    let source_suffix = format!(
+        "/blob/{}/{}",
+        s(&source["revision"]),
+        path_url(s(&source["path"]))
+    );
+    let target_suffix = format!("/blob/{revision}/lean/targets/{id}/Target.lean");
+    ensure(
+        row["source_url"] == format!("https://github.com/{}{source_suffix}", origin.origin())
+            && row["target_url"]
+                == format!("https://github.com/{}{target_suffix}", origin.origin()),
+        "original delivery source or target navigation differs",
+    )?;
+    Ok((origin.current() != origin.origin()).then(|| {
+        json!({
+            "sourceUrl":format!("https://github.com/{}{source_suffix}", origin.current()),
+            "targetUrl":format!("https://github.com/{}{target_suffix}", origin.current()),
+        })
     }))
 }
 
