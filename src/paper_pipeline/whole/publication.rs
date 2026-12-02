@@ -290,7 +290,12 @@ fn project_run(
                 == format!("https://github.com/{}", context.current_repository),
         "prepared repository is outside current publication mapping",
     )?;
-    let package = crate::source_members::parse(archive)?;
+    let package = crate::source_members::parse_saved(
+        archive,
+        context
+            .archive_members
+            .contains_key(crate::source_members::LEGACY_TEX_MEMBER),
+    )?;
     ensure(
         package.format == context.archive_format
             && package.members.len() == context.archive_members.len()
