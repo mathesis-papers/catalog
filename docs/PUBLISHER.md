@@ -270,6 +270,14 @@ registers DOIs, writes the Mathesis server or generates research content. The ar
 only already published exact-version DOIs and follows `mathesis.archive-index.v1`.
 Material output follows the fields documented in the pinned SDK and layer.
 
+The separate native `archive-publications reconcile` stage can produce an archive
+for a Mathesis-owned accepted author record before repository allocation. It has
+its own step-local Zenodo credential, exact consent/source fences and private
+durable receipts. It never produces collected-paper archives on behalf of their
+upstream. See [Accepted-paper archives](ACCEPTED_ARCHIVES.md) for the interface,
+uncertain-outcome recovery and required publication/index readback. The ordinary
+read-only DOI discovery command remains unchanged.
+
 ## Local validation
 
 ```sh

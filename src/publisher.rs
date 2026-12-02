@@ -15,6 +15,7 @@ mod catalog_state;
 mod citation;
 mod naming;
 pub use citation::prepare_publication_citations;
+pub use naming::split_doi_publications;
 pub fn formalization_managed(p: &str) -> bool {
     [
         "README.md",
@@ -357,6 +358,14 @@ pub fn material_downloads(
     Ok(())
 }
 pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
+    prepare_with_archives(binary, source, stage, None)
+}
+pub fn prepare_with_archives(
+    binary: &Path,
+    source: &Path,
+    stage: &Path,
+    archive_report: Option<&Path>,
+) -> Result<()> {
     ensure(!stage.exists(), "stage exists; use fresh directory")?;
     fs::create_dir_all(stage)?;
     let config = read(&source.join("publisher.json"))?;
@@ -410,8 +419,17 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
     };
     render(&source.join("repositories.json"), false)?;
     let works = read(&output.join("catalog/works.json"))?;
-    let (mut selected, eligible) = select_works(&config, &allowed, &works["works"])?;
+    let (mut selected, mut eligible) = select_works(&config, &allowed, &works["works"])?;
     let http = Http::new()?;
+    let archives = archive_report.map(read).transpose()?;
+    if let Some(report) = &archives {
+        ensure(
+            report["schema"] == "mathesis.accepted-archive-report.v1",
+            "invalid accepted archive report schema",
+        )?;
+        write(&stage.join("archive-publications-original.json"), report)?;
+    }
+    let mut deferred = Vec::new();
     if config["repository_naming"] == "doi-title-v1" {
         // Only allocate from freshly verified frozen artifacts. Archive metadata
         // cannot supply its own verification flag. Retained mappings need no
@@ -421,13 +439,25 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             if mapping[work].is_null() {
                 let row = selected.get_mut(work).unwrap();
                 let projection = confined(&output.join("papers"), s(&row["repository_name"]))?;
-                let report = doi::discover(&projection, &http)?;
+                let report = match archives
+                    .as_ref()
+                    .map(|archives| crate::archive::naming_evidence(&projection, archives, &http))
+                    .transpose()
+                {
+                    Ok(Some(Some(report))) => report,
+                    Ok(_) => doi::discover(&projection, &http)?,
+                    Err(error) => {
+                        json!({"schema":"mathesis.paper-doi-discovery.v1","work":work,"version":row["current_version"],"status":"unconfirmed","limitation":error.to_string()})
+                    }
+                };
                 evidence[work] = report.clone();
                 row[naming::EVIDENCE] = report;
             }
         }
         write(&stage.join("repository-naming-evidence.json"), &evidence)?;
+        (eligible, deferred) = split_doi_publications(&mapping, &eligible, &selected)?;
     }
+    write(&stage.join("repository-deferred.json"), &json!(deferred))?;
     let planned = plan_repositories(
         &mapping,
         &eligible,
@@ -567,6 +597,42 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
             .collect(),
     )?;
     discover_archives(&output, &planned, &selected, &http)?;
+    if let Some(archives) = &archives {
+        let current = crate::archive::current_report(&output, archives, &http)?;
+        for work in &new {
+            if arr(&archives["entries"])
+                .iter()
+                .any(|row| row["work"] == *work && row["status"] == "verified")
+            {
+                ensure(
+                    arr(&current["entries"])
+                        .iter()
+                        .any(|row| row["work"] == *work && row["status"] == "verified"),
+                    "new archive source changed during staging; prepare a fresh repository plan",
+                )?;
+            }
+        }
+        write(&stage.join("archive-publications.json"), &current)?;
+        let path = output.join("catalog/archive-discovery-index.json");
+        let current_index = read(&path)?;
+        let previous = match http.json(
+            &format!(
+                "https://raw.githubusercontent.com/{ORG}/catalog/main/archive-discovery-index.json"
+            ),
+            8 * 1024 * 1024,
+        ) {
+            Ok(previous) => previous,
+            Err(Error::Http { status: 404, .. }) => {
+                json!({"schema":"mathesis.archive-index.v1","entries":[]})
+            }
+            Err(error) => return Err(error),
+        };
+        let preserved = crate::archive::merge_index(
+            &previous,
+            &json!({"schema":"mathesis.accepted-archive-report.v1","generated_at":current["generated_at"],"archive_index":current_index}),
+        )?;
+        write(&path, &crate::archive::merge_index(&preserved, &current)?)?;
+    }
     prepare_publication_citations(
         &output,
         &planned,
@@ -675,7 +741,13 @@ pub fn factory(
         rows.push(json!({"manuscript_path":if books.contains(id){json!(format!("versions/v{}/publication/",w["current_version"]))}else{Value::Null},"historical_materials":historical,"work":id,"kind":if detail["record"].is_string()&&detail["id"].is_null(){"record"}else{"collected"},"version":w["current_version"],"title":w["title"],"repository_url":format!("https://github.com/{ORG}/{repo}"),"site_url":format!("{SITE}/{repo}/"),"mode":if books.contains(id){"authored_book"}else{"paper"},"doi":w["doi"],"concept_doi":w["concept_doi"],"files":paper["files"],"reading_languages":langs,"materials":media,"lean_source":w["lean_source"],"formalization":counts,"trureturing_write_back":formal.get(id).map(|f|f["trureturing_write_back"].clone()),"next_steps":next}));
     }
     rows.sort_by(|a, b| s(&a["work"]).cmp(s(&b["work"])));
-    let value = json!({"schema":"mathesis.paper-factory.v1","snapshot_time":snapshot["time"],"scope":"Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.","papers":rows.len(),"entries":rows});
+    let deferred_path = output.parent().unwrap().join("repository-deferred.json");
+    let deferred = if deferred_path.is_file() {
+        read(&deferred_path)?
+    } else {
+        json!([])
+    };
+    let value = json!({"schema":"mathesis.paper-factory.v1","snapshot_time":snapshot["time"],"scope":"Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.","papers":rows.len(),"entries":rows,"deferred_repositories":deferred});
     // Adapt the existing SDK page in place; no second paper renderer or policy.
     let site_index = output.join("site/index.html");
     if site_index.is_file() {
@@ -927,6 +999,15 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         Some(api.publisher_app_actor()?)
     };
     let output = stage.join("output");
+    let archive_path = stage.join("archive-publications.json");
+    let archive_publications = if archive_path.is_file() {
+        Some(read(&archive_path)?)
+    } else {
+        None
+    };
+    if let Some(archives) = &archive_publications {
+        crate::archive::guard_report(&output, archives, None, &source_reader)?;
+    }
     ensure(
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
         "generated CNAME differs",
@@ -1019,6 +1100,9 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             .map(|w| s(w).to_owned()),
     );
     for work in works {
+        if let Some(archives) = &archive_publications {
+            crate::archive::guard_report(&output, archives, Some(&work), &source_reader)?;
+        }
         let repo = s(&plan["mapping"][&work]);
         let info = api.repo(repo, true)?;
         let created = info.is_none();
@@ -1398,6 +1482,9 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     }
     catalog.extend(files(&stage.join("factory"), &[])?);
     let catalog_state = catalog_state::refresh(api, states.remove("catalog"))?;
+    if let Some(archives) = &archive_publications {
+        crate::archive::guard_report(&output, archives, None, &source_reader)?;
+    }
     receipts["catalog"] = api.sync(
         "catalog",
         &catalog,

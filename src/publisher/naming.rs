@@ -1,10 +1,37 @@
 //! Allocation policy only. Existing mappings, aliases and relocation own address
 //! continuity; this module neither renames repositories nor changes identities.
 use crate::common::*;
-use serde_json::Value;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 pub(super) const EVIDENCE: &str = "repository_naming_evidence";
+
+/// An unavailable new DOI delays that work alone. Existing mappings retain their
+/// identity and other eligible papers continue through the ordinary factory.
+pub fn split_doi_publications(
+    mapping: &Value,
+    requested: &[String],
+    selected: &BTreeMap<String, Value>,
+) -> Result<(Vec<String>, Vec<Value>)> {
+    object(mapping)?;
+    let mut admitted = Vec::new();
+    let mut deferred = Vec::new();
+    for work in requested {
+        let row = selected
+            .get(work)
+            .ok_or_else(|| Error::Invalid("publication selection lost a source work".into()))?;
+        if !mapping[work].is_null() {
+            admitted.push(work.clone());
+            continue;
+        }
+        match doi_title(work,row) {
+            Ok(_)=>admitted.push(work.clone()),
+            Err(error)=>deferred.push(json!({"work":work,"version":row["current_version"],"status":"awaiting_verified_doi","responsibility":if s(&row["record"]).starts_with("WP-") && row["record"]==row["work"] {"mathesis_accepted_archive"} else {"upstream_publication"},"reason":error.to_string(),"evidence":row[EVIDENCE]})),
+        }
+    }
+    Ok((admitted, deferred))
+}
 
 pub(super) fn doi_title(work: &str, row: &Value) -> Result<String> {
     let evidence = &row[EVIDENCE];
