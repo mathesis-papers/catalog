@@ -11,6 +11,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+mod restore_observation;
 mod stage_adaptation;
 pub fn workspaces() -> Result<BTreeMap<String, String>> {
     let shared = std::env::var("CMA_COLLECTION_WORKSPACE")
@@ -680,9 +681,9 @@ fn reconcile_with_readback(
                 let work = arr(&works["works"])
                     .iter()
                     .find(|work| work["work"] == state["identity"]["paper"]["id"]);
-                let outcome = (|| {
+                let preflight = (|| {
                     stage_adaptation::available_restore(state)?;
-                    let prepared = prepare_source_files(
+                    prepare_source_files(
                         root,
                         workspace,
                         work,
@@ -690,9 +691,17 @@ fn reconcile_with_readback(
                         state,
                         ledger,
                         factory_stage,
-                    )?;
-                    commit_source_restore(workspace, state, prepared, ledger, factory_stage)
+                    )
                 })();
+                let prepared = restore_observation::preflight(
+                    ledger,
+                    state,
+                    factory_stage.unwrap(),
+                    preflight,
+                )?;
+                let outcome = prepared.and_then(|prepared| {
+                    commit_source_restore(workspace, state, prepared, ledger, factory_stage)
+                });
                 match outcome {
                     Ok(value)=>{source_restores.push(json!({"key":state["key"],"state":"ready_for_host_qa"}));ready=Some(value);},
                     Err(error)=>source_restores.push(json!({"key":state["key"],"state":"deferred","reason":error.to_string().chars().take(1000).collect::<String>()})),

@@ -290,6 +290,19 @@ For an already published authored book, hosted recovery replays the ordinary pub
 
 The public regression fixture `tests/fixtures/native-book-publication.json.gz` binds the original Khesin collection `e0e21e4`, prior published book/base `e9ef90f`, and native deployment `575ce4c` by complete Git blob/mode inventories. Its tests reproduce the original collection-only rejection, check the real four-file publication snapshot and admitted template bytes, and refuse source/metadata/hook/mode/deletion/unowned changes. To execute the complete real updater composition, supply the clean template checkout at `5cdf555de3c77d55930693454002e3c42b0b3e77` as `MATHESIS_NATIVE_TEMPLATE` and its matching prebuilt `MATHESIS_LAYER_BIN`, set `MATHESIS_LAYER_NO_BUILD=1`, and run `cargo test --locked --test book_publication actual_book_updater -- --ignored --nocapture --test-threads=1`. This performs disposable source replay without rendering or remote/provider writes; it does not replace actual host QA and publication/readback.
 
+When an original parked source restore fails its read-only/local preparation, the
+original ledger job records one `source_restore_observation` slot with the latest
+bounded deferred reason, error class and observation time. Raw stage seal/plan
+hashes correlate the attempt; they assert no validated stage or recovery grant.
+Missing or oversized context is explicitly unavailable. Identical context and
+error retain their first timestamp and make no checkpoint write. A changed
+observation uses the ordinary original-key CAS. Historical `last_error`, phase,
+waiting stage, provider requests, source identities and receipts remain intact.
+The SDK preserves this extra observation across its existing one-time admission.
+An SDK admission, ledger commit or ready-file failure never triggers a fallback
+observation write. This observation is not proof of a successful host build or
+publication and cannot authorize another attempt.
+
 For catalog#60, host publication reads `checked_run` and source/site hash bindings without reopening renderer logs or rerunning container-only tools. The renderer still records all mandatory EPUB/browser/PDF/video stages and the workflow restores this task workspace's UID/GID on failure or success. Rendering errors retain bounded diagnostics in the same private ledger. Publication uncertainty never starts authoring again.
 
 Saved-source template adaptation writes `source-template-adaptation.json` in the run and copies it into the existing job's `source_template_adaptation` and subsequent `build_receipt`. It binds the original key/identity/archive, the actually consumed original or validated archive and prefix, the exact template commit/manifest, and the restored source inventory. It is a migration receipt; it does not replace authoring, verification or publication authority. Existing published jobs retain the SDK's `publication_history` and optimistic publication fence. Jobs for a superseded paper version still require the existing version decision rather than silently switching to a newer manuscript.

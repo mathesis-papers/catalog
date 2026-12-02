@@ -404,9 +404,14 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
     );
     let production = data.join("production-template");
     let original_source = data.join("bala-base");
-    let state =
+    let mut state =
         read(&data.join("82f8e60db628e64bcf325401613d906da35ca229ae8202202eb0981776e9546b.json"))
             .unwrap();
+    // Add only the new caller-owned observation to this disposable copy. The
+    // original captured bytes stay untouched; SDK admission must carry it.
+    state[super::super::restore_observation::FIELD] = json!({
+        "schema":"mathesis.source-restore-observation.v1","outcome":"deferred",
+        "observed_at":"2026-12-02T00:00:00Z","error":{"class":"invalid","reason":"Prior local source preflight observation"}});
     assert_eq!(state["phase"], "needs_attention");
     assert_eq!(state["blocked_stage"], "source_restore");
     let handoff = fs::read(data.join("bala-handoff.json")).unwrap();
