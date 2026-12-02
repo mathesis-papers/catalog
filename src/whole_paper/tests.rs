@@ -280,7 +280,7 @@ pub(crate) fn proposal(plan: &Plan) -> Decomposition {
         })
         .collect();
     Decomposition {schema:version(plan).unwrap().proposal().into(),plan_key:plan.key.clone(),producer_operation:operation_key(plan,Stage::Proposal),
-        story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage}
+        story:"A closure operator admits canonical fixed extensions. The paper records two written results, one redundant consequence, a source-reported standard construction, and an unspecified weighted question.".into(),entries,coverage,selection:None}
 }
 
 /// A later teaching-source version adds a written join result. The old target,
@@ -388,7 +388,7 @@ pub(crate) fn audit(plan: &Plan, proposal_bytes: &[u8]) -> Audit {
         }).collect(),
         coverage:plan.blocks.iter().map(|b|BlockAudit {block_id:b.id.clone(),verdict:Verdict::Matches,
             argument:format!("Fixture coverage argument for complete paragraph {}. No source bytes are excluded from the packet.",b.id)}).collect(),
-        omitted_source_clauses:vec![],completeness_argument:"This test packet accounts for the closure definitions, the intersection and least-extension arguments, the redundant empty-family consequence, the source-reported known iteration and the incomplete weighted question. It is a transport fixture and is not an independent mathematical audit.".into()}
+        omitted_source_clauses:vec![],completeness_argument:"This test packet accounts for the closure definitions, the intersection and least-extension arguments, the redundant empty-family consequence, the source-reported known iteration and the incomplete weighted question. It is a transport fixture and is not an independent mathematical audit.".into(),selection_checks:None}
 }
 
 #[test]
@@ -1399,4 +1399,55 @@ fn v2_repeated_utf8_anchors_keep_exact_occurrence_offsets_and_digests() {
         .source
         .occurrence = 2;
     assert!(validate_proposal(&plan, &bytes(&output)).is_err());
+}
+
+#[test]
+fn versioned_publication_uses_legacy_layout_only_when_current_directory_absent() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path();
+    cmd(&["git", "init", "-q"], Some(repo)).unwrap();
+    std::fs::create_dir_all(repo.join("versions/v2")).unwrap();
+    std::fs::write(repo.join("versions/v2/paper.json"), b"legacy record").unwrap();
+    std::fs::write(repo.join("versions/v2/source.archive"), b"legacy archive").unwrap();
+    let commit = || {
+        cmd(&["git", "add", "."], Some(repo)).unwrap();
+        cmd(
+            &[
+                "git",
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.test",
+                "commit",
+                "-qm",
+                "fixture",
+            ],
+            Some(repo),
+        )
+        .unwrap();
+        cmd(&["git", "rev-parse", "HEAD"], Some(repo)).unwrap()
+    };
+    let legacy = commit();
+    assert_eq!(
+        published_edition(repo, &legacy, 2).unwrap(),
+        (b"legacy record".to_vec(), b"legacy archive".to_vec())
+    );
+    std::fs::create_dir_all(repo.join("versions/v2/publication")).unwrap();
+    std::fs::write(
+        repo.join("versions/v2/publication/paper.json"),
+        b"current record",
+    )
+    .unwrap();
+    let incomplete = commit();
+    assert!(published_edition(repo, &incomplete, 2).is_err());
+    std::fs::write(
+        repo.join("versions/v2/publication/source.archive"),
+        b"current archive",
+    )
+    .unwrap();
+    let current = commit();
+    assert_eq!(
+        published_edition(repo, &current, 2).unwrap(),
+        (b"current record".to_vec(), b"current archive".to_vec())
+    );
 }

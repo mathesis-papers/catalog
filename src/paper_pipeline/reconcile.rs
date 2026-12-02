@@ -4,9 +4,14 @@ use super::*;
 use crate::{doi::Fetch, github::Ledger};
 use std::collections::BTreeSet;
 
+const TARGET_CORRECTION: &str = "Correct only the deterministically rejected fields or the correspondence gaps identified by the independent audit. Preserve the selected manuscript conclusion, its exact source references, hypotheses, quantifiers, scopes and dependency identities. Prepare a closed Lean proposition and its source correspondence for a fresh independent audit. Leave any unsupported claim unresolved.";
+
 /// Fact acquisition is replaceable for controlled caller tests. Production
 /// uses the frozen publisher projection and scoped App source reader.
 pub trait Sources {
+    fn source_first(&self) -> bool {
+        false
+    }
     fn candidates(&mut self) -> Result<Vec<Value>>;
     fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool>;
     fn plan(&mut self, candidate: &Value) -> Result<Value>;
@@ -52,37 +57,74 @@ pub fn skip(config: &Value, apply: bool) -> Option<Value> {
 // Recovery may read the original intent/output even with fresh admission off.
 // All new paid stages, including delayed children of an old parent, still go
 // through the existing atomic Ledger::admit. There is no capacity precheck race.
-struct Admissions<'a, 'b> {
-    ledger: &'a mut Ledger<'b>,
-    enabled: bool,
+pub(crate) struct Admissions<'a> {
+    pub(crate) store: &'a mut dyn Checkpoints,
+    pub(crate) public: &'a dyn Fetch,
+    pub(crate) enabled: bool,
 }
-impl Checkpoints for Admissions<'_, '_> {
+impl Checkpoints for Admissions<'_> {
     fn get(&mut self, key: &str) -> Result<Option<Value>> {
-        self.ledger.get(key)
+        self.store.get(key)
     }
     fn jobs(&mut self) -> Result<Vec<Value>> {
-        self.ledger.jobs()
+        self.store.jobs()
     }
     fn create(&mut self, state: &Value) -> Result<()> {
-        self.ledger.create(state)
+        self.store.create(state)
     }
     fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
         if self.enabled {
-            self.ledger.admit(state, capacity)
+            require_current_source(state, self.store, self.public)?;
+            self.store.admit(state, capacity)
         } else {
             Ok(false)
         }
     }
     fn save(&mut self, state: &Value) -> Result<()> {
-        self.ledger.save(state)
+        self.store.save(state)
     }
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
-        self.ledger.get_bytes(path)
+        self.store.bytes(path)
     }
     fn preserve(&mut self, state: &Value, path: &str, bytes: &[u8]) -> Result<()> {
-        self.ledger
-            .put(state, BTreeMap::from([(path.into(), bytes.to_vec())]))
+        self.store.preserve(state, path, bytes)
     }
+}
+
+fn require_current_source(
+    operation: &Value,
+    store: &mut dyn Checkpoints,
+    public: &dyn Fetch,
+) -> Result<()> {
+    let run = store
+        .get(s(&operation["identity"]["run"]))?
+        .ok_or_else(|| Error::Dependency("preparation operation parent missing".into()))?;
+    let whole = match s(&run["kind"]) {
+        whole::KIND if !run["plan"]["source_preparation"].is_null() => run,
+        KIND if independent(&run) => {
+            let key = s(&run["identity"]["source_preparation"]["plan_key"]);
+            let whole = store.get(key)?.ok_or_else(|| {
+                Error::Dependency("source-first target's whole-paper checkpoint missing".into())
+            })?;
+            ensure(
+                whole["key"] == key
+                    && run["whole_paper"]["plan_key"] == key
+                    && whole["handoff_sha256"] == run["whole_paper"]["handoff_sha256"],
+                "source-first target does not bind its original whole-paper handoff",
+            )?;
+            whole
+        }
+        _ => return Ok(()),
+    };
+    let plan = whole::saved_plan(&whole)?;
+    let source = plan.source_preparation.ok_or_else(|| {
+        Error::Invalid("source-first operation lacks its original publication binding".into())
+    })?;
+    ensure(
+        source_identity(&source.work)? == whole["published_source"]
+            && whole::publication::current_source(&source.work, public)?.is_some(),
+        "original exact edition is no longer current and public with archive consent",
+    )
 }
 
 fn backend(run: &Value, jobs: &[Value], workspace: &str) -> Result<(String, String)> {
@@ -129,7 +171,8 @@ fn finish_child(
     ) {
         let intake = &child["identity"]["intake"];
         let identity = format!("{}/{}", s(&intake["repository"]), s(&intake["target_id"]));
-        if arr(&controls.feed["targets"])
+        if crate::paper_targets::feed::Feed::new(controls.feed)?
+            .rows()
             .iter()
             .any(|r| r["identity"] == identity)
         {
@@ -157,6 +200,69 @@ fn finish_child(
     Ok(())
 }
 
+fn recover_run_cleanup(
+    run: &Value,
+    store: &mut dyn Checkpoints,
+    provider: &mut Option<&mut dyn Provider>,
+) -> Result<bool> {
+    let mut pending = false;
+    for mut op in store
+        .jobs()?
+        .into_iter()
+        .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
+    {
+        pending |= recover_saved_cleanup(&mut op, store, provider)?;
+    }
+    Ok(pending)
+}
+
+pub(super) fn correct_target(
+    run: &mut Value,
+    store: &mut dyn Checkpoints,
+    provider: &mut Option<&mut dyn Provider>,
+    workspace: &str,
+) -> Result<bool> {
+    if !independent(run) || !revision::can_correct(run) {
+        return Ok(false);
+    }
+    let Some(whole) = store.get(s(&run["whole_paper"]["plan_key"]))? else {
+        return Ok(false);
+    };
+    if whole["kind"] != whole::KIND
+        || whole["active_child"] != run["key"]
+        || whole["key"] != run["identity"]["source_preparation"]["plan_key"]
+        || whole["handoff_sha256"] != run["whole_paper"]["handoff_sha256"]
+        || !whole["plan"]["source_preparation"].is_object()
+        || whole["execution_backend"] != "cma"
+        || whole["execution_workspace"] != workspace
+    {
+        return Ok(false);
+    }
+    if run["preparation_revision"].is_object() {
+        let selected = store
+            .get(s(&run["preparation_revision"]["key"]))?
+            .ok_or_else(|| {
+                Error::Dependency("selected target correction checkpoint missing".into())
+            })?;
+        if selected["revision_activated"] == true
+            || selected["revision"]["correction"] != TARGET_CORRECTION
+        {
+            return Ok(false);
+        }
+    }
+    let (backend, workspace) = backend(run, &store.jobs()?, workspace)?;
+    ensure(
+        !recover_run_cleanup(run, store, provider)?,
+        "original target cleanup pending before bounded correction",
+    )?;
+    let mut selected = revision::revise(run, TARGET_CORRECTION, store)?;
+    revision::activate(&mut selected, store, &backend, &workspace)?;
+    *run = store
+        .get(s(&run["key"]))?
+        .ok_or_else(|| Error::Dependency("original corrected target checkpoint missing".into()))?;
+    Ok(true)
+}
+
 fn advance_original(
     run: &mut Value,
     ledger: &mut Ledger<'_>,
@@ -166,6 +272,47 @@ fn advance_original(
     controls: &Controls<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
+    let automatic = config["whole_paper"]["new_admissions"] == true
+        && sources.source_first()
+        && provider.is_some();
+    if automatic
+        && run["kind"] == KIND
+        && correct_target(run, ledger, provider, controls.workspace)?
+    {
+        return Ok(());
+    }
+    if automatic
+        && run["kind"] == whole::KIND
+        && run["plan"]["source_preparation"].is_object()
+        && run["execution_backend"] == "cma"
+        && matches!(
+            s(&run["phase"]),
+            "needs_repair" | "requires_source_revision"
+        )
+        && run["active_child"].is_null()
+    {
+        let plan: crate::whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
+        let eligible = plan.revision.is_none()
+            || run["phase"] == "requires_source_revision"
+                && plan.can_revise_audit_after_mechanical();
+        if eligible {
+            ensure(
+                !recover_run_cleanup(run, ledger, provider)?,
+                "original cleanup pending before bounded source-first correction",
+            )?;
+            match whole::revise(run, ledger) {
+                Ok(mut correction) => {
+                    whole::activate_revision(&mut correction, ledger)?;
+                    *run = ledger.get(s(&run["key"]))?.ok_or_else(|| {
+                        Error::Dependency("original corrected parent missing".into())
+                    })?;
+                    return Ok(());
+                }
+                Err(Error::Invalid(_)) if run["phase"] == "needs_repair" => {}
+                Err(error) => return Err(error),
+            }
+        }
+    }
     if run["kind"] == KIND {
         revision::gate(run, ledger)?;
         if run["preparation_revision"].is_object() {
@@ -181,30 +328,24 @@ fn advance_original(
     let prepared_child = run["kind"] == KIND
         && matches!(
             s(&run["phase"]),
-            "awaiting_owner_admission"
+            "prepared"
+                | "awaiting_owner_admission"
                 | "awaiting_elaboration"
                 | "awaiting_discovery"
                 | "published"
                 | "requires_source_revision"
         );
     let terminal_whole = run["kind"] == whole::KIND
-        && (run["phase"] == "candidate_intake_complete"
+        && (run["phase"] == "prepared"
+            || run["phase"] == "candidate_intake_complete"
             || (run["phase"] == "requires_source_revision" && run["active_child"].is_null()));
     if prepared_child || terminal_whole {
         // These shortcuts still own saved paid operations. Retry their exact
         // original cleanup even with fresh admissions off, without constructing
         // another intent or requiring source/planner/execution capabilities.
         let cleanup = (|| -> Result<()> {
-            let mut pending = false;
-            for mut op in ledger
-                .jobs()?
-                .into_iter()
-                .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
-            {
-                pending |= recover_saved_cleanup(&mut op, ledger, provider)?;
-            }
             ensure(
-                !pending,
+                !recover_run_cleanup(run, ledger, provider)?,
                 if provider.is_none() {
                     "original CMA adapter/configuration unavailable for saved cleanup; retain the original intent, output, receipts and handles"
                 } else {
@@ -242,14 +383,15 @@ fn advance_original(
         ),
         lanes: lanes.as_ref().map(|lanes| (config, lanes)),
     };
-    let repo = if run["kind"] == whole::KIND {
+    let repo = if run["kind"] == whole::KIND && run["plan"]["source_preparation"].is_null() {
         Some(sources.repository(run)?)
     } else {
         None
     };
     {
         let mut gated = Admissions {
-            ledger,
+            store: ledger,
+            public: fetch,
             enabled: config["whole_paper"]["new_admissions"] == true,
         };
         let p = provider.as_mut().map(|p| &mut **p as &mut dyn Provider);
@@ -265,13 +407,22 @@ fn advance_original(
                 Error::Dependency("original child absent; recover it without replacement".into())
             })?;
             finish_child(&mut child, ledger, controls, fetch)?;
-            whole::observe_child(run, &child)?;
+            whole::observe_child(run, &child, ledger)?;
             ledger.save(run)?;
         }
     } else {
         finish_child(run, ledger, controls, fetch)?;
     }
     Ok(())
+}
+
+fn active_source(run: &Value) -> bool {
+    run["kind"] == whole::KIND
+        && run["plan"]["source_preparation"].is_object()
+        && matches!(
+            s(&run["phase"]),
+            "awaiting_preparation" | "awaiting_audit" | "awaiting_candidate_intake"
+        )
 }
 
 pub fn reconcile(
@@ -285,6 +436,7 @@ pub fn reconcile(
     if let Some(skipped) = skip(config, controls.apply) {
         return Ok(skipped);
     }
+    crate::paper_targets::feed::Feed::new(controls.feed)?;
     let mut ledger = Ledger::new(api, s(&config["state_repository"]))?;
     // Enumeration MUST precede candidate acquisition/planning, including old
     // records created before this adapter. Unknown/opaque records stay intact.
@@ -325,6 +477,11 @@ pub fn reconcile(
             "status":"source_facts_gap","originals":reports,"gap":error.to_string(),"proof_credit":false}))
         }
     };
+    if sources.source_first() && ledger.jobs()?.iter().any(active_source) {
+        return Ok(
+            json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":"source_slot_occupied","originals":reports,"sources":[],"proof_credit":false}),
+        );
+    }
     let mut fresh = Vec::new();
     for candidate in candidates {
         let mut created = false;
@@ -333,18 +490,13 @@ pub fn reconcile(
             // Exact published bindings precede legacy member comparison, so
             // recovery does not need current navigation/policy just to dedup an
             // already bound source after an unrelated deployment.
-            let source_jobs = || {
-                originals.iter().filter(|r| {
-                    r["kind"] == KIND || r["kind"] == whole::KIND || r["kind"] == OPERATION
-                })
-            };
-            for original in source_jobs()
-                .filter(|r| r["published_source"].is_object())
-                .chain(source_jobs().filter(|r| !r["published_source"].is_object()))
+            for original in crate::github::source_reservation_order(&originals)
+                .into_iter()
+                .filter(|r| matches!(s(&r["kind"]), KIND | whole::KIND | OPERATION))
             {
                 if sources.same_source(&candidate, original)? {
                     return Ok(
-                        json!({"source":identity,"status":"retained_original","key":original["key"]}),
+                        json!({"source":identity,"status":if original["kind"]==OPERATION{"recover_original_parent"}else{"retained_original"},"key":if original["kind"]==OPERATION{&original["identity"]["run"]}else{&original["key"]}}),
                     );
                 }
             }
@@ -369,16 +521,30 @@ pub fn reconcile(
             run["published_source"] = identity.clone();
             run["execution_backend"] = json!("cma");
             run["execution_workspace"] = json!(controls.workspace);
-            if let Some(existing) = ledger.get(s(&run["key"]))? {
-                ensure(
-                    existing["plan"] == run["plan"],
-                    "same-key original plan differs",
-                )?;
+            if let Some(existing) = ledger.reserve_source(&run, &mut |original| {
+                if !matches!(s(&original["kind"]), KIND | whole::KIND | OPERATION) {
+                    return Ok(false);
+                }
+                if sources.source_first()
+                    && active_source(original)
+                    && original["published_source"] != identity
+                {
+                    return Err(Error::Dependency(
+                        "another source-first preparation occupies the serial source slot".into(),
+                    ));
+                }
+                sources.same_source(&candidate, original)
+            })? {
+                if existing["key"] == run["key"] {
+                    ensure(
+                        existing["plan"] == run["plan"],
+                        "same-key original plan differs",
+                    )?;
+                }
                 return Ok(
-                    json!({"source":identity,"status":"retained_original","key":existing["key"]}),
+                    json!({"source":identity,"status":if existing["kind"]==OPERATION{"recover_original_parent"}else{"retained_original"},"key":if existing["kind"]==OPERATION{&existing["identity"]["run"]}else{&existing["key"]}}),
                 );
             }
-            ledger.create(&run)?;
             created = true;
             advance_original(
                 &mut run,

@@ -7,7 +7,10 @@ use std::collections::BTreeSet;
 
 pub const KIND: &str = "mathesis.whole-paper-pipeline.v1";
 
+mod export;
+pub mod publication;
 mod revision;
+pub use export::export;
 pub use revision::{activate_revision, revise};
 
 pub fn resources() -> Result<Value> {
@@ -28,7 +31,7 @@ pub fn start(plan: Plan) -> Result<Value> {
         "phase":"awaiting_preparation","children":[],"proof_credit":false}))
 }
 
-fn saved_plan(run: &Value) -> Result<Plan> {
+pub(super) fn saved_plan(run: &Value) -> Result<Plan> {
     let plan: Plan = serde_json::from_value(run["plan"].clone())?;
     source::validate_plan(&plan)?;
     ensure(
@@ -156,7 +159,7 @@ pub fn outcome(run: &Value) -> Result<Outcome> {
 
 /// Reflect the existing owner-maintenance operation without claiming owner
 /// authentication or advancing another candidate before publication.
-pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
+pub fn observe_child(run: &mut Value, child: &Value, store: &mut dyn Checkpoints) -> Result<()> {
     ensure(
         run["active_child"] == child["key"],
         "not the active original candidate",
@@ -167,12 +170,15 @@ pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
         .ok_or_else(|| Error::Invalid("invalid child links".into()))?;
     let link = links
         .iter_mut()
-        .find(|c| {
-            c["key"] == child["key"]
-                || (c["effective_key"] == child["key"]
-                    && c["key"] == child["revision"]["parent_key"])
-        })
+        .find(|c| c["effective_key"].as_str().unwrap_or(s(&c["key"])) == child["key"])
         .ok_or_else(|| Error::Invalid("missing original candidate link".into()))?;
+    let original = store
+        .get(s(&link["key"]))?
+        .ok_or_else(|| Error::Dependency("original candidate checkpoint missing".into()))?;
+    ensure(
+        super::revision::effective(original, store)? == *child,
+        "candidate observation differs from the active correction history",
+    )?;
     link["outcome"] = serde_json::to_value(&result)?;
     phase(
         run,
@@ -184,6 +190,37 @@ pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
 /// Topological traversal includes supporting/reused entries. Filtering only
 /// after traversal preserves dependencies through noncandidate intermediates.
 fn candidate_order(handoff: &Handoff) -> Vec<String> {
+    if let Some(selection) = &handoff.inventory.selection {
+        let mut remaining: BTreeMap<_, _> = handoff
+            .inventory
+            .entries
+            .iter()
+            .map(|entry| (entry.id.clone(), entry))
+            .collect();
+        let mut seen = BTreeSet::new();
+        let mut order = Vec::new();
+        while let Some(id) = remaining
+            .values()
+            .filter(|entry| entry.dependencies.iter().all(|dep| seen.contains(dep)))
+            .min_by_key(|entry| {
+                (
+                    selection
+                        .get(&entry.id)
+                        .map(|row| row.priority)
+                        .unwrap_or(0),
+                    &entry.id,
+                )
+            })
+            .map(|entry| entry.id.clone())
+        {
+            remaining.remove(&id);
+            if selection.contains_key(&id) {
+                order.push(id.clone());
+            }
+            seen.insert(id);
+        }
+        return order;
+    }
     fn visit(id: &str, h: &Handoff, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
         if !seen.insert(id.into()) {
             return;
@@ -241,6 +278,12 @@ fn advance_with_planner(
     mut planner: impl FnMut(&Intake) -> Result<Value>,
 ) -> Result<Outcome> {
     revision::gate(run, store)?;
+    if run["preparation_revision"].is_object()
+        && run["plan"]["source_preparation"].is_object()
+        && run["phase"] == "needs_repair"
+    {
+        return outcome(run);
+    }
     let plan = saved_plan(run)?;
     let result = (|| -> Result<()> {
         if run["execution_backend"].is_null() {
@@ -334,7 +377,9 @@ fn advance_with_planner(
                 arr(&run["children"]).is_empty(),
                 "revise cannot retain advancing candidates",
             )?;
-            let repair = if plan.revision.is_some() {
+            let repair = if plan.can_revise_audit_after_mechanical() {
+                "The mechanical producer correction is complete. This real independent revise audit permits one explicit mathematical audit correction after cleanup; preserve the original source and complete evidence chain."
+            } else if plan.revision.is_some() {
                 "Read the retained revised preparation and independent audit. Its one explicit preparation revision is exhausted; no candidate advances or automatic author replay occurs. Repair the source/input explicitly."
             } else if plan.resources["schema"] == "mathesis.whole-paper-resources.v2" {
                 "Read the complete retained inventory/audit and omitted clauses. No candidate advances. After both original operations complete cleanup, paper-pipeline revise may select one explicit preparation correction without changing the manuscript; resume its returned new key explicitly. Original operations are never replayed."
@@ -344,7 +389,16 @@ fn advance_with_planner(
             phase(run, Phase::RequiresSourceRevision, repair)?;
             return Ok(());
         }
-        phase(run,Phase::AwaitingCandidateIntake,"Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery.")?;
+        let independent = plan.source_preparation.is_some();
+        phase(
+            run,
+            Phase::AwaitingCandidateIntake,
+            if independent {
+                "Prepare candidate propositions in audited priority and prerequisite order through the existing independent source-audit stages."
+            } else {
+                "Advance candidates in prerequisite order through the existing per-target source audit, protected owner maintenance, pinned CI and publisher discovery."
+            },
+        )?;
         let order = candidate_order(&handoff);
         run["candidate_order"] = json!(order);
         let mut base = plan.input.base_revision.clone();
@@ -384,7 +438,18 @@ fn advance_with_planner(
                 // Only a preceding child's validated existing publication can
                 // advance the registry base. Original handoff remains immutable.
                 intake.base_revision = base.clone();
-                let mut planned = planner(&intake)?;
+                let original_source = plan
+                    .sources
+                    .iter()
+                    .find(|source| source.member.path == intake.source.path)
+                    .unwrap()
+                    .text
+                    .clone();
+                let mut planned = if independent {
+                    super::independent_plan(&intake, original_source, &plan, context.clone())?
+                } else {
+                    planner(&intake)?
+                };
                 // A delayed candidate inherits this run's retained execution
                 // policy, even if the catalog default changed since discovery.
                 planned["resources"] = plan.resources["execution_policy"].clone();
@@ -399,26 +464,29 @@ fn advance_with_planner(
                                 .find(|s| s.member.path == intake.source.path)
                                 .unwrap()
                                 .text
-                        && planned["registry"]["environment"] == plan.registry["environment"],
+                        && (independent
+                            || planned["registry"]["environment"] == plan.registry["environment"]),
                     "candidate plan changed original source, intake or pinned environment",
                 )?;
-                for (id, original) in object(&plan.registry["targets"])? {
-                    for field in ["target_digest", "source", "kind"] {
+                if !independent {
+                    for (id, original) in object(&plan.registry["targets"])? {
+                        for field in ["target_digest", "source", "kind"] {
+                            ensure(
+                                planned["registry"]["targets"][id][field] == original[field],
+                                "candidate registry changed an original target binding",
+                            )?;
+                        }
+                    }
+                    for prior in &completed {
+                        let id = s(&prior["identity"]["intake"]["target_id"]);
                         ensure(
-                            planned["registry"]["targets"][id][field] == original[field],
-                            "candidate registry changed an original target binding",
+                            planned["registry"]["targets"][id]["target_digest"]
+                                == prior["proposal"]["target"]["target_digest"]
+                                && planned["registry"]["targets"][id]["source"]
+                                    == prior["identity"]["intake"]["source"],
+                            "next candidate registry omits/changes preceding published target",
                         )?;
                     }
-                }
-                for prior in &completed {
-                    let id = s(&prior["identity"]["intake"]["target_id"]);
-                    ensure(
-                        planned["registry"]["targets"][id]["target_digest"]
-                            == prior["proposal"]["target"]["target_digest"]
-                            && planned["registry"]["targets"][id]["source"]
-                                == prior["identity"]["intake"]["source"],
-                        "next candidate registry omits/changes preceding published target",
-                    )?;
                 }
                 planned["whole_paper"] = context;
                 let child = if let Some(saved) = store.get(s(&planned["key"]))? {
@@ -441,7 +509,8 @@ fn advance_with_planner(
                 child
             };
             let original_key = child["key"].clone();
-            child = super::revision::effective(child, store)?;
+            let mut history = super::revision::history(child, store)?;
+            child = history.pop().unwrap();
             let link = run["children"]
                 .as_array_mut()
                 .unwrap()
@@ -450,9 +519,14 @@ fn advance_with_planner(
                 .unwrap();
             if link.get("effective_key").is_some() {
                 ensure(
-                    link["effective_key"] == child["key"] && child["key"] != original_key,
+                    child["key"] != original_key
+                        && (link["effective_key"] == child["key"]
+                            || history
+                                .get(1)
+                                .is_some_and(|previous| link["effective_key"] == previous["key"])),
                     "original candidate correction link changed or deactivated",
                 )?;
+                link["effective_key"] = child["key"].clone();
             } else if child["key"] != original_key {
                 link["original_outcome"] = link["outcome"].clone();
                 link["effective_key"] = child["key"].clone();
@@ -468,6 +542,14 @@ fn advance_with_planner(
                 if link["entry_id"] == *entry_id {
                     link["outcome"] = serde_json::to_value(&state)?;
                 }
+            }
+            if independent {
+                if state.state != Phase::Prepared {
+                    phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume the original whole-paper key to continue preparation.",state.key,state.repair))?;
+                    return Ok(());
+                }
+                completed.push(child);
+                continue;
             }
             if state.state != Phase::Published {
                 phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume this whole-paper key for preparation/maintenance; use paper-pipeline publish with the child key for existing owner/CI/discovery gates.",state.key,state.repair))?;
@@ -485,6 +567,9 @@ fn advance_with_planner(
             completed.push(child);
         }
         run["active_child"] = Value::Null;
+        if independent {
+            return phase(run,Phase::Prepared,"The complete source inventory and original independently audited candidate propositions are prepared. Inspect all gaps and auxiliary evidence; owner admission, elaboration and publication are separate.");
+        }
         phase(run,Phase::CandidateIntakeComplete,"All supported candidates passed through the existing per-target publication route, or the complete inventory has no candidates. Inspect retained incomplete/uncertain entries; this is not a whole-paper proof/coverage or credit claim.")
     })();
     if let Err(error) = result {

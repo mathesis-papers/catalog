@@ -461,7 +461,7 @@ fn ordinary_reconciliation_retains_an_unactivated_revision_without_provider_call
     let child = revise(&parent, &mut ledger).unwrap();
     drop(ledger);
     let before = objects.lock().unwrap().files();
-    let feed = json!({"targets":[]});
+    let feed = json!({"schema":"mathesis.paper-targets-index.v1","targets":[]});
     let controls = super::super::super::reconcile::Controls {
         apply: true,
         work: temp.path(),
@@ -485,4 +485,180 @@ fn ordinary_reconciliation_retains_an_unactivated_revision_without_provider_call
     assert_eq!(waiting["status"], "actionable_wait");
     assert!(s(&waiting["gap"]).contains("explicit paper-pipeline resume"));
     assert_eq!(objects.lock().unwrap().files(), before);
+}
+
+#[test]
+fn source_first_mechanical_rejection_has_one_explicit_revision_without_fake_audit() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = source_first_fixture();
+    let proposal = b"{}".to_vec();
+    let mut provider = Replay::new(&plan, proposal.clone(), b"{}".to_vec());
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut parent = start(plan.clone()).unwrap();
+    assert_eq!(
+        advance_with_planner(
+            &mut parent,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(provider.creates.len(), 1);
+    let key = source::operation_key(&plan, Stage::Proposal);
+    let op = store.get(&key).unwrap().unwrap();
+    let path = output_path(&op, "whole-paper-proposal");
+    assert!(store
+        .get(&source::operation_key(&plan, Stage::Audit))
+        .unwrap()
+        .is_none());
+    let mut incomplete = op.clone();
+    incomplete["cleanup_complete"] = json!(false);
+    store.save(&incomplete).unwrap();
+    assert!(revise(&parent, &mut store).is_err());
+    store.save(&op).unwrap();
+    let mut child = revise(&parent, &mut store).unwrap();
+    let saved_parent = store.get(&plan.key).unwrap().unwrap();
+    assert_eq!(revise(&saved_parent, &mut store).unwrap(), child);
+    assert_eq!(provider.creates.len(), 1);
+    assert!(child["plan"]["revision"]["audit_original_utf8"].is_null());
+    assert_eq!(
+        child["plan"]["revision"]["mechanical_rejection"]["output_sha256"],
+        sha(&proposal)
+    );
+    assert!(advance_with_planner(
+        &mut child,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!()
+    )
+    .is_err());
+    let mut original_resume = saved_parent.clone();
+    assert_eq!(
+        advance_with_planner(
+            &mut original_resume,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(original_resume, saved_parent);
+    activate_revision(&mut child, &mut store).unwrap();
+    let revised = saved_plan(&child).unwrap();
+    provider.outputs.insert(
+        source::operation_key(&revised, Stage::Proposal),
+        b"{}".to_vec(),
+    );
+    assert_eq!(
+        advance_with_planner(
+            &mut child,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(provider.creates.len(), 2);
+    assert!(revise(&child, &mut store).is_err());
+    assert_eq!(store.get(&key).unwrap().unwrap(), op);
+    assert_eq!(store.bytes(&path).unwrap().unwrap(), proposal);
+}
+
+#[test]
+fn source_first_has_one_mechanical_and_one_real_audit_repair() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = source_first_fixture();
+    let mut provider = Replay::new(&plan, b"{}".to_vec(), b"{}".to_vec());
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut original = start(plan.clone()).unwrap();
+    let advance = |run: &mut Value, store: &mut Rehearsal, provider: &mut Replay| {
+        advance_with_planner(
+            run,
+            store,
+            Some(provider),
+            &execution(temp.path()),
+            |_| panic!(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        advance(&mut original, &mut store, &mut provider).state,
+        Phase::NeedsRepair
+    );
+    let mut mechanical = revise(&original, &mut store).unwrap();
+    activate_revision(&mut mechanical, &mut store).unwrap();
+    let mech_plan = saved_plan(&mechanical).unwrap();
+    let raw = packed(&serde_json::to_value(source_first_proposal(&mech_plan)).unwrap());
+    let mut audit = source::tests::audit(&mech_plan, &raw);
+    audit.disposition = AuditDisposition::Revise;
+    audit.entries[0].verdict = source::Verdict::Gap;
+    audit.selection_checks = Some(BTreeMap::from([(
+        "least-extension".into(),
+        "Independent fixture reviews the boundary cases and useful conclusion.".into(),
+    )]));
+    let raw_audit = packed(&serde_json::to_value(audit).unwrap());
+    let producer_key = source::operation_key(&mech_plan, Stage::Proposal);
+    let audit_key = source::operation_key(&mech_plan, Stage::Audit);
+    provider.outputs.insert(producer_key.clone(), raw.clone());
+    provider
+        .outputs
+        .insert(audit_key.clone(), raw_audit.clone());
+    assert_eq!(
+        advance(&mut mechanical, &mut store, &mut provider).state,
+        Phase::RequiresSourceRevision
+    );
+    let audit_op = store.get(&audit_key).unwrap().unwrap();
+    let mut incomplete = audit_op.clone();
+    incomplete["cleanup_complete"] = json!(false);
+    store.save(&incomplete).unwrap();
+    assert!(revise(&mechanical, &mut store).is_err());
+    store.save(&audit_op).unwrap();
+    let mut revised = revise(&mechanical, &mut store).unwrap();
+    let saved_mechanical = store.get(s(&mechanical["key"])).unwrap().unwrap();
+    assert_eq!(revise(&saved_mechanical, &mut store).unwrap(), revised);
+    assert_eq!(provider.creates.len(), 3);
+    let revised_plan = saved_plan(&revised).unwrap();
+    assert_eq!(
+        revised_plan.revision.as_ref().unwrap().parent.as_ref(),
+        &mech_plan
+    );
+    let revision_json = &revised["plan"]["revision"];
+    assert_eq!(
+        revision_json["audit_repair_evidence"]["audit_output_sha256"],
+        sha(&raw_audit)
+    );
+    let prompt = source::operation(
+        &revised_plan,
+        Stage::Proposal,
+        None,
+        "cma",
+        "collection",
+        provider::ORIGIN,
+    )
+    .unwrap();
+    assert!(s(&prompt["request"]["initial_message"])
+        .contains("A weak inequality does not assert that equality is attainable"));
+    activate_revision(&mut revised, &mut store).unwrap();
+    provider.outputs.insert(
+        source::operation_key(&revised_plan, Stage::Proposal),
+        b"{}".to_vec(),
+    );
+    assert_eq!(
+        advance(&mut revised, &mut store, &mut provider).state,
+        Phase::NeedsRepair
+    );
+    assert!(revise(&revised, &mut store).is_err());
+    assert_eq!(provider.creates.len(), 4);
+    assert_eq!(store.get(&audit_key).unwrap().unwrap(), audit_op);
 }

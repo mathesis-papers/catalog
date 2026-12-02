@@ -85,6 +85,7 @@ pub fn catalog_managed(p: &str) -> bool {
     ]
     .contains(&p)
         || p.starts_with("materials/")
+        || crate::paper_pipeline::whole::publication::managed(p)
 }
 pub fn select_works(
     config: &Value,
@@ -232,17 +233,20 @@ pub fn plan_repositories(
     Ok(planned)
 }
 pub fn seal_files(stage: &Path) -> Result<Value> {
-    Ok(files(stage, &["template", "snapshot"])?
-        .iter()
-        .filter(|(n, _)| n.as_str() != "seal.json")
-        .map(|(n, d)| {
-            Ok((
-                n.clone(),
-                json!({"sha256":sha(d),"mode":mode(&stage.join(n))?}),
-            ))
-        })
-        .collect::<Result<serde_json::Map<String, Value>>>()?
-        .into())
+    Ok(files(
+        stage,
+        &["template", "snapshot", "applied-prepared-targets.json"],
+    )?
+    .iter()
+    .filter(|(n, _)| n.as_str() != "seal.json")
+    .map(|(n, d)| {
+        Ok((
+            n.clone(),
+            json!({"sha256":sha(d),"mode":mode(&stage.join(n))?}),
+        ))
+    })
+    .collect::<Result<serde_json::Map<String, Value>>>()?
+    .into())
 }
 fn sdk_run(binary: &Path, args: &[&str]) -> Result<()> {
     let mut a = vec![binary.to_string_lossy().into_owned()];
@@ -901,6 +905,7 @@ fn merge_book_guidance(
 }
 
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
+    use crate::paper_pipeline::whole::publication as prepared;
     let mut native_runtime = crate::book_runtime::Runtime::default();
     let mut pages_control = crate::control_pin::Retention::default();
     let source_reader = Http::new()?.paper_source_reader()?;
@@ -926,6 +931,38 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
         "generated CNAME differs",
     )?;
+    let production_path = source.join("production.json");
+    let production = if production_path.try_exists()? {
+        read(&production_path)?
+    } else {
+        Value::Null
+    };
+    let prepared_enabled = production["whole_paper"]["prepared_publication"] == true;
+    let prepared_projection = if prepared_enabled {
+        let projected = (|| {
+            let works = read(&output.join("catalog/works.json"))?;
+            let (works, eligible) =
+                select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
+            let public_works = eligible
+                .into_iter()
+                .filter_map(|key| works.get(&key).cloned().map(|work| (key, work)))
+                .filter(|(_, work)| work["source"].is_object())
+                .collect();
+            let mut ledger = crate::github::Ledger::new(api, s(&production["state_repository"]))?;
+            prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)
+        })();
+        match projected {
+            Ok(files) => Some(files),
+            Err(error) => {
+                receipts["prepared_source_projection"] =
+                    json!({"status":"unavailable","error":error.to_string()});
+                eprintln!("prepared target projection unavailable: {error}");
+                None
+            }
+        }
+    } else {
+        None
+    };
     let mut states = BTreeMap::new();
     for repo in [
         "catalog",
@@ -1127,7 +1164,10 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         } else {
             ensure(
                 created
-                    || info["template_repository"]["full_name"] == format!("{ORG}/paper-template"),
+                    || crate::github::routing::same_navigation(
+                        s(&info["template_repository"]["full_name"]),
+                        &format!("{ORG}/paper-template"),
+                    ),
                 "unpopulated repository not from template",
             )?
         }
@@ -1319,7 +1359,10 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         states.remove(".github"),
         &BTreeMap::new(),
     )?;
-    let site = files(&output.join("site"), &[])?;
+    let mut site = files(&output.join("site"), &[])?;
+    if let Some(prepared_projection) = &prepared_projection {
+        site.extend(prepared_projection.clone());
+    }
     let alias_names: BTreeSet<_> = aliases
         .as_object()
         .map(|m| {
@@ -1341,6 +1384,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 crate::paper_targets::FEED,
             ]
             .contains(&p)
+                || prepared_projection.is_some() && prepared::managed(p)
                 || p.starts_with("doi/")
                 || alias_names.contains(p.split('/').next().unwrap_or(""))
         },
@@ -1349,16 +1393,36 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         &BTreeMap::new(),
     )?;
     let mut catalog = files(&output.join("catalog"), &[])?;
+    if let Some(prepared_projection) = &prepared_projection {
+        catalog.extend(prepared_projection.clone());
+    }
     catalog.extend(files(&stage.join("factory"), &[])?);
     let catalog_state = catalog_state::refresh(api, states.remove("catalog"))?;
     receipts["catalog"] = api.sync(
         "catalog",
         &catalog,
-        &catalog_managed,
+        &|path| {
+            catalog_managed(path) && (prepared_projection.is_some() || !prepared::managed(path))
+        },
         "Refresh Mathesis catalog and repository mapping",
         Some(catalog_state),
         &BTreeMap::new(),
     )?;
+    if prepared_enabled {
+        let prepared_receipt = prepared_projection
+            .map(|projection| {
+                let digests: BTreeMap<_, _> = projection
+                    .into_iter()
+                    .map(|(name, bytes)| (name, sha(&bytes)))
+                    .collect();
+                json!(digests)
+            })
+            .unwrap_or(Value::Null);
+        write(
+            &stage.join("applied-prepared-targets.json"),
+            &prepared_receipt,
+        )?;
+    }
     Ok(())
 }
 /// Reconcile only the existing native owner's exact operational guide plan.
@@ -1692,6 +1756,23 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
     } else {
         true
     };
+    let prepared = stage.join("applied-prepared-targets.json");
+    let prepared_targets_feed_ok = prepared
+        .is_file()
+        .then(|| {
+            read(&prepared).ok().and_then(|receipt| {
+                receipt.as_object().map(|checks| {
+                    checks.contains_key(crate::paper_pipeline::whole::publication::FEED)
+                        && checks.iter().all(|(name, expected)| {
+                            crate::paper_pipeline::whole::publication::managed(name)
+                                && fetch
+                                    .fetch(&format!("{SITE}/{name}"), 8 * 1024 * 1024)
+                                    .is_ok_and(|actual| *expected == sha(&actual))
+                        })
+                })
+            })
+        })
+        .flatten();
     let inventory = read(&stage.join("factory/factory.json"))?;
     let mut rows = Vec::new();
     for row in arr(&inventory["entries"]) {
@@ -1726,9 +1807,47 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         rows.push(r)
     }
     Ok(
-        json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"paper_targets_feed_ok":target_feed_ok,"entries":rows}),
+        json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"paper_targets_feed_ok":target_feed_ok,"prepared_targets_feed_ok":prepared_targets_feed_ok,"entries":rows}),
     )
 }
+pub fn verification_complete(report: &Value, prepared_required: bool) -> bool {
+    report["passed"] == report["papers"]
+        && report["paper_targets_feed_ok"] == true
+        && (!prepared_required || report["prepared_targets_feed_ok"] == true)
+}
+
+#[cfg(test)]
+#[test]
+fn prepared_readback_is_required_when_publication_is_enabled() {
+    struct PublicBytes(Vec<u8>);
+    impl doi::Fetch for PublicBytes {
+        fn fetch(&self, _: &str, _: usize) -> Result<Vec<u8>> {
+            Ok(self.0.clone())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let stage = temp.path();
+    write(&stage.join("plan.json"), &json!({})).unwrap();
+    write(&stage.join("factory/factory.json"), &json!({"entries":[]})).unwrap();
+    let receipt = stage.join("applied-prepared-targets.json");
+    let feed = crate::paper_pipeline::whole::publication::FEED;
+    let bytes = b"prepared target projection";
+    let network = PublicBytes(bytes.to_vec());
+    for data in [
+        Value::Null,
+        json!({"prepared-paper-targets/not-a-package.json":sha(bytes)}),
+        json!({(feed):sha(b"stale bytes")}),
+    ] {
+        write(&receipt, &data).unwrap();
+        let report = verify(stage, &network).unwrap();
+        assert!(verification_complete(&report, false));
+        assert!(!verification_complete(&report, true));
+    }
+    write(&receipt, &json!({(feed):sha(bytes)})).unwrap();
+    let report = verify(stage, &network).unwrap();
+    assert!(verification_complete(&report, true));
+}
+
 fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
     let work = s(&row["work"]);
     crate::repository_names::verify_alias_pdf(work, plan, fetch)?;

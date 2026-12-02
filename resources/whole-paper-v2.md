@@ -66,6 +66,15 @@ hypothesis to weaken a theorem. Any missing source definition, unclear question,
 unsupported generalization or limiting formula remains source_incomplete or
 uncertain with concrete actionable gaps. Never fill a missing question yourself.
 
+For source-first discovery, a candidate has an empty gaps list. Mathematical
+source deficiencies belong in source_incomplete or uncertain, with concrete
+gaps. Retain uncertainty about prior formalization coverage in the assessment
+and candidate selection rationale. A weak inequality does not imply that
+equality is attainable. Claim an equality case only with source-supported proof
+or an exact example; keep the original weak statement if the source uses it.
+Nonemptiness and existence claims must cite their actual entry-local proof
+clauses as well as the definitions.
+
 Use disposition candidate only for complete useful written_result, refuted or
 unresolved mathematics supported by one complete immutable source member. The
 current downstream Intake supports one member: if necessary definitions/clauses

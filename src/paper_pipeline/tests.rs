@@ -515,6 +515,28 @@ fn compilation_or_model_ready_labels_cannot_produce_public_readiness() {
     assert_eq!(run["phase"], "stale_source");
 }
 
+#[test]
+fn referenced_location_feed_retains_the_selected_publication_packet() {
+    let mut run = run();
+    run["proposal"] = json!({"target":{"target_digest":"c".repeat(64)}});
+    let location = json!({"continuity":{"origin_repository":"fixture/paper"},
+        "repository":{"full_name":"fixture/new-paper"},"checked_revision":"a".repeat(40),
+        "anchor_registry":"original registry bytes\n","head_registry":"original registry bytes\n"});
+    let key = compact_digest(&location);
+    let row = json!({"identity":"fixture/paper/add-zero","id":"add-zero",
+        "repository_url":"https://github.com/fixture/new-paper","registry_revision":"a".repeat(40),
+        "source_blob_sha256":run["identity"]["intake"]["source"]["sha256"],
+        "target_sha256":"c".repeat(64),"environment":run["registry"]["environment"],"state":"ready",
+        "repository_location_ref":key});
+    let mut feed = json!({"schema":"mathesis.paper-targets-index.v2","targets":[row],"repository_locations":{}});
+    feed["repository_locations"][&key] = location.clone();
+    observe_feed(&mut run, &feed).unwrap();
+    assert_eq!(run["phase"], "awaiting_owner_admission");
+    assert_eq!(run["publication"]["repository_location"], location);
+    assert!(run["publication"].get("repository_location_ref").is_none());
+    assert!(run["readback"].is_null());
+}
+
 struct PublicReadback {
     feed: Value,
     snapshot: Value,

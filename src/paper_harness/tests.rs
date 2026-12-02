@@ -69,6 +69,37 @@ impl Api for ReadOnly {
 }
 
 #[test]
+fn original_and_transferred_template_names_share_only_the_existing_bootstrap_provenance() {
+    let f = Fixture::new();
+    let bootstrap = f.install();
+    for (template, accepted) in [
+        ("mathesis-papers/paper-template", true),
+        ("the-omega-institute/mathesis-paper-template", true),
+        ("the-omega-institute/mathesis-catalog", false),
+        ("foreign/mathesis-paper-template", false),
+    ] {
+        let mut api = ReadOnly {
+            files: BTreeMap::new(),
+            modes: BTreeMap::new(),
+        };
+        let remote = api.state();
+        let result = bootstrap.preserve_remote(
+            &mut api,
+            REPO,
+            &remote,
+            &json!({"template_repository":{"full_name":template}}),
+            false,
+        );
+        if accepted {
+            assert!(!result.unwrap(), "{template}");
+        } else {
+            assert!(result.is_err(), "{template}");
+        }
+        assert!(api.files.is_empty());
+    }
+}
+
+#[test]
 fn native_bootstrap_is_empty_pinned_and_preserves_every_original_paper_byte() {
     let f = Fixture::new();
     let bootstrap = f.install();

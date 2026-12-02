@@ -78,7 +78,8 @@ impl Api for NewRepository {
         }
         let mut info = self.inner.repo(name, absent)?.unwrap();
         if name == self.paper {
-            info["template_repository"] = json!({"full_name":"mathesis-papers/paper-template"});
+            info["template_repository"] =
+                json!({"full_name":"the-omega-institute/mathesis-paper-template"});
         }
         Ok(Some(info))
     }

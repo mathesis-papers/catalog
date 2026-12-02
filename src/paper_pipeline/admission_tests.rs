@@ -682,3 +682,37 @@ fn lost_admission_response_resumes_original_intent_and_repeat_does_not_launch_ag
         assert_eq!(saved[field], original[field]);
     }
 }
+
+#[test]
+fn source_edition_reservation_uses_same_conditional_ref_parent_for_distinct_keys() {
+    let mut losing = Git::new(&BTreeMap::new());
+    let mut winning = losing.peer();
+    let identity = json!({"work":"fixture","version":1,"source_archive_sha256":"a".repeat(64)});
+    let winner = json!({"key":"b".repeat(64),"published_source":identity,"kind":whole::KIND});
+    let loser = json!({"key":"c".repeat(64),"published_source":identity,"kind":whole::KIND});
+    let winning_state = winner.clone();
+    losing.at("PATCH", "/refs/heads/main", move || {
+        let mut ledger = Ledger::new(&mut winning, "production-state").unwrap();
+        assert!(ledger
+            .reserve_source(&winning_state, &mut |original| Ok(original
+                ["published_source"]
+                == winning_state["published_source"]))
+            .unwrap()
+            .is_none());
+    });
+    let mut ledger = Ledger::new(&mut losing, "production-state").unwrap();
+    assert!(matches!(
+        ledger.reserve_source(&loser, &mut |original| Ok(
+            original["published_source"] == identity
+        )),
+        Err(Error::Conflict(_))
+    ));
+    let retained = ledger
+        .reserve_source(&loser, &mut |original| {
+            Ok(original["published_source"] == identity)
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(retained, winner);
+    assert!(ledger.get(s(&loser["key"])).unwrap().is_none());
+}

@@ -8,9 +8,11 @@ GitHub. Runs execute only on the default branch. Organization-wide concurrency
 `GITHUB_TOKEN` has only `contents: read` for checkout and canonical queue reads.
 The workflow's phase-boundary App mints use `actions/create-github-app-token` pinned to
 `fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
-owner `mathesis-papers` with access to all repositories in that installation.
-After trusted builds/tests, a separate source-reader token is minted immediately
-before staging with only contents read (metadata read is implicit). Staging and
+owner `mathesis-papers` for papers and `the-omega-institute` for the five fixed
+Core repositories. After trusted builds/tests, separate paper and Core
+source-reader tokens are minted immediately before staging with only contents
+read (metadata read is implicit). The Core source mint covers only the four
+public Core repositories. Staging and
 apply receive its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`, plus the same
 source installation ID, App ID and key through step-local
 `MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews this
@@ -22,10 +24,9 @@ transport may resolve repository metadata navigation; only the owning
 unauthenticated. Missing or unusable
 authority facts keep paper targets preparing. The collaborator-permission API
 requires metadata read, not administration; see [paper target admission](PAPER_TARGETS.md).
-This token covers only its `mathesis-papers` installation. Restricted authority
-facts in another organization require that organization's separate installation
-token; this workflow does not provision those credentials. Dry-run skips this
-mint and receives empty source App inputs, with no renewal or publication authority.
+Each source token covers only its own installation. Core source renewal uses
+`MATHESIS_CORE_SOURCE_APP_*`, never the paper App identity. Dry-run skips both
+mints and receives empty source App inputs, with no renewal or publication authority.
 
 The publication write token is minted **after** staging succeeds. It requests administration,
 contents, pull-requests, pages, workflows and issues write; metadata read is
@@ -42,15 +43,27 @@ sequence of blob writes inside one repository. The first request obtains a token
 with a known expiry instead of guessing the seed action token's remaining life.
 Other callers supplying only `PUBLISHER_TOKEN` retain their existing interface;
 partial App configuration fails closed. The source-fact reader never uses these
-write credentials. No new credential or service is required.
+write credentials. Core repositories use their separate installation below.
 
-After apply, anonymous public readback and the contribution checkout, source
-curation mints a fresh token with only contents and pull-requests write for the
-existing ledger, discovery projection and protected maintenance PR. Material
-reconciliation independently mints contents write immediately before its caller,
-so curation cannot consume its token's lifetime. The CMA-only service probe receives
-no publisher token. After rendering, the existing fresh contents/workflows write
-token still serves material publication and failure checkpointing. Dry runs mint
+Projection receives independent paper and Core publisher credentials; its Core
+profile grants contents write and PR read on only the five fixed repositories.
+After public readback, whole-paper and material reconciliation each mint a fresh
+state-only Core token immediately before their caller. Material paper writes keep
+their separate paper token. The legacy shared-request curation checkout, mint and
+caller are explicitly disabled: no new downstream PR is attempted and the original
+private ledger records remain available for a separately authorized recovery.
+The whole-paper caller selects `paper-pipeline reconcile --source-first` for
+upstream source preparation. Activating it requires the source-first CLI and its
+two Core SDK pure APIs to pass the existing native gates and enter the admitted
+`publisher.json` SDK pin. Do not enable scheduling or dispatch real jobs while the
+pin lacks that capability. Original saved plans and requests remain unchanged;
+source preparation does not authorize a new downstream owner PR. The existing
+`whole_paper.new_admissions=false` recovery control and Lean4Human opt-in remain
+in force; this workflow migration changes neither pin nor activation settings.
+The CMA-only service probe receives no publisher token. After rendering, fresh
+paper contents/workflows write and Core state-only tokens separately serve material
+publication and failure checkpointing. Host runtime preparation receives read-only
+Core source credentials; the renderer container receives none. Dry runs mint
 none of these tokens. Default post-job revocation remains enabled for action-minted
 tokens; Rust-minted tokens expire at GitHub's returned one-hour deadline.
 
@@ -99,6 +112,79 @@ the supplied App permissions do not yet include permission to create the
 preparation issue. GitHub may require an installation permission update after
 changing the App. Organization policy must allow the App to create repositories,
 write workflow files and update these repositories' default branches.
+
+## Transferred core repositories
+
+Individual papers, the organization profile and the public Pages repository remain
+in `mathesis-papers`. Only these five core repositories have transport routes in
+the native client:
+
+| Historical repository | Current repository | Original GitHub ID |
+| --- | --- | ---: |
+| `mathesis-papers/catalog` | `the-omega-institute/mathesis-catalog` | 1455219990 |
+| `mathesis-papers/contribute` | `the-omega-institute/mathesis-contribute` | 1475848738 |
+| `mathesis-papers/formalization` | `the-omega-institute/mathesis-formalization` | 1456642364 |
+| `mathesis-papers/paper-template` | `the-omega-institute/mathesis-paper-template` | 1455220077 |
+| `mathesis-papers/production-state` | `the-omega-institute/mathesis-production-state` | 1464303124 |
+
+Native publication uses the original numeric repository ID after checking its
+current full name, private visibility and active state. Production state must
+remain private. Saved request bytes, job keys, source URLs, skill pins and proof
+identities retain their original values. Public raw/codeload navigation resolves
+the same finite set while retaining the exact revision and member path. Private
+state is refused by the public reader. Ordinary paper and foreign repository
+addresses are unchanged.
+
+The Omega installation must be provisioned separately from the paper installation.
+Its native write configuration is `PUBLISHER_CORE_APP_ID`,
+`PUBLISHER_CORE_APP_INSTALLATION_ID`, `PUBLISHER_CORE_APP_PRIVATE_KEY` and
+`PUBLISHER_CORE_PROFILE`. Profile `state` mints contents write for only
+repository `1464303124`. Profile `publisher` mints contents write and pull-requests
+read for exactly the five IDs above. Neither profile requests PR, administration,
+Pages, Issues, workflows or Actions write. A short-lived static `PUBLISHER_CORE_TOKEN`
+is also supported. Core renewal fails before transport and never falls back to a
+paper, stale or static token. Template generation verifies the core template,
+then uses the separate paper-owner credential to create a paper in
+`mathesis-papers`.
+
+Public core GitHub API facts have an independent read-only credential:
+`MATHESIS_CORE_SOURCE_TOKEN`, or the renewing
+`MATHESIS_CORE_SOURCE_APP_ID`, `MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID` and
+`MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY`. That App mint requests contents read for
+exactly the four public core IDs and excludes production state. Missing read
+configuration permits anonymous public reads; paper-source credentials are never
+sent to core repositories. Redirects stay disabled. Raw and codeload fetches stay
+anonymous, and all existing source digest checks remain in force.
+
+Workflow callers must pass the appropriate installation step-locally: projection
+uses the core publisher profile; delivery checkpoints and
+material/whole-paper ledgers use the core state profile; paper creation and paper
+material writes keep their paper credential. Source-consuming host steps receive
+only the relevant read-only source configuration. No GitHub credential is passed
+to a model or renderer container. Core routing does not enable an automation
+gate, modify a saved provider operation, or change a mathematical admission rule.
+
+The current upstream-only production run must not call
+`curation::propose_maintenance`, which creates a downstream contribution PR.
+That legacy path requires a separately authorized Core PR-write capability.
+The publisher profile does not provide it, and neither renewal failures nor a
+rejected PR request may upgrade permissions or borrow the paper credential.
+
+Provision one private, organization-owned Core App with repository permissions
+contents write and pull-requests read, implicit metadata read, no organization
+permissions, no webhook events and no user authorization flow. Install it on only
+the five repositories above. The same installation supports the narrower state
+and public-source token mints. App creation, installation, private-key generation
+and repository secret setup are operator steps; Catalog has no App manifest
+creation/conversion/bootstrap command. Its native App client only signs JWTs and
+mints/renews tokens for an already configured installation.
+
+For workflow provisioning, keep the Core App's numeric ID in a distinct repository
+variable such as `MATHESIS_CORE_APP_ID` and its PEM in the corresponding secret
+`MATHESIS_CORE_APP_PRIVATE_KEY`; pass the installation ID from the Core token
+action's declared output. Map these values only into the native `PUBLISHER_CORE_*`
+and read-only `MATHESIS_CORE_SOURCE_APP_*` inputs at their respective callers.
+The paper installation's App ID, key and repository scope remain separate.
 
 `publisher.json` pins the exact Mathesis and combined template commits. Publish
 those objects before running the workflow. The SDK build uses its checked-in

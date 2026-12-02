@@ -89,6 +89,21 @@ jobs:
           owner: mathesis-papers
           # Collaborator permission facts require implicit metadata read.
           permission-contents: read
+      - name: Mint a read-only Core App token for public core sources
+        if: ${{ !inputs.dry_run }}
+        id: core_source_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          # Private production state is never a public-source capability.
+          repositories: |
+            mathesis-catalog
+            mathesis-contribute
+            mathesis-formalization
+            mathesis-paper-template
+          permission-contents: read
       - name: Stage snapshot, frozen files, materials, site and paper skeletons
         id: stage
         env:
@@ -98,6 +113,10 @@ jobs:
           MATHESIS_PAPER_SOURCE_APP_ID: ${{ !inputs.dry_run && vars.MATHESIS_APP_ID || '' }}
           MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
           MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ !inputs.dry_run && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ !inputs.dry_run && vars.MATHESIS_CORE_APP_ID || '' }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ !inputs.dry_run && secrets.MATHESIS_CORE_APP_PRIVATE_KEY || '' }}
         run: |
           set -euo pipefail
           scripts/catalog-control publish prepare \
@@ -133,6 +152,22 @@ jobs:
           permission-pull-requests: write
           permission-pages: write
           permission-workflows: write
+      - name: Mint a Core publisher token for the five transferred repositories
+        if: ${{ !inputs.dry_run }}
+        id: core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: |
+            mathesis-catalog
+            mathesis-contribute
+            mathesis-formalization
+            mathesis-paper-template
+            mathesis-production-state
+          permission-contents: write
+          permission-pull-requests: read
       - name: Publish checked projections and finish incomplete paper setup
         id: projection
         continue-on-error: true
@@ -145,12 +180,21 @@ jobs:
           PUBLISHER_APP_ID: ${{ vars.MATHESIS_APP_ID }}
           PUBLISHER_APP_INSTALLATION_ID: ${{ steps.app.outputs.installation-id || steps.app_no_issues.outputs.installation-id }}
           PUBLISHER_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: publisher
           # Apply reauthenticates migrated paper locations before writing. Its
           # source reader shares staging's installation, never publisher scopes.
           MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
           MATHESIS_PAPER_SOURCE_APP_ID: ${{ vars.MATHESIS_APP_ID }}
           MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
           MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
         run: scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"
       - name: Check deployed pages and frozen files
         id: public_readback
@@ -166,21 +210,29 @@ jobs:
         id: lean4human_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
-          app-id: ${{ vars.MATHESIS_APP_ID }}
-          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
-          owner: mathesis-papers
-          repositories: production-state
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
           permission-contents: write
       - name: Reconcile exact-source Lean4Human deliveries
         if: ${{ !cancelled() && steps.projection.outcome == 'success' && steps.public_readback.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_LEAN4HUMAN_AUTOMATION == 'enabled' }}
         id: lean4human_delivery
         continue-on-error: true
         env:
-          PUBLISHER_TOKEN: ${{ steps.lean4human_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.lean4human_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.lean4human_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: state
           MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
           MATHESIS_PAPER_SOURCE_APP_ID: ${{ vars.MATHESIS_APP_ID }}
           MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
           MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
           MATHESIS_LEAN4HUMAN_NYXID_TOKEN: ${{ secrets.MATHESIS_LEAN4HUMAN_NYXID_TOKEN }}
           MATHESIS_LEAN4HUMAN_NYXID_CLIENT_ID: ${{ vars.MATHESIS_LEAN4HUMAN_NYXID_CLIENT_ID }}
           MATHESIS_LEAN4HUMAN_NYXID_CLIENT_SECRET: ${{ secrets.MATHESIS_LEAN4HUMAN_NYXID_CLIENT_SECRET }}
@@ -195,7 +247,7 @@ jobs:
       # Whole-paper consumer only: no shared checks, runner or upstream change.
       # Both repository controls and this opt-in remain off until acceptance.
       - name: Mint a fresh App token for whole-paper reconciliation
-        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
         id: whole_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
@@ -204,15 +256,34 @@ jobs:
           owner: mathesis-papers
           permission-contents: write
           permission-pull-requests: write
+      - name: Mint a state-only Core App token for whole-paper reconciliation
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
+        id: whole_core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
       - name: Resume original whole-paper jobs and reconcile eligible source
         if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
         id: whole_reconcile
         env:
-          WHOLE_EFFECTS: ${{ !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
+          WHOLE_EFFECTS: ${{ !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
           PUBLISHER_TOKEN: ${{ steps.whole_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.whole_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ steps.whole_core_app.outputs.token && vars.MATHESIS_CORE_APP_ID || '' }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.whole_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ steps.whole_core_app.outputs.token && secrets.MATHESIS_CORE_APP_PRIVATE_KEY || '' }}
+          PUBLISHER_CORE_PROFILE: state
           MATHESIS_PAPER_SOURCE_APP_ID: ${{ steps.whole_app.outputs.token && vars.MATHESIS_APP_ID || '' }}
           MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.whole_app.outputs.installation-id }}
           MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ steps.whole_app.outputs.token && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.whole_core_app.outputs.token && steps.core_source_app.outputs.token || '' }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ steps.whole_core_app.outputs.token && vars.MATHESIS_CORE_APP_ID || '' }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.whole_core_app.outputs.token && steps.core_source_app.outputs.installation-id || '' }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ steps.whole_core_app.outputs.token && secrets.MATHESIS_CORE_APP_PRIVATE_KEY || '' }}
           CMA_TOKEN: ${{ steps.whole_app.outputs.token && secrets.MATHESIS_MATERIALS_CMA_TOKEN || '' }}
           CMA_ORIGIN: ${{ vars.MATHESIS_MATERIALS_CMA_ORIGIN || 'https://cma.nyxid.ai' }}
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
@@ -222,34 +293,47 @@ jobs:
           if [ "$WHOLE_EFFECTS" = true ]; then
             mode+=(--apply)
           fi
-          scripts/catalog-control paper-pipeline reconcile \
+          scripts/catalog-control paper-pipeline reconcile --source-first \
             --stage "$RUNNER_TEMP/mathesis-publisher" \
             --workspace "$RUNNER_TEMP/mathesis-whole-papers" "${mode[@]}"
+      # Legacy shared-request curation creates downstream PRs. Upstream-only
+      # production leaves those original records recoverable in the private
+      # ledger, with no PR-write permission or substitute operation.
       - name: Read protected contribution sources
-        if: ${{ !cancelled() && !inputs.dry_run }}
+        if: ${{ false }}
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          repository: mathesis-papers/contribute
+          repository: the-omega-institute/mathesis-contribute
           ref: main
           path: contribution
           persist-credentials: false
       # Apply and anonymous public readback can consume the upfront token's
       # one-hour lifetime. Mint only the authority this next caller needs.
       - name: Mint a fresh App token for source curation
-        if: ${{ !cancelled() && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
+        if: ${{ false }}
         id: curation_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
-          app-id: ${{ vars.MATHESIS_APP_ID }}
-          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
-          owner: mathesis-papers
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: |
+            mathesis-catalog
+            mathesis-contribute
+            mathesis-formalization
+            mathesis-paper-template
+            mathesis-production-state
           permission-contents: write
-          permission-pull-requests: write
+          permission-pull-requests: read
       - name: Prepare the whole canonical queue and resume target operations
-        if: ${{ !cancelled() && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISHER_TOKEN: ${{ steps.curation_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.curation_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.curation_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: publisher
           CMA_TOKEN: ${{ secrets.MATHESIS_MATERIALS_CMA_TOKEN }}
           CMA_ORIGIN: ${{ vars.MATHESIS_MATERIALS_CMA_ORIGIN || 'https://cma.nyxid.ai' }}
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
@@ -276,12 +360,31 @@ jobs:
           private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
           owner: mathesis-papers
           permission-contents: write
+      - name: Mint a state-only Core App token for material reconciliation
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
+        id: reconcile_core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
       - name: Reconcile one exact-version material job
         if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
         id: materials
         env:
           PROJECTION_OUTCOME: ${{ steps.projection.outcome }}
           PUBLISHER_TOKEN: ${{ steps.reconcile_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.reconcile_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.reconcile_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: state
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
           CMA_TOKEN: ${{ secrets.MATHESIS_MATERIALS_CMA_TOKEN }}
           CMA_ORIGIN: ${{ vars.MATHESIS_MATERIALS_CMA_ORIGIN || 'https://cma.nyxid.ai' }}
           CMA_COLLECTION_WORKSPACE: ${{ vars.CMA_COLLECTION_WORKSPACE }}
@@ -301,6 +404,12 @@ jobs:
         env:
           MATERIAL_RUN: ${{ steps.materials.outputs.run }}
           MATERIAL_REPOSITORY: ${{ steps.materials.outputs.repository }}
+          # Only host prepare-runtime reads core sources. The renderer's
+          # explicit environment below never receives either App family.
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           # The pinned renderer Chromium lacks H.264/AAC. Use the existing runner
@@ -354,16 +463,44 @@ jobs:
           owner: mathesis-papers
           permission-contents: write
           permission-workflows: write
+      - name: Mint a state-only Core App token after material rendering
+        if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' }}
+        id: material_core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
       - name: Publish the checked material source commit
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && steps.material_build.outcome == 'success' }}
         id: material_publish
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.material_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.material_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: state
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
         run: scripts/catalog-control hosted-materials publish --workspace "$RUNNER_TEMP/mathesis-materials"
       - name: Preserve a build or publication failure without restarting authoring
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || steps.material_publish.outcome == 'failure') }}
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.material_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.material_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: state
+          MATHESIS_CORE_SOURCE_TOKEN: ${{ steps.core_source_app.outputs.token }}
+          MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
+          MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
         run: scripts/catalog-control hosted-materials attention --workspace "$RUNNER_TEMP/mathesis-materials"
       - name: Keep the checked inventory and publication receipts
         if: always()

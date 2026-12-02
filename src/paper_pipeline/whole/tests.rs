@@ -1375,3 +1375,351 @@ fn frozen_v1_child_context_is_byte_identical_and_v2_index_tampering_fails_recove
         assert_eq!(provider.creates.len(), 2);
     }
 }
+
+fn source_first_fixture() -> Plan {
+    let original = fixture();
+    let environment = original.registry["environment"].clone();
+    let file = "fixture profile bytes";
+    let context = source::SourcePreparation {
+        work: json!({"publication":"public","license":"CC-BY-4.0","work":"closure-fixture","current_version":1,"source":{"sha256":"f".repeat(64),"bytes":100}}),
+        repository_id: 123,
+        current_repository: original.input.repository.clone(),
+        tree: "d".repeat(40),
+        archive_format: "zip".into(),
+        archive_members: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), m.clone()))
+            .collect(),
+        member_kinds: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), source::member_kind(&m.path).into()))
+            .collect(),
+        registry_original_utf8: None,
+        prior_formalization: json!({"coverage":"unknown","published_index":[{"fixture":"reported existing intersection result"}]}),
+        profile: json!({"schema":"mathesis.paper-preparation-profile.v1","profile":"mathlib","environment":environment,"files":{"lean-toolchain":file},"file_sha256":{"lean-toolchain":sha(file.as_bytes())}}),
+    };
+    source::source_first_plan(
+        &original.input,
+        &original
+            .sources
+            .iter()
+            .map(|s| (s.member.path.clone(), s.text.as_bytes().to_vec()))
+            .collect(),
+        &BTreeMap::new(),
+        context,
+        &super::super::resources(),
+    )
+    .unwrap()
+}
+
+fn source_first_proposal(plan: &Plan) -> source::Decomposition {
+    let mut proposal = source::tests::proposal(plan);
+    for entry in &mut proposal.entries {
+        entry.comparisons.clear();
+        if entry.disposition == source::Disposition::ReuseExisting {
+            entry.disposition = source::Disposition::KnownInSource;
+        }
+    }
+    let relationships = proposal.entries.iter().filter(|entry|entry.role != source::Role::Definition && entry.id != "least-extension").map(|entry|(entry.id.clone(),source::EntryRelationship{relation:source::EntryRelation::Distinct,argument:"Fixture inventory reasoning covers the mathematical conclusion and assumptions.".into(),independent_use:"The least extension result has a separate use of canonical closure constraints.".into()})).collect();
+    proposal.selection = Some(BTreeMap::from([(
+        "least-extension".into(),
+        source::Selection {
+            priority: 1,
+            reason: "Main result establishes the canonical least extension of a closure operator."
+                .into(),
+            relationships,
+        },
+    )]));
+    proposal
+}
+
+#[test]
+fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_registry() {
+    let plan = source_first_fixture();
+    assert!(plan.registry.is_null());
+    assert!(plan.existing_targets.is_empty());
+    assert_eq!(
+        plan.source_preparation
+            .as_ref()
+            .unwrap()
+            .prior_formalization["coverage"],
+        "unknown"
+    );
+    let proposal = source_first_proposal(&plan);
+    let mut false_interface = proposal.clone();
+    let candidate = false_interface
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == "least-extension")
+        .unwrap();
+    candidate.disposition = source::Disposition::InterfaceLimit;
+    candidate
+        .gaps
+        .push("Fixture claims a cross-member gap, but all dependencies share one source.".into());
+    false_interface.selection.as_mut().unwrap().clear();
+    assert!(source::validate_proposal(
+        &plan,
+        &packed(&serde_json::to_value(false_interface).unwrap())
+    )
+    .is_err());
+    let mut equivalent = proposal.clone();
+    equivalent
+        .selection
+        .as_mut()
+        .unwrap()
+        .get_mut("least-extension")
+        .unwrap()
+        .relationships
+        .get_mut("intersection-result")
+        .unwrap()
+        .relation = source::EntryRelation::Equivalent;
+    assert!(
+        source::validate_proposal(&plan, &packed(&serde_json::to_value(equivalent).unwrap()))
+            .is_err()
+    );
+    let mut incomplete_context = plan.clone();
+    incomplete_context
+        .source_preparation
+        .as_mut()
+        .unwrap()
+        .archive_members
+        .clear();
+    assert!(source::validate_plan(&incomplete_context).is_err());
+    let raw = packed(&serde_json::to_value(&proposal).unwrap());
+    let mut audit = source::tests::audit(&plan, &raw);
+    audit.selection_checks = Some(BTreeMap::from([(
+        "least-extension".into(),
+        "Separate fixture auditor checks the priority and related result assessments.".into(),
+    )]));
+    let audit = packed(&serde_json::to_value(&audit).unwrap());
+    let handoff = source::validate(&plan, &raw, &audit).unwrap();
+    assert_eq!(candidate_order(&handoff), vec!["least-extension"]);
+    let mut provider = Replay::new(&plan, raw, audit);
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    let result = advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("source-first preparation cannot invoke owner registry planning"),
+    )
+    .unwrap();
+    assert_eq!(result.state, Phase::AwaitingPreparation);
+    assert_eq!(provider.creates.len(), 3);
+    let child = store.get(s(&run["active_child"])).unwrap().unwrap();
+    assert!(child["registry"].is_null());
+    assert!(child["candidate_registry"].is_null());
+    assert_eq!(
+        child["identity"]["source_preparation"]["plan_key"],
+        plan.key
+    );
+    assert_eq!(
+        child["preparation_profile"],
+        plan.source_preparation.unwrap().profile
+    );
+    assert!(super::super::bundle(&child, None, b"{}").is_err());
+
+    let producer_key = operation_key(&child, "proposal");
+    provider
+        .outputs
+        .insert(producer_key.clone(), b"{}".to_vec());
+    advance(
+        &mut run,
+        None,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+    )
+    .unwrap();
+    assert_eq!(run["phase"], "needs_repair");
+    let mut rejected = store.get(s(&child["key"])).unwrap().unwrap();
+    let original_producer = store.get(&producer_key).unwrap().unwrap();
+    assert_eq!(original_producer["cleanup_complete"], true);
+    let mut bad_receipt = original_producer.clone();
+    bad_receipt["output_sha256"] = json!("changed");
+    store.save(&bad_receipt).unwrap();
+    let mut adapter = Some(&mut provider as &mut dyn Provider);
+    assert!(super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .is_err());
+    assert!(rejected["preparation_revision"].is_null());
+    store.save(&original_producer).unwrap();
+    assert!(!super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "different-workspace"
+    )
+    .unwrap());
+    assert!(super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .unwrap());
+    assert!(!super::super::reconcile::correct_target(
+        &mut rejected,
+        &mut store,
+        &mut adapter,
+        "collection"
+    )
+    .unwrap());
+    assert_eq!(provider.creates.len(), 3);
+    let correction_key = rejected["preparation_revision"]["key"].clone();
+    advance(
+        &mut run,
+        None,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+    )
+    .unwrap();
+    assert_eq!(provider.creates.len(), 4);
+    assert_eq!(run["active_child"], correction_key);
+    assert_eq!(
+        run["children"][0]["original_outcome"]["state"],
+        "needs_repair"
+    );
+    assert_eq!(
+        store.get(&producer_key).unwrap().unwrap(),
+        original_producer
+    );
+}
+
+#[test]
+fn source_first_awaits_current_public_edition_before_fresh_provider_intents() {
+    use super::super::reconcile::{source_identity, Admissions};
+    use crate::github::APP;
+    use std::cell::Cell;
+
+    struct LiveEdition<'a> {
+        work: &'a Value,
+        state: Cell<&'static str>,
+        reads: Cell<usize>,
+    }
+    impl crate::doi::Fetch for LiveEdition<'_> {
+        fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+            assert_eq!(
+                url,
+                format!("{APP}/api/v1/collected-papers/closure-fixture")
+            );
+            self.reads.set(self.reads.get() + 1);
+            match self.state.get() {
+                "withdrawn" => Err(Error::Http {
+                    service: "fixture".into(),
+                    method: "GET".into(),
+                    path: url.into(),
+                    status: 404,
+                    code: None,
+                    field: None,
+                    diagnostic: String::new(),
+                }),
+                state => {
+                    let mut detail = json!({"id":self.work["work"],"revision":"1",
+                        "license":self.work["license"],"source":self.work["source"],
+                        "authors":self.work["authors"],"title":self.work["title"]});
+                    match state {
+                        "private" => detail["source"] = Value::Null,
+                        "new_version" => detail["revision"] = json!("2"),
+                        "changed_archive" => detail["source"]["sha256"] = json!("7".repeat(64)),
+                        "public" => {}
+                        _ => panic!("unknown fixture live state"),
+                    }
+                    Ok(packed(&detail))
+                }
+            }
+        }
+    }
+
+    let plan = source_first_fixture();
+    let work = &plan.source_preparation.as_ref().unwrap().work;
+    let public = LiveEdition {
+        work,
+        state: Cell::new("public"),
+        reads: Cell::new(0),
+    };
+    let proposal = packed(&serde_json::to_value(source_first_proposal(&plan)).unwrap());
+    let mut audit = source::tests::audit(&plan, &proposal);
+    audit.selection_checks = Some(BTreeMap::from([(
+        "least-extension".into(),
+        "Independent fixture source reading checks the priority and dependencies.".into(),
+    )]));
+    let audit = packed(&serde_json::to_value(audit).unwrap());
+    let mut provider = Replay::new(&plan, proposal, audit);
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    run["published_source"] = source_identity(work).unwrap();
+    let proposal_key = source::operation_key(&plan, Stage::Proposal);
+    let audit_key = source::operation_key(&plan, Stage::Audit);
+    let mut execution = execution(temp.path());
+    execution.capacity = Some(1);
+    let tick = |run: &mut Value, store: &mut Rehearsal, provider: &mut Replay| {
+        advance(
+            run,
+            None,
+            &mut Admissions {
+                store,
+                public: &public,
+                enabled: true,
+            },
+            Some(provider),
+            &execution,
+        )
+        .unwrap()
+    };
+    public.state.set("new_version");
+    tick(&mut run, &mut store, &mut provider);
+    assert!(store.get(&proposal_key).unwrap().is_none());
+    assert!(provider.creates.is_empty());
+
+    public.state.set("public");
+    let original_output = provider.outputs.remove(&proposal_key).unwrap();
+    tick(&mut run, &mut store, &mut provider);
+    assert_eq!(provider.creates.len(), 1);
+
+    // The original lifecycle and its cleanup continue while its successor is
+    // independently checked at the fresh paid admission boundary.
+    provider
+        .outputs
+        .insert(proposal_key.clone(), original_output);
+    for state in ["withdrawn", "private", "new_version", "changed_archive"] {
+        public.state.set(state);
+        tick(&mut run, &mut store, &mut provider);
+        assert!(store.get(&audit_key).unwrap().is_none());
+        assert_eq!(provider.creates.len(), 1);
+        assert_eq!(
+            store.get(&proposal_key).unwrap().unwrap()["cleanup_complete"],
+            true
+        );
+    }
+
+    public.state.set("public");
+    let original_audit = provider.outputs.remove(&audit_key).unwrap();
+    tick(&mut run, &mut store, &mut provider);
+    assert_eq!(provider.creates.len(), 2);
+    provider.outputs.insert(audit_key, original_audit);
+    public.state.set("private");
+    tick(&mut run, &mut store, &mut provider);
+    let child = store.get(s(&run["active_child"])).unwrap().unwrap();
+    let child_key = operation_key(&child, "proposal");
+    assert!(store.get(&child_key).unwrap().is_none());
+    assert_eq!(provider.creates.len(), 2);
+
+    public.state.set("public");
+    tick(&mut run, &mut store, &mut provider);
+    assert_eq!(provider.creates.len(), 3);
+    assert!(store.get(&child_key).unwrap().is_some());
+    assert_eq!(public.reads.get(), 9);
+}

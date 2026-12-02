@@ -25,8 +25,8 @@ const POLICY_V2: &str = include_str!("../resources/whole-paper-v2.md");
 const SCHEMA_V2: &str = include_str!("../contracts/whole-paper-v2.schema.json");
 
 mod revision;
-pub(crate) use revision::revise_plan;
 pub use revision::PreparationRevision;
+pub(crate) use revision::{revise_after_mechanical, revise_plan, revise_rejected_proposal};
 
 /// Saved resources select semantics. Never infer a version from producer bytes
 /// or this executable's current defaults.
@@ -133,7 +133,38 @@ pub struct Plan {
     pub resources: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<PreparationRevision>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_preparation: Option<SourcePreparation>,
 }
+
+/// Facts bound to the published edition before owner installation. A missing
+/// registry is an observation of the pinned tree, and coverage remains unknown.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SourcePreparation {
+    pub work: Value,
+    pub repository_id: u64,
+    pub current_repository: String,
+    pub tree: String,
+    pub archive_format: String,
+    pub archive_members: BTreeMap<String, Member>,
+    pub member_kinds: BTreeMap<String, String>,
+    pub registry_original_utf8: Option<String>,
+    pub prior_formalization: Value,
+    pub profile: Value,
+}
+
+pub(crate) fn member_kind(path: &str) -> &'static str {
+    match Path::new(path).extension().and_then(|x| x.to_str()) {
+        Some("tex" | "ltx") => "manuscript_text",
+        Some("json" | "csv" | "tsv" | "bib") => "auxiliary_data",
+        Some("py" | "rs" | "sh" | "jl" | "r" | "R" | "m" | "js" | "lean") => "unexecuted_code",
+        _ => "readable_text_or_documentation",
+    }
+}
+
+const SOURCE_FIRST_SCHEMA: &str = "mathesis.source-first-plan.v1";
+const SOURCE_FIRST_INSTRUCTIONS: &str = "\n\nSource-first preparation. The source_preparation field binds the exact original published edition and observed Git tree. Registry null means no registry at that tree. Treat prior_formalization as reported evidence and its coverage as unknown; compare reported proofs against the source without declaring proof verification, absence of formalization, or readiness. Preserve any uncertainty and reuse known formalizations. member_kinds are mechanical source labels; auxiliary data and code are included as text and remain unexecuted and independently unverified. Establish which mathematical results depend on auxiliary evidence and report the limits. Produce useful mathematical candidate briefs for independent source audit; the host does not admit or publish them. For this saved source-first contract append selection to the proposal: an object keyed by each candidate ID containing {priority: positive integer 1..64 (1 highest), reason: substantive explanation of contribution, urgency and usefulness, relationships: object keyed by every other non-definition entry ID, each {relation: equivalent|implies|implied_by|distinct|uncertain, argument: mathematical comparison with assumptions and conclusions, independent_use: reason why a specialty or consequence merits its own target or why it does not}}. Rank actual mathematical significance including main results, key lemmas, independent supporting results and open problems; respect prerequisite order. The independent auditor must append selection_checks, an object with the same keys and a substantive assessment of priority, overlap and independent use for each candidate. Candidate relationship directions must agree (implies versus implied_by and symmetric distinct/uncertain/equivalent); an equivalent known or reused result is not another candidate. A complete cross-member result blocked by the current single-member target interface is disposition interface_limit with a complete brief and explicit gap; distinguish it from missing source mathematics. Preserve all work, even when no prepared intake can be emitted.";
 
 fn prose(text: &str) -> bool {
     !text.trim().is_empty() && text.len() <= 60000
@@ -209,6 +240,35 @@ pub(crate) fn blob(repo: &Path, revision: &str, path: &str, cap: usize) -> Resul
     }
     ensure(child.wait()?.success(), "whole-paper Git blob unavailable")?;
     Ok(bytes)
+}
+
+/// Older published collections store their immutable edition directly under
+/// versions/vN. A present publication directory always selects the newer
+/// layout, including when its contents are missing or invalid.
+pub(crate) fn published_edition(
+    repo: &Path,
+    revision: &str,
+    version: u64,
+) -> Result<(Vec<u8>, Vec<u8>)> {
+    full_sha(revision)?;
+    ensure(version > 0, "published version required")?;
+    let legacy = format!("versions/v{version}");
+    let current = format!("{legacy}/publication");
+    let tree = cmd(&["git", "ls-tree", revision, "--", &current], Some(repo))?;
+    let prefix = if tree.is_empty() { legacy } else { current };
+    let record = blob(
+        repo,
+        revision,
+        &format!("{prefix}/paper.json"),
+        REGISTRY_LIMIT,
+    )?;
+    let archive = blob(
+        repo,
+        revision,
+        &format!("{prefix}/source.archive"),
+        crate::source_members::ARCHIVE_LIMIT,
+    )?;
+    Ok((record, archive))
 }
 
 /// Read the entire declared paper and every existing own Target.lean at pins.
@@ -339,6 +399,7 @@ pub fn plan_from_bytes(
         registry_bytes,
         target_bytes,
         resources(execution)?,
+        None,
     )
 }
 
@@ -348,6 +409,7 @@ fn plan_from_bytes_with_resources(
     registry_bytes: &[u8],
     target_bytes: &BTreeMap<String, Vec<u8>>,
     resources: Value,
+    source_preparation: Option<SourcePreparation>,
 ) -> Result<Plan> {
     validate_input(input)?;
     ensure(
@@ -359,39 +421,49 @@ fn plan_from_bytes_with_resources(
             && registry_bytes.len() <= REGISTRY_LIMIT,
         "whole-paper package exceeds bound or omits members",
     )?;
-    let registry: Value = serde_json::from_slice(registry_bytes)?;
-    ensure(
-        registry["schema"] == "mathesis.paper-targets.v1"
-            && registry["repository"] == input.repository
-            && registry["branch"] == input.branch
-            && registry["environment"].is_object(),
-        "whole-paper input differs from installed paper registry",
-    )?;
-    let targets = object(&registry["targets"])?;
-    ensure(
-        targets.len() <= 128 && targets.len() == target_bytes.len(),
-        "existing target inventory incomplete or exceeds bounded decomposition",
-    )?;
-    let mut existing_targets = BTreeMap::new();
-    let mut total = 0usize;
-    for (target_id, target) in targets {
-        ensure(id(target_id), "invalid existing target ID")?;
-        let bytes = target_bytes
-            .get(target_id)
-            .ok_or_else(|| Error::Invalid("missing pinned existing Target.lean".into()))?;
-        total = total
-            .checked_add(bytes.len())
-            .ok_or_else(|| Error::Invalid("target bytes overflow".into()))?;
+    let (registry, existing_targets) = if registry_bytes.is_empty() && source_preparation.is_some()
+    {
         ensure(
-            total <= SOURCE_LIMIT && target["target_digest"] == sha(bytes),
-            "existing target bytes/digest differ or exceed bound",
+            target_bytes.is_empty(),
+            "absent registry cannot supply owner targets",
         )?;
-        existing_targets.insert(
-            target_id.clone(),
-            String::from_utf8(bytes.clone())
-                .map_err(|_| Error::Invalid("existing target is not UTF-8".into()))?,
-        );
-    }
+        (Value::Null, BTreeMap::new())
+    } else {
+        let registry: Value = serde_json::from_slice(registry_bytes)?;
+        ensure(
+            registry["schema"] == "mathesis.paper-targets.v1"
+                && registry["repository"] == input.repository
+                && registry["branch"] == input.branch
+                && registry["environment"].is_object(),
+            "whole-paper input differs from installed paper registry",
+        )?;
+        let targets = object(&registry["targets"])?;
+        ensure(
+            targets.len() <= 128 && targets.len() == target_bytes.len(),
+            "existing target inventory incomplete or exceeds bounded decomposition",
+        )?;
+        let mut existing_targets = BTreeMap::new();
+        let mut total = 0usize;
+        for (target_id, target) in targets {
+            ensure(id(target_id), "invalid existing target ID")?;
+            let bytes = target_bytes
+                .get(target_id)
+                .ok_or_else(|| Error::Invalid("missing pinned existing Target.lean".into()))?;
+            total = total
+                .checked_add(bytes.len())
+                .ok_or_else(|| Error::Invalid("target bytes overflow".into()))?;
+            ensure(
+                total <= SOURCE_LIMIT && target["target_digest"] == sha(bytes),
+                "existing target bytes/digest differ or exceed bound",
+            )?;
+            existing_targets.insert(
+                target_id.clone(),
+                String::from_utf8(bytes.clone())
+                    .map_err(|_| Error::Invalid("existing target is not UTF-8".into()))?,
+            );
+        }
+        (registry, existing_targets)
+    };
     let mut sources = Vec::new();
     let mut blocks = Vec::new();
     for (index, member) in input.members.iter().enumerate() {
@@ -435,14 +507,19 @@ fn plan_from_bytes_with_resources(
         blocks.len() <= 2048,
         "too many source blocks; no silent truncated decomposition",
     )?;
-    let registry_sha256 = sha(registry_bytes);
-    let key = sha(&packed(
-        &json!({"schema":INPUT_SCHEMA,"input":input,"registry_sha256":registry_sha256,"registry":registry,
-        "existing_targets":existing_targets,"resources":resources}),
-    ));
-    Ok(Plan {
-        schema: "mathesis.whole-paper-plan.v1".into(),
-        key,
+    let registry_sha256 = if registry.is_null() {
+        String::new()
+    } else {
+        sha(registry_bytes)
+    };
+    let mut plan = Plan {
+        schema: if source_preparation.is_some() {
+            SOURCE_FIRST_SCHEMA
+        } else {
+            "mathesis.whole-paper-plan.v1"
+        }
+        .into(),
+        key: String::new(),
         input: input.clone(),
         sources,
         blocks,
@@ -451,7 +528,10 @@ fn plan_from_bytes_with_resources(
         existing_targets,
         resources,
         revision: None,
-    })
+        source_preparation,
+    };
+    plan.key = plan_key(&plan);
+    Ok(plan)
 }
 
 pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
@@ -467,15 +547,40 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
         revision.validate(plan)?;
     }
     ensure(
-        plan.schema == "mathesis.whole-paper-plan.v1"
-            && digest(&plan.registry_sha256)
-            && prose(s(&plan.resources["instructions"]))
+        (if let Some(context) = &plan.source_preparation {
+            validate_source_context(plan, context)?;
+            plan.schema == SOURCE_FIRST_SCHEMA
+                && (plan.registry.is_null() && plan.registry_sha256.is_empty()
+                    || digest(&plan.registry_sha256))
+        } else {
+            plan.schema == "mathesis.whole-paper-plan.v1" && digest(&plan.registry_sha256)
+        }) && prose(s(&plan.resources["instructions"]))
             && plan.resources["instructions_sha256"]
                 == sha(s(&plan.resources["instructions"]).as_bytes())
             && prose(s(&plan.resources["contract"]))
             && plan.resources["contract_sha256"] == sha(s(&plan.resources["contract"]).as_bytes()),
         "saved whole-paper resources differ",
     )?;
+    if let Some(template) = plan.resources.get("source_first_template") {
+        let bytes = s(&plan.resources["instructions"]).as_bytes();
+        let prefix = template["whole_instructions_bytes"]
+            .as_u64()
+            .and_then(|len| usize::try_from(len).ok())
+            .and_then(|len| bytes.get(..len));
+        ensure(
+            plan.source_preparation.is_some()
+                && template["schema"] == "mathesis.source-first-template.v1"
+                && template["whole_instructions_path"] == "resources/whole-paper-v2.md"
+                && prefix.is_some_and(|bytes| template["whole_instructions_sha256"] == sha(bytes))
+                && template["target_instructions_path"] == "resources/paper-pipeline.md"
+                && template["target_instructions_sha256"]
+                    == plan.resources["execution_policy"]["policy_sha256"]
+                && template["target_schema_path"] == "contracts/paper-intake-v1.schema.json"
+                && template["target_schema_sha256"]
+                    == plan.resources["execution_policy"]["intake_schema_sha256"],
+            "retained source-first template bytes differ",
+        )?;
+    }
     let sources = plan
         .sources
         .iter()
@@ -486,16 +591,31 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
         .iter()
         .map(|(id, text)| (id.clone(), text.as_bytes().to_vec()))
         .collect();
+    let registry_bytes = match &plan.source_preparation {
+        Some(context) => context
+            .registry_original_utf8
+            .as_deref()
+            .unwrap_or("")
+            .as_bytes()
+            .to_vec(),
+        None => packed(&plan.registry),
+    };
     let rebuilt = plan_from_bytes_with_resources(
         &plan.input,
         &sources,
-        &packed(&plan.registry),
+        &registry_bytes,
         &targets,
         plan.resources.clone(),
+        plan.source_preparation.clone(),
     )?;
     let key = plan_key(plan);
     ensure(
-        plan.key == key && rebuilt.sources == plan.sources && rebuilt.blocks == plan.blocks,
+        plan.key == key
+            && rebuilt.sources == plan.sources
+            && rebuilt.blocks == plan.blocks
+            && rebuilt.registry == plan.registry
+            && (plan.source_preparation.is_none()
+                || rebuilt.registry_sha256 == plan.registry_sha256),
         "saved whole-paper source, identity or byte coverage differs",
     )
 }
@@ -504,10 +624,143 @@ fn plan_key(plan: &Plan) -> String {
     let mut identity = json!({"schema":INPUT_SCHEMA,"input":plan.input,
         "registry_sha256":plan.registry_sha256,"registry":plan.registry,
         "existing_targets":plan.existing_targets,"resources":plan.resources});
+    if let Some(context) = &plan.source_preparation {
+        identity["source_preparation"] =
+            serde_json::to_value(context).expect("serializable preparation context");
+        identity["schema"] = json!(SOURCE_FIRST_SCHEMA);
+    }
     if let Some(revision) = &plan.revision {
         identity["revision"] = serde_json::to_value(revision).expect("serializable revision");
     }
     sha(&packed(&identity))
+}
+
+fn validate_source_context(plan: &Plan, context: &SourcePreparation) -> Result<()> {
+    crate::paper_pipeline::reconcile::source_identity(&context.work)?;
+    full_sha(&context.tree)?;
+    ensure(
+        context.repository_id > 0
+            && matches(
+                r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+                &context.current_repository,
+            )
+            && matches!(
+                context.archive_format.as_str(),
+                "zip" | "tar" | "tar.gz" | "tex"
+            )
+            && context.work["source"]["bytes"]
+                .as_u64()
+                .is_some_and(|n| n > 0)
+            && context.archive_members.len() == plan.input.members.len()
+            && context.member_kinds.len() == context.archive_members.len()
+            && context.prior_formalization["coverage"] == "unknown"
+            && context.registry_original_utf8.is_none() == plan.registry.is_null(),
+        "incomplete independent source preparation provenance",
+    )?;
+    ensure(
+        context.profile["schema"] == "mathesis.paper-preparation-profile.v1"
+            && context.profile["environment"].is_object()
+            && (plan.registry.is_null()
+                || context.profile["environment"] == plan.registry["environment"]),
+        "source-first pinned environment differs from installed target environment",
+    )?;
+    let files = object(&context.profile["files"])?;
+    let hashes = object(&context.profile["file_sha256"])?;
+    ensure(
+        !files.is_empty()
+            && files.len() == hashes.len()
+            && files.iter().all(|(path, bytes)| {
+                bytes.as_str().is_some_and(|bytes| {
+                    hashes
+                        .get(path)
+                        .is_some_and(|hash| *hash == sha(bytes.as_bytes()))
+                })
+            }),
+        "source-first profile files differ from their pinned digests",
+    )?;
+    let version = context.work["current_version"].as_u64().unwrap();
+    let mut paths = BTreeSet::new();
+    for (name, member) in &context.archive_members {
+        safe_path(name)?;
+        ensure(
+            plan.input.members.contains(member)
+                && context
+                    .member_kinds
+                    .get(name)
+                    .is_some_and(|kind| kind == member_kind(name))
+                && paths.insert(&member.path)
+                && member.revision == plan.input.base_revision
+                && crate::source_members::relative(name, version)?
+                    == crate::source_members::relative(&member.path, version)?,
+            "published archive member differs from the immutable manuscript binding",
+        )?;
+    }
+    Ok(())
+}
+
+pub(crate) fn source_first_plan(
+    input: &Input,
+    sources: &BTreeMap<String, Vec<u8>>,
+    targets: &BTreeMap<String, Vec<u8>>,
+    context: SourcePreparation,
+    execution: &Value,
+) -> Result<Plan> {
+    let mut resources = resources(execution)?;
+    let instructions = format!(
+        "{}{}",
+        s(&resources["instructions"]),
+        SOURCE_FIRST_INSTRUCTIONS
+    );
+    let mut contract: Value = serde_json::from_str(s(&resources["contract"]))?;
+    let plan_schema = &mut contract["$defs"]["plan"];
+    plan_schema["required"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("source_preparation"));
+    plan_schema["properties"]["schema"] = json!({"const":SOURCE_FIRST_SCHEMA});
+    plan_schema["properties"]["registry"] = json!({"type":["object","null"]});
+    plan_schema["properties"]["registry_sha256"] =
+        json!({"type":"string","pattern":"^([a-f0-9]{64})?$"});
+    plan_schema["properties"]["source_preparation"] = json!({"type":"object","additionalProperties":false,"required":["work","repository_id","current_repository","tree","archive_format","archive_members","member_kinds","registry_original_utf8","prior_formalization","profile"],"properties":{"work":{"type":"object"},"repository_id":{"type":"integer","minimum":1},"current_repository":{"type":"string"},"tree":{"type":"string"},"archive_format":{"enum":["zip","tar","tar.gz","tex"]},"archive_members":{"type":"object","additionalProperties":{"$ref":"#/$defs/member"}},"member_kinds":{"type":"object","additionalProperties":{"type":"string"}},"registry_original_utf8":{"type":["string","null"]},"prior_formalization":{"type":"object"},"profile":{"type":"object"}}});
+    contract["$defs"]["entry"]["properties"]["disposition"]["enum"]
+        .as_array_mut()
+        .ok_or_else(|| Error::Invalid("saved entry contract missing".into()))?
+        .push(json!("interface_limit"));
+    contract["$defs"]["decomposition"]["required"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("selection"));
+    contract["$defs"]["decomposition"]["properties"]["selection"] = json!({"type":"object","additionalProperties":{"type":"object","additionalProperties":false,"required":["priority","reason","relationships"],"properties":{"priority":{"type":"integer","minimum":1,"maximum":64},"reason":{"type":"string"},"relationships":{"type":"object","additionalProperties":{"type":"object","additionalProperties":false,"required":["relation","argument","independent_use"],"properties":{"relation":{"enum":["equivalent","implies","implied_by","distinct","uncertain"]},"argument":{"type":"string"},"independent_use":{"type":"string"}}}}}}});
+    contract["$defs"]["audit"]["required"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("selection_checks"));
+    contract["$defs"]["audit"]["properties"]["selection_checks"] =
+        json!({"type":"object","additionalProperties":{"type":"string"}});
+    contract["$defs"]["plan"]["properties"]["resources"]["properties"]["source_first_template"] =
+        json!({"type":"object"});
+    let contract = serde_json::to_string(&contract)?;
+    resources["contract_sha256"] = json!(sha(contract.as_bytes()));
+    resources["contract"] = json!(contract);
+    resources["instructions_sha256"] = json!(sha(instructions.as_bytes()));
+    resources["instructions"] = json!(instructions);
+    resources["source_first_template"] = json!({"schema":"mathesis.source-first-template.v1","whole_instructions_path":"resources/whole-paper-v2.md","whole_instructions_bytes":POLICY_V2.len(),"whole_instructions_sha256":sha(POLICY_V2.as_bytes()),"target_instructions_path":"resources/paper-pipeline.md","target_instructions_sha256":execution["policy_sha256"],"target_schema_path":"contracts/paper-intake-v1.schema.json","target_schema_sha256":execution["intake_schema_sha256"]});
+    let registry = context
+        .registry_original_utf8
+        .as_deref()
+        .unwrap_or("")
+        .as_bytes()
+        .to_vec();
+    let plan = plan_from_bytes_with_resources(
+        input,
+        sources,
+        &registry,
+        targets,
+        resources,
+        Some(context),
+    )?;
+    validate_plan(&plan)?;
+    Ok(plan)
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -725,6 +978,7 @@ pub enum Disposition {
     Uncertain,
     SourceIncomplete,
     SupportingOnly,
+    InterfaceLimit,
 }
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -784,6 +1038,34 @@ pub struct Decomposition {
     pub story: String,
     pub entries: Vec<Entry>,
     pub coverage: Vec<Coverage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<BTreeMap<String, Selection>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Selection {
+    pub priority: u32,
+    pub reason: String,
+    pub relationships: BTreeMap<String, EntryRelationship>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryRelationship {
+    pub relation: EntryRelation,
+    pub argument: String,
+    pub independent_use: String,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum EntryRelation {
+    Equivalent,
+    Implies,
+    ImpliedBy,
+    Distinct,
+    Uncertain,
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(plan: &Plan, bytes: &[u8]) -> Result<T> {
@@ -828,6 +1110,10 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
             && output.entries.len() <= ENTRIES_LIMIT,
         "whole-paper proposal identity/inventory differs",
     )?;
+    ensure(
+        output.selection.is_some() == plan.source_preparation.is_some(),
+        "source-first selection contract differs from saved plan",
+    )?;
     let mut entries = BTreeMap::new();
     let mut conclusions = BTreeSet::new();
     let mut clause_count = 0usize;
@@ -839,6 +1125,10 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
                 && prose(&entry.title)
                 && entries.insert(entry.id.as_str(), entry).is_none(),
             "duplicate/invalid source entry",
+        )?;
+        ensure(
+            entry.disposition != Disposition::InterfaceLimit || plan.source_preparation.is_some(),
+            "interface_limit belongs to source-first preparation",
         )?;
         primaries += usize::from(entry.primary);
         ensure(
@@ -947,9 +1237,23 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
                 "duplicate source conclusion proposed as multiple new targets",
             )?;
         }
+        if entry.disposition == Disposition::InterfaceLimit {
+            ensure(
+                entry
+                    .brief
+                    .as_ref()
+                    .is_some_and(|brief| brief.conclusions.support == Support::Explicit)
+                    && matches!(
+                        entry.mathematics,
+                        Mathematics::WrittenResult | Mathematics::Unresolved | Mathematics::Refuted
+                    )
+                    && entry.role != Role::Definition,
+                "interface_limit requires a complete mathematical reading and explicit conclusion",
+            )?;
+        }
         if matches!(
             entry.disposition,
-            Disposition::Uncertain | Disposition::SourceIncomplete
+            Disposition::Uncertain | Disposition::SourceIncomplete | Disposition::InterfaceLimit
         ) {
             ensure(
                 !entry.gaps.is_empty(),
@@ -964,6 +1268,76 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
         }
     }
     ensure(primaries <= 1, "at most one designated primary theorem")?;
+    if let Some(selection) = &output.selection {
+        let candidates: BTreeSet<_> = output
+            .entries
+            .iter()
+            .filter(|e| e.disposition == Disposition::Candidate)
+            .map(|e| e.id.as_str())
+            .collect();
+        ensure(
+            selection
+                .keys()
+                .map(String::as_str)
+                .collect::<BTreeSet<_>>()
+                == candidates,
+            "each prepared candidate needs a selection rationale",
+        )?;
+        for (candidate, choice) in selection {
+            ensure(
+                choice.priority > 0
+                    && choice.priority <= ENTRIES_LIMIT as u32
+                    && argument(&choice.reason),
+                "candidate priority and mathematical usefulness rationale required",
+            )?;
+            let relevant: BTreeSet<_> = output
+                .entries
+                .iter()
+                .filter(|entry| entry.id != *candidate && entry.role != Role::Definition)
+                .map(|e| e.id.as_str())
+                .collect();
+            ensure(
+                choice
+                    .relationships
+                    .keys()
+                    .map(String::as_str)
+                    .collect::<BTreeSet<_>>()
+                    == relevant,
+                "candidate relationship assessment must cover the other mathematical entries",
+            )?;
+            for (other, comparison) in &choice.relationships {
+                ensure(
+                    argument(&comparison.argument) && argument(&comparison.independent_use),
+                    "substantive relationship and independent use required",
+                )?;
+                let other_entry = entries[other.as_str()];
+                ensure(
+                    comparison.relation != EntryRelation::Equivalent
+                        || !matches!(
+                            other_entry.disposition,
+                            Disposition::Candidate
+                                | Disposition::KnownInSource
+                                | Disposition::ReuseExisting
+                        ),
+                    "equivalent known or candidate conclusion cannot yield a new target",
+                )?;
+                if let Some(reverse) = selection
+                    .get(other)
+                    .and_then(|row| row.relationships.get(candidate))
+                {
+                    let inverse = match comparison.relation {
+                        EntryRelation::Implies => EntryRelation::ImpliedBy,
+                        EntryRelation::ImpliedBy => EntryRelation::Implies,
+                        relation => relation,
+                    };
+                    ensure(
+                        reverse.relation == inverse,
+                        "candidate relationship directions are inconsistent",
+                    )?;
+                }
+            }
+        }
+    }
     let mut done = BTreeSet::new();
     for entry in &output.entries {
         ensure(
@@ -990,6 +1364,31 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
         }
         let mut visiting = BTreeSet::new();
         acyclic(entry, &entries, &mut visiting, &mut done)?;
+        if entry.disposition == Disposition::InterfaceLimit {
+            let mut members: BTreeSet<_> = entry
+                .clauses
+                .iter()
+                .map(|clause| clause.source.member.as_str())
+                .collect();
+            let mut pending: Vec<_> = entry.dependencies.iter().map(String::as_str).collect();
+            let mut checked = BTreeSet::new();
+            while let Some(dependency) = pending.pop() {
+                if checked.insert(dependency) {
+                    let prerequisite = entries[dependency];
+                    members.extend(
+                        prerequisite
+                            .clauses
+                            .iter()
+                            .map(|clause| clause.source.member.as_str()),
+                    );
+                    pending.extend(prerequisite.dependencies.iter().map(String::as_str));
+                }
+            }
+            ensure(
+                members.len() > 1,
+                "interface_limit requires actual cross-member source or prerequisites",
+            )?;
+        }
         if entry.disposition == Disposition::Candidate {
             let mut pending: Vec<_> = entry.dependencies.iter().map(String::as_str).collect();
             let mut checked = BTreeSet::new();
@@ -1133,6 +1532,8 @@ pub struct Audit {
     pub coverage: Vec<BlockAudit>,
     pub omitted_source_clauses: Vec<Anchor>,
     pub completeness_argument: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_checks: Option<BTreeMap<String, String>>,
 }
 
 /// Validated discovery, never source admission. Original provider bytes must
@@ -1295,6 +1696,14 @@ pub fn validate(plan: &Plan, proposal_bytes: &[u8], audit_bytes: &[u8]) -> Resul
             && audit.completeness_argument.len() <= 60000,
         "audit must bind original discovery bytes and a distinct whole-source operation",
     )?;
+    ensure(
+        audit.selection_checks.is_some() == plan.source_preparation.is_some(),
+        "source-first independent priority and overlap audit required",
+    )?;
+    if let Some(checks) = &audit.selection_checks {
+        let selection = inventory.selection.as_ref().unwrap();
+        ensure(checks.keys().eq(selection.keys()) && checks.values().all(|argument_text|argument(argument_text)), "independent audit must address each candidate priority, related results and independent usefulness")?;
+    }
     let mut entry_ids = BTreeSet::new();
     let mut block_ids = BTreeSet::new();
     let mut supported = audit.omitted_source_clauses.is_empty();

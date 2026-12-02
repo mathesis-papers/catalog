@@ -332,15 +332,21 @@ proposal and both independent audit and native preflight evidence. Selection
 requires the absence of owner or publication activity. The derived key binds
 the immutable target identity, original execution profile, rejection and
 correction. Selection spends zero provider calls and repeated selection of the
-same correction returns the same key. The original record keeps its evidence
-and gains a single fenced link to the correction. A second correction is
-refused. Only explicit resume of the returned key activates new authoring,
-using the same backend, workspace, source, environment and target ID. The new
-source auditor reads the original context and the new proposal. A whole-paper
-run follows the activated child and retains the preceding candidates and the
-original child key and outcome. Use the effective child key for maintenance
-and public observation, then resume the whole-paper record normally. Unknown
-provider, cleanup or owner outcomes remain on their original handles.
+same correction returns the same key. Each rejected record retains its evidence
+and gains one fenced link to its selected correction. A source-first target may
+receive one mechanical correction followed by one mathematical correction when
+the mechanical child's independent audit requests revision. An audit-only
+correction uses the full budget, as does the single correction for a legacy
+target. Explicit resume activates the selected key. When new admissions and CMA
+source-first reconciliation are enabled, the scheduled caller may select and
+activate a correction of the active target after verifying completed cleanup
+and both the rejection and its evidence. The correction retains the backend,
+workspace, exact source, environment and target ID. The fresh source auditor
+reads the original context and new proposal. The whole-paper run follows the
+activated child and retains the preceding candidates, original child key and
+outcome. Prepared export and adoption retain every activated checkpoint and its
+receipts. Unknown provider, cleanup or owner outcomes remain on their original
+handles.
 
 After the paper owner's maintenance merge, CI and ordinary catalog publication,
 observe the original per-target job without starting a publisher or model:
@@ -557,3 +563,148 @@ tree; registry drift or unrelated branch edits require explicit repair. Original
 provider requests, operation keys, handoffs, receipts and credit remain intact;
 no author is restarted. The existing owner review, exact Lean CI and publication
 gates still apply. Missing/rejected source credentials cannot admit a migration.
+
+## Source-first preparation of an existing publication
+
+Source-first preparation uses the published edition's archive before installing
+any owner target registry or proof workflow. A direct read-only plan uses the
+current public repository, its authenticated numeric provider identity and exact
+Git commit/tree, its versioned publication record and matching public source
+archive. It loads every readable archive member and checks its exact Git bytes.
+The repository's existing registry and target bytes, when present, are retained
+as source evidence. A missing registry is recorded at the pinned tree and
+formalization coverage remains unknown. Auxiliary code and data enter the packet
+as source text, with no execution or certificate verification receipt.
+
+The native proof harness exposes its exact Mathlib or Trureturing preparation
+profile, including file bytes and digests, without installing it. The existing
+durable producer and independent source audit read the whole manuscript. The new
+source-first contract requires mathematical priority justification and comparison
+with other results, including independent utility of consequences and
+specializations. The auditor checks these judgments. Candidate order respects
+prerequisites and ranks available candidates by the audited priority with a
+stable entry-ID tie break. The current single-member target interface has an
+explicit `interface_limit` disposition for a completely stated cross-member
+result. A source gap has the existing `source_incomplete` disposition.
+
+Each candidate enters the same durable per-target preparation and independent
+source audit. The pure checker validates the candidate and source correspondence
+using the pinned profile, with `admitted: false` and `proof_credit: false`.
+`prepared` records this evidence. Subsequent owner admission, elaboration and
+publication require their existing interfaces and actual receipts.
+
+```
+scripts/catalog-control paper-pipeline plan --source-first --repository OWNER/PAPER
+scripts/catalog-control paper-pipeline run --source-first --repository OWNER/PAPER \
+  --workspace WORKSPACE --apply
+scripts/catalog-control paper-pipeline reconcile --source-first --stage STAGE \
+  --workspace WORKSPACE --apply
+scripts/catalog-control paper-pipeline status --key ORIGINAL_RUN_KEY --workspace WORKSPACE
+```
+
+A direct source-first run consults the existing original job identities before
+admitting work against an edition. A matching historical scope reserves that
+edition, including a partial historical package. Reconciliation continues to
+respect the existing durable controls and original saved requests. The direct
+entry requires the scoped source reader and a current native proof harness that
+supports `paper-preparation-profile` and `paper-validate-independent`.
+
+An existing full-source checkpoint can be exported without any new model calls.
+The export preserves the original complete published archive, exact Git members,
+actual producer and auditor bytes and identities, inventory, handoff and
+original/effective child artifacts. Historical auxiliary members outside the
+original audit scope retain that fact separately from the candidate outcome.
+
+```
+scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
+  --workspace WORKSPACE --paper-repository IMMUTABLE_GIT_CHECKOUT \
+  --version N --output PREPARED_SOURCE_EXPORT.json
+```
+
+Existing collected editions may use either `versions/vN/publication/` or the
+older `versions/vN/` layout. The latter is selected only when the newer directory
+is absent at the bound Git commit. Both planning and export check the same
+versioned record and archive bytes. The source-first plan retains the actual
+reported public Lean source at its immutable revision when available, with its
+source byte digest and explicit reported-evidence scope.
+
+For an isolated source-first rehearsal, use `run --source-first --snapshot-only
+--rehearsal` with the normal repository and workspace options. It validates and
+stores the original plan, returns the exact bounded producer prompt size, and
+starts zero model operations. Then resume the returned key in the same
+workspace using `resume --rehearsal --provider local-codex` from a clean execution
+environment containing the normal Codex CLI configuration and pinned harness
+path. The source-acquisition GitHub credential is only needed in the first
+invocation. This allows local generation and source review without passing the
+source reader or publication credentials into the model process.
+
+A source-first whole-paper producer may complete and preserve its output while
+native validation rejects the packet before an independent audit starts. This
+allows one explicit preparation revision through the existing `revise` command
+when the exact producer request, output, terminal receipt, cleanup and original
+validation rejection remain available. The revision carries the original raw
+bytes and rejection, with no audit fields. The original preparation stays
+fenced by the selected-child link. Only an explicit resume of that child starts
+the new producer and its subsequent independent auditor. If that first genuine
+independent audit requests changes, one explicit mathematical audit correction
+is available for a source-first mechanical-correction child. It binds the full
+parent chain, original producer and auditor bytes, operation digests and actual
+audit findings. Source-first therefore permits at most one mechanical correction
+and one mathematical audit correction. An audit-only correction retains its
+single-revision rule. Prior formalization coverage uncertainty belongs in the
+assessment and selection evidence, while missing mathematical source support
+requires the existing `source_incomplete` disposition. Equality attainability
+requires source-supported proof or an exact example, and existence or nonvacuity
+claims need the actual supporting passage within their entry.
+
+## Prepared target publication
+
+The ordinary publisher projects completed source-first preparations to
+`prepared-paper-targets-index.json` and `prepared-paper-targets/<digest>.json`
+in the Catalog and paper site. It matches the selected public edition against
+live Mathesis authorship, archive consent and exact archive bytes. The Rust
+producer reconstructs the complete source handoff from both original operation
+outputs, checks each target proposal and independent audit against the persisted
+profile and source, and emits only the prepared record. The published package
+contains the selected exact manuscript member and Lean source, linked by the
+archive, member, Lean and package digests. The index includes mathematical
+reading, priority band, dependency links and provenance digests. The repository
+revision and immutable GitHub source link are retained. Operation requests,
+raw audits, private review and provider logs remain in the private ledger.
+
+`production.json` controls prepared publication and separate CMA preparation.
+The `MATHESIS_WHOLE_PAPER_AUTOMATION` workflow variable gates execution. The
+scheduled caller checks existing editions and their durable reservations before
+starting a new source. One live source preparation occupies the ordinary source
+slot. Every fresh production proposal or audit checks that the exact archived
+edition is still public in Mathesis and has current archive consent. Existing
+operation recovery and cleanup use their saved identities and retain shared
+capacity under the existing limits. A completed mechanical rejection or
+independent revise audit may advance the original source-first correction chain
+within its bounded budget.
+
+The prepared export advances in the ordinary publisher pass after preparation
+settles. A projection error leaves the last complete prepared publication in
+place and reports a separate receipt. Live withdrawal or a superseding edition
+removes the previous prepared rows when the publisher next refreshes. Site
+readback compares exact digests for the prepared feed and source packages
+separately from ordinary paper and proof readback.
+
+To validate a complete local rehearsal and write the public-shaped files without
+starting a model job, run the following command against the existing checkpoints.
+
+```sh
+scripts/catalog-control paper-pipeline prepared-stage --rehearsal \
+  --workspace WORKSPACE --output NEW_OUTPUT_DIRECTORY
+```
+
+Use `paper-pipeline adopt-prepared --workspace WORKSPACE --key RUN_KEY` to
+check a completed local source-first rehearsal against the current public
+edition and exact provider tree. It verifies the complete correction chain,
+both levels of independent source audit, exact artifacts and terminal local
+operation receipts. The command reports the selected original files. With
+`--apply`, the same command atomically appends those files under their existing
+keys to the private production Ledger. An identical repeat is idempotent. A
+competing edition reservation or any different existing byte aborts the update.
+The original backend, operation identities and cleanup receipts are preserved.
+The ordinary prepared publication path then revalidates the adopted records.

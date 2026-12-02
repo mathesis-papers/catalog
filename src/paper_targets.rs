@@ -20,6 +20,7 @@ const CAP: usize = 32 * 1024 * 1024;
 
 #[cfg(test)]
 mod auth_tests;
+pub(crate) mod feed;
 #[cfg(test)]
 mod history_tests;
 pub(crate) mod location;
@@ -135,17 +136,11 @@ fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u
 /// The exact current registry, source member, target and original native packets
 /// must remain available and retain their admitted content digests.
 pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Result<Value> {
-    let feed = read(&catalog.join(FEED))?;
-    ensure(
-        feed["schema"] == "mathesis.paper-targets-index.v1",
-        "invalid target feed",
-    )?;
-    let matching: Vec<_> = arr(&feed["targets"])
-        .iter()
-        .filter(|row| row["identity"] == identity)
-        .collect();
-    ensure(matching.len() == 1, "source target missing or duplicated")?;
-    let row = matching[0];
+    let document = feed::read(&catalog.join(FEED))?;
+    let row = feed::Feed::new(&document)?
+        .target(identity)?
+        .ok_or_else(|| Error::Invalid("source target missing".into()))?;
+    let row = &row;
     ensure(
         row["state"] == "ready" && arr(&row["proofs"]).is_empty(),
         "source target must currently await proof",
@@ -1595,11 +1590,7 @@ pub fn discover(
     rows.sort_by_key(|row| s(&row["identity"]).to_owned());
     let snapshot = read(&output.join("catalog/snapshot.json"))?;
     let feed = json!({"schema":"mathesis.paper-targets-index.v1","generated_at":snapshot["time"],"targets":rows,"pending":diagnostics});
-    let bytes = packed(&feed);
-    ensure(
-        bytes.len() <= 8 * 1024 * 1024 && arr(&feed["targets"]).len() <= 10_000,
-        "paper target projection exceeds application's feed bounds",
-    )?;
+    let bytes = feed::encode(feed)?;
     atomic(&output.join("catalog").join(FEED), &bytes)?;
     atomic(&output.join("site").join(FEED), &bytes)
 }

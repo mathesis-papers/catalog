@@ -4,15 +4,21 @@ use super::*;
 fn parent_evidence(
     parent: &Value,
     store: &mut dyn Checkpoints,
-) -> Result<(Plan, Vec<u8>, Vec<u8>)> {
+) -> Result<(Plan, Vec<u8>, Option<Vec<u8>>, Option<Value>)> {
     let plan = saved_plan(parent)?;
+    let mechanical = parent["phase"] == "needs_repair" && plan.source_preparation.is_some();
+    let after_mechanical =
+        parent["phase"] == "requires_source_revision" && plan.can_revise_audit_after_mechanical();
     ensure(
-        parent["phase"] == "requires_source_revision"
-            && plan.revision.is_none()
+        (parent["phase"] == "requires_source_revision" || mechanical)
+            && (plan.revision.is_none() || after_mechanical)
             && parent["children"].as_array().is_some_and(Vec::is_empty)
             && parent["active_child"].is_null(),
         "only a terminal unadvanced original whole-paper revise audit permits one explicit preparation revision",
     )?;
+    if after_mechanical {
+        gate(parent, store)?;
+    }
     let backend = s(&parent["execution_backend"]);
     let workspace = s(&parent["execution_workspace"]);
     ensure(
@@ -20,10 +26,15 @@ fn parent_evidence(
         "original revision backend/workspace pins missing",
     )?;
     let mut originals = Vec::new();
+    let mut producer = Value::Null;
+    let mut auditor = Value::Null;
     for (stage, name) in [
         (Stage::Proposal, "whole-paper-proposal"),
         (Stage::Audit, "whole-paper-audit"),
     ] {
+        if mechanical && stage == Stage::Audit {
+            break;
+        }
         let key = source::operation_key(&plan, stage);
         let op = store.get(&key)?.ok_or_else(|| {
             Error::Dependency("original completed revision operation missing".into())
@@ -57,7 +68,36 @@ fn parent_evidence(
         )?;
         provider::request_bytes(&op)?;
         terminal_receipt(&op, store)?;
+        if stage == Stage::Proposal {
+            producer = op;
+        } else {
+            auditor = op;
+        }
         originals.push(bytes);
+    }
+    if mechanical {
+        ensure(
+            parent["last_error"]["uncertain"] == false
+                && parent["handoff"].is_null()
+                && parent["proposal_sha256"].is_null()
+                && store
+                    .get(&source::operation_key(&plan, Stage::Audit))?
+                    .is_none(),
+            "mechanical producer rejection must precede independent audit",
+        )?;
+        let proposal = originals.pop().unwrap();
+        let rejection = source::validate_proposal(&plan, &proposal)
+            .err()
+            .ok_or_else(|| {
+                Error::Invalid("original producer now passes native validation".into())
+            })?;
+        ensure(
+            matches!(rejection, Error::Invalid(_) | Error::Json(_))
+                && parent["last_error"]["message"] == rejection.to_string(),
+            "original deterministic rejection differs",
+        )?;
+        let context = json!({"error":parent["last_error"],"operation_key":producer["key"],"operation_sha256":sha(&packed(&producer)),"output_sha256":producer["output_sha256"]});
+        return Ok((plan, proposal, None, Some(context)));
     }
     let audit = originals.pop().unwrap();
     let proposal = originals.pop().unwrap();
@@ -74,10 +114,18 @@ fn parent_evidence(
             && store.bytes(&path)?.as_deref() == Some(bytes.as_slice()),
         "original rejected handoff or raw evidence differs",
     )?;
-    Ok((plan, proposal, audit))
+    let evidence=after_mechanical.then(||json!({"producer_operation_sha256":sha(&packed(&producer)),"auditor_operation_sha256":sha(&packed(&auditor)),"proposal_output_sha256":producer["output_sha256"],"audit_output_sha256":auditor["output_sha256"],"handoff_sha256":parent["handoff_sha256"]}));
+    Ok((plan, proposal, Some(audit), evidence))
 }
 
-fn linked(parent: &Value, child: &Value, original: &Plan) -> Result<()> {
+fn linked(
+    parent: &Value,
+    child: &Value,
+    original: &Plan,
+    proposal: &[u8],
+    audit: Option<&[u8]>,
+    rejection: Option<&Value>,
+) -> Result<()> {
     let plan = saved_plan(child)?;
     let revision = plan.revision.as_ref().ok_or_else(|| {
         Error::Invalid("linked preparation revision has no original evidence".into())
@@ -88,6 +136,15 @@ fn linked(parent: &Value, child: &Value, original: &Plan) -> Result<()> {
             && link["key"] == child["key"]
             && link["plan_sha256"] == sha(&packed(&child["plan"]))
             && revision.parent.as_ref() == original
+            && revision.proposal_sha256 == sha(proposal)
+            && (if audit.is_some() {
+                revision.audit_repair_evidence.as_ref() == rejection
+                    && revision.mechanical_rejection.is_none()
+            } else {
+                revision.mechanical_rejection.as_ref() == rejection
+                    && revision.audit_repair_evidence.is_none()
+            })
+            && audit.map(sha).unwrap_or_default() == revision.audit_sha256
             && child["execution_backend"] == parent["execution_backend"]
             && child["execution_workspace"] == parent["execution_workspace"]
             && child["published_source"] == parent["published_source"],
@@ -102,21 +159,37 @@ pub fn revise(parent: &Value, store: &mut dyn Checkpoints) -> Result<Value> {
         store.get(s(&parent["key"]))?.as_ref() == Some(parent),
         "original checkpoint changed; reread it before selecting a revision",
     )?;
-    let (original, proposal, audit) = parent_evidence(parent, store)?;
+    let (original, proposal, audit, rejection) = parent_evidence(parent, store)?;
     if parent["preparation_revision"].is_object() {
         let child = store
             .get(s(&parent["preparation_revision"]["key"]))?
             .ok_or_else(|| {
                 Error::Dependency("selected revision checkpoint missing; recover it exactly".into())
             })?;
-        linked(parent, &child, &original)?;
+        linked(
+            parent,
+            &child,
+            &original,
+            &proposal,
+            audit.as_deref(),
+            rejection.as_ref(),
+        )?;
         return Ok(child);
     }
     ensure(
         parent["preparation_revision"].is_null(),
         "invalid preparation revision link",
     )?;
-    let revised_plan = source::revise_plan(&original, &proposal, &audit)?;
+    let revised_plan = match (audit, rejection) {
+        (Some(audit), Some(evidence)) => {
+            source::revise_after_mechanical(&original, &proposal, &audit, evidence)?
+        }
+        (Some(audit), None) => source::revise_plan(&original, &proposal, &audit)?,
+        (None, Some(rejection)) => {
+            source::revise_rejected_proposal(&original, &proposal, rejection)?
+        }
+        (None, None) => return Err(Error::Invalid("missing revision evidence".into())),
+    };
     // Check the unchanged native invocation bound before reserving the only
     // revision. Never create an unusable link by truncating original evidence.
     source::operation(
@@ -166,8 +239,15 @@ pub(super) fn gate(run: &Value, store: &mut dyn Checkpoints) -> Result<()> {
     let parent = store
         .get(&revision.parent.key)?
         .ok_or_else(|| Error::Dependency("original revision parent missing".into()))?;
-    let (original, _, _) = parent_evidence(&parent, store)?;
-    linked(&parent, run, &original)?;
+    let (original, proposal, audit, rejection) = parent_evidence(&parent, store)?;
+    linked(
+        &parent,
+        run,
+        &original,
+        &proposal,
+        audit.as_deref(),
+        rejection.as_ref(),
+    )?;
     ensure(
         run["revision_activated"] == true,
         "preparation revision awaits explicit paper-pipeline resume; status/deployment/reconciliation does not activate it",
