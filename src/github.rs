@@ -10,11 +10,29 @@ use std::{
 mod app;
 #[cfg(all(test, feature = "pipeline"))]
 pub(crate) mod ledger_tests;
+pub mod routing;
 pub const ORG: &str = "mathesis-papers";
 pub const SITE: &str = "https://papers.trureturing.org";
 pub const APP: &str = "https://mathesis-omega-research.apps.chrono-ai.fun";
 pub(crate) const PAPER_SOURCE: &str = "GitHub paper source";
 pub const PAPER_SOURCE_TOKEN: &str = "MATHESIS_PAPER_SOURCE_TOKEN";
+fn optional_token(name: &str) -> Result<Option<String>> {
+    match std::env::var(name) {
+        Ok(value) if value.is_empty() => Ok(None),
+        Ok(value) => {
+            ensure(
+                value.len() <= 4096
+                    && value
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b)),
+                format!("invalid {name} credential"),
+            )?;
+            Ok(Some(value))
+        }
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(_) => Err(Error::Invalid(format!("invalid {name} credential"))),
+    }
+}
 // GitHub messages and custom validation errors can echo submitted private data.
 // Retain fixed vocabulary, numeric rate headers and content digests, never raw
 // messages, arbitrary error fields, response bodies or authentication headers.
@@ -186,6 +204,8 @@ pub struct Http {
     client: Client,
     paper_source_token: Option<String>,
     paper_source_app: Option<Arc<Mutex<app::Installation>>>,
+    core_source_token: Option<String>,
+    core_source_app: Option<Arc<Mutex<app::Installation>>>,
     #[cfg(test)]
     pub(crate) paper_source_fixture: Option<String>,
 }
@@ -200,6 +220,8 @@ impl Http {
                 .map_err(|_| Error::Invalid("HTTP setup failed".into()))?,
             paper_source_token: None,
             paper_source_app: None,
+            core_source_token: None,
+            core_source_app: None,
             #[cfg(test)]
             paper_source_fixture: None,
         })
@@ -244,7 +266,11 @@ impl Http {
     /// Only paper-source fact reads select this credential. Public fetches and
     /// existing authenticated callers retain their original transport policy.
     pub fn paper_source_reader(&self) -> Result<Self> {
-        if self.paper_source_app.is_some() || self.paper_source_token.is_some() {
+        if self.paper_source_app.is_some()
+            || self.paper_source_token.is_some()
+            || self.core_source_app.is_some()
+            || self.core_source_token.is_some()
+        {
             return Ok(self.clone());
         }
         let token = match std::env::var(PAPER_SOURCE_TOKEN) {
@@ -256,6 +282,9 @@ impl Http {
         let mut reader = self.with_paper_source_token(token)?;
         reader.paper_source_app =
             app::Installation::paper_source_environment()?.map(|app| Arc::new(Mutex::new(app)));
+        reader.core_source_token = optional_token("MATHESIS_CORE_SOURCE_TOKEN")?;
+        reader.core_source_app =
+            app::Installation::core_source_environment()?.map(|app| Arc::new(Mutex::new(app)));
         Ok(reader)
     }
     pub(crate) fn with_paper_source_token(&self, token: Option<String>) -> Result<Self> {
@@ -312,6 +341,12 @@ impl Http {
         cap: usize,
         missing: bool,
     ) -> Result<Option<Vec<u8>>> {
+        let routed_url = if service == PAPER_SOURCE {
+            routing::public_url(url)?
+        } else {
+            url.into()
+        };
+        let url = routed_url.as_str();
         let source_token;
         let token = if service == PAPER_SOURCE {
             let parsed = url::Url::parse(url)
@@ -328,7 +363,35 @@ impl Http {
                     && parsed.fragment().is_none(),
                 "paper source facts require GET at the fixed GitHub API origin",
             )?;
-            source_token = self.paper_source_credential()?;
+            let is_core = routing::api_route(
+                "GET",
+                &format!(
+                    "{}{}",
+                    parsed.path(),
+                    parsed.query().map(|q| format!("?{q}")).unwrap_or_default()
+                ),
+                None,
+            )?
+            .is_some();
+            source_token = if is_core {
+                if let Some(app) = &self.core_source_app {
+                    Some(
+                        app.lock()
+                            .map_err(|_| {
+                                Error::Invalid("core source App state unavailable".into())
+                            })?
+                            .token(
+                                self,
+                                "https://api.github.com",
+                                chrono::Utc::now().timestamp(),
+                            )?,
+                    )
+                } else {
+                    self.core_source_token.clone()
+                }
+            } else {
+                self.paper_source_credential()?
+            };
             source_token.as_deref()
         } else {
             token
@@ -476,7 +539,16 @@ impl Http {
         unreachable!()
     }
     pub fn get(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
-        self.request("public", "GET", url, None, None, None, cap, false)?
+        let url = routing::public_url(url)?;
+        if let Some(path) = url.strip_prefix("https://api.github.com") {
+            if routing::api_route("GET", path, None)?.is_some() {
+                return self
+                    .paper_source_reader()?
+                    .request(PAPER_SOURCE, "GET", &url, None, None, None, cap, false)?
+                    .ok_or_else(|| Error::Retryable("missing public core source response".into()));
+            }
+        }
+        self.request("public", "GET", &url, None, None, None, cap, false)?
             .ok_or_else(|| Error::Retryable("missing public response".into()))
     }
     pub fn json(&self, url: &str, cap: usize) -> Result<Value> {
@@ -641,6 +713,10 @@ pub struct Github {
     token: String,
     base: String,
     app: Option<app::Installation>,
+    core_token: Option<String>,
+    core_app: Option<app::Installation>,
+    core_routing: bool,
+    verified_cores: std::collections::BTreeSet<u64>,
 }
 impl Github {
     pub fn new(token: String, base: &str) -> Result<Self> {
@@ -666,15 +742,34 @@ impl Github {
             token,
             base: base.trim_end_matches('/').into(),
             app: None,
+            core_token: None,
+            core_app: None,
+            core_routing: false,
+            verified_cores: Default::default(),
         })
     }
     pub fn environment() -> Result<Self> {
+        let paper = optional_token("PUBLISHER_TOKEN")?;
+        let core = optional_token("PUBLISHER_CORE_TOKEN")?;
         let mut github = Self::new(
-            std::env::var("PUBLISHER_TOKEN")
-                .map_err(|_| Error::Invalid("missing publisher credential".into()))?,
+            paper
+                .clone()
+                .or_else(|| core.clone())
+                .unwrap_or_else(|| "unconfigured-transport".into()),
             "https://api.github.com",
         )?;
+        github.token = paper.unwrap_or_default();
         github.app = app::Installation::environment()?;
+        github.core_app = app::Installation::core_environment()?;
+        github.core_token = core;
+        github.core_routing = true;
+        ensure(
+            !github.token.is_empty()
+                || github.app.is_some()
+                || github.core_token.is_some()
+                || github.core_app.is_some(),
+            "missing publisher credential",
+        )?;
         Ok(github)
     }
     fn call_at(
@@ -689,11 +784,83 @@ impl Github {
             path.starts_with('/') && !path.starts_with("//"),
             "invalid API path",
         )?;
+        if self.core_routing {
+            if let Some(route) = routing::api_route(method, path, body)? {
+                let core_token = if let Some(app) = &mut self.core_app {
+                    app.token(&self.http, &self.base, now)?
+                } else {
+                    self.core_token.clone().ok_or_else(||Error::Dependency("transferred core repository requires its separate core publisher credential".into()))?
+                };
+                if !self.verified_cores.contains(&route.core.id) {
+                    let info = self
+                        .http
+                        .request(
+                            "GitHub",
+                            "GET",
+                            &format!("{}/repositories/{}", self.base, route.core.id),
+                            Some(&core_token),
+                            None,
+                            None,
+                            64 * 1024,
+                            false,
+                        )?
+                        .ok_or_else(|| {
+                            Error::Retryable("core provider identity unavailable".into())
+                        })?;
+                    let info: Value = serde_json::from_slice(&info)?;
+                    ensure(
+                        info["id"] == route.core.id
+                            && info["full_name"] == route.core.current
+                            && info["private"] == route.core.private
+                            && info["archived"] == false,
+                        "transferred core provider identity differs",
+                    )?;
+                    self.verified_cores.insert(route.core.id);
+                }
+                let token = if route.paper_destination {
+                    if let Some(app) = &mut self.app {
+                        self.token = app.token(&self.http, &self.base, now)?;
+                    }
+                    ensure(
+                        !self.token.is_empty(),
+                        "paper template generation requires its paper-owner credential",
+                    )?;
+                    self.token.clone()
+                } else {
+                    core_token
+                };
+                let bytes = body.map(|b| legacy_json(b, false, true).into_bytes());
+                return self
+                    .http
+                    .request(
+                        "GitHub",
+                        method,
+                        &format!("{}{}", self.base, route.path),
+                        Some(&token),
+                        bytes.as_deref(),
+                        None,
+                        128 * 1024 * 1024,
+                        missing,
+                    )?
+                    .map(|d| {
+                        if d.is_empty() {
+                            Ok(json!({}))
+                        } else {
+                            Ok(serde_json::from_slice(&d)?)
+                        }
+                    })
+                    .transpose();
+            }
+        }
         // Refresh before transport, including between blobs in a large paper.
         // Never replay a write after a 401 or an uncertain transport outcome.
         if let Some(app) = &mut self.app {
             self.token = app.token(&self.http, &self.base, now)?;
         }
+        ensure(
+            !self.token.is_empty(),
+            "paper repository requires its paper publisher credential",
+        )?;
         let bytes = body.map(|b| legacy_json(b, false, true).into_bytes());
         self.http
             .request(

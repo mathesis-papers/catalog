@@ -42,7 +42,7 @@ sequence of blob writes inside one repository. The first request obtains a token
 with a known expiry instead of guessing the seed action token's remaining life.
 Other callers supplying only `PUBLISHER_TOKEN` retain their existing interface;
 partial App configuration fails closed. The source-fact reader never uses these
-write credentials. No new credential or service is required.
+write credentials. Core repositories use their separate installation below.
 
 After apply, anonymous public readback and the contribution checkout, source
 curation mints a fresh token with only contents and pull-requests write for the
@@ -99,6 +99,57 @@ the supplied App permissions do not yet include permission to create the
 preparation issue. GitHub may require an installation permission update after
 changing the App. Organization policy must allow the App to create repositories,
 write workflow files and update these repositories' default branches.
+
+## Transferred core repositories
+
+Individual papers, the organization profile and the public Pages repository remain
+in `mathesis-papers`. Only these five core repositories have transport routes in
+the native client:
+
+| Historical repository | Current repository | Original GitHub ID |
+| --- | --- | ---: |
+| `mathesis-papers/catalog` | `the-omega-institute/mathesis-catalog` | 1455219990 |
+| `mathesis-papers/contribute` | `the-omega-institute/mathesis-contribute` | 1475848738 |
+| `mathesis-papers/formalization` | `the-omega-institute/mathesis-formalization` | 1456642364 |
+| `mathesis-papers/paper-template` | `the-omega-institute/mathesis-paper-template` | 1455220077 |
+| `mathesis-papers/production-state` | `the-omega-institute/mathesis-production-state` | 1464303124 |
+
+Native publication uses the original numeric repository ID after checking its
+current full name, private visibility and active state. Production state must
+remain private. Saved request bytes, job keys, source URLs, skill pins and proof
+identities retain their original values. Public raw/codeload navigation resolves
+the same finite set while retaining the exact revision and member path. Private
+state is refused by the public reader. Ordinary paper and foreign repository
+addresses are unchanged.
+
+The Omega installation must be provisioned separately from the paper installation.
+Its native write configuration is `PUBLISHER_CORE_APP_ID`,
+`PUBLISHER_CORE_APP_INSTALLATION_ID`, `PUBLISHER_CORE_APP_PRIVATE_KEY` and
+`PUBLISHER_CORE_PROFILE`. Profile `state` mints contents write for only
+repository `1464303124`. Profile `publisher` mints contents and pull-requests write
+for exactly the five IDs above. Neither profile requests administration, Pages,
+Issues, workflows or Actions write. A short-lived static `PUBLISHER_CORE_TOKEN`
+is also supported. Core renewal fails before transport and never falls back to a
+paper, stale or static token. Template generation verifies the core template,
+then uses the separate paper-owner credential to create a paper in
+`mathesis-papers`.
+
+Public core GitHub API facts have an independent read-only credential:
+`MATHESIS_CORE_SOURCE_TOKEN`, or the renewing
+`MATHESIS_CORE_SOURCE_APP_ID`, `MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID` and
+`MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY`. That App mint requests contents read for
+exactly the four public core IDs and excludes production state. Missing read
+configuration permits anonymous public reads; paper-source credentials are never
+sent to core repositories. Redirects stay disabled. Raw and codeload fetches stay
+anonymous, and all existing source digest checks remain in force.
+
+Workflow callers must pass the appropriate installation step-locally: projection
+and core curation use the core publisher profile; delivery checkpoints and
+material/whole-paper ledgers use the core state profile; paper creation and paper
+material writes keep their paper credential. Source-consuming host steps receive
+only the relevant read-only source configuration. No GitHub credential is passed
+to a model or renderer container. Core routing does not enable an automation
+gate, modify a saved provider operation, or change a mathematical admission rule.
 
 `publisher.json` pins the exact Mathesis and combined template commits. Publish
 those objects before running the workflow. The SDK build uses its checked-in

@@ -98,7 +98,10 @@ pub fn checkout(repo: &str, dest: &Path, commit: Option<&str>) -> Result<String>
                 "credential.helper=".into(),
                 "clone".into(),
                 "--no-checkout".into(),
-                format!("https://github.com/{repo}.git"),
+                format!(
+                    "https://github.com/{}.git",
+                    crate::github::routing::navigation(repo)
+                ),
                 dest.to_string_lossy().into_owned(),
             ],
             None,
@@ -115,7 +118,10 @@ pub fn checkout(repo: &str, dest: &Path, commit: Option<&str>) -> Result<String>
     }
     let origin = cmd(&["git", "remote", "get-url", "origin"], Some(dest))?;
     ensure(
-        origin.trim_end_matches(".git") == format!("https://github.com/{repo}"),
+        origin
+            .trim_end_matches(".git")
+            .strip_prefix("https://github.com/")
+            .is_some_and(|actual| crate::github::routing::same_navigation(actual, repo)),
         "unexpected source checkout origin",
     )?;
     let head = cmd(&["git", "rev-parse", "HEAD"], Some(dest))?;

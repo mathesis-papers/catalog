@@ -476,3 +476,79 @@ fn accept_fixture_peer(listener: &TcpListener) -> std::net::TcpStream {
         }
     }
 }
+
+#[test]
+fn core_profiles_are_repository_bound_and_renew_without_paper_or_stale_token_fallback() {
+    let ids: Vec<_> = super::super::routing::CORES.iter().map(|r| r.id).collect();
+    let publisher = Installation::core("123", "456", KEY, "publisher").unwrap();
+    assert_eq!(
+        publisher.permissions,
+        json!({"contents":"write","pull_requests":"write"})
+    );
+    assert_eq!(publisher.repository_ids, Some(ids));
+    assert!(Installation::core("123", "456", KEY, "all").is_err());
+    let source = Installation::core_source("123", "456", KEY).unwrap();
+    assert_eq!(source.permissions, json!({"contents":"read"}));
+    assert_eq!(source.repository_ids.as_ref().unwrap().len(), 4);
+    assert!(!source.repository_ids.unwrap().contains(&1464303124));
+    let mint_core = |token: &'static str, expires, status| Exchange {
+        method: "POST",
+        path: "/app/installations/456/access_tokens",
+        token: "jwt",
+        body: json!({"permissions":{"contents":"write"},"repository_ids":[1464303124]}),
+        status,
+        response: json!({"token":token,"expires_at":chrono::DateTime::from_timestamp(expires,0).unwrap().to_rfc3339()}),
+    };
+    let write_core = |token| Exchange {
+        method: "POST",
+        path: "/repositories/1464303124/git/blobs",
+        token,
+        body: json!({"content":"original-bytes","encoding":"base64"}),
+        status: 201,
+        response: json!({"sha":"core-original"}),
+    };
+    let identity = Exchange {
+        method: "GET",
+        path: "/repositories/1464303124",
+        token: "core-first",
+        body: Value::Null,
+        status: 200,
+        response: json!({"id":1464303124u64,"full_name":"the-omega-institute/mathesis-production-state","private":true,"archived":false}),
+    };
+    let (mut github, server) = fixture(
+        vec![
+            mint_core("core-first", START + 1000, 201),
+            identity,
+            write_core("core-first"),
+            mint_core("core-second", START + 2000, 201),
+            write_core("core-second"),
+            mint_core("not-an-admitted-token", START + 3000, 401),
+        ],
+        false,
+    );
+    github.core_routing = true;
+    github.core_token = Some("must-not-fallback".into());
+    github.core_app = Some(Installation::core("123", "456", KEY, "state").unwrap());
+    let body = json!({"content":"original-bytes","encoding":"base64"});
+    for time in [START, START + 800] {
+        github
+            .call_at(
+                "POST",
+                "/repos/mathesis-papers/production-state/git/blobs",
+                Some(&body),
+                false,
+                time,
+            )
+            .unwrap();
+    }
+    assert!(github
+        .call_at(
+            "POST",
+            "/repos/mathesis-papers/production-state/git/blobs",
+            Some(&body),
+            false,
+            START + 1900
+        )
+        .is_err());
+    server.join().unwrap();
+}
