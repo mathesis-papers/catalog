@@ -505,6 +505,7 @@ pub fn prepare(binary: &Path, source: &Path, stage: &Path) -> Result<()> {
         &config["repository_aliases"],
         &output.join("papers"),
     )?;
+    crate::repository_names::stage_alias_pdfs(&output.join("site"), &config, &planned, &http)?;
     let template = stage.join("template");
     crate::content::checkout(
         "mathesis-papers/paper-template",
@@ -1721,6 +1722,7 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
 }
 fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
     let work = s(&row["work"]);
+    crate::repository_names::verify_alias_pdf(work, plan, fetch)?;
     let repo = s(&plan["mapping"][work]);
     let site = s(&row["site_url"]);
     ensure(site == format!("{SITE}/{repo}/"), "unexpected paper site")?;
