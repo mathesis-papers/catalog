@@ -6,7 +6,10 @@ use crate::{
 };
 use fs2::FileExt;
 use serde_json::{json, Value};
-use std::{fs, path::Path};
+use std::{cell::RefCell, fs, path::Path};
+
+mod credential;
+use credential::Credential;
 
 const SCHEMA: &str = "mathesis.source-delivery.v1";
 const MAX_PACKET: usize = 256 * 1024;
@@ -139,7 +142,15 @@ trait Receiver {
 
 struct NyxId {
     http: Http,
-    token: String,
+    credential: RefCell<Credential>,
+}
+impl NyxId {
+    fn environment() -> Result<Self> {
+        Ok(Self {
+            http: Http::new()?,
+            credential: RefCell::new(Credential::environment()?),
+        })
+    }
 }
 impl Receiver for NyxId {
     fn call(
@@ -151,11 +162,12 @@ impl Receiver for NyxId {
     ) -> Result<Option<Vec<u8>>> {
         let suffix = if recovery { "/recover" } else { "" };
         let url = format!("https://api.nyxid.ai/api/v1/proxy/{}/api/v1/source-deliveries/{}{suffix}?_nyxid_via={}", s(&state["serviceId"]), s(&state["externalKey"]), s(&state["connectionId"]));
+        let token = self.credential.borrow_mut().token(&self.http)?;
         self.http.request(
             "Lean4Human",
             method,
             &url,
-            Some(&self.token),
+            Some(&token),
             body,
             None,
             MAX_RECEIPT,
@@ -300,14 +312,8 @@ pub fn run(root: &Path, directory: &Path, external_key: &str, apply: bool) -> Re
     if apply {
         current_source(root, root, &state)?;
     }
-    let token = std::env::var("MATHESIS_LEAN4HUMAN_NYXID_TOKEN")
-        .map_err(|_| Error::Dependency("configured Lean4Human NyxID credential required".into()))?;
-    ensure(!token.is_empty(), "missing Lean4Human NyxID credential")?;
     sync(
-        &NyxId {
-            http: Http::new()?,
-            token,
-        },
+        &NyxId::environment()?,
         state,
         &bytes,
         apply,
@@ -337,13 +343,7 @@ pub fn reconcile(
         feed["schema"] == "mathesis.paper-targets-index.v1",
         "invalid staged target feed",
     )?;
-    let token = std::env::var("MATHESIS_LEAN4HUMAN_NYXID_TOKEN")
-        .map_err(|_| Error::Dependency("configured Lean4Human NyxID credential required".into()))?;
-    ensure(!token.is_empty(), "missing Lean4Human NyxID credential")?;
-    let receiver = NyxId {
-        http: Http::new()?,
-        token,
-    };
+    let receiver = NyxId::environment()?;
     let mut api = Github::environment()?;
     let mut ledger = Ledger::new(&mut api, "production-state")?;
     let snapshot = ledger.api.state("production-state")?;
@@ -547,6 +547,47 @@ mod tests {
             .join("receipts")
             .join(format!("{}.json", state["receiptDigest"].as_str().unwrap()))
             .exists());
+    }
+    #[test]
+    fn credential_renewal_failure_preserves_accepted_receipt_for_recovery() {
+        let packet = packet();
+        let request = serde_json::to_vec(&packet).unwrap();
+        let state = json!({"schema":SCHEMA,"externalKey":key(&packet).unwrap(),"identity":packet["identity"],"requestDigest":sha(&request),"status":"awaiting_downstream"});
+        let directory = tempfile::tempdir().unwrap();
+        let receipt = accepted(&packet, &state);
+        let bytes = serde_json::to_vec(&receipt).unwrap();
+        let first = MockReceiver {
+            calls: RefCell::new(Vec::new()),
+            answers: RefCell::new(VecDeque::from([
+                Ok(None),
+                Ok(Some(bytes.clone())),
+                Err(Error::Retryable("machine token renewal failed".into())),
+            ])),
+            request: request.clone(),
+        };
+        assert!(
+            sync(&first, state, &request, true, true, &mut |state, bytes| {
+                local_checkpoint(directory.path(), state, bytes)
+            })
+            .is_err()
+        );
+        assert_eq!(first.calls.into_inner(), ["GET", "PUT", "POST"]);
+        let saved = read(&directory.path().join("state.json")).unwrap();
+        assert_eq!(saved["receipt"], receipt);
+        assert_eq!(saved["receiptDigest"], sha(&bytes));
+        assert_eq!(saved["recoveryPending"], true);
+        let second = MockReceiver {
+            calls: RefCell::new(Vec::new()),
+            answers: RefCell::new(VecDeque::from([Ok(Some(bytes.clone())), Ok(Some(bytes))])),
+            request: request.clone(),
+        };
+        let resumed = sync(&second, saved, &request, true, true, &mut |state, bytes| {
+            local_checkpoint(directory.path(), state, bytes)
+        })
+        .unwrap();
+        assert_eq!(second.calls.into_inner(), ["GET", "POST"]);
+        assert_eq!(resumed["receipt"], receipt);
+        assert_eq!(resumed["recoveryPending"], false);
     }
     #[test]
     fn receipt_identity_or_ready_mismatch_withholds_readback() {

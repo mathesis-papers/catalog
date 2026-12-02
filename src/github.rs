@@ -204,6 +204,43 @@ impl Http {
             paper_source_fixture: None,
         })
     }
+    #[cfg(feature = "pipeline")]
+    pub(crate) fn nyxid_machine_token(
+        &self,
+        client_id: &str,
+        client_secret: &str,
+    ) -> Result<Vec<u8>> {
+        let response = self
+            .client
+            .post("https://api.nyxid.ai/oauth/token")
+            .header("Accept", "application/json")
+            .form(&[
+                ("grant_type", "client_credentials"),
+                ("client_id", client_id),
+                ("client_secret", client_secret),
+                ("scope", "proxy"),
+            ])
+            .send()
+            .map_err(|_| Error::Retryable("Lean4Human machine token request failed".into()))?;
+        if !response.status().is_success() {
+            return Err(Error::Dependency(format!(
+                "Lean4Human machine token request failed (HTTP {})",
+                response.status().as_u16()
+            )));
+        }
+        let mut bytes = Vec::new();
+        response
+            .take(64 * 1024 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| {
+                Error::Retryable("Lean4Human machine token response interrupted".into())
+            })?;
+        ensure(
+            bytes.len() <= 64 * 1024,
+            "machine token response exceeds limit",
+        )?;
+        Ok(bytes)
+    }
     /// Only paper-source fact reads select this credential. Public fetches and
     /// existing authenticated callers retain their original transport policy.
     pub fn paper_source_reader(&self) -> Result<Self> {
