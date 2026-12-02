@@ -51,6 +51,14 @@ impl Api for Git {
                 json!({"status":if self.hub_built {"built"} else {"building"},"commit":"b".repeat(40)}),
             ));
         }
+        if method == "GET" && path == format!("/repos/{ORG}/{HUB}/git/ref/heads/main") {
+            return Ok(Some(json!({"object":{"sha":"b".repeat(40)}})));
+        }
+        if method == "GET" && path == format!("/repos/{ORG}/{}/branches/main", self.name) {
+            return Ok(Some(
+                json!({"name":"main","commit":{"sha":self.revision,"commit":{"tree":{"sha":self.tree}}}}),
+            ));
+        }
         if method == "PATCH" && path == format!("/repos/{ORG}/{OLD}") {
             assert_eq!(body.unwrap(), &json!({"name":NEW}));
             self.writes += 1;
@@ -178,6 +186,9 @@ fn immutable_identity_rename_recovers_a_lost_response_without_another_write() {
     assert_eq!(observed["repository_id"], 42);
     assert_eq!(observed["revision"], "a".repeat(40));
     apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(git.writes, 1);
+    let repeated = apply_pending(&path, &journal, 10, &mut git, &fetch).unwrap();
+    assert_eq!(repeated["observed"], json!([]));
     assert_eq!(git.writes, 1);
     let result = controls(&path, &journal, temp.path(), &mut git).unwrap();
     assert_eq!(result["mapping"]["example"], NEW);

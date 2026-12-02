@@ -20,6 +20,11 @@ fn metadata(api: &mut dyn Api, name: &str) -> Result<Value> {
     let info = api
         .repo(name, false)?
         .ok_or_else(|| Error::Invalid("missing paper repository".into()))?;
+    validate_metadata(&info, name)?;
+    Ok(info)
+}
+
+fn validate_metadata(info: &Value, name: &str) -> Result<()> {
     ensure(
         info["full_name"] == format!("{ORG}/{name}")
             && info["id"].as_u64().is_some_and(|id| id > 0)
@@ -27,8 +32,7 @@ fn metadata(api: &mut dyn Api, name: &str) -> Result<Value> {
             && info["archived"] == false
             && info["default_branch"] == "main",
         "migration requires the exact public active paper repository",
-    )?;
-    Ok(info)
+    )
 }
 
 fn checked_blob(
@@ -152,7 +156,8 @@ fn frozen_files(
     paper: &Value,
     work: &Value,
     prefix: &str,
-) -> Result<()> {
+) -> Result<BTreeMap<String, String>> {
+    let mut blobs = BTreeMap::new();
     for kind in ["pdf", "source"] {
         let info = &paper["files"][kind];
         let path = info["original_path"]
@@ -170,8 +175,9 @@ fn frozen_files(
             sha(&bytes) == work[kind]["sha256"] && bytes.len() == work[kind]["bytes"],
             format!("repository frozen {kind} bytes differ from the verified archive"),
         )?;
+        blobs.insert(kind.into(), blob_sha(&bytes));
     }
-    Ok(())
+    Ok(blobs)
 }
 
 fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> Result<Value> {
@@ -430,6 +436,67 @@ fn no_live_publisher(api: &mut dyn Api) -> Result<()> {
     Ok(())
 }
 
+// Constructed only from an actual complete Git tree and completed Pages build.
+// Its immutable Git blob IDs let a batch avoid refetching identical alias files.
+struct CheckedHub {
+    state: crate::github::State,
+}
+impl CheckedHub {
+    fn load(api: &mut dyn Api, plan: &Value) -> Result<Self> {
+        let state = api.state(HUB)?;
+        let build = api
+            .call(
+                "GET",
+                &format!("/repos/{ORG}/{HUB}/pages/builds/latest"),
+                None,
+                false,
+            )?
+            .unwrap();
+        ensure(
+            build["status"] == "built" && build["commit"] == state.parent,
+            "compatibility Pages publication has not completed at the current hub revision",
+        )?;
+        let (mapping, aliases) = compatibility(plan)?;
+        let mut documents = collection::redirect_documents(&mapping, &aliases)?;
+        documents.insert(
+            "404.html".into(),
+            collection::redirect_documents(&plan["proposed_mapping"], &plan["proposed_aliases"])?
+                ["404.html"]
+                .clone(),
+        );
+        let checked = Self { state };
+        for (path, bytes) in documents {
+            checked.blob(&path, &blob_sha(&bytes))?;
+        }
+        Ok(checked)
+    }
+    fn blob(&self, path: &str, expected: &str) -> Result<()> {
+        ensure(
+            self.state.entries.get(path).is_some_and(|entry| {
+                entry["type"] == "blob" && entry["mode"] == "100644" && entry["sha"] == expected
+            }),
+            "compatibility Git blob differs from its exact generated or verified source bytes",
+        )
+    }
+    fn current(&self, api: &mut dyn Api) -> Result<()> {
+        let head = api
+            .call(
+                "GET",
+                &format!(
+                    "/repos/{ORG}/{HUB}/git/ref/heads/{}",
+                    urlpart(&self.state.branch)
+                ),
+                None,
+                false,
+            )?
+            .unwrap();
+        ensure(
+            head["object"]["sha"] == self.state.parent,
+            "compatibility site changed during migration",
+        )
+    }
+}
+
 /// Every replay observes the immutable provider ID before deciding to write.
 pub fn apply(
     path: &Path,
@@ -439,12 +506,65 @@ pub fn apply(
     fetch: &dyn Fetch,
 ) -> Result<Value> {
     let plan = plan(path)?;
+    no_live_publisher(api)?;
+    let hub = CheckedHub::load(api, &plan)?;
+    apply_checked(&plan, receipts, work, api, fetch, &hub)
+}
+
+pub fn apply_pending(
+    path: &Path,
+    receipts: &Path,
+    limit: usize,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
+    ensure(
+        (1..=500).contains(&limit),
+        "migration batch must contain 1..500 papers",
+    )?;
+    let plan = plan(path)?;
+    no_live_publisher(api)?;
+    let hub = CheckedHub::load(api, &plan)?;
+    let journal = if receipts.is_file() {
+        read(receipts)?
+    } else {
+        json!({})
+    };
+    if !journal.is_null() && receipts.is_file() {
+        ensure(
+            journal["schema"] == "mathesis.repository-name-receipts.v1"
+                && journal["plan_digest"] == digest(&plan),
+            "migration journal belongs to another plan",
+        )?;
+    }
+    let mut observed = Vec::new();
+    for (work, row) in object(&plan["rows"])? {
+        if row["status"] != "ready" || journal["rows"][work]["state"] == "renamed" {
+            continue;
+        }
+        let receipt = apply_checked(&plan, receipts, work, api, fetch, &hub)?;
+        eprintln!("repository-names {work}: {}", s(&receipt["state"]));
+        observed.push(receipt);
+        if observed.len() == limit {
+            break;
+        }
+    }
+    Ok(json!({"schema":"mathesis.repository-name-batch.v1","observed":observed}))
+}
+
+fn apply_checked(
+    plan: &Value,
+    receipts: &Path,
+    work: &str,
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+    hub: &CheckedHub,
+) -> Result<Value> {
     let row = &plan["rows"][work];
     ensure(
         row["status"] == "ready",
         "paper is not admitted for this migration",
     )?;
-    no_live_publisher(api)?;
     let (name, evidence) = verified_name(&row["work"], fetch)?;
     ensure(
         name == row["new"] && evidence == row["naming_evidence"],
@@ -463,7 +583,8 @@ pub fn apply(
         current == old || current == new,
         "provider repository moved outside the admitted migration",
     )?;
-    let info = metadata(api, current)?;
+    validate_metadata(&actual, current)?;
+    let info = actual.clone();
     ensure(info["id"] == id, "provider repository ID changed")?;
     let state = api.state(current)?;
     ensure(
@@ -500,7 +621,7 @@ pub fn apply(
     )?;
     let edition: Value = serde_json::from_slice(&edition_bytes)?;
     paper_matches(&edition, &row["work"])?;
-    frozen_files(
+    let frozen_blobs = frozen_files(
         api,
         current,
         &state,
@@ -530,44 +651,7 @@ pub fn apply(
             "enrolled registry disappeared",
         )?;
     }
-    // GitHub redirects repository URLs, but not old project Pages paths. Verify
-    // exact compatibility source and its completed legacy Pages build first.
-    let hub = api.state(HUB)?;
-    let builds = api
-        .call(
-            "GET",
-            &format!("/repos/{ORG}/{HUB}/pages/builds/latest"),
-            None,
-            false,
-        )?
-        .unwrap();
-    ensure(
-        builds["status"] == "built" && builds["commit"] == hub.parent,
-        "compatibility Pages publication has not completed at the current hub revision",
-    )?;
-    let (alias_mapping, alias_names) = compatibility(&plan)?;
-    let expected_documents = collection::redirect_documents(&alias_mapping, &alias_names)?;
-    let complete_documents =
-        collection::redirect_documents(&plan["proposed_mapping"], &plan["proposed_aliases"])?;
-    ensure(
-        complete_documents.get("404.html") == Some(&checked_blob(api, HUB, &hub, "404.html")?),
-        "managed 404 must retain historical aliases and the new deep-page routes",
-    )?;
-    for suffix in ["index.html", "en/index.html", "zh/index.html", "paper.pdf"] {
-        let path = format!("{old}/{suffix}");
-        let bytes = checked_blob(api, HUB, &hub, &path)?;
-        if suffix == "paper.pdf" {
-            ensure(
-                row["work"]["pdf"]["sha256"] == sha(&bytes),
-                "old Pages PDF compatibility bytes differ",
-            )?;
-        } else {
-            ensure(
-                expected_documents.get(&path) == Some(&bytes),
-                "old Pages alias differs from the exact deterministic compatibility document",
-            )?;
-        }
-    }
+    hub.blob(&format!("{old}/paper.pdf"), &frozen_blobs["pdf"])?;
     let mut journal = if receipts.is_file() {
         read(receipts)?
     } else {
@@ -582,6 +666,7 @@ pub fn apply(
         ensure(journal["rows"][work]["state"] != "renamed", "repository returned to the original name after a completed migration; preserve its original receipt")?;
         ensure(api.repo(new, true)?.is_none(), "rename destination exists")?;
         no_live_publisher(api)?;
+        hub.current(api)?;
         journal["rows"][work] = json!({"state":"intent","repository_id":id,"old":old,"new":new,"revision":state.parent});
         write(receipts, &journal)?;
         // An uncertain response is never blindly replayed: the next invocation
@@ -592,16 +677,26 @@ pub fn apply(
             Some(&json!({"name":new})),
             false,
         )?;
+    } else {
+        hub.current(api)?;
     }
     let observed = metadata(api, new)?;
-    let observed_state = api.state(new)?;
+    let observed_state = api
+        .call(
+            "GET",
+            &format!("/repos/{ORG}/{new}/branches/main"),
+            None,
+            false,
+        )?
+        .unwrap();
     ensure(
         observed["id"] == id
-            && observed_state.parent == state.parent
-            && observed_state.tree == state.tree,
+            && observed_state["name"] == "main"
+            && observed_state["commit"]["sha"] == state.parent
+            && observed_state["commit"]["commit"]["tree"]["sha"] == state.tree,
         "rename observation changed repository identity or Git content",
     )?;
-    journal["rows"][work] = json!({"state":"renamed","repository_id":id,"old":old,"new":new,"revision":state.parent,"tree":state.tree,"compatibility_revision":hub.parent});
+    journal["rows"][work] = json!({"state":"renamed","repository_id":id,"old":old,"new":new,"revision":state.parent,"tree":state.tree,"compatibility_revision":hub.state.parent});
     write(receipts, &journal)?;
     Ok(journal["rows"][work].clone())
 }

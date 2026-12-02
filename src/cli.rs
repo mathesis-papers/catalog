@@ -138,13 +138,15 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                 )?),
                 "apply" => {
                     ensure(args.flag("apply"), "repository rename requires --apply")?;
-                    print(&crate::repository_names::apply(
-                        &output,
-                        &args.path("receipts")?,
-                        args.get("work")?,
-                        &mut Github::environment()?,
-                        &Http::new()?,
-                    )?)
+                    let mut api=Github::environment()?;
+                    let fetch=Http::new()?;
+                    let receipts=args.path("receipts")?;
+                    if let Some(work)=args.optional("work") {
+                        print(&crate::repository_names::apply(&output,&receipts,work,&mut api,&fetch)?)
+                    } else {
+                        let limit=args.optional("limit").unwrap_or("500").parse::<usize>().map_err(|_|Error::Invalid("invalid migration batch limit".into()))?;
+                        print(&crate::repository_names::apply_pending(&output,&receipts,limit,&mut api,&fetch)?)
+                    }
                 }
                 "controls" => print(&crate::repository_names::controls(
                     &output,

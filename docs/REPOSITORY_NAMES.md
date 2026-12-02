@@ -58,6 +58,14 @@ GitHub repository redirects alone do not preserve project Pages paths.
 mathesis-catalog-control repository-names apply --state PLAN.json --receipts RECEIPTS.json --work WORK --apply
 ```
 
+Omit `--work` for the native sequential batch, optionally with `--limit 25`.
+It resumes only unfinished rows from the same journal and shares one authenticated
+immutable compatibility tree. Generated HTML and the already SHA-256-verified
+PDF are matched by their exact Git blob identities; the live hub branch is checked
+before each rename. Actual current paper identity, source bytes and DOI evidence
+remain checked separately for every repository. A changed source, provider error
+or new publisher stops the batch with its completed receipts retained.
+
 Apply refuses an active ordinary catalog publisher. It independently rechecks the
 DOI evidence, immutable provider ID, exact source head/tree, enrolled origin and
 the compatibility source at the successful current Pages build. It writes intent
