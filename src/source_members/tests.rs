@@ -191,6 +191,61 @@ fn duplicate_zip_directory_entries_and_links_are_rejected() {
 }
 
 #[test]
+fn dual_zip_headers_cannot_publish_an_ambiguous_or_partial_manuscript() {
+    let mut bytes = zipped(&[
+        ("first.tex", b"An ordinary first manuscript member.\n"),
+        (
+            "claim.tex",
+            b"The second member must retain one exact identity.\n",
+        ),
+    ]);
+    let mut central = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+    let second = central.by_index(1).unwrap();
+    assert_eq!(second.name_raw(), b"claim.tex");
+    let local = second.header_start() as usize;
+    drop(second);
+    drop(central);
+    assert_eq!(&bytes[local..local + 4], b"PK\x03\x04");
+    assert_eq!(&bytes[local + 30..local + 39], b"claim.tex");
+    // Both names are safe and the same length: the conflicting identity itself
+    // must fail, rather than being caught incidentally as path traversal.
+    bytes[local + 30..local + 39].copy_from_slice(b"other.tex");
+    let mut central = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
+    assert_eq!(central.by_index(1).unwrap().name_raw(), b"claim.tex");
+    assert!(central.validate_header_consistency().is_err());
+    assert!(parse(&bytes)
+        .unwrap_err()
+        .to_string()
+        .contains("inconsistent ZIP source headers"));
+
+    let temp = tempfile::tempdir().unwrap();
+    let projection = projection(temp.path(), &bytes);
+    // The other existing source reader must also encounter the discrepancy.
+    // It only writes this tiny fixture to stdout; no uploaded program executes.
+    let readback = std::process::Command::new("unzip")
+        .env("LC_ALL", "C")
+        .arg("-p")
+        .arg(projection.join("source.archive"))
+        .arg("claim.tex")
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&readback.stderr).contains("mismatch"));
+    let dest = temp.path().join("publication");
+    let report = materialize(&projection, &dest).unwrap();
+    assert_eq!(report.state, "unavailable");
+    assert!(report.members.is_empty());
+    assert!(report
+        .gap
+        .unwrap()
+        .contains("inconsistent ZIP source headers"));
+    assert!(!dest.join("versions/v2/manuscript").exists());
+    let saved = crate::common::read(&dest.join(report_path(2))).unwrap();
+    assert_eq!(saved["state"], "unavailable");
+    assert_eq!(saved["members"], json!({}));
+    assert_eq!(fs::read(projection.join("source.archive")).unwrap(), bytes);
+}
+
+#[test]
 fn destination_conflicts_fail_before_any_new_member_or_report_is_written() {
     for bad in ["member", "parent", "report-parent", "report"] {
         let temp = tempfile::tempdir().unwrap();

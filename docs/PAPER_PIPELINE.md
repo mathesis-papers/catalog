@@ -49,6 +49,8 @@ members and file/directory collisions are rejected as a complete package. A
 rejected package retains the PDF and original source archive with an explicit
 `unavailable` gap; it contributes no partial manuscript member set. Existing
 immutable destinations must match before any member or report is written.
+ZIP intake verifies local and central headers, including their member identities
+and overlapping-entry checks, before accepting any member from the package.
 PDF-only collections and source archives above the extraction limit retain an
 explicit unavailable receipt and continue ordinary publication. Large archives
 are hashed with bounded memory; missing sources have no invented archive hash.
