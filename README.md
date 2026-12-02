@@ -3,3 +3,24 @@
 This catalog is generated from public Mathesis records at snapshot time `2026-12-02T04:53:08.940522759Z`. It contains 266 public papers and 1706 registered statements. The organization is `mathesis-papers`.
 
 The source authority is Mathesis; GitHub repositories are projections. See the profile for scope and counting rules.
+
+## Deliver a waiting formalization to Lean4Human
+
+The native Catalog control prepares one public, independently source-audited, waiting target from `paper-targets-index.json` and its current archival record. It checks the live public edition, archive digest and exact manuscript member, source repository registry, target bytes, original proposal/audit and protected owner evidence, and independently checked environment pins. The initial export uses explicit CC BY 4.0 collected sources. Existing proof and credit records remain attached to their original target.
+
+The receiver contract is `mathesis.source-delivery.v1` in [Lean4Human PR #38](https://github.com/the-omega-institute/lean4human/pull/38). Configure a dedicated authorized NyxID producer subject and a service definition UUID plus its specific organization connection UUID. The state directory must be persistent, owned by the sender, and outside generated catalog output. Use the `mathesis-catalog-control` native binary.
+
+```
+mathesis-catalog-control lean4human-delivery prepare \
+  --root CATALOG_CHECKOUT --state-dir DELIVERY_STATE \
+  --identity OWNER/REPO/TARGET --service-id SERVICE_UUID \
+  --connection-id CONNECTION_UUID
+mathesis-catalog-control lean4human-delivery status \
+  --root CATALOG_CHECKOUT --state-dir DELIVERY_STATE --key EXTERNAL_KEY
+mathesis-catalog-control lean4human-delivery resume --apply \
+  --root CATALOG_CHECKOUT --state-dir DELIVERY_STATE --key EXTERNAL_KEY
+```
+
+Provide the configured NyxID access credential in `MATHESIS_LEAN4HUMAN_NYXID_TOKEN` for `status` and `resume`. Prepare writes the immutable request bytes and destination IDs before any external effect. Resume reads the original identity first, submits only the saved bytes if missing, and resumes the receiving repository's preparation using the existing number. An uncertain response leaves the original key and request available for reconciliation. It repeats recovery only while current source evidence agrees with the saved request. Status reads the accepted key even when the source has since advanced. Exact response bytes are stored by SHA-256, and subsequent responses must retain the accepted number, provider repository ID, admitted target, and previously observed checked evidence.
+
+A queued or preparing delivery remains awaiting native receiving admission. The exact destination target and its owner merge and independent elaboration are checked before readiness is recorded. The receiver's verified outcomes are retained as evidence for separate Mathesis validation, deduplication and credit. Current publication, contribution and ranking routes require their own coordinated cutover and source withdrawal reconciliation.

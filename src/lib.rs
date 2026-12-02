@@ -19,6 +19,8 @@ pub mod guidance;
 #[cfg(feature = "pipeline")]
 pub mod hosted;
 #[cfg(feature = "pipeline")]
+pub mod lean4human_delivery;
+#[cfg(feature = "pipeline")]
 pub mod material_evidence;
 #[cfg(feature = "pipeline")]
 pub mod material_runtime;
