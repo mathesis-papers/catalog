@@ -1127,7 +1127,10 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         } else {
             ensure(
                 created
-                    || info["template_repository"]["full_name"] == format!("{ORG}/paper-template"),
+                    || crate::github::routing::same_navigation(
+                        s(&info["template_repository"]["full_name"]),
+                        &format!("{ORG}/paper-template"),
+                    ),
                 "unpopulated repository not from template",
             )?
         }
