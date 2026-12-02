@@ -1753,7 +1753,7 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         .then(|| {
             read(&prepared).ok().and_then(|receipt| {
                 receipt.as_object().map(|checks| {
-                    !checks.is_empty()
+                    checks.contains_key(crate::paper_pipeline::whole::publication::FEED)
                         && checks.iter().all(|(name, expected)| {
                             crate::paper_pipeline::whole::publication::managed(name)
                                 && fetch
@@ -1801,6 +1801,44 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"paper_targets_feed_ok":target_feed_ok,"prepared_targets_feed_ok":prepared_targets_feed_ok,"entries":rows}),
     )
 }
+pub fn verification_complete(report: &Value, prepared_required: bool) -> bool {
+    report["passed"] == report["papers"]
+        && report["paper_targets_feed_ok"] == true
+        && (!prepared_required || report["prepared_targets_feed_ok"] == true)
+}
+
+#[cfg(test)]
+#[test]
+fn prepared_readback_is_required_when_publication_is_enabled() {
+    struct PublicBytes(Vec<u8>);
+    impl doi::Fetch for PublicBytes {
+        fn fetch(&self, _: &str, _: usize) -> Result<Vec<u8>> {
+            Ok(self.0.clone())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let stage = temp.path();
+    write(&stage.join("plan.json"), &json!({})).unwrap();
+    write(&stage.join("factory/factory.json"), &json!({"entries":[]})).unwrap();
+    let receipt = stage.join("applied-prepared-targets.json");
+    let feed = crate::paper_pipeline::whole::publication::FEED;
+    let bytes = b"prepared target projection";
+    let network = PublicBytes(bytes.to_vec());
+    for data in [
+        Value::Null,
+        json!({"prepared-paper-targets/not-a-package.json":sha(bytes)}),
+        json!({(feed):sha(b"stale bytes")}),
+    ] {
+        write(&receipt, &data).unwrap();
+        let report = verify(stage, &network).unwrap();
+        assert!(verification_complete(&report, false));
+        assert!(!verification_complete(&report, true));
+    }
+    write(&receipt, &json!({(feed):sha(bytes)})).unwrap();
+    let report = verify(stage, &network).unwrap();
+    assert!(verification_complete(&report, true));
+}
+
 fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
     let work = s(&row["work"]);
     crate::repository_names::verify_alias_pdf(work, plan, fetch)?;
