@@ -279,6 +279,33 @@ fn active_projection_joins_original_archive_and_exact_post_enrollment_elaboratio
         row["repository_url"],
         format!("https://github.com/{current}")
     );
+    let source = &manifest["targets"]["example"]["source"];
+    let navigation = delivery_navigation(&origin, row, source, "example", revision)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        navigation["sourceUrl"],
+        format!(
+            "https://github.com/{current}/blob/{}/{}",
+            s(&source["revision"]),
+            path_url(s(&source["path"]))
+        )
+    );
+    assert_eq!(
+        navigation["targetUrl"],
+        format!("https://github.com/{current}/blob/{revision}/lean/targets/example/Target.lean")
+    );
+    assert_eq!(row["source_url"], original["source_url"]);
+    assert_eq!(row["target_url"], original["target_url"]);
+    let strict = RepositoryOrigin::strict(origin.origin());
+    assert!(
+        delivery_navigation(&strict, row, source, "example", revision)
+            .unwrap()
+            .is_none()
+    );
+    let mut tampered = row.clone();
+    tampered["source_url"] = navigation["sourceUrl"].clone();
+    assert!(delivery_navigation(&origin, &tampered, source, "example", revision).is_err());
     let files = json!({"lean-toolchain":"1".repeat(64)});
     write(
         &temp.path().join("environment.json"),
