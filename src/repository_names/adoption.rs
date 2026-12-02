@@ -1,6 +1,17 @@
 //! Explicitly admit an engineering-only descendant of a frozen name plan.
 use super::*;
 
+// The four owner upgrades subsequently installed this same published file
+// from paper-template PR 27 (af45e0d2def7fccb7f1cf90d59f5bd0564cb09c1).
+fn published_file_check(path: &str, before: Option<&Value>, after: Option<&Value>) -> bool {
+    path == ".github/workflows/file-checks.yml"
+        && before.is_none()
+        && after
+            == Some(
+                &json!({"mode":"100644","type":"blob","sha":"4dae32113ea5cff3305da8e2b8c6ebf3250ab20b"}),
+            )
+}
+
 fn protected(path: &str) -> bool {
     matches!(
         path,
@@ -109,7 +120,9 @@ pub(super) fn compare(
         let after = current.get(path);
         if before != after {
             ensure(
-                !protected(path) && allowed.contains(path.as_str()),
+                !protected(path)
+                    && (allowed.contains(path.as_str())
+                        || published_file_check(path, before, after)),
                 format!("migration source or unclassified path changed: {path}"),
             )?;
             ensure(
@@ -126,6 +139,35 @@ pub(super) fn compare(
         .filter(|(path, _)| protected(path))
         .collect();
     Ok(json!({"protected_entries":protected_entries,"engineering_changes":delta}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newly_published_file_check_requires_exact_original_blob_and_mode() {
+        let path = ".github/workflows/file-checks.yml";
+        let published =
+            json!({"mode":"100644","type":"blob","sha":"4dae32113ea5cff3305da8e2b8c6ebf3250ab20b"});
+        assert!(published_file_check(path, None, Some(&published)));
+        let altered = json!({"mode":"100644","type":"blob","sha":"a".repeat(40)});
+        assert!(!published_file_check(path, None, Some(&altered)));
+        assert!(!published_file_check(
+            path,
+            Some(&altered),
+            Some(&published)
+        ));
+        assert!(!published_file_check(path, Some(&published), None));
+        assert!(!published_file_check(
+            ".github/workflows/other.yml",
+            None,
+            Some(&published)
+        ));
+        let mut executable = published.clone();
+        executable["mode"] = json!("100755");
+        assert!(!published_file_check(path, None, Some(&executable)));
+    }
 }
 
 pub(super) fn journal(plan: &Value, receipts: &Path) -> Result<Value> {
