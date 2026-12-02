@@ -107,8 +107,8 @@ raise 'native runtime must be prepared before the pinned renderer, with no conta
   material_build.include?('--env MATHESIS_LAYER_BIN --env MATHESIS_LAYER_NO_BUILD=1') &&
   material_build.include?('--env MATERIAL_TOOLCHAIN_IMAGE="$material_image"') &&
   material_build.include?('--mount "type=bind,src=$MATHESIS_LAYER_BIN,dst=$MATHESIS_LAYER_BIN,readonly"')
-raise 'unaccepted whole-paper paid admission must remain disabled' unless
-  production.fetch('whole_paper') == {'enabled' => false, 'new_admissions' => false, 'backend' => 'cma'}
+raise 'whole-paper recovery must keep new paid admission disabled' unless
+  production.fetch('whole_paper') == {'enabled' => true, 'new_admissions' => false, 'backend' => 'cma'}
 delivery_mint_index = publisher_steps.index { |step| step['id'] == 'lean4human_app' }
 delivery = publisher_steps.fetch(delivery_mint_index + 1)
 delivery_mint = publisher_steps.fetch(delivery_mint_index)

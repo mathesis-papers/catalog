@@ -434,10 +434,39 @@ MATHESIS_WHOLE_PAPER_REHEARSAL_RUN=/path/to/checkpoints/jobs/WHOLE_RUN_KEY.json 
 
 It requires a saved whole-paper handoff and original child checkpoints already at
 owner admission; it never generates discovery packets from single-target model
-outputs. In this implementation assignment no native build/test, fresh provider
-operation, pinned Lean/CI, protected maintenance, publication or production
-readback was executed. Those checks and a composed real full-source exercise
-remain caller-owned after the native slot is released.
+outputs. The test requires the retained parent to be at
+`awaiting_owner_admission`; use the ordinary `status` and per-child `observe`
+commands for a completed parent rather than changing its preserved phase to fit
+the fixture.
+
+The complete Hanna V2 source exercise reached `candidate_intake_complete` on
+2 December 2026. Its original rejected plan
+`3897742c7d22c6a5a85fd5e2c77e1165903f14e77dcc50587dbb4faf09bf04f9`
+retains the independent audit and a single preparation-revision link to
+`88f10ec20008cf94562f5eb17a3b1251c07099dc488576f5b7bcefb88034df7f`.
+That revised plan retained the complete 16,833-byte manuscript and its ten-entry
+inventory. Existing targets were reused, reported known results kept their source
+status, and the incompletely specified primorial-limit question remained
+`source_incomplete`.
+
+All three supported new targets completed per-target preparation, separate source
+audit, protected owner admission, pinned elaboration and public discovery:
+
+| Target | Protected owner admission | Saved catalog/API readback |
+| --- | --- | --- |
+| Logarithmic reconstruction | [Hanna PR #5](https://github.com/mathesis-papers/hanna-a381355/pull/5), registry `f650e24304f0b08dd350e4a18d90bcb72433ad66` | Snapshot 188 |
+| Prescribed diagonals | [Hanna PR #7](https://github.com/mathesis-papers/hanna-a381355/pull/7); subsequent registry `beb9d3c1005861d93b90cecf59fbe734124fe076` | Snapshot 193 |
+| Finite maximal parity runs | [Hanna PR #9](https://github.com/mathesis-papers/hanna-a381355/pull/9), registry `736c011dde454fc82da1354f517586791459f1e0` | Snapshot 196 |
+
+The final target's [original elaboration run](https://github.com/mathesis-papers/hanna-a381355/actions/runs/46808340510)
+and [permanent elaboration record](https://github.com/mathesis-papers/hanna-a381355/releases/tag/paper-elaboration-736c011dde454fc82da1354f517586791459f1e0)
+retain the actual pinned environment and target digests. The source operations'
+original outputs, rejection and correction links remain preserved, and cleanup
+is complete for the successful chain's producer and auditor operations. These
+are published targets awaiting proofs; their preparation and elaboration grant
+no proof credit. This exercise used the local Codex adapter. The ordinary
+production Ledger/CMA caller still needs its own runtime readback; local rehearsal
+records are not copied into that Ledger.
 
 The read-only real-source plan/CLI check uses the same native registry validator:
 
@@ -462,14 +491,19 @@ the next invocation discovers actual owner admission and pinned elaboration;
 the caller consumes its exact feed and public API readback before continuing
 the original parent. It introduces no additional feed writer or proof admission.
 
-This caller defaults to dry-run/disabled. `production.json` has both
-`whole_paper.enabled` and `whole_paper.new_admissions` false. The workflow also
+`production.json` enables whole-paper recovery with `whole_paper.enabled=true`
+and keeps `whole_paper.new_admissions=false`. The workflow also
 requires its existing non-dry-run/material-automation gates plus explicit
 `MATHESIS_WHOLE_PAPER_AUTOMATION=enabled` for its fresh scoped App/provider
 capabilities and `--apply`. Disabled/dry-run returns an explicit skip before
-credentials, Ledger, source acquisition or provider calls. New admission stays
-off until actual acceptance; when off, it also fences delayed new provider stages
-of retained parents. Saved paid intents remain on their original recovery path.
+credentials, Ledger, source acquisition or provider calls. With the workflow
+opt-in and `--apply`, recovery enumerates the original production jobs, preserves
+their handles and receipts, and observes existing completed work. New sources
+report `skipped_new_admissions_disabled`; delayed new paid stages of retained
+parents are also fenced. Saved paid intents remain on their original recovery
+path. The recovery setting alone neither enables the workflow nor admits a new
+paid source. Validate the ordinary caller's real Ledger/CMA recovery and public
+readback before separately enabling fresh admissions.
 
 Fresh source selection consumes the unchanged sealed publisher projection,
 eligible work/version, original authors/credit, complete archive inventory and
@@ -498,9 +532,11 @@ disable recovery of these saved operations.
 Scope is the owned default-branch hourly/manual publisher and its existing
 workflow-contract assertions. Shared checks, branch protection, runner defaults,
 upstream repositories, ordinary proof-only CI/receipts/eligible credit and
-protected owner maintenance are unchanged. This source handoff supplies controlled
-caller/Ledger/capability tests; it does not claim runtime acceptance or complete
-GoalArtifact satisfaction. Cross-store checkpoint graph adoption is not provided.
+protected owner maintenance are unchanged. Controlled caller/Ledger/capability
+tests and the Hanna source exercise cover their respective boundaries. The
+ordinary scheduled production caller's CMA execution and recovery remain a
+separate runtime acceptance. Cross-store checkpoint graph adoption is not
+provided.
 
 New intakes may name the exact admitted current repository when the immutable
 base includes `lean/repository-continuity.json`. That file supplies only a
