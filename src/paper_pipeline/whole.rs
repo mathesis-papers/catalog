@@ -373,7 +373,9 @@ fn advance_with_planner(
                 arr(&run["children"]).is_empty(),
                 "revise cannot retain advancing candidates",
             )?;
-            let repair = if plan.revision.is_some() {
+            let repair = if plan.can_revise_audit_after_mechanical() {
+                "The mechanical producer correction is complete. This real independent revise audit permits one explicit mathematical audit correction after cleanup; preserve the original source and complete evidence chain."
+            } else if plan.revision.is_some() {
                 "Read the retained revised preparation and independent audit. Its one explicit preparation revision is exhausted; no candidate advances or automatic author replay occurs. Repair the source/input explicitly."
             } else if plan.resources["schema"] == "mathesis.whole-paper-resources.v2" {
                 "Read the complete retained inventory/audit and omitted clauses. No candidate advances. After both original operations complete cleanup, paper-pipeline revise may select one explicit preparation correction without changing the manuscript; resume its returned new key explicitly. Original operations are never replayed."

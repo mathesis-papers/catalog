@@ -26,7 +26,7 @@ const SCHEMA_V2: &str = include_str!("../contracts/whole-paper-v2.schema.json");
 
 mod revision;
 pub use revision::PreparationRevision;
-pub(crate) use revision::{revise_plan, revise_rejected_proposal};
+pub(crate) use revision::{revise_after_mechanical, revise_plan, revise_rejected_proposal};
 
 /// Saved resources select semantics. Never infer a version from producer bytes
 /// or this executable's current defaults.

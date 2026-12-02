@@ -1416,19 +1416,8 @@ fn source_first_fixture() -> Plan {
     .unwrap()
 }
 
-#[test]
-fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_registry() {
-    let plan = source_first_fixture();
-    assert!(plan.registry.is_null());
-    assert!(plan.existing_targets.is_empty());
-    assert_eq!(
-        plan.source_preparation
-            .as_ref()
-            .unwrap()
-            .prior_formalization["coverage"],
-        "unknown"
-    );
-    let mut proposal = source::tests::proposal(&plan);
+fn source_first_proposal(plan: &Plan) -> source::Decomposition {
+    let mut proposal = source::tests::proposal(plan);
     for entry in &mut proposal.entries {
         entry.comparisons.clear();
         if entry.disposition == source::Disposition::ReuseExisting {
@@ -1445,6 +1434,22 @@ fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_re
             relationships,
         },
     )]));
+    proposal
+}
+
+#[test]
+fn source_first_discovery_enters_same_durable_candidate_lane_without_an_owner_registry() {
+    let plan = source_first_fixture();
+    assert!(plan.registry.is_null());
+    assert!(plan.existing_targets.is_empty());
+    assert_eq!(
+        plan.source_preparation
+            .as_ref()
+            .unwrap()
+            .prior_formalization["coverage"],
+        "unknown"
+    );
+    let proposal = source_first_proposal(&plan);
     let mut false_interface = proposal.clone();
     let candidate = false_interface
         .entries

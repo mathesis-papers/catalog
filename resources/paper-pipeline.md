@@ -16,6 +16,13 @@ wishpool_target_prop : Prop. Bind every variable inside that proposition. Give
 every definition, domain, quantifier, hypothesis and conclusion; do not reduce a
 universal statement to one example or add an impossible assumption. Include all
 zero, empty, equality and limiting cases. Use only the supplied pinned environment.
+A weak inequality alone does not establish that equality is attainable. Assert
+an attainable equality case only with a source-supported proof or exact example.
+For nonvacuity and existence, cite the actual supporting source passage in the
+same target's correspondence and review scope, in addition to its definitions.
+In source-first discovery, candidate gaps must be empty; retain uncertainty
+about prior formalization coverage in assessment and selection evidence, and
+preserve a genuine mathematical source gap as source_incomplete or uncertain.
 target.target_digest is SHA256 of the exact UTF-8 Lean bytes. If you cannot
 calculate a digest without tools, use the literal HOST_SHA256 in this field;
 the host fills only that mechanical digest BEFORE preserving the proposal and

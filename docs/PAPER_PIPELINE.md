@@ -639,7 +639,14 @@ when the exact producer request, output, terminal receipt, cleanup and original
 validation rejection remain available. The revision carries the original raw
 bytes and rejection, with no audit fields. The original preparation stays
 fenced by the selected-child link. Only an explicit resume of that child starts
-the new producer and its subsequent independent auditor. A second preparation
-revision is unavailable. Prior formalization coverage uncertainty belongs in the
+the new producer and its subsequent independent auditor. If that first genuine
+independent audit requests changes, one explicit mathematical audit correction
+is available for a source-first mechanical-correction child. It binds the full
+parent chain, original producer and auditor bytes, operation digests and actual
+audit findings. Source-first therefore permits at most one mechanical correction
+and one mathematical audit correction. An audit-only correction retains its
+single-revision rule. Prior formalization coverage uncertainty belongs in the
 assessment and selection evidence, while missing mathematical source support
-requires the existing `source_incomplete` disposition.
+requires the existing `source_incomplete` disposition. Equality attainability
+requires source-supported proof or an exact example, and existence or nonvacuity
+claims need the actual supporting passage within their entry.
