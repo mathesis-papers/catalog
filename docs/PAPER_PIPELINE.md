@@ -631,3 +631,15 @@ environment containing the normal Codex CLI configuration and pinned harness
 path. The source-acquisition GitHub credential is only needed in the first
 invocation. This allows local generation and source review without passing the
 source reader or publication credentials into the model process.
+
+A source-first whole-paper producer may complete and preserve its output while
+native validation rejects the packet before an independent audit starts. This
+allows one explicit preparation revision through the existing `revise` command
+when the exact producer request, output, terminal receipt, cleanup and original
+validation rejection remain available. The revision carries the original raw
+bytes and rejection, with no audit fields. The original preparation stays
+fenced by the selected-child link. Only an explicit resume of that child starts
+the new producer and its subsequent independent auditor. A second preparation
+revision is unavailable. Prior formalization coverage uncertainty belongs in the
+assessment and selection evidence, while missing mathematical source support
+requires the existing `source_incomplete` disposition.

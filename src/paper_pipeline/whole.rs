@@ -274,6 +274,12 @@ fn advance_with_planner(
     mut planner: impl FnMut(&Intake) -> Result<Value>,
 ) -> Result<Outcome> {
     revision::gate(run, store)?;
+    if run["preparation_revision"].is_object()
+        && run["plan"]["source_preparation"].is_object()
+        && run["phase"] == "needs_repair"
+    {
+        return outcome(run);
+    }
     let plan = saved_plan(run)?;
     let result = (|| -> Result<()> {
         if run["execution_backend"].is_null() {

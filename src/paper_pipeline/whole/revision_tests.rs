@@ -486,3 +486,91 @@ fn ordinary_reconciliation_retains_an_unactivated_revision_without_provider_call
     assert!(s(&waiting["gap"]).contains("explicit paper-pipeline resume"));
     assert_eq!(objects.lock().unwrap().files(), before);
 }
+
+#[test]
+fn source_first_mechanical_rejection_has_one_explicit_revision_without_fake_audit() {
+    let temp = tempfile::tempdir().unwrap();
+    let plan = source_first_fixture();
+    let proposal = b"{}".to_vec();
+    let mut provider = Replay::new(&plan, proposal.clone(), b"{}".to_vec());
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut parent = start(plan.clone()).unwrap();
+    assert_eq!(
+        advance_with_planner(
+            &mut parent,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(provider.creates.len(), 1);
+    let key = source::operation_key(&plan, Stage::Proposal);
+    let op = store.get(&key).unwrap().unwrap();
+    let path = output_path(&op, "whole-paper-proposal");
+    assert!(store
+        .get(&source::operation_key(&plan, Stage::Audit))
+        .unwrap()
+        .is_none());
+    let mut incomplete = op.clone();
+    incomplete["cleanup_complete"] = json!(false);
+    store.save(&incomplete).unwrap();
+    assert!(revise(&parent, &mut store).is_err());
+    store.save(&op).unwrap();
+    let mut child = revise(&parent, &mut store).unwrap();
+    let saved_parent = store.get(&plan.key).unwrap().unwrap();
+    assert_eq!(revise(&saved_parent, &mut store).unwrap(), child);
+    assert_eq!(provider.creates.len(), 1);
+    assert!(child["plan"]["revision"]["audit_original_utf8"].is_null());
+    assert_eq!(
+        child["plan"]["revision"]["mechanical_rejection"]["output_sha256"],
+        sha(&proposal)
+    );
+    assert!(advance_with_planner(
+        &mut child,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!()
+    )
+    .is_err());
+    let mut original_resume = saved_parent.clone();
+    assert_eq!(
+        advance_with_planner(
+            &mut original_resume,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(original_resume, saved_parent);
+    activate_revision(&mut child, &mut store).unwrap();
+    let revised = saved_plan(&child).unwrap();
+    provider.outputs.insert(
+        source::operation_key(&revised, Stage::Proposal),
+        b"{}".to_vec(),
+    );
+    assert_eq!(
+        advance_with_planner(
+            &mut child,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!()
+        )
+        .unwrap()
+        .state,
+        Phase::NeedsRepair
+    );
+    assert_eq!(provider.creates.len(), 2);
+    assert!(revise(&child, &mut store).is_err());
+    assert_eq!(store.get(&key).unwrap().unwrap(), op);
+    assert_eq!(store.bytes(&path).unwrap().unwrap(), proposal);
+}
