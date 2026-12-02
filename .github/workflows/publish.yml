@@ -161,6 +161,33 @@ jobs:
         run: |
           scripts/catalog-control verify-factory --stage "$RUNNER_TEMP/mathesis-publisher" \
             --report "$RUNNER_TEMP/mathesis-publisher-live.json" --attempts 10
+      - name: Mint state-only App token for Lean4Human delivery
+        if: ${{ !cancelled() && steps.projection.outcome == 'success' && steps.public_readback.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_LEAN4HUMAN_AUTOMATION == 'enabled' }}
+        id: lean4human_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          owner: mathesis-papers
+          repositories: production-state
+          permission-contents: write
+      - name: Reconcile exact-source Lean4Human deliveries
+        if: ${{ !cancelled() && steps.projection.outcome == 'success' && steps.public_readback.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_LEAN4HUMAN_AUTOMATION == 'enabled' }}
+        id: lean4human_delivery
+        continue-on-error: true
+        env:
+          PUBLISHER_TOKEN: ${{ steps.lean4human_app.outputs.token }}
+          MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
+          MATHESIS_PAPER_SOURCE_APP_ID: ${{ vars.MATHESIS_APP_ID }}
+          MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
+          MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          MATHESIS_LEAN4HUMAN_NYXID_TOKEN: ${{ secrets.MATHESIS_LEAN4HUMAN_NYXID_TOKEN }}
+          L4H_SERVICE_ID: ${{ vars.MATHESIS_LEAN4HUMAN_SERVICE_ID }}
+          L4H_CONNECTION_ID: ${{ vars.MATHESIS_LEAN4HUMAN_CONNECTION_ID }}
+        run: |
+          scripts/catalog-control lean4human-delivery reconcile --apply \
+            --factory-stage "$RUNNER_TEMP/mathesis-publisher" \
+            --service-id "$L4H_SERVICE_ID" --connection-id "$L4H_CONNECTION_ID"
       # Source-bound request preparation advances before unrelated media work.
       # It shares the existing durable ledger and author-process capacity.
       # Whole-paper consumer only: no shared checks, runner or upstream change.
@@ -361,3 +388,6 @@ jobs:
         run: |
           echo '::error::Paper projection failed. Only original material jobs were eligible for independent recovery; inspect the original failure and preserved receipts.'
           exit 1
+      - name: Report a Lean4Human delivery failure after independent publication work
+        if: ${{ !cancelled() && steps.lean4human_delivery.outcome == 'failure' }}
+        run: exit 1
