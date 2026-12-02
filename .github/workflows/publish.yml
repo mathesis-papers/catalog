@@ -278,6 +278,12 @@ jobs:
           # Chrome for mandatory playback QA; browser version is retained in its receipt.
           test -x /opt/google/chrome/chrome
           material_image=$(jq -er .toolchain_image production.json)
+          scripts/catalog-control hosted-materials prepare-runtime \
+            --workspace "$RUNNER_TEMP/mathesis-materials" --run "$MATERIAL_RUN" \
+            > "$RUNNER_TEMP/mathesis-material-native-runtime.json"
+          export MATHESIS_LAYER_BIN MATHESIS_LAYER_CONTROL
+          MATHESIS_LAYER_BIN=$(jq -er .binary "$RUNNER_TEMP/mathesis-material-native-runtime.json")
+          MATHESIS_LAYER_CONTROL=$(jq -er .control "$RUNNER_TEMP/mathesis-material-native-runtime.json")
           docker run --rm --init --ipc=host \
             --mount "type=bind,src=$GITHUB_WORKSPACE/publisher,dst=$GITHUB_WORKSPACE/publisher,readonly" \
             --mount "type=bind,src=/opt/google/chrome,dst=/opt/mathesis-qa-chrome,readonly" \
@@ -289,6 +295,9 @@ jobs:
             --env MATERIAL_WORKSPACE="$RUNNER_TEMP/mathesis-materials" \
             --env MATERIAL_CONTROLS="$GITHUB_WORKSPACE/publisher" \
             --env MATHESIS_LAYER_CONTROL \
+            --env MATHESIS_LAYER_BIN --env MATHESIS_LAYER_NO_BUILD=1 \
+            --env MATERIAL_TOOLCHAIN_IMAGE="$material_image" \
+            --mount "type=bind,src=$MATHESIS_LAYER_BIN,dst=$MATHESIS_LAYER_BIN,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/mathesis-publisher/template,dst=$RUNNER_TEMP/mathesis-publisher/template,readonly" \
             --env MATHESIS_CATALOG_CONTROL_BINARY="$GITHUB_WORKSPACE/publisher/target/release/mathesis-catalog-control" \
             "$material_image" bash -euo pipefail -c '

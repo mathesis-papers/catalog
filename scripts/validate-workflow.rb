@@ -101,6 +101,12 @@ raise 'whole dry-run must have no provider/write/source secret capability' unles
   whole['run'].include?('scripts/catalog-control paper-pipeline reconcile') &&
   whole['run'].include?('if [ "$WHOLE_EFFECTS" = true ]; then') && whole['run'].include?('mode+=(--apply)')
 production = JSON.parse(File.read('production.json'))
+material_build = publisher_steps.find { |step| step['id'] == 'material_build' }.fetch('run')
+raise 'native runtime must be prepared before the pinned renderer, with no container bootstrap' unless
+  material_build.index('hosted-materials prepare-runtime') < material_build.index('docker run') &&
+  material_build.include?('--env MATHESIS_LAYER_BIN --env MATHESIS_LAYER_NO_BUILD=1') &&
+  material_build.include?('--env MATERIAL_TOOLCHAIN_IMAGE="$material_image"') &&
+  material_build.include?('--mount "type=bind,src=$MATHESIS_LAYER_BIN,dst=$MATHESIS_LAYER_BIN,readonly"')
 raise 'unaccepted whole-paper paid admission must remain disabled' unless
   production.fetch('whole_paper') == {'enabled' => false, 'new_admissions' => false, 'backend' => 'cma'}
 fresh_callers = {

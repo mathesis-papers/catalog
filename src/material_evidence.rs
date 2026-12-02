@@ -64,6 +64,8 @@ pub fn capture(root: &Path, run: &Path, state: Option<&Value>, checked: bool) ->
     let mut complete = true;
     for name in REPORTS.into_iter().chain([
         "source-template-adaptation.json",
+        "native-runtime.json",
+        "native-runtime-check.json",
         "qa/visual-review.json",
         "operator-checks.log",
     ]) {
