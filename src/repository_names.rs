@@ -264,6 +264,62 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     Ok(row)
 }
 
+// A late archive citation is a version-bound sidecar. Read its actual authority
+// without rewriting the original snapshot, manuscript or review identities.
+fn candidate_with_citation(
+    api: &mut dyn Api,
+    fetch: &dyn Fetch,
+    work: &Value,
+    old: &str,
+    base: &str,
+) -> Result<Value> {
+    if !work["doi"].is_null() || base.is_empty() {
+        return candidate(api, fetch, work, old);
+    }
+    let base = url::Url::parse(base)
+        .map_err(|_| Error::Invalid("invalid public citation origin".into()))?;
+    ensure(
+        base.scheme() == "https"
+            && base.username().is_empty()
+            && base.password().is_none()
+            && base.path() == "/"
+            && base.query().is_none()
+            && base.fragment().is_none(),
+        "invalid public citation origin",
+    )?;
+    let url = format!(
+        "{}/api/v1/collected-papers/{}",
+        base.origin().ascii_serialization(),
+        urlpart(s(&work["work"]))
+    );
+    let bytes = fetch.fetch(&url, 2 * 1024 * 1024)?;
+    let current: Value = serde_json::from_slice(&bytes)?;
+    ensure(
+        current["id"] == work["work"]
+            && same_version(&current["revision"], &work["current_version"])
+            && current["license"] == work["license"],
+        "late citation belongs to a changed source identity/version/license",
+    )?;
+    for kind in ["pdf", "source"] {
+        ensure(
+            current[kind]["sha256"] == work[kind]["sha256"]
+                && current[kind]["bytes"] == work[kind]["bytes"],
+            "late citation belongs to different frozen manuscript bytes",
+        )?;
+    }
+    let Some(doi) = current["archive"]["doi"].as_str() else {
+        return candidate(api, fetch, work, old);
+    };
+    let mut cited = work.clone();
+    cited["doi"] = json!(doi);
+    if cited["concept_doi"].is_null() {
+        cited["concept_doi"] = current["archive"]["concept_doi"].clone();
+    }
+    let mut row = candidate(api, fetch, &cited, old)?;
+    row["citation_observation"] = json!({"url":url,"sha256":sha(&bytes),"response":String::from_utf8(bytes).map_err(|_|Error::Invalid("public citation response is not UTF-8".into()))?});
+    Ok(row)
+}
+
 pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch) -> Result<Value> {
     prepare_inner(root, output, api, fetch, false)
 }
@@ -320,9 +376,10 @@ fn prepare_inner(
         {
             continue;
         }
-        let mut row = candidate(api, fetch, work, old).unwrap_or_else(
-            |error| json!({"status":"blocked","old":old,"reason":error.to_string()}),
-        );
+        let mut row = candidate_with_citation(api, fetch, work, old, s(&publisher["api_base"]))
+            .unwrap_or_else(
+                |error| json!({"status":"blocked","old":old,"reason":error.to_string()}),
+            );
         if !previous.is_null() {
             let mut history = arr(&previous["previous_discoveries"]).to_vec();
             let mut old = previous;

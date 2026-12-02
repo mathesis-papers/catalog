@@ -37,6 +37,11 @@ edition's `paper.json`, PDF and original source archive when the root is older
 or has legacy incomplete descriptors. It pins both the untouched root metadata
 and selected edition metadata, and rechecks their bytes before renaming. A
 missing edition, changed frozen file or mismatched version remains blocked.
+For a snapshot whose DOI is still null, preparation can read a later authoritative
+Mathesis archive sidecar at the configured public origin. It requires the same
+work, source version, licence and PDF/source hashes and lengths, preserves the
+exact public response, then independently verifies the existing Zenodo deposit
+through the ordinary verifier. The frozen snapshot and manuscript are untouched.
 
 Empty enrolled Lean registries still have immutable semantic origins. They
 require the existing compatible checker and protected owner PR admitting

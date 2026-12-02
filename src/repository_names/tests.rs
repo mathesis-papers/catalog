@@ -431,3 +431,38 @@ fn a_versioned_descriptor_cannot_hide_a_conflicting_root_doi() {
         assert_eq!(git.writes, 0);
     }
 }
+
+#[test]
+fn actual_late_citation_requires_the_same_source_and_preserves_the_snapshot() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, mut fetch, mut work) = fixture(temp.path());
+    work["doi"] = Value::Null;
+    work["concept_doi"] = Value::Null;
+    let original = work.clone();
+    let url = "https://venue.example/api/v1/collected-papers/example";
+    let current = json!({"id":"example","revision":"1","license":work["license"],"pdf":work["pdf"],"source":work["source"],
+        "archive":{"doi":"10.5281/zenodo.102","concept_doi":"10.5281/zenodo.100"}});
+    fetch.0.insert(url.into(), packed(&current));
+    let row =
+        candidate_with_citation(&mut git, &fetch, &work, OLD, "https://venue.example/").unwrap();
+    assert_eq!(row["status"], "ready");
+    assert_eq!(row["work"]["doi"], "10.5281/zenodo.102");
+    assert_eq!(work, original);
+    assert_eq!(row["citation_observation"]["sha256"], sha(&fetch.0[url]));
+    for field in ["revision", "source", "license"] {
+        let mut changed = current.clone();
+        match field {
+            "revision" => changed[field] = json!(2),
+            "source" => changed[field]["sha256"] = json!("0".repeat(64)),
+            "license" => changed[field] = json!("different"),
+            _ => unreachable!(),
+        }
+        fetch.0.insert(url.into(), packed(&changed));
+        assert!(
+            candidate_with_citation(&mut git, &fetch, &work, OLD, "https://venue.example/")
+                .is_err(),
+            "{field}"
+        );
+    }
+    assert_eq!(git.writes, 0);
+}
