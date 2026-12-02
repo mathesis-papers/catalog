@@ -166,6 +166,12 @@ fn advance_original(
     controls: &Controls<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
+    if run["kind"] == KIND {
+        revision::gate(run, ledger)?;
+        if run["preparation_revision"].is_object() {
+            return Ok(());
+        }
+    }
     if run["kind"] == whole::KIND
         && run["plan"]["revision"].is_object()
         && run["revision_activated"] != true
@@ -182,10 +188,8 @@ fn advance_original(
                 | "requires_source_revision"
         );
     let terminal_whole = run["kind"] == whole::KIND
-        && matches!(
-            s(&run["phase"]),
-            "candidate_intake_complete" | "requires_source_revision"
-        );
+        && (run["phase"] == "candidate_intake_complete"
+            || (run["phase"] == "requires_source_revision" && run["active_child"].is_null()));
     if prepared_child || terminal_whole {
         // These shortcuts still own saved paid operations. Retry their exact
         // original cleanup even with fresh admissions off, without constructing
