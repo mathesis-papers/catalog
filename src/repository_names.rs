@@ -15,6 +15,8 @@ const REGISTRY: &str = "lean/targets.json";
 const CONTINUITY: &str = "lean/repository-continuity.json";
 const HUB: &str = "mathesis-papers.github.io";
 const CAP: usize = 128 * 1024 * 1024;
+mod adoption;
+pub use adoption::adopt_source;
 
 fn metadata(api: &mut dyn Api, name: &str) -> Result<Value> {
     let info = api
@@ -235,7 +237,7 @@ fn original_pdf(
         let path = path.split('/').map(urlpart).collect::<Vec<_>>().join("/");
         format!(
             "https://raw.githubusercontent.com/{ORG}/{old}/{}/{path}",
-            state.parent
+            s(&row["revision"])
         )
     };
     Ok(json!({"path":path,"bytes":bytes,"sha256":hash,"git_blob_sha":blob,"url":url}))
@@ -727,6 +729,9 @@ fn apply_checked(
         row["status"] == "ready",
         "paper is not admitted for this migration",
     )?;
+    let mut journal = adoption::journal(plan, receipts)?;
+    let admitted = &journal["source_adoptions"][work];
+    let (revision, tree) = adoption::pin(row, admitted)?;
     let (name, evidence) = verified_name(&row["work"], fetch)?;
     ensure(
         name == row["new"] && evidence == row["naming_evidence"],
@@ -750,9 +755,40 @@ fn apply_checked(
     ensure(info["id"] == id, "provider repository ID changed")?;
     let state = api.state(current)?;
     ensure(
-        state.parent == row["revision"] && state.tree == row["tree"],
+        state.parent == revision && state.tree == tree,
         "paper advanced; prepare a fresh migration without reusing the old provider operation",
     )?;
+    adoption::recheck(api, current, row, admitted)?;
+    let previous = &journal["rows"][work];
+    if !previous.is_null() {
+        ensure(
+            (previous["state"] == "intent" || previous["state"] == "renamed")
+                && previous["repository_id"] == id
+                && previous["old"] == old
+                && previous["new"] == new
+                && (previous["revision"] == revision || previous == &admitted["prior_intent"]),
+            "existing migration intent or observation differs",
+        )?;
+    }
+    if !admitted["prior_intent"].is_null() {
+        ensure(
+            current == new
+                && (previous == &admitted["prior_intent"] || previous["state"] == "renamed"),
+            "recovered intent must already be at the admitted destination",
+        )?;
+    }
+    if previous["state"] == "renamed" {
+        ensure(
+            current == new
+                && previous["repository_id"] == id
+                && previous["old"] == old
+                && previous["new"] == new
+                && previous["revision"] == revision
+                && previous["tree"] == tree,
+            "rename observation differs from admitted identity",
+        )?;
+        return Ok(previous.clone());
+    }
     let root_bytes = checked_blob(api, current, &state, "paper.json")?;
     ensure(
         sha(&root_bytes) == row["paper_sha256"],
@@ -833,16 +869,6 @@ fn apply_checked(
         )?;
     }
     hub.blob(&format!("{old}/paper.pdf"), s(&original["git_blob_sha"]))?;
-    let mut journal = if receipts.is_file() {
-        read(receipts)?
-    } else {
-        json!({"schema":"mathesis.repository-name-receipts.v1","plan_digest":digest(&plan),"rows":{}})
-    };
-    ensure(
-        journal["schema"] == "mathesis.repository-name-receipts.v1"
-            && journal["plan_digest"] == digest(&plan),
-        "receipt journal belongs to a different frozen migration",
-    )?;
     if current == old {
         ensure(journal["rows"][work]["state"] != "renamed", "repository returned to the original name after a completed migration; preserve its original receipt")?;
         ensure(api.repo(new, true)?.is_none(), "rename destination exists")?;
@@ -975,7 +1001,8 @@ pub fn verify_alias_pdf(work: &str, plan: &Value, fetch: &dyn Fetch) -> Result<(
 pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) -> Result<Value> {
     let plan = plan(path)?;
     no_live_publisher(api)?;
-    let journal = read(receipts)?;
+    ensure(receipts.is_file(), "migration receipts missing")?;
+    let journal = adoption::journal(&plan, receipts)?;
     ensure(
         journal["schema"] == "mathesis.repository-name-receipts.v1"
             && journal["plan_digest"] == digest(&plan),
@@ -987,13 +1014,15 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
         if row["status"] != "ready" {
             continue;
         }
+        let admitted = &journal["source_adoptions"][work];
+        let (revision, tree) = adoption::pin(row, admitted)?;
         ensure(
             journal["rows"][work]["state"] == "renamed"
                 && journal["rows"][work]["repository_id"] == row["repository_id"]
                 && journal["rows"][work]["old"] == row["old"]
                 && journal["rows"][work]["new"] == row["new"]
-                && journal["rows"][work]["revision"] == row["revision"]
-                && journal["rows"][work]["tree"] == row["tree"],
+                && journal["rows"][work]["revision"] == revision
+                && journal["rows"][work]["tree"] == tree,
             "complete every admitted rename before updating publisher controls",
         )?;
         full_sha(s(&journal["rows"][work]["compatibility_revision"]))?;
@@ -1007,12 +1036,15 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
             )?
             .unwrap();
         ensure(
-            info["id"] == row["repository_id"]
-                && state["name"] == "main"
-                && state["commit"]["sha"] == row["revision"]
-                && state["commit"]["commit"]["tree"]["sha"] == row["tree"],
+            info["id"] == row["repository_id"] && state["name"] == "main",
             "current repository differs from the original rename receipt",
         )?;
+        adoption::recheck(api, s(&row["new"]), row, admitted)?;
+        let head = s(&state["commit"]["sha"]);
+        let head_tree = s(&state["commit"]["commit"]["tree"]["sha"]);
+        if head != revision || head_tree != tree {
+            adoption::compare(api, s(&row["new"]), revision, tree, head, head_tree)?;
+        }
         ensure(
             mapping[work] == row["old"] || mapping[work] == row["new"],
             "durable repository mapping changed independently",
@@ -1039,8 +1071,8 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
             "work":work,"version":row["work"]["current_version"],
             "original_repository":format!("{ORG}/{}",s(&row["old"])),
             "current_repository":format!("{ORG}/{}",s(&row["new"])),
-            "provider_repository_id":row["repository_id"],"original_revision":row["revision"],
-            "original_tree":row["tree"],"original_paper_sha256":row["paper_sha256"],
+            "provider_repository_id":row["repository_id"],"original_revision":revision,
+            "original_tree":tree,"original_paper_sha256":row["paper_sha256"],
             "pdf":{"sha256":row["work"]["pdf"]["sha256"],"bytes":row["work"]["pdf"]["bytes"]},
             "source":{"sha256":row["work"]["source"]["sha256"],"bytes":row["work"]["source"]["bytes"]},
             "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work],
