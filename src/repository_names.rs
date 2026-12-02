@@ -127,6 +127,7 @@ fn frozen_files(
     state: &crate::github::State,
     paper: &Value,
     work: &Value,
+    prefix: &str,
 ) -> Result<()> {
     for kind in ["pdf", "source"] {
         let info = &paper["files"][kind];
@@ -138,8 +139,9 @@ fn frozen_files(
             } else {
                 "source.archive"
             });
-        safe_path(path)?;
-        let bytes = checked_blob(api, name, state, path)?;
+        let path = format!("{prefix}{path}");
+        safe_path(&path)?;
+        let bytes = checked_blob(api, name, state, &path)?;
         ensure(
             sha(&bytes) == work[kind]["sha256"] && bytes.len() == work[kind]["bytes"],
             format!("repository frozen {kind} bytes differ from the verified archive"),
@@ -165,12 +167,42 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     full_sha(&state.parent)?;
     let paper_bytes = checked_blob(api, old, &state, "paper.json")?;
     let paper: Value = serde_json::from_slice(&paper_bytes)?;
-    paper_matches(&paper, work)?;
-    frozen_files(api, old, &state, &paper, work)?;
+    ensure(
+        paper["work"]["work"] == work["work"],
+        "original repository work differs",
+    )?;
+    ensure(
+        !paper["work"]["current_version"]
+            .as_u64()
+            .is_some_and(|version| version > work["current_version"].as_u64().unwrap_or(0)),
+        "repository already contains a newer root edition; refresh the catalog first",
+    )?;
+    let edition_path = if paper["work"]["current_version"] != work["current_version"]
+        || ["pdf", "source"]
+            .into_iter()
+            .any(|kind| paper["work"][kind]["sha256"].is_null())
+    {
+        format!(
+            "versions/v{}/publication/paper.json",
+            work["current_version"]
+        )
+    } else {
+        "paper.json".into()
+    };
+    let edition_bytes = if edition_path == "paper.json" {
+        paper_bytes.clone()
+    } else {
+        checked_blob(api, old, &state, &edition_path)?
+    };
+    let edition: Value = serde_json::from_slice(&edition_bytes)?;
+    let prefix = edition_path.strip_suffix("paper.json").unwrap();
+    paper_matches(&edition, work)?;
+    frozen_files(api, old, &state, &edition, work, prefix)?;
     let mut row = json!({"status":"ready","work":work,"old":old,"new":new,
         "repository_id":info["id"],"revision":state.parent,"tree":state.tree,
         "paper_sha256":sha(&paper_bytes),"original_title":paper["work"]["title"],
-        "catalog_title":work["title"],"naming_evidence":evidence});
+        "catalog_title":work["title"],"edition_paper_path":edition_path,
+        "edition_paper_sha256":sha(&edition_bytes),"naming_evidence":evidence});
     if state.entries.contains_key(REGISTRY) {
         // Empty enrolled registries have the same immutable-origin contract.
         // Only the owning native adapter can authenticate an admitted rename.
@@ -426,14 +458,44 @@ pub fn apply(
     let paper = checked_blob(api, current, &state, "paper.json")?;
     ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
     let paper: Value = serde_json::from_slice(&paper)?;
-    paper_matches(&paper, &row["work"])?;
+    ensure(
+        paper["work"]["work"] == row["work"]["work"],
+        "original repository work differs",
+    )?;
     let original_title = row.get("original_title").unwrap_or(&row["work"]["title"]);
     ensure(
         paper["work"]["title"] == *original_title
             && (row["catalog_title"].is_null() || row["catalog_title"] == row["work"]["title"]),
         "original or verified catalog title differs from the frozen name plan",
     )?;
-    frozen_files(api, current, &state, &paper, &row["work"])?;
+    let edition_path = row["edition_paper_path"].as_str().unwrap_or("paper.json");
+    ensure(
+        edition_path == "paper.json"
+            || edition_path
+                == format!(
+                    "versions/v{}/publication/paper.json",
+                    row["work"]["current_version"]
+                ),
+        "edition descriptor is outside the exact current publication",
+    )?;
+    let edition_bytes = checked_blob(api, current, &state, edition_path)?;
+    let expected_edition_sha = row
+        .get("edition_paper_sha256")
+        .unwrap_or(&row["paper_sha256"]);
+    ensure(
+        sha(&edition_bytes) == *expected_edition_sha,
+        "frozen publication descriptor differs",
+    )?;
+    let edition: Value = serde_json::from_slice(&edition_bytes)?;
+    paper_matches(&edition, &row["work"])?;
+    frozen_files(
+        api,
+        current,
+        &state,
+        &edition,
+        &row["work"],
+        edition_path.strip_suffix("paper.json").unwrap(),
+    )?;
     if state.entries.contains_key(REGISTRY) {
         let registry_bytes = checked_blob(api, current, &state, REGISTRY)?;
         let bytes = checked_blob(api, current, &state, CONTINUITY)?;

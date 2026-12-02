@@ -350,3 +350,40 @@ fn changed_repository_archive_is_rejected_and_explicit_retry_preserves_original_
     );
     assert_eq!(git.writes, 0);
 }
+
+#[test]
+fn exact_later_publication_can_name_a_repo_while_preserving_its_older_root() {
+    let temp = tempfile::tempdir().unwrap();
+    let (mut git, mut fetch, mut work) = fixture(temp.path());
+    let original_root = git.files["paper.json"].clone();
+    work["current_version"] = json!(2);
+    write(
+        &temp.path().join("works.json"),
+        &json!({"works":[work.clone()]}),
+    )
+    .unwrap();
+    let url = "https://zenodo.org/api/records/102";
+    let mut deposit: Value = serde_json::from_slice(&fetch.0[url]).unwrap();
+    deposit["metadata"]["version"] = json!("2");
+    fetch.0.insert(url.into(), packed(&deposit));
+    git.files.insert(
+        "versions/v2/publication/paper.json".into(),
+        packed(&json!({"work":work})),
+    );
+    git.files.insert(
+        "versions/v2/publication/paper.pdf".into(),
+        b"frozen PDF".to_vec(),
+    );
+    git.files.insert(
+        "versions/v2/publication/source.archive".into(),
+        b"frozen TeX".to_vec(),
+    );
+    let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    assert_eq!(
+        read(&path).unwrap()["rows"]["example"]["edition_paper_path"],
+        "versions/v2/publication/paper.json"
+    );
+    apply(&path, &journal, "example", &mut git, &fetch).unwrap();
+    assert_eq!(git.files["paper.json"], original_root);
+    assert_eq!(git.writes, 1);
+}

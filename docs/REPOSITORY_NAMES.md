@@ -31,6 +31,12 @@ An earlier bibliographic title may likewise differ from the current exact-versio
 Zenodo title. The plan preserves both titles and the original metadata hash;
 work identity, version, authors, licence and both actual frozen files must still
 agree. The name uses the independently verified current deposit title.
+Some book repositories preserve an older root manuscript and store later exact
+editions under `versions/vN/publication/`. The migration reads that exact current
+edition's `paper.json`, PDF and original source archive when the root is older
+or has legacy incomplete descriptors. It pins both the untouched root metadata
+and selected edition metadata, and rechecks their bytes before renaming. A
+missing edition, changed frozen file or mismatched version remains blocked.
 
 Empty enrolled Lean registries still have immutable semantic origins. They
 require the existing compatible checker and protected owner PR admitting
