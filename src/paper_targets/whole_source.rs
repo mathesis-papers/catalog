@@ -236,12 +236,20 @@ impl PublishedSources {
         let mut sources = BTreeMap::new();
         for (name, bytes) in &package.members {
             let relative = edition_relative(name, version)?;
-            let paths = [
+            let mut paths = vec![
                 crate::source_members::published_path(name, version)?,
                 format!("versions/v{version}/manuscript/{relative}"),
                 format!("manuscript/{relative}"),
                 name.clone(),
             ];
+            if package.format == "tex" {
+                let legacy = crate::source_members::LEGACY_TEX_MEMBER;
+                paths.extend([
+                    crate::source_members::published_path(legacy, version)?,
+                    format!("manuscript/{legacy}"),
+                    legacy.into(),
+                ]);
+            }
             let path = paths.into_iter().find(|path| whole_paper::blob(&checkout, head, path, whole_paper::SOURCE_LIMIT).is_ok_and(|actual| &actual == bytes)).ok_or_else(|| Error::Dependency(format!("complete published archive member {name} lacks an exact immutable Git manuscript binding")))?;
             ensure(
                 sources.insert(path.clone(), bytes.clone()).is_none(),
@@ -633,8 +641,13 @@ pub(crate) fn reserved_by(planned: &Value, original: &Value) -> Result<bool> {
         && originals.iter().all(|member| {
             edition_relative(s(&member["path"]), version).is_ok_and(|relative| {
                 members.iter().any(|(name, known)| {
-                    edition_relative(name, version).is_ok_and(|path| path == relative)
-                        && member["sha256"] == known["sha256"]
+                    edition_relative(name, version).is_ok_and(|path| {
+                        crate::source_members::same_member_name(
+                            s(&context["archive_format"]),
+                            path,
+                            relative,
+                        )
+                    }) && member["sha256"] == known["sha256"]
                 })
             })
         }))
@@ -742,8 +755,13 @@ impl Sources for PublishedSources {
                     let relative = edition_relative(s(&member["path"]), version);
                     !relative.is_ok_and(|relative| {
                         package.members.iter().any(|(name, bytes)| {
-                            edition_relative(name, version).is_ok_and(|path| path == relative)
-                                && member["sha256"] == sha(bytes)
+                            edition_relative(name, version).is_ok_and(|path| {
+                                crate::source_members::same_member_name(
+                                    package.format,
+                                    path,
+                                    relative,
+                                )
+                            }) && member["sha256"] == sha(bytes)
                         })
                     })
                 })

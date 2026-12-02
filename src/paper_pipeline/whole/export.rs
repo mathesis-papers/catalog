@@ -77,14 +77,27 @@ pub fn export(
             && work["source"]["bytes"] == archive.len(),
         "published archive binding differs",
     )?;
-    let package = crate::source_members::parse(&archive)?;
+    let legacy_tex_name = plan.source_preparation.as_ref().map_or_else(
+        || {
+            plan.sources.iter().any(|source| {
+                crate::source_members::relative(&source.member.path, version)
+                    .is_ok_and(|path| path == crate::source_members::LEGACY_TEX_MEMBER)
+            })
+        },
+        |context| {
+            context
+                .archive_members
+                .contains_key(crate::source_members::LEGACY_TEX_MEMBER)
+        },
+    );
+    let package = crate::source_members::parse_saved(&archive, legacy_tex_name)?;
     let mut members = BTreeMap::new();
     let mut audited = BTreeSet::new();
     for (name, bytes) in package.members {
         let relative = crate::source_members::relative(&name, version)?;
         let source = plan.sources.iter().find(|source| {
             crate::source_members::relative(&source.member.path, version)
-                .is_ok_and(|p| p == relative)
+                .is_ok_and(|p| crate::source_members::same_member_name(package.format, p, relative))
         });
         let (path, revision) = if let Some(source) = source {
             ensure(

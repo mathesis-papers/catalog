@@ -18,6 +18,8 @@ pub const ARCHIVE_LIMIT: usize = 32 * 1024 * 1024;
 const MEMBERS: usize = 16;
 const ENTRIES: usize = 256;
 const EXPANDED: usize = crate::whole_paper::SOURCE_LIMIT;
+pub(crate) const TEX_MEMBER: &str = "main.tex";
+pub(crate) const LEGACY_TEX_MEMBER: &str = "manuscript.tex";
 
 pub fn report_path(version: u64) -> String {
     format!("versions/v{version}/{REPORT}")
@@ -222,6 +224,11 @@ pub fn read(archive: &Path) -> Result<Package> {
 }
 
 pub(crate) fn parse(bytes: &[u8]) -> Result<Package> {
+    parse_saved(bytes, false)
+}
+
+/// Reproduce the member identity of a saved raw TeX plan.
+pub(crate) fn parse_saved(bytes: &[u8], legacy_tex_name: bool) -> Result<Package> {
     let (format, members) = if bytes.starts_with(b"PK") {
         ("zip", zip(bytes)?)
     } else if bytes.starts_with(&[0x1f, 0x8b]) {
@@ -233,7 +240,12 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Package> {
             .is_ok_and(|s| s.contains("\\documentclass") || s.contains("\\begin{document}"))
     {
         let mut files = BTreeMap::new();
-        insert(&mut files, "manuscript.tex", bytes.to_vec())?;
+        let name = if legacy_tex_name {
+            LEGACY_TEX_MEMBER
+        } else {
+            TEX_MEMBER
+        };
+        insert(&mut files, name, bytes.to_vec())?;
         ("tex", files)
     } else {
         return Err(Error::Invalid("complete source format is unsupported; provide ZIP, tar, tar.gz or a UTF-8 TeX manuscript".into()));
@@ -241,6 +253,14 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Package> {
     ensure(!members.is_empty(), "complete manuscript package is empty")?;
     normalized(&members, 0)?;
     Ok(Package { format, members })
+}
+
+pub(crate) fn same_member_name(format: &str, left: &str, right: &str) -> bool {
+    left == right
+        || (format == "tex"
+            && [left, right]
+                .iter()
+                .all(|name| [TEX_MEMBER, LEGACY_TEX_MEMBER].contains(name)))
 }
 
 pub(crate) fn relative(path: &str, version: u64) -> Result<&str> {
