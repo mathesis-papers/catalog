@@ -1,17 +1,30 @@
 name: Native catalog controls
 on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'resources/**'
+      - 'contracts/**'
+      - 'tests/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'controls/**'
+      - 'scripts/**'
+      - 'publisher.json'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  migration:
+  native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Read the existing admitted SDK pin
+      - name: Read admitted SDK source pin
         id: pin
         run: |
           set -euo pipefail
@@ -27,55 +40,20 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           path: .sdk-source
           persist-credentials: false
-      - name: Validate and build the existing pinned SDK
+      - name: Build and validate the existing pinned SDK policy
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/sdk
         run: bash scripts/build-catalog.sh "$GITHUB_WORKSPACE/.sdk-source/sdk/catalog"
-      - name: Run the existing native gates and build the checked operator
+      - name: Check native formatting and complete/failure flows
         env:
           MATHESIS_PROOF_HARNESS_SOURCE: ${{ github.workspace }}/.sdk-source/sdk/proof-harness
         run: |
           cargo fmt --all --check
           cargo test --locked
+          # Opt in only to the captured-provider owning-adapter/replay checks.
+          # External original provider checkpoints remain caller-selected.
           cargo test --locked --lib paper_targets::location::tests::owning_adapter_authenticates_provider_owner_admission_and_rejects_bad_facts -- --ignored --exact
           cargo test --locked --lib paper_targets::history_tests::original_release_survives_unmerged_reading_checker_and_environment_maintenance -- --ignored --exact
           cargo check --locked --no-default-features
-          cargo build --release --locked
-      - name: Mint the existing read-only source fact credential
-        id: source
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
-        with:
-          app-id: ${{ vars.MATHESIS_APP_ID }}
-          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
-          owner: mathesis-papers
-          permission-contents: read
-      - name: Mint only the authority required by this rename operation
-        id: owner
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
-        with:
-          app-id: ${{ vars.MATHESIS_APP_ID }}
-          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
-          owner: mathesis-papers
-          permission-administration: write
-          permission-contents: read
-          permission-actions: read
-          permission-pages: read
-      - name: Resume the original frozen migration and journal
-        env:
-          PUBLISHER_TOKEN: ${{ steps.owner.outputs.token }}
-          MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.source.outputs.token }}
-        run: |
-          target/release/mathesis-catalog-control repository-names apply \
-            --state docs/evidence/2026-12-02-repository-names/plan.json \
-            --receipts docs/evidence/2026-12-02-repository-names/receipts.json \
-            --apply > "$RUNNER_TEMP/repository-names-batch.json"
-      - name: Retain the same journal even after a failed or uncertain response
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: repository-name-migration-journal
-          path: |
-            docs/evidence/2026-12-02-repository-names/receipts.json
-            ${{ runner.temp }}/repository-names-batch.json
-          if-no-files-found: error
-          retention-days: 30
+      - name: Check workflow and shell contracts
+        run: ruby scripts/validate-workflow.rb
