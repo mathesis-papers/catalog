@@ -126,9 +126,9 @@ The Omega installation must be provisioned separately from the paper installatio
 Its native write configuration is `PUBLISHER_CORE_APP_ID`,
 `PUBLISHER_CORE_APP_INSTALLATION_ID`, `PUBLISHER_CORE_APP_PRIVATE_KEY` and
 `PUBLISHER_CORE_PROFILE`. Profile `state` mints contents write for only
-repository `1464303124`. Profile `publisher` mints contents and pull-requests write
-for exactly the five IDs above. Neither profile requests administration, Pages,
-Issues, workflows or Actions write. A short-lived static `PUBLISHER_CORE_TOKEN`
+repository `1464303124`. Profile `publisher` mints contents write and pull-requests
+read for exactly the five IDs above. Neither profile requests PR, administration,
+Pages, Issues, workflows or Actions write. A short-lived static `PUBLISHER_CORE_TOKEN`
 is also supported. Core renewal fails before transport and never falls back to a
 paper, stale or static token. Template generation verifies the core template,
 then uses the separate paper-owner credential to create a paper in
@@ -144,12 +144,34 @@ sent to core repositories. Redirects stay disabled. Raw and codeload fetches sta
 anonymous, and all existing source digest checks remain in force.
 
 Workflow callers must pass the appropriate installation step-locally: projection
-and core curation use the core publisher profile; delivery checkpoints and
+uses the core publisher profile; delivery checkpoints and
 material/whole-paper ledgers use the core state profile; paper creation and paper
 material writes keep their paper credential. Source-consuming host steps receive
 only the relevant read-only source configuration. No GitHub credential is passed
 to a model or renderer container. Core routing does not enable an automation
 gate, modify a saved provider operation, or change a mathematical admission rule.
+
+The current upstream-only production run must not call
+`curation::propose_maintenance`, which creates a downstream contribution PR.
+That legacy path requires a separately authorized Core PR-write capability.
+The publisher profile does not provide it, and neither renewal failures nor a
+rejected PR request may upgrade permissions or borrow the paper credential.
+
+Provision one private, organization-owned Core App with repository permissions
+contents write and pull-requests read, implicit metadata read, no organization
+permissions, no webhook events and no user authorization flow. Install it on only
+the five repositories above. The same installation supports the narrower state
+and public-source token mints. App creation, installation, private-key generation
+and repository secret setup are operator steps; Catalog has no App manifest
+creation/conversion/bootstrap command. Its native App client only signs JWTs and
+mints/renews tokens for an already configured installation.
+
+For workflow provisioning, keep the Core App's numeric ID in a distinct repository
+variable such as `MATHESIS_CORE_APP_ID` and its PEM in the corresponding secret
+`MATHESIS_CORE_APP_PRIVATE_KEY`; pass the installation ID from the Core token
+action's declared output. Map these values only into the native `PUBLISHER_CORE_*`
+and read-only `MATHESIS_CORE_SOURCE_APP_*` inputs at their respective callers.
+The paper installation's App ID, key and repository scope remain separate.
 
 `publisher.json` pins the exact Mathesis and combined template commits. Publish
 those objects before running the workflow. The SDK build uses its checked-in

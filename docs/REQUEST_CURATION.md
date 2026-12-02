@@ -145,11 +145,16 @@ The importer supports existing contribution-resident curation until the first
 separate projection publication. New proposals stay preparing in the projection
 until protected target admission, even after a supported audit.
 
-Production App installation needs `pull_requests:write` for protected PR creation,
-in addition to its existing content scope. It must not bypass protection. Update
-the catalog's immutable Mathesis pin and contribution checker's immutable pin only
-after the corresponding source commits are admitted. The implementation worker
-does not change these operator-owned configuration pins.
+Creating a protected contribution PR through `curation::propose_maintenance`
+requires separately authorized `pull_requests:write` authority and must not bypass
+protection. The current upstream-only production run does not invoke this path:
+its Core publisher profile requests `contents:write` and `pull_requests:read`.
+Neither an authorization failure nor a missing PR may trigger a permission
+upgrade or fallback to another credential. Future downstream PR automation needs
+an explicit permission decision before activation. Update the catalog's immutable
+Mathesis pin and contribution checker's immutable pin only after the corresponding
+source commits are admitted. The implementation worker does not change these
+operator-owned configuration pins.
 
 ## Real next request and remote validation
 
