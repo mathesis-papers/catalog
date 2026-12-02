@@ -150,6 +150,30 @@ impl Installation {
             .map_err(|_| Error::Invalid("publisher App signing failed".into()))?;
         Ok(format!("{message}.{}", URL_SAFE_NO_PAD.encode(signature)))
     }
+    pub(super) fn actor(&self, http: &Http, base: &str, now: i64) -> Result<u64> {
+        let response = http
+            .request(
+                "GitHub",
+                "GET",
+                &format!("{base}/app"),
+                Some(&self.jwt(now)?),
+                None,
+                None,
+                64 * 1024,
+                false,
+            )?
+            .ok_or_else(|| Error::Invalid("missing authenticated publisher App response".into()))?;
+        let app: Value = serde_json::from_slice(&response)
+            .map_err(|_| Error::Invalid("invalid authenticated publisher App response".into()))?;
+        let actor = app["id"].as_u64().filter(|id| *id > 0).ok_or_else(|| {
+            Error::Invalid("authenticated publisher App has no actor identity".into())
+        })?;
+        ensure(
+            actor.to_string() == self.app_id,
+            "authenticated publisher App identity differs from the signed issuer",
+        )?;
+        Ok(actor)
+    }
     pub(super) fn token(&mut self, http: &Http, base: &str, now: i64) -> Result<String> {
         if let Some((token, expires)) = &self.cached {
             if *expires > now + REFRESH_MARGIN {

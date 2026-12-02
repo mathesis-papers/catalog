@@ -453,6 +453,13 @@ pub trait Api {
         body: Option<&Value>,
         missing: bool,
     ) -> Result<Option<Value>>;
+    /// Only a provider-authenticated App identity can receive a new paper
+    /// ruleset bypass. A static/PAT client cannot supply an arbitrary actor ID.
+    fn publisher_app_actor(&mut self) -> Result<u64> {
+        Err(Error::Dependency(
+            "new paper protection requires the authenticated publisher App".into(),
+        ))
+    }
     fn repo(&mut self, name: &str, missing: bool) -> Result<Option<Value>> {
         self.call("GET", &format!("/repos/{ORG}/{name}"), None, missing)
     }
@@ -672,6 +679,14 @@ impl Github {
     }
 }
 impl Api for Github {
+    fn publisher_app_actor(&mut self) -> Result<u64> {
+        self.app
+            .as_ref()
+            .ok_or_else(|| {
+                Error::Dependency("new paper protection requires publisher App credentials".into())
+            })?
+            .actor(&self.http, &self.base, chrono::Utc::now().timestamp())
+    }
     fn call(
         &mut self,
         method: &str,

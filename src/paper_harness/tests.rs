@@ -1,18 +1,18 @@
 use super::*;
 
-const WORK: &str = "new-paper";
-const REPO: &str = "10.5281-zenodo.123456-new-readable-paper";
-const REVISION: &str = "681b062bdb46f03dd3a5452142589cfd9464b2db";
+pub(super) const WORK: &str = "new-paper";
+pub(super) const REPO: &str = "10.5281-zenodo.123456-new-readable-paper";
+pub(super) const REVISION: &str = "681b062bdb46f03dd3a5452142589cfd9464b2db";
 
-struct Fixture {
+pub(super) struct Fixture {
     _temp: tempfile::TempDir,
     stage: std::path::PathBuf,
-    root: std::path::PathBuf,
+    pub(super) root: std::path::PathBuf,
     plan: Value,
     original: BTreeMap<String, Vec<u8>>,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
         let stage = temp.path().join("stage");
         let root = stage.join("papers").join(REPO);
@@ -39,7 +39,7 @@ impl Fixture {
             original,
         }
     }
-    fn install(&self) -> Bootstrap {
+    pub(super) fn install(&self) -> Bootstrap {
         stage_new(&self.stage, &self.plan).unwrap();
         checked_new(&self.stage, &self.plan)
             .unwrap()

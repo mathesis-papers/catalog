@@ -149,6 +149,34 @@ fn write_blob(github: &mut Github, time: i64) -> Result<Option<Value>> {
 }
 
 #[test]
+fn new_paper_bypass_actor_requires_a_signed_provider_app_identity() {
+    use crate::github::Api;
+    let response = |id: Value| Exchange {
+        method: "GET",
+        path: "/app",
+        token: "jwt",
+        body: Value::Null,
+        status: 200,
+        response: json!({"id":id,"slug":"publisher-fixture"}),
+    };
+    let (mut github, server) = fixture(vec![response(json!(123))], false);
+    assert_eq!(github.publisher_app_actor().unwrap(), 123);
+    server.join().unwrap();
+    for id in [json!(999), Value::Null, json!("123")] {
+        let (mut github, server) = fixture(vec![response(id)], false);
+        assert!(github.publisher_app_actor().is_err());
+        server.join().unwrap();
+    }
+    let mut static_client =
+        Github::new("static-test-credential".into(), "http://127.0.0.1:1").unwrap();
+    assert!(static_client
+        .publisher_app_actor()
+        .unwrap_err()
+        .to_string()
+        .contains("App credentials"));
+}
+
+#[test]
 fn long_projection_renews_at_boundary_and_finishes_website_after_85_minutes() {
     for issues in [true, false] {
         let (mut github, server) = fixture(

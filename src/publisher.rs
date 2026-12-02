@@ -904,6 +904,11 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         "publisher controls or pins changed since prepare",
     )?;
     let bootstraps = crate::paper_harness::checked_new(stage, &plan)?;
+    let publisher_actor = if bootstraps.is_empty() {
+        None
+    } else {
+        Some(api.publisher_app_actor()?)
+    };
     let output = stage.join("output");
     ensure(
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
@@ -997,12 +1002,49 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             }
         }
         let remote = remote.ok_or_else(|| Error::Retryable("repository setup pending".into()))?;
+        // A recovered initial publication must pass the existing complete
+        // scientific ownership guard before its one repository settings write.
+        if bootstraps.contains_key(&work)
+            && remote.entries.contains_key("paper.json")
+            && !remote
+                .entries
+                .contains_key(crate::paper_harness::PROTECTION_MARKER)
+        {
+            let marker = remote.entries.get(collection::MARKER).ok_or_else(|| {
+                Error::Conflict("new paper recovery lacks its collection ownership".into())
+            })?;
+            let previous: Value = serde_json::from_slice(&api.blob(repo, marker)?)?;
+            ensure(
+                previous["schema"] == collection::SCHEMA && previous["work"] == work.as_str(),
+                "initial paper collection ownership differs",
+            )?;
+            checked_collection_ownership(
+                api,
+                repo,
+                &remote,
+                &previous,
+                &output.join("papers").join(repo),
+            )?;
+        }
+        let (remote, preserve_harness, protection_intent) =
+            if let Some(bootstrap) = bootstraps.get(&work) {
+                let protection = bootstrap.protect_remote(
+                    api,
+                    repo,
+                    remote,
+                    &info,
+                    publisher_actor.unwrap(),
+                    created,
+                )?;
+                (
+                    protection.remote,
+                    protection.preserve_harness,
+                    Some(protection.intent),
+                )
+            } else {
+                (remote, false, None)
+            };
         let entries = &remote.entries;
-        let preserve_harness = bootstraps
-            .get(&work)
-            .map(|bootstrap| bootstrap.preserve_remote(api, repo, &remote, &info, created))
-            .transpose()?
-            .unwrap_or(false);
         if let Some(entry) = entries.get(crate::paper_targets::REGISTRY) {
             let registry: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
             let continuity = entries
@@ -1214,6 +1256,15 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                     &remote,
                     &output.join("papers").join(repo),
                 )?);
+            }
+            // The settings intent belongs to the paper, not the collection's
+            // recurring output. Add it only after ownership is calculated.
+            if let Some(intent) = protection_intent {
+                local.insert(crate::paper_harness::PROTECTION_MARKER.into(), intent);
+                modes.insert(
+                    crate::paper_harness::PROTECTION_MARKER.into(),
+                    "100644".into(),
+                );
             }
             let prior: BTreeSet<String> = previous["sha256"]
                 .as_object()
