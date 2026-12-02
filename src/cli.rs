@@ -810,25 +810,43 @@ fn paper_pipeline_cli_with_readback(
         if !whole_run && action == "resume" {
             paper_pipeline::revision::activate(&mut run, &mut *store, &backend, &workspace)?;
         }
-        let result = if whole_run {
-            let repo = a
-                .optional("paper-repository")
-                .map(|_| a.path("paper-repository"))
-                .transpose()?;
-            whole::advance(
-                &mut run,
-                repo.as_deref(),
-                &mut *store,
-                cma.as_mut().map(|p| p as &mut dyn Provider),
-                &execution,
-            )?
+        let mut advance = |store: &mut dyn Checkpoints| -> Result<paper_pipeline::Outcome> {
+            if whole_run {
+                let repo = a
+                    .optional("paper-repository")
+                    .map(|_| a.path("paper-repository"))
+                    .transpose()?;
+                whole::advance(
+                    &mut run,
+                    repo.as_deref(),
+                    store,
+                    cma.as_mut().map(|p| p as &mut dyn Provider),
+                    &execution,
+                )
+            } else {
+                paper_pipeline::advance(
+                    &mut run,
+                    store,
+                    cma.as_mut().map(|p| p as &mut dyn Provider),
+                    &execution,
+                )
+            }
+        };
+        let result = if a.flag("rehearsal") {
+            advance(&mut *store)?
         } else {
-            paper_pipeline::advance(
-                &mut run,
-                &mut *store,
-                cma.as_mut().map(|p| p as &mut dyn Provider),
-                &execution,
-            )?
+            let http;
+            let public = if let Some(readback) = readback {
+                readback
+            } else {
+                http = Http::new()?;
+                &http
+            };
+            advance(&mut paper_pipeline::reconcile::Admissions {
+                store: &mut *store,
+                public,
+                enabled: true,
+            })?
         };
         if result.state == Phase::AwaitingOwnerAdmission {
             let mut target = if whole_run {

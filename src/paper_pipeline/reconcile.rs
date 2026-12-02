@@ -57,37 +57,74 @@ pub fn skip(config: &Value, apply: bool) -> Option<Value> {
 // Recovery may read the original intent/output even with fresh admission off.
 // All new paid stages, including delayed children of an old parent, still go
 // through the existing atomic Ledger::admit. There is no capacity precheck race.
-struct Admissions<'a, 'b> {
-    ledger: &'a mut Ledger<'b>,
-    enabled: bool,
+pub(crate) struct Admissions<'a> {
+    pub(crate) store: &'a mut dyn Checkpoints,
+    pub(crate) public: &'a dyn Fetch,
+    pub(crate) enabled: bool,
 }
-impl Checkpoints for Admissions<'_, '_> {
+impl Checkpoints for Admissions<'_> {
     fn get(&mut self, key: &str) -> Result<Option<Value>> {
-        self.ledger.get(key)
+        self.store.get(key)
     }
     fn jobs(&mut self) -> Result<Vec<Value>> {
-        self.ledger.jobs()
+        self.store.jobs()
     }
     fn create(&mut self, state: &Value) -> Result<()> {
-        self.ledger.create(state)
+        self.store.create(state)
     }
     fn admit(&mut self, state: &Value, capacity: u64) -> Result<bool> {
         if self.enabled {
-            self.ledger.admit(state, capacity)
+            require_current_source(state, self.store, self.public)?;
+            self.store.admit(state, capacity)
         } else {
             Ok(false)
         }
     }
     fn save(&mut self, state: &Value) -> Result<()> {
-        self.ledger.save(state)
+        self.store.save(state)
     }
     fn bytes(&mut self, path: &str) -> Result<Option<Vec<u8>>> {
-        self.ledger.get_bytes(path)
+        self.store.bytes(path)
     }
     fn preserve(&mut self, state: &Value, path: &str, bytes: &[u8]) -> Result<()> {
-        self.ledger
-            .put(state, BTreeMap::from([(path.into(), bytes.to_vec())]))
+        self.store.preserve(state, path, bytes)
     }
+}
+
+fn require_current_source(
+    operation: &Value,
+    store: &mut dyn Checkpoints,
+    public: &dyn Fetch,
+) -> Result<()> {
+    let run = store
+        .get(s(&operation["identity"]["run"]))?
+        .ok_or_else(|| Error::Dependency("preparation operation parent missing".into()))?;
+    let whole = match s(&run["kind"]) {
+        whole::KIND if !run["plan"]["source_preparation"].is_null() => run,
+        KIND if independent(&run) => {
+            let key = s(&run["identity"]["source_preparation"]["plan_key"]);
+            let whole = store.get(key)?.ok_or_else(|| {
+                Error::Dependency("source-first target's whole-paper checkpoint missing".into())
+            })?;
+            ensure(
+                whole["key"] == key
+                    && run["whole_paper"]["plan_key"] == key
+                    && whole["handoff_sha256"] == run["whole_paper"]["handoff_sha256"],
+                "source-first target does not bind its original whole-paper handoff",
+            )?;
+            whole
+        }
+        _ => return Ok(()),
+    };
+    let plan = whole::saved_plan(&whole)?;
+    let source = plan.source_preparation.ok_or_else(|| {
+        Error::Invalid("source-first operation lacks its original publication binding".into())
+    })?;
+    ensure(
+        source_identity(&source.work)? == whole["published_source"]
+            && whole::publication::current_source(&source.work, public)?.is_some(),
+        "original exact edition is no longer current and public with archive consent",
+    )
 }
 
 fn backend(run: &Value, jobs: &[Value], workspace: &str) -> Result<(String, String)> {
@@ -353,7 +390,8 @@ fn advance_original(
     };
     {
         let mut gated = Admissions {
-            ledger,
+            store: ledger,
+            public: fetch,
             enabled: config["whole_paper"]["new_admissions"] == true,
         };
         let p = provider.as_mut().map(|p| &mut **p as &mut dyn Provider);

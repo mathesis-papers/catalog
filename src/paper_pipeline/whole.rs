@@ -31,7 +31,7 @@ pub fn start(plan: Plan) -> Result<Value> {
         "phase":"awaiting_preparation","children":[],"proof_credit":false}))
 }
 
-fn saved_plan(run: &Value) -> Result<Plan> {
+pub(super) fn saved_plan(run: &Value) -> Result<Plan> {
     let plan: Plan = serde_json::from_value(run["plan"].clone())?;
     source::validate_plan(&plan)?;
     ensure(

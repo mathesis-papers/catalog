@@ -676,10 +676,12 @@ raw audits, private review and provider logs remain in the private ledger.
 The `MATHESIS_WHOLE_PAPER_AUTOMATION` workflow variable gates execution. The
 scheduled caller checks existing editions and their durable reservations before
 starting a new source. One live source preparation occupies the ordinary source
-slot. Uncertain operations remain recoverable and retain their paid capacity
-under the existing limits. A completed mechanical rejection or independent
-revise audit may advance the original source-first correction chain within its
-bounded budget. The original operation is recovered by its saved identity.
+slot. Every fresh production proposal or audit checks that the exact archived
+edition is still public in Mathesis and has current archive consent. Existing
+operation recovery and cleanup use their saved identities and retain shared
+capacity under the existing limits. A completed mechanical rejection or
+independent revise audit may advance the original source-first correction chain
+within its bounded budget.
 
 The prepared export advances in the ordinary publisher pass after preparation
 settles. A projection error leaves the last complete prepared publication in
