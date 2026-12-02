@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-12-01T23:26:52.618030333Z`.
+Snapshot: `2026-12-02T03:17:39.773614926Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -81,8 +81,8 @@ Snapshot: `2026-12-01T23:26:52.618030333Z`.
 | [Gangloff, Guillon and Oprocha's circle expansivity question: extending their interval obstruction](https://github.com/mathesis-papers/gangloff-guillon-oprocha-circle-finite-positive-expansivity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24485946) |  | 0 / 0 / 0 | 10 no target yet |
 | [The Tamari order on maximum Boolean antichains: Garber et al.'s question](https://github.com/mathesis-papers/garber-et-al-2026-tamari-boolean-antichains) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637598) |  | 0 / 0 / 0 | 5 no target yet |
 | [Counterexamples to Conjecture 25 and Remark 6 of Garrappa–Gerhold–Popolizio–Simon: Global modulus lower bounds in arXiv:2410.11852v4](https://github.com/mathesis-papers/10.5281-zenodo.23920556) | [1](https://github.com/mathesis-papers/10.5281-zenodo.23920556/tree/main/versions/v1/publication/) | [DOI](https://doi.org/10.5281/zenodo.23920557) | en, zh | 2 / 1 / 0 | 4 no target yet |
-| [Graffeo–Gubbiotti, Remark 7.7 (arXiv:2301.09129v2, pp. 35–37): Nambu conjugacy and the twelve-plane configuration](https://github.com/mathesis-papers/graffeo-gubbiotti-remark77-generic-nambu-cremona) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 6 no target yet |
-| [Proof of Granvik's real-part conjecture in OEIS A292273 (revision 24, FORMULA, 6 July 2024)](https://github.com/mathesis-papers/granvik-2024-a292273-real-part) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 7 no target yet |
+| [Graffeo–Gubbiotti, Remark 7.7 (arXiv:2301.09129v2, pp. 35–37): Nambu conjugacy and the twelve-plane configuration](https://github.com/mathesis-papers/graffeo-gubbiotti-remark77-generic-nambu-cremona) | 2 | [DOI](https://doi.org/10.5281/zenodo.24727718) |  | 0 / 0 / 0 | 6 no target yet |
+| [Proof of Granvik's real-part conjecture in OEIS A292273 (revision 24, FORMULA, 6 July 2024)](https://github.com/mathesis-papers/granvik-2024-a292273-real-part) | 2 | [DOI](https://doi.org/10.5281/zenodo.24727888) |  | 0 / 0 / 0 | 7 no target yet |
 | [Catalan formula corrections and short proofs of Groux's and Staunton's conjectures](https://github.com/mathesis-papers/10.5281-zenodo.24411278) | 2 | [DOI](https://doi.org/10.5281/zenodo.24411279) |  | 0 / 0 / 0 | 2 no target yet |
 | [Gy's triple-product inequalities: nonnegativity and counterexamples to coefficient log-concavity](https://github.com/mathesis-papers/gy26c51-affine-coefficient-log-concavity) | 3 | [DOI](https://doi.org/10.5281/zenodo.24583055) |  | 0 / 0 / 0 | 4 no target yet |
 | [Hanna's OEIS A389474 FORMULA (3): a modulo-nine proof and companion congruences](https://github.com/mathesis-papers/h3894-composition-congruences) | 2 | [DOI](https://doi.org/10.5281/zenodo.24409052) |  | 0 / 0 / 0 | 11 no target yet |
@@ -145,7 +145,7 @@ Snapshot: `2026-12-01T23:26:52.618030333Z`.
 | [The 2n−1 arc minimum in Koljančić–Oblak, Problem 1.8 (p. 759)](https://github.com/mathesis-papers/10.5281-zenodo.23904481) | [3](https://github.com/mathesis-papers/10.5281-zenodo.23904481/tree/main/versions/v3/publication/) | [DOI](https://doi.org/10.5281/zenodo.23904482) | en, zh | 2 / 1 / 0 | 7 no target yet |
 | [Koljančić–Oblak Question 5.11 (arXiv:2604.21552v1, Section 5): nSSP witnesses for looped double paths](https://github.com/mathesis-papers/10.5281-zenodo.23920567) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23920567/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23920568) | en, zh | 2 / 1 / 0 | 6 no target yet |
 | [Counterexamples to Korzekwa et al. (2019), Section III.B, p. 6, Eq. (30): extending constructions of Bengtsson et al. (2005) and Korzekwa et al. (2019)](https://github.com/mathesis-papers/korzekwa-et-al-2019-three-distinguishability-product-refutation) | [2](https://github.com/mathesis-papers/korzekwa-et-al-2019-three-distinguishability-product-refutation/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.24406607) | en, zh | 1 / 1 / 0 | 9 no target yet |
-| [Corrected formulas and integer exponents for Amdeberhan–Ekhad (2022): Kurkov's OEIS A396563 FORMULA conjecture, revision 15 (1 June 2026)](https://github.com/mathesis-papers/kurk396563) | [2](https://github.com/mathesis-papers/kurk396563/tree/main/versions/v2/publication/) | Awaiting DOI | en, zh | 2 / 1 / 0 | 7 no target yet |
+| [Corrected formulas and integer exponents for Amdeberhan–Ekhad (2022): Kurkov's OEIS A396563 FORMULA conjecture, revision 15 (1 June 2026)](https://github.com/mathesis-papers/kurk396563) | [2](https://github.com/mathesis-papers/kurk396563/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.24731146) | en, zh | 2 / 1 / 0 | 7 no target yet |
 | [Kurkov’s composite-term conjecture via Halbeisen and Hungerbühler’s reduction lemma](https://github.com/mathesis-papers/kurkov-a248667) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 2 no target yet |
 | [An alternative proof of Kurkov's logarithmic-polynomial recursion and its Leonov–Shiryaev interpretation](https://github.com/mathesis-papers/kurkov-a263634-log-polynomials) | 2 | [DOI](https://doi.org/10.5281/zenodo.24412937) |  | 0 / 0 / 0 | 3 no target yet |
 | [Kurkov's convolution-row conjectures over arbitrary semirings](https://github.com/mathesis-papers/kurkov-a340991-convolution-row-recursion) | 2 | [DOI](https://doi.org/10.5281/zenodo.24410093) |  | 0 / 0 / 0 | 5 no target yet |
