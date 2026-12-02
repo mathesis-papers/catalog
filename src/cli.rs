@@ -452,14 +452,20 @@ fn paper_pipeline_cli_with_readback(
     let whole_run = run["kind"] == whole::KIND;
     if action == "revise" {
         ensure(
-            whole_run,
-            "explicit preparation revision requires a whole-paper run",
-        )?;
-        ensure(
             a.flag("apply") || a.flag("rehearsal"),
             "live preparation revision requires --apply",
         )?;
-        let revised = whole::revise(&run, &mut *store)?;
+        let revised = if whole_run {
+            ensure(
+                a.optional("correction").is_none(),
+                "whole-paper revision uses its original independent audit",
+            )?;
+            whole::revise(&run, &mut *store)?
+        } else {
+            let correction = String::from_utf8(read_cap(&a.path("correction")?, 12000)?)
+                .map_err(|_| Error::Invalid("UTF-8 target correction required".into()))?;
+            paper_pipeline::revision::revise(&run, &correction, &mut *store)?
+        };
         return print(&json!({"key":revised["key"],"state":revised["phase"],
             "parent_key":run["key"],"provider_calls":0,"proof_credit":false,
             "next_action":"Explicitly resume this revised key with the original backend/workspace; the original run and operations remain preserved."}));
@@ -501,7 +507,7 @@ fn paper_pipeline_cli_with_readback(
         let backend = a
             .optional("provider")
             .or_else(|| {
-                if whole_run {
+                if whole_run || run["revision"].is_object() {
                     run["execution_backend"].as_str()
                 } else {
                     None
@@ -552,6 +558,9 @@ fn paper_pipeline_cli_with_readback(
             }
             whole::activate_revision(&mut run, &mut *store)?;
         }
+        if !whole_run && action == "resume" {
+            paper_pipeline::revision::activate(&mut run, &mut *store, &backend, &workspace)?;
+        }
         let result = if whole_run {
             let repo = a
                 .optional("paper-repository")
@@ -580,7 +589,7 @@ fn paper_pipeline_cli_with_readback(
             } else {
                 run.clone()
             };
-            let destination = if whole_run {
+            let destination = if whole_run || target["whole_paper"].is_object() {
                 work.join("owner-maintenance")
                     .join(s(&target["identity"]["intake"]["target_id"]))
             } else {
@@ -618,6 +627,15 @@ fn paper_pipeline_cli_with_readback(
     }
     ensure(!whole_run,"publish uses the active per-target child key from whole-paper status; original owner/CI/discovery gates apply to each target")?;
     ensure(!a.flag("rehearsal"), "rehearsal cannot publish")?;
+    paper_pipeline::revision::gate(&run, &mut *store)?;
+    ensure(
+        run["preparation_revision"].is_null(),
+        "use the selected target correction key for publication",
+    )?;
+    if run["revision"].is_object() {
+        let audit = paper_pipeline::original_audit(&run, &mut *store)?;
+        paper_pipeline::bundle(&run, None, &audit)?;
+    }
     // Existing publisher prepares the whole admitted snapshot and seals its
     // inputs. No new feed writer, owner validator or publication authority.
     let root = a.root()?;

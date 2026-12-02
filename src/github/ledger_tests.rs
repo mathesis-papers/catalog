@@ -204,7 +204,7 @@ impl Fetch for Public {
 
 fn original() -> (Value, BTreeMap<String, Vec<u8>>) {
     let resources = pipeline::resources();
-    let run = json!({"key":"c".repeat(64),"kind":pipeline::KIND,"schema":pipeline::KIND,
+    let mut run = json!({"key":"c".repeat(64),"kind":pipeline::KIND,"schema":pipeline::KIND,
         "phase":"awaiting_elaboration",
         "identity":{"intake":{"repository":"fixture/paper","target_id":"exact",
             "source":{"sha256":"a".repeat(64),"authors":["Original author"]}}},
@@ -214,6 +214,7 @@ fn original() -> (Value, BTreeMap<String, Vec<u8>>) {
         "resources_sha256":sha(&packed(&resources)),"resources":resources,
         "publication_receipts":[{"original":"first-receipt","author":"Original author"}],
         "opaque_evidence":{"original":[3,2,1]},"proof_credit":false});
+    run["key"] = json!(sha(&packed(&run["identity"])));
     let mut op = pipeline::operation(&run, "audit", "cma", "collection", provider::LEGACY).unwrap();
     op["request_serialized"] = json!(format!(
         "\n{}\n",

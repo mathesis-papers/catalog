@@ -96,12 +96,13 @@ fn fixture(root: &Path) -> (Value, Value, Value, BTreeMap<String, Vec<u8>>) {
     let proposal = json!({"target":{"target_digest":"c".repeat(64),"lean":"import Mathlib\ndef wishpool_target_prop : Prop := ∀ n : Nat, n + 0 = n\n"}});
     let audit = b"\n{\"disposition\":\"supported\",\"fixture\":\"transport only\"}\n";
     let registry = json!({"environment":{"lean_toolchain":"leanprover/lean4:v4.35.0","mathlib_revision":"b".repeat(40)},"targets":{}});
-    let run = json!({"schema":paper_pipeline::KIND,"kind":paper_pipeline::KIND,"key":"a".repeat(64),"phase":"awaiting_owner_admission",
+    let mut run = json!({"schema":paper_pipeline::KIND,"kind":paper_pipeline::KIND,"key":"a".repeat(64),"phase":"awaiting_owner_admission",
         "identity":{"intake":{"repository":"fixture/paper","target_id":"add-zero","source":{"sha256":sha(source.as_bytes())}}},
         "registry":registry,"source_bytes":source,"proposal":proposal,"proposal_sha256":sha(&packed(&proposal)),
         "audit":{"disposition":"supported"},"audit_sha256":sha(audit),"candidate_registry":{"targets":{"add-zero":{"state":"ready"}}},
         "validation":{"state":"awaiting_pinned_elaboration_and_owner_review"},"proof_credit":false,
         "opaque_original":{"receipt":"keep me","prior_credit":"original authors"}});
+    run["key"] = json!(sha(&packed(&run["identity"])));
     let row = json!({"identity":"fixture/paper/add-zero","source_blob_sha256":sha(source.as_bytes()),"source_sha256":"d".repeat(64),
         "target_sha256":"c".repeat(64),"environment":run["registry"]["environment"],"state":"ready",
         "admission":{"owner_admission":{"original_owner_pr":7}},"elaboration":{"original_run":23},
@@ -132,7 +133,7 @@ fn observe(root: &Path, public: &CapturedPublic) -> Result<()> {
         &Args::parse(vec![
             "observe".into(),
             "--key".into(),
-            "a".repeat(64),
+            s(&saved(root)["key"]).into(),
             "--workspace".into(),
             root.display().to_string(),
             "--rehearsal".into(),
@@ -143,8 +144,10 @@ fn observe(root: &Path, public: &CapturedPublic) -> Result<()> {
 fn saved(root: &Path) -> Value {
     Rehearsal::open(&root.join("checkpoints"))
         .unwrap()
-        .get(&"a".repeat(64))
+        .jobs()
         .unwrap()
+        .into_iter()
+        .find(|run| run["kind"] == paper_pipeline::KIND)
         .unwrap()
 }
 

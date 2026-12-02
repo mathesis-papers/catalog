@@ -167,7 +167,11 @@ pub fn observe_child(run: &mut Value, child: &Value) -> Result<()> {
         .ok_or_else(|| Error::Invalid("invalid child links".into()))?;
     let link = links
         .iter_mut()
-        .find(|c| c["key"] == child["key"])
+        .find(|c| {
+            c["key"] == child["key"]
+                || (c["effective_key"] == child["key"]
+                    && c["key"] == child["revision"]["parent_key"])
+        })
         .ok_or_else(|| Error::Invalid("missing original candidate link".into()))?;
     link["outcome"] = serde_json::to_value(&result)?;
     phase(
@@ -436,6 +440,23 @@ fn advance_with_planner(
                 store.save(run)?;
                 child
             };
+            let original_key = child["key"].clone();
+            child = super::revision::effective(child, store)?;
+            let link = run["children"]
+                .as_array_mut()
+                .unwrap()
+                .iter_mut()
+                .find(|link| link["entry_id"] == *entry_id)
+                .unwrap();
+            if link.get("effective_key").is_some() {
+                ensure(
+                    link["effective_key"] == child["key"] && child["key"] != original_key,
+                    "original candidate correction link changed or deactivated",
+                )?;
+            } else if child["key"] != original_key {
+                link["original_outcome"] = link["outcome"].clone();
+                link["effective_key"] = child["key"].clone();
+            }
             run["active_child"] = child["key"].clone();
             store.save(run)?;
             let state = if let Some(ref mut p) = provider {

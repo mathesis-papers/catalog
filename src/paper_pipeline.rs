@@ -21,6 +21,7 @@ use wait_timeout::ChildExt;
 
 mod maintenance;
 pub mod reconcile;
+pub mod revision;
 #[cfg(test)]
 mod tests;
 pub mod whole;
@@ -426,8 +427,16 @@ pub fn operation(
     if let Some(context) = run.get("whole_paper") {
         packet["whole_paper"] = context.clone();
     }
+    if let Some(revision) = run.get("revision") {
+        packet["preparation_revision"] = revision.clone();
+    }
     let destination = format!("mathesis-content/{key}/{stage}.json");
     let prompt = format!("{}\n\nThis is the {stage} operation. Return exactly the JSON packet described by policy. For CMA file handoff also save those SAME JSON bytes to {destination} under the worktree; this is the only permitted file write. All other tool use remains prohibited. Local Codex returns the JSON as its final answer; the host saves it.\n\nComplete host packet:\n{}", s(&run["resources"]["policy"]), serde_json::to_string(&packet)?);
+    let prompt = if run["revision"].is_object() {
+        format!("{prompt}\n\nThis is the explicitly selected single correction. The retained rejected raw packets and operator correction are evidence. Use the exact immutable intake, target ID, source and environment supplied above. Repair the rejection and scope without adding hypotheses or unrelated conclusions. The producer must return the new operation identities and exact source metadata. The independent auditor must check the new proposal against the full source and selected scope; the old audit is correction context only.")
+    } else {
+        prompt
+    };
     ensure(
         prompt.len() <= 3 * 1024 * 1024,
         "paper provider packet exceeds bound",
@@ -598,6 +607,50 @@ fn local_receipt(op: &mut Value, store: &mut dyn Checkpoints, work: &Path) -> Re
     op["local_receipt"] = receipt;
     store.save(op)
 }
+fn terminal_receipt(op: &Value, store: &mut dyn Checkpoints) -> Result<()> {
+    if op["execution_backend"] == "cma" {
+        provider::identifier(s(&op["lifecycle_id"]))?;
+        provider::identifier(s(&op["agent_id"]))?;
+        provider::artifact_prefix(op)?;
+        return Ok(());
+    }
+    let key = s(&op["key"]);
+    let events = store
+        .bytes(&format!("paper-sources/{key}/events.jsonl"))?
+        .ok_or_else(|| Error::Dependency("original completed local events missing".into()))?;
+    let errors = store
+        .bytes(&format!("paper-sources/{key}/stderr.log"))?
+        .ok_or_else(|| Error::Dependency("original local stderr missing".into()))?;
+    let mut thread = None;
+    let mut completed = false;
+    for line in events
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+    {
+        let row: Value = serde_json::from_slice(line)?;
+        if row["type"] == "thread.started" {
+            thread = row["thread_id"].as_str().map(str::to_owned);
+        }
+        completed |= row["type"] == "turn.completed";
+    }
+    let receipt = &op["local_receipt"];
+    ensure(
+        events.len() <= 8 * 1024 * 1024
+            && errors.len() <= 256 * 1024
+            && op["local_started"] == true
+            && (op["local_exit_code"].is_null() || op["local_exit_code"] == 0)
+            && completed
+            && thread.is_some()
+            && receipt["thread_id"].as_str() == thread.as_deref()
+            && receipt["events_sha256"] == sha(&events)
+            && receipt["stderr_sha256"] == sha(&errors)
+            && receipt["model_requested"] == op["request"]["profile"]["model"]
+            && receipt["reasoning_effort_requested"]
+                == op["request"]["profile"]["reasoning_effort"],
+        "original local completion receipt differs or is uncertain; retain its original operation",
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 #[cfg(test)]
 fn stage_output(
@@ -846,17 +899,26 @@ fn finalize_proposal(run: &Value, bytes: &[u8]) -> Result<Value> {
 }
 
 pub fn outcome(run: &Value) -> Result<Outcome> {
+    let mut evidence = json!({"producer_operation":operation_key(run,"proposal"),"auditor_operation":operation_key(run,"audit"),
+        "validation":run["validation"],"maintenance":run["maintenance"],"publication":run["publication"],
+        "operations":run["operations"],"publication_receipts":run["publication_receipts"],"readback":run["readback"],"last_error":run["last_error"]});
+    if run["revision"].is_object() {
+        evidence["revision_parent"] = run["revision"]["parent_key"].clone();
+        evidence["revision_activated"] = run["revision_activated"].clone();
+    }
+    if run["preparation_revision"].is_object() {
+        evidence["preparation_revision"] = run["preparation_revision"].clone();
+    }
     Ok(Outcome {
         schema: KIND.into(),
         key: s(&run["key"]).into(),
         state: serde_json::from_value(run["phase"].clone())?,
         repair: s(&run["repair"]).into(),
-        evidence: json!({"producer_operation":operation_key(run,"proposal"),"auditor_operation":operation_key(run,"audit"),
-            "validation":run["validation"],"maintenance":run["maintenance"],"publication":run["publication"],
-            "operations":run["operations"],"publication_receipts":run["publication_receipts"],"readback":run["readback"],"last_error":run["last_error"]}),
+        evidence,
         proof_credit: false,
     })
 }
+
 fn phase(run: &mut Value, phase: Phase, repair: &str) -> Result<()> {
     run["phase"] = serde_json::to_value(phase)?;
     run["repair"] = json!(repair);
@@ -895,12 +957,36 @@ fn recover_saved_cleanup(
     Ok(op["cleanup_complete"] != true)
 }
 
+fn validate_preparation(run: &Value) -> Result<Value> {
+    let mut validation = preparation(
+        "paper-validate",
+        json!({"registry":run["registry"], "target_id":run["identity"]["intake"]["target_id"],
+            "proposal":run["proposal"],"audit":run["audit"],"source":run["source_bytes"]}),
+    )?;
+    if run["identity"]["intake"]["primary"] == true {
+        ensure(run["registry"]["primary"].is_null(), "paper already designates a primary theorem; changing it requires separate owner maintenance")?;
+        validation["registry"]["primary"] = run["identity"]["intake"]["target_id"].clone();
+    }
+    Ok(validation)
+}
+
 pub fn advance(
     run: &mut Value,
     store: &mut dyn Checkpoints,
     mut provider: Option<&mut dyn Provider>,
     execution: &Execution<'_>,
 ) -> Result<Outcome> {
+    revision::gate(run, store)?;
+    if run["revision"].is_object() {
+        ensure(
+            run["execution_backend"] == execution.backend
+                && run["execution_workspace"] == execution.workspace,
+            "resume target correction with the original backend/workspace",
+        )?;
+    }
+    if run["preparation_revision"].is_object() {
+        return outcome(run);
+    }
     let mut operations = Vec::new();
     for stage in ["proposal", "audit"] {
         if let Some(mut op) = store.get(&operation_key(run, stage))? {
@@ -989,17 +1075,9 @@ pub fn advance(
             run["audit"] = audit;
             store.save(run)?;
         }
-        let validation = preparation(
-            "paper-validate",
-            json!({"registry":run["registry"],
-            "target_id":run["identity"]["intake"]["target_id"],"proposal":run["proposal"],"audit":run["audit"],"source":run["source_bytes"]}),
-        )?;
+        let validation = validate_preparation(run)?;
         run["validation"] = validation["validation"].clone();
         run["candidate_registry"] = validation["registry"].clone();
-        if run["identity"]["intake"]["primary"] == true {
-            ensure(run["registry"]["primary"].is_null(),"paper already designates a primary theorem; changing it requires separate owner maintenance")?;
-            run["candidate_registry"]["primary"] = run["identity"]["intake"]["target_id"].clone();
-        }
         if run["audit"]["disposition"] == "revise" {
             phase(run,Phase::RequiresSourceRevision,"Inspect the original independent clause audit and omitted_source_clauses. Prepare an explicitly revised intake/target; do not retry the original operation or open proof intake.")?;
         } else {
@@ -1041,6 +1119,10 @@ pub fn bundle(
     audit_bytes: &[u8],
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     ensure(
+        run["revision"].is_null() || run["revision_activated"] == true,
+        "target correction awaits explicit activation",
+    )?;
+    ensure(
         run["audit"]["disposition"] == "supported"
             && run["validation"]["state"] == "awaiting_pinned_elaboration_and_owner_review",
         "unsupported or unaudited candidate cannot enter owner maintenance",
@@ -1076,6 +1158,7 @@ pub fn bundle(
 }
 
 pub fn stage_bundle(run: &Value, store: &mut dyn Checkpoints, destination: &Path) -> Result<()> {
+    revision::gate(run, store)?;
     let op = json!({"key":operation_key(run,"audit")});
     let audit = store
         .bytes(&output_path(&op, "audit"))?
@@ -1103,6 +1186,7 @@ pub fn propose(run: &mut Value, api: &mut dyn Api, audit: &[u8]) -> Result<Outco
 }
 
 pub fn original_audit(run: &Value, store: &mut dyn Checkpoints) -> Result<Vec<u8>> {
+    revision::gate(run, store)?;
     let op = json!({"key":operation_key(run,"audit")});
     store
         .bytes(&output_path(&op, "audit"))?
@@ -1209,6 +1293,7 @@ pub fn observe_publication(
     store: &mut dyn Checkpoints,
     public: &dyn crate::doi::Fetch,
 ) -> Result<Outcome> {
+    revision::gate(run, store)?;
     ensure(
         run["kind"] == KIND
             && run["schema"] == KIND

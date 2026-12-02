@@ -120,12 +120,14 @@ mod lock_tests;
 fn run() -> Value {
     let resource = resources();
     let source="Synthetic rehearsal: for every natural number n, n + 0 = n. This fixture has no research credit.";
-    json!({"kind":KIND,"schema":KIND,"key":"a".repeat(64),"phase":"awaiting_preparation",
+    let mut run = json!({"kind":KIND,"schema":KIND,"phase":"awaiting_preparation",
         "identity":{"intake":{"repository":"fixture/paper","branch":"main","base_revision":"b".repeat(40),
             "target_id":"add-zero","kind":"written-result","source":{"revision":"b".repeat(40),"path":"source.md",
                 "sha256":sha(source.as_bytes()),"locator":"Whole synthetic statement","authors":["Synthetic author"],"prior_credit":"Transport rehearsal; no research credit"}}},
         "registry":{"environment":{"lean_toolchain":"leanprover/lean4:v4.35.0","mathlib_revision":"56a005855ea17e0b0958f73ec801ae140b0a1679"}},
-        "source_bytes":source,"resources_sha256":sha(&packed(&resource)),"resources":resource})
+        "source_bytes":source,"resources_sha256":sha(&packed(&resource)),"resources":resource});
+    run["key"] = json!(sha(&packed(&run["identity"])));
+    run
 }
 
 #[test]
