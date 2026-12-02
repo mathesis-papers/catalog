@@ -19,6 +19,19 @@ fn normalized(t: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+// A typographic apostrophe and its ASCII registry spelling express the same
+// title. Keep this narrow normalization out of author and affiliation matching.
+fn title_key(title: &str) -> String {
+    normalized(&title.replace('’', "'"))
+}
+fn title_search(title: &str) -> String {
+    let escaped = title.replace('\\', "\\\\").replace('"', "\\\"");
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("query", &format!("titles.title:\"{escaped}\""))
+        .append_pair("page[size]", "10")
+        .finish();
+    format!("https://api.datacite.org/dois?{query}")
+}
 fn person(t: &str) -> String {
     let parts: Vec<_> = t.splitn(2, ',').collect();
     normalized(&if parts.len() == 2 {
@@ -132,33 +145,38 @@ fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Res
     if let Some(d) = w["doi"].as_str() {
         candidates.push(d.into());
     }
-    let escaped = s(&w["title"]).replace('\\', "\\\\").replace('"', "\\\"");
-    let query = url::form_urlencoded::Serializer::new(String::new())
-        .append_pair("query", &format!("titles.title:\"{escaped}\""))
-        .append_pair("page[size]", "10")
-        .finish();
-    let search = format!("https://api.datacite.org/dois?{query}");
+    let title = s(&w["title"]);
+    let search = title_search(title);
     report["search_url"] = json!(search);
-    match fetch
-        .fetch(&search, 2 * 1024 * 1024)
-        .and_then(|d| Ok(serde_json::from_slice::<Value>(&d)?))
-    {
-        Ok(hits) => {
-            for hit in arr(&hits["data"]) {
-                let a = &hit["attributes"];
-                if arr(&a["titles"])
-                    .iter()
-                    .any(|r| normalized(s(&r["title"])) == normalized(s(&w["title"])))
-                    && !arr(&a["relatedIdentifiers"])
+    let mut searches = vec![search];
+    let ascii_title = title.replace('’', "'");
+    if ascii_title != title {
+        let fallback = title_search(&ascii_title);
+        report["search_fallback_url"] = json!(fallback);
+        searches.push(fallback);
+    }
+    for search in searches {
+        match fetch
+            .fetch(&search, 2 * 1024 * 1024)
+            .and_then(|d| Ok(serde_json::from_slice::<Value>(&d)?))
+        {
+            Ok(hits) => {
+                for hit in arr(&hits["data"]) {
+                    let a = &hit["attributes"];
+                    if arr(&a["titles"])
                         .iter()
-                        .any(|r| r["relationType"] == "HasVersion")
-                {
-                    candidates.push(s(&a["doi"]).into())
+                        .any(|r| title_key(s(&r["title"])) == title_key(title))
+                        && !arr(&a["relatedIdentifiers"])
+                            .iter()
+                            .any(|r| r["relationType"] == "HasVersion")
+                    {
+                        candidates.push(s(&a["doi"]).into())
+                    }
                 }
             }
+            Err(e) => report["search_limitation"] = json!(e.to_string()),
         }
-        Err(e) => report["search_limitation"] = json!(e.to_string()),
-    };
+    }
     let mut seen = BTreeSet::new();
     let mut rows = Vec::new();
     let mut verified = Vec::new();
@@ -224,7 +242,7 @@ pub fn verify_record(
         "record DOI identity differs",
     )?;
     ensure(
-        normalized(s(&m["title"])) == normalized(s(&w["title"])),
+        title_key(s(&m["title"])) == title_key(s(&w["title"])),
         "title differs",
     )?;
     ensure(
