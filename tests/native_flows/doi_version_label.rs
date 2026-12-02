@@ -301,3 +301,46 @@ fn existing_numeric_registry_versions_remain_exact_without_label_history() {
         assert!(verify(&paper, &record, &fetch).is_err());
     }
 }
+
+#[test]
+fn apostrophe_title_variant_discovers_existing_version_without_changing_source_metadata() {
+    let (root, mut paper, mut record, mut fetch) = replay();
+    let title = "Hägele’s (3,3) refined BMV lower bound in all dimensions";
+    let registry_title = "Hägele's (3,3) refined BMV lower bound in all dimensions";
+    paper["work"]["title"] = json!(title);
+    paper["work"]["doi"] = Value::Null;
+    record["metadata"]["title"] = json!(registry_title);
+    write(&root.path().join("paper.json"), &paper).unwrap();
+    fetch.0.insert(REGISTRY.into(), packed(&record));
+    let search = |title: &str| {
+        let query = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("query", &format!("titles.title:\"{title}\""))
+            .append_pair("page[size]", "10")
+            .finish();
+        format!("https://api.datacite.org/dois?{query}")
+    };
+    fetch.0.insert(search(title), packed(&json!({"data":[]})));
+    fetch.0.insert(search(registry_title), packed(&json!({"data":[
+        {"attributes":{"doi":record["metadata"]["doi"],"titles":[{"title":registry_title}],"relatedIdentifiers":[]}},
+        {"attributes":{"doi":paper["work"]["concept_doi"],"titles":[{"title":registry_title}],"relatedIdentifiers":[{"relationType":"HasVersion"}]}}
+    ]})));
+    let before = files(root.path(), &[]).unwrap();
+    let report = doi::discover(root.path(), &fetch).unwrap();
+    assert_eq!(report["status"], "verified");
+    assert_eq!(report["title"], title);
+    assert_eq!(report["version_doi"], record["metadata"]["doi"]);
+    assert_eq!(report["search_fallback_url"], search(registry_title));
+    assert_eq!(files(root.path(), &[]).unwrap(), before);
+    let mut wrong_title = record.clone();
+    wrong_title["metadata"]["title"] =
+        json!("Hägele's (8,4) refined BMV lower bound in all dimensions");
+    assert!(verify(&paper, &wrong_title, &fetch).is_err());
+    fetch
+        .0
+        .get_mut(&format!("{REGISTRY}/files/source-v1.zip/content"))
+        .unwrap()[0] ^= 1;
+    assert_eq!(
+        doi::discover(root.path(), &fetch).unwrap()["status"],
+        "unconfirmed"
+    );
+}
