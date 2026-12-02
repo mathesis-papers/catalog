@@ -498,6 +498,28 @@ mod tests {
     }
 
     #[test]
+    fn configured_native_harness_exposes_independent_preparation() {
+        if std::env::var_os("MATHESIS_PROOF_HARNESS_BINARY").is_none() {
+            return;
+        }
+        let profile =
+            preparation("paper-preparation-profile", json!({"profile":"mathlib"})).unwrap();
+        assert_eq!(profile["schema"], "mathesis.paper-preparation-profile.v1");
+        for (path, bytes) in object(&profile["files"]).unwrap() {
+            assert_eq!(profile["file_sha256"][path], sha(s(bytes).as_bytes()));
+        }
+        let result = preparation(
+            "paper-validate-independent",
+            json!({"repository":"fixture/paper","profile":profile,"target_id":"fixture","proposal":{},"audit":{},"source":"fixture"}),
+        );
+        let failure = result.unwrap_err().to_string();
+        assert!(
+            failure.contains("incomplete paper review scope"),
+            "{failure}"
+        );
+    }
+
+    #[test]
     fn prepared_publisher_only_owns_its_feed_and_valid_package_paths() {
         assert!(managed(FEED));
         assert!(managed(&format!("{PACKAGE_PREFIX}{}.json", "a".repeat(64))));
