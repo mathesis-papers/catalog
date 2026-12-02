@@ -933,6 +933,28 @@ pub fn attach_history(
     Ok(())
 }
 pub fn configure_links(repo: &Path) -> Result<()> {
+    configure_dependency_links(repo, &["node_modules", ".venv"])
+}
+
+/// The pinned renderer's prepare.py links its immutable dependencies into the
+/// disposable checkout. A directory-only ignore pattern does not ignore a
+/// symlink. Admit exactly that untracked link through the existing local Git
+/// exclude before inventory verification, never an authored dependency path.
+pub(crate) fn configure_renderer_links(repo: &Path) -> Result<()> {
+    let link = repo.join("node_modules");
+    match fs::symlink_metadata(&link) {
+        Ok(metadata) => ensure(
+            metadata.file_type().is_symlink()
+                && fs::read_link(&link)? == Path::new("/opt/tbook/node_modules"),
+            "renderer node_modules must link to /opt/tbook/node_modules",
+        )?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    }
+    configure_dependency_links(repo, &["node_modules"])
+}
+
+fn configure_dependency_links(repo: &Path, names: &[&str]) -> Result<()> {
     let exclude = cmd(
         &["git", "rev-parse", "--git-path", "info/exclude"],
         Some(repo),
@@ -943,7 +965,7 @@ pub fn configure_links(repo: &Path) -> Result<()> {
         repo.join(exclude)
     };
     let mut text = fs::read_to_string(&p).unwrap_or_default();
-    for n in ["node_modules", ".venv"] {
+    for n in names {
         if fs::symlink_metadata(repo.join(n))
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false)

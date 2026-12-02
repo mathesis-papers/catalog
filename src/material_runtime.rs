@@ -186,18 +186,29 @@ pub fn verify(run: &Path) -> Result<Value> {
 fn verify_at(run: &Path, binary: &Path, image: &str) -> Result<Value> {
     let (env, repo, template) = selected(run)?;
     let receipt = read(&run.join(RECEIPT))?;
+    for (field, expected) in [
+        ("schema", json!("mathesis.material-native-runtime.v1")),
+        ("envelope_sha256", json!(digest(&env))),
+        ("identity", env["identity"].clone()),
+        ("publisher_stage", env["publisher_stage"].clone()),
+        ("template_path", json!(template)),
+        (
+            "control",
+            json!(template.join("docs/layer-mathesis/mathesis")),
+        ),
+        ("binary", json!(binary)),
+        ("binary_sha256", json!(binary_sha(binary)?)),
+        ("toolchain_image", json!(image)),
+    ] {
+        ensure(
+            receipt[field] == expected,
+            format!("renderer native runtime {field} changed after host preparation"),
+        )?;
+    }
+    content::configure_renderer_links(&repo)?;
     ensure(
-        receipt["schema"] == "mathesis.material-native-runtime.v1"
-            && receipt["envelope_sha256"] == digest(&env)
-            && receipt["identity"] == env["identity"]
-            && receipt["publisher_stage"] == env["publisher_stage"]
-            && receipt["template_path"] == json!(template)
-            && receipt["control"] == json!(template.join("docs/layer-mathesis/mathesis"))
-            && receipt["binary"] == json!(binary)
-            && receipt["binary_sha256"] == binary_sha(binary)?
-            && receipt["toolchain_image"] == image
-            && receipt["source_inventory_sha256"] == digest(&content::source_inventory(&repo)?),
-        "renderer native runtime, image, envelope or original sources changed after host preparation",
+        receipt["source_inventory_sha256"] == digest(&content::source_inventory(&repo)?),
+        "renderer native runtime source_inventory_sha256 changed after host preparation",
     )?;
     for launcher in [
         template.join("docs/layer-mathesis/mathesis"),
@@ -268,7 +279,7 @@ mod tests {
             "docs/layer-mathesis/mathesis".into(),
             include_bytes!("../tests/fixtures/native-launcher-d4dbffe.bash").to_vec(),
         );
-        inputs.insert(".gitignore".into(), b".cache/\n".to_vec());
+        inputs.insert(".gitignore".into(), b"/.cache/\n/node_modules/\n".to_vec());
         inputs.insert("template.d/mathesis.manifest.json".into(), b"{}\n".to_vec());
         inputs.insert("requirements.txt".into(), b"unchanged renderer\n".to_vec());
         for dir in [&template, &repo] {
@@ -336,6 +347,48 @@ mod tests {
         std::env::set_var("MATHESIS_LAYER_BIN", &binary);
         std::env::set_var("MATHESIS_LAYER_CONTROL", s(&receipt["control"]));
         std::env::set_var("MATERIAL_TOOLCHAIN_IMAGE", &image);
+        // Match pinned prepare.py's actual image dependency symlinks. Git's
+        // directory-only ignore does not cover an untracked node_modules link.
+        use std::os::unix::fs::symlink;
+        let link = repo.join("node_modules");
+        symlink("/opt/tbook/other", &link).unwrap();
+        assert!(verify(&run)
+            .unwrap_err()
+            .to_string()
+            .contains("renderer node_modules"));
+        fs::remove_file(&link).unwrap();
+        symlink("/opt/tbook/node_modules", &link).unwrap();
+        cmd(&["git", "add", "-f", "node_modules"], Some(&repo)).unwrap();
+        assert!(verify(&run)
+            .unwrap_err()
+            .to_string()
+            .contains("must not be tracked"));
+        cmd(&["git", "reset", "HEAD", "--", "node_modules"], Some(&repo)).unwrap();
+        assert!(content::source_inventory(&repo)
+            .unwrap()
+            .get("node_modules")
+            .is_some());
+        fs::create_dir_all(repo.join(".cache")).unwrap();
+        symlink("/opt/tbook/.cache/fonts", repo.join(".cache/fonts")).unwrap();
+        assert_eq!(verify(&run).unwrap()["status"], "passed");
+        assert_eq!(before, content::source_inventory(&repo).unwrap());
+        assert!(!content::working_tree(&repo)
+            .unwrap()
+            .contains_key("node_modules"));
+        // The source fence still rejects a changed original or any other
+        // newly introduced source in the disposable authored checkout.
+        symlink("/unadmitted/toolchain", repo.join(".venv")).unwrap();
+        assert!(verify(&run)
+            .unwrap_err()
+            .to_string()
+            .contains("source_inventory_sha256"));
+        fs::remove_file(repo.join(".venv")).unwrap();
+        fs::write(repo.join("new-source.md"), "unexpected source").unwrap();
+        assert!(verify(&run)
+            .unwrap_err()
+            .to_string()
+            .contains("source_inventory_sha256"));
+        fs::remove_file(repo.join("new-source.md")).unwrap();
         assert_eq!(verify(&run).unwrap()["status"], "passed");
         assert_eq!(before, content::source_inventory(&repo).unwrap());
         // No compiler was available/needed in this path (NO_BUILD=1 throughout).
