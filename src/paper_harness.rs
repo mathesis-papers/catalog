@@ -232,7 +232,10 @@ impl Bootstrap {
                 && !remote.entries.contains_key(".mathesis/book.json")
                 && !remote.entries.contains_key("lean/targets.json")
                 && (created
-                    || info["template_repository"]["full_name"] == format!("{ORG}/paper-template")),
+                    || crate::github::routing::same_navigation(
+                        s(&info["template_repository"]["full_name"]),
+                        &format!("{ORG}/paper-template"),
+                    )),
             "new mapping cannot initialize an existing paper; use explicit owner maintenance",
         )?;
         ensure(

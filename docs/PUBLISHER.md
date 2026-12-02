@@ -8,9 +8,11 @@ GitHub. Runs execute only on the default branch. Organization-wide concurrency
 `GITHUB_TOKEN` has only `contents: read` for checkout and canonical queue reads.
 The workflow's phase-boundary App mints use `actions/create-github-app-token` pinned to
 `fee1f7d63c2ff003460e3d139729b119787bc349`, the existing App ID/private key, and
-owner `mathesis-papers` with access to all repositories in that installation.
-After trusted builds/tests, a separate source-reader token is minted immediately
-before staging with only contents read (metadata read is implicit). Staging and
+owner `mathesis-papers` for papers and `the-omega-institute` for the five fixed
+Core repositories. After trusted builds/tests, separate paper and Core
+source-reader tokens are minted immediately before staging with only contents
+read (metadata read is implicit). The Core source mint covers only the four
+public Core repositories. Staging and
 apply receive its declared output as `MATHESIS_PAPER_SOURCE_TOKEN`, plus the same
 source installation ID, App ID and key through step-local
 `MATHESIS_PAPER_SOURCE_APP_*` inputs. The existing Rust App client renews this
@@ -22,10 +24,9 @@ transport may resolve repository metadata navigation; only the owning
 unauthenticated. Missing or unusable
 authority facts keep paper targets preparing. The collaborator-permission API
 requires metadata read, not administration; see [paper target admission](PAPER_TARGETS.md).
-This token covers only its `mathesis-papers` installation. Restricted authority
-facts in another organization require that organization's separate installation
-token; this workflow does not provision those credentials. Dry-run skips this
-mint and receives empty source App inputs, with no renewal or publication authority.
+Each source token covers only its own installation. Core source renewal uses
+`MATHESIS_CORE_SOURCE_APP_*`, never the paper App identity. Dry-run skips both
+mints and receives empty source App inputs, with no renewal or publication authority.
 
 The publication write token is minted **after** staging succeeds. It requests administration,
 contents, pull-requests, pages, workflows and issues write; metadata read is
@@ -44,13 +45,25 @@ Other callers supplying only `PUBLISHER_TOKEN` retain their existing interface;
 partial App configuration fails closed. The source-fact reader never uses these
 write credentials. Core repositories use their separate installation below.
 
-After apply, anonymous public readback and the contribution checkout, source
-curation mints a fresh token with only contents and pull-requests write for the
-existing ledger, discovery projection and protected maintenance PR. Material
-reconciliation independently mints contents write immediately before its caller,
-so curation cannot consume its token's lifetime. The CMA-only service probe receives
-no publisher token. After rendering, the existing fresh contents/workflows write
-token still serves material publication and failure checkpointing. Dry runs mint
+Projection receives independent paper and Core publisher credentials; its Core
+profile grants contents write and PR read on only the five fixed repositories.
+After public readback, whole-paper and material reconciliation each mint a fresh
+state-only Core token immediately before their caller. Material paper writes keep
+their separate paper token. The legacy shared-request curation checkout, mint and
+caller are explicitly disabled: no new downstream PR is attempted and the original
+private ledger records remain available for a separately authorized recovery.
+The whole-paper caller selects `paper-pipeline reconcile --source-first` for
+upstream source preparation. Activating it requires the source-first CLI and its
+two Core SDK pure APIs to pass the existing native gates and enter the admitted
+`publisher.json` SDK pin. Do not enable scheduling or dispatch real jobs while the
+pin lacks that capability. Original saved plans and requests remain unchanged;
+source preparation does not authorize a new downstream owner PR. The existing
+`whole_paper.new_admissions=false` recovery control and Lean4Human opt-in remain
+in force; this workflow migration changes neither pin nor activation settings.
+The CMA-only service probe receives no publisher token. After rendering, fresh
+paper contents/workflows write and Core state-only tokens separately serve material
+publication and failure checkpointing. Host runtime preparation receives read-only
+Core source credentials; the renderer container receives none. Dry runs mint
 none of these tokens. Default post-job revocation remains enabled for action-minted
 tokens; Rust-minted tokens expire at GitHub's returned one-hour deadline.
 
