@@ -21,6 +21,30 @@ fn commit(root: &Path) -> String {
 }
 
 #[test]
+fn pruning_verified_removed_paths_keeps_nonempty_and_unrelated_directories() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::create_dir_all(root.join("layer/retired/nested")).unwrap();
+    fs::create_dir_all(root.join("layer/retained/empty-sibling")).unwrap();
+    atomic(
+        &root.join("layer/retained/owner.txt"),
+        b"Keep the owner file",
+    )
+    .unwrap();
+    super::super::prune_removed_parents(root, &root.join("layer/retired/nested/old.py")).unwrap();
+    assert!(!root.join("layer/retired").exists());
+    assert!(root.join("layer/retained/owner.txt").exists());
+    assert!(root.join("layer/retained/empty-sibling").is_dir());
+    super::super::prune_removed_parents(root, &root.join("layer/retained/removed.py")).unwrap();
+    assert_eq!(
+        fs::read(root.join("layer/retained/owner.txt")).unwrap(),
+        b"Keep the owner file"
+    );
+    assert!(root.join("layer/retained/empty-sibling").is_dir());
+    assert!(root.is_dir());
+}
+
+#[test]
 fn recovery_seed_keeps_existing_book_originals_and_collection_conversion_separate() {
     for existing_book in [true, false] {
         let temp = tempfile::tempdir().unwrap();
@@ -758,6 +782,20 @@ fn retained_bala_sources_adapt_to_the_checked_stage_without_changing_the_parked_
         Some(&stage),
     )
     .unwrap();
+    for retired in ["docs/layer-mathesis/scripts", "docs/layer-mathesis/tests"] {
+        assert!(
+            !ordinary_authored.join(retired).exists(),
+            "retired empty directory must not reach filesystem layout checks: {retired}"
+        );
+    }
+    let check = content::paper_args_at(
+        &ordinary_authored,
+        &["check", "--layout-only"],
+        Some(&selected.template),
+    )
+    .unwrap();
+    crate::common::run(&check, Some(&ordinary_authored))
+        .expect("actual Bala native paper layout check must pass after verified tree adaptation");
     let ordinary_admitted = admit_restore(&state, &ordinary_authored, &ordinary_run).unwrap();
     assert_eq!(ordinary_admitted["phase"], "sources_saved");
     let ordinary_recovery = ordinary_admitted["source_restore_recovery"].clone();
