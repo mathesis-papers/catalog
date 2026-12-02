@@ -1,6 +1,7 @@
 //! Public, source-bound projection of completed preparation. The private
 //! checkpoint ledger remains the authority for each original operation.
 use super::*;
+use crate::doi::Fetch;
 use crate::github::{Http, APP};
 mod adoption;
 pub use adoption::adoption_files;
@@ -175,15 +176,18 @@ fn reading(proposal: &Value) -> Result<Value> {
     Ok(reading)
 }
 
-/// Rejoin the current public listing and live detail at the exact edition.
-/// The staged catalog provides selection and the API supplies live visibility,
-/// consent, authorship and the actual bounded public archive.
-fn current_archive(work: &Value, http: &Http) -> Result<Option<(&'static str, Vec<u8>)>> {
+/// Read current public detail without selecting a historical edition.
+pub(crate) fn current_source(
+    work: &Value,
+    fetch: &dyn Fetch,
+) -> Result<Option<(&'static str, Value)>> {
+    let detail_at = |path: &str| -> Result<Value> {
+        Ok(serde_json::from_slice(
+            &fetch.fetch(&format!("{APP}{path}"), MAX_BYTES)?,
+        )?)
+    };
     let work_key = urlpart(s(&work["work"]));
-    let (lane, detail) = match http.json(
-        &format!("{APP}/api/v1/collected-papers/{work_key}"),
-        MAX_BYTES,
-    ) {
+    let (lane, detail) = match detail_at(&format!("/api/v1/collected-papers/{work_key}")) {
         Ok(detail) => {
             if detail["id"] != work["work"]
                 || !same_version(&detail["revision"], &work["current_version"])
@@ -195,7 +199,7 @@ fn current_archive(work: &Value, http: &Http) -> Result<Option<(&'static str, Ve
         }
         Err(Error::Http { status: 404, .. }) if s(&work["record"]).starts_with("WP-") => {
             let record = urlpart(s(&work["record"]));
-            match http.json(&format!("{APP}/api/v1/papers/{record}"), MAX_BYTES) {
+            match detail_at(&format!("/api/v1/papers/{record}")) {
                 Ok(detail) if detail["publication"]["version"] == work["current_version"] => {
                     ("record", detail)
                 }
@@ -231,6 +235,14 @@ fn current_archive(work: &Value, http: &Http) -> Result<Option<(&'static str, Ve
     if descriptor != &work["source"] || authors != &work["authors"] || title != &work["title"] {
         return Ok(None);
     }
+    Ok(Some((kind, descriptor.clone())))
+}
+
+/// The public projection also reads and measures the bounded archive bytes.
+fn current_archive(work: &Value, http: &Http) -> Result<Option<(&'static str, Vec<u8>)>> {
+    let Some((kind, descriptor)) = current_source(work, http)? else {
+        return Ok(None);
+    };
     let url = s(&descriptor["url"]);
     ensure(
         url.starts_with("/api/v1/") && !url.contains(".."),
@@ -479,6 +491,44 @@ pub fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accepted_record_requires_current_archive_consent() {
+        struct Record(Value);
+        impl Fetch for Record {
+            fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+                if url == format!("{APP}/api/v1/papers/WP-2026-0001") {
+                    return Ok(packed(&self.0));
+                }
+                assert_eq!(url, format!("{APP}/api/v1/collected-papers/WP-2026-0001"));
+                Err(Error::Http {
+                    service: "fixture".into(),
+                    method: "GET".into(),
+                    path: url.into(),
+                    status: 404,
+                    code: None,
+                    field: None,
+                    diagnostic: String::new(),
+                })
+            }
+        }
+        let source =
+            json!({"url":"/api/v1/papers/WP-2026-0001/source","sha256":"f".repeat(64),"bytes":10});
+        let work = json!({"work":"WP-2026-0001","record":"WP-2026-0001","license":"CC-BY-4.0",
+            "current_version":2,"source":source,"authors":[],"title":"Fixture"});
+        let mut record = Record(json!({"publication":{"version":2},"summary":{
+            "record":work["record"],"authors":[],"title":"Fixture","archive_consent":true},
+            "archive":{"source":source,"marker":"public-archive-2026-11-12","licence":"CC-BY-4.0"}}));
+        assert_eq!(
+            current_source(&work, &record).unwrap(),
+            Some(("record", source))
+        );
+        record.0["summary"]["archive_consent"] = json!(false);
+        assert!(current_source(&work, &record).unwrap().is_none());
+        record.0["summary"]["archive_consent"] = json!(true);
+        record.0["publication"]["version"] = json!(3);
+        assert!(current_source(&work, &record).unwrap().is_none());
+    }
 
     #[test]
     fn public_reading_whitelists_fields_and_uses_consumer_bounds() {

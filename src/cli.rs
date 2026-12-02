@@ -328,11 +328,14 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                 .parse::<u64>()
                 .map_err(|_| Error::Invalid("invalid attempts".into()))?;
             ensure((1..=10).contains(&attempts), "attempts must be 1..10")?;
+            let production_path = args.root()?.join("production.json");
+            let prepared_required = production_path.try_exists()?
+                && read(&production_path)?["whole_paper"]["prepared_publication"] == true;
             let http = Http::new()?;
             for n in 0..attempts {
                 let r = publisher::verify(&stage, &http)?;
                 write(&report, &r)?;
-                if r["passed"] == r["papers"] && r["paper_targets_feed_ok"] == true {
+                if publisher::verification_complete(&r, prepared_required) {
                     return print(&r);
                 }
                 if n + 1 < attempts {
@@ -817,25 +820,43 @@ fn paper_pipeline_cli_with_readback(
         if !whole_run && action == "resume" {
             paper_pipeline::revision::activate(&mut run, &mut *store, &backend, &workspace)?;
         }
-        let result = if whole_run {
-            let repo = a
-                .optional("paper-repository")
-                .map(|_| a.path("paper-repository"))
-                .transpose()?;
-            whole::advance(
-                &mut run,
-                repo.as_deref(),
-                &mut *store,
-                cma.as_mut().map(|p| p as &mut dyn Provider),
-                &execution,
-            )?
+        let mut advance = |store: &mut dyn Checkpoints| -> Result<paper_pipeline::Outcome> {
+            if whole_run {
+                let repo = a
+                    .optional("paper-repository")
+                    .map(|_| a.path("paper-repository"))
+                    .transpose()?;
+                whole::advance(
+                    &mut run,
+                    repo.as_deref(),
+                    store,
+                    cma.as_mut().map(|p| p as &mut dyn Provider),
+                    &execution,
+                )
+            } else {
+                paper_pipeline::advance(
+                    &mut run,
+                    store,
+                    cma.as_mut().map(|p| p as &mut dyn Provider),
+                    &execution,
+                )
+            }
+        };
+        let result = if a.flag("rehearsal") {
+            advance(&mut *store)?
         } else {
-            paper_pipeline::advance(
-                &mut run,
-                &mut *store,
-                cma.as_mut().map(|p| p as &mut dyn Provider),
-                &execution,
-            )?
+            let http;
+            let public = if let Some(readback) = readback {
+                readback
+            } else {
+                http = Http::new()?;
+                &http
+            };
+            advance(&mut paper_pipeline::reconcile::Admissions {
+                store: &mut *store,
+                public,
+                enabled: true,
+            })?
         };
         if result.state == Phase::AwaitingOwnerAdmission {
             let mut target = if whole_run {
@@ -866,7 +887,7 @@ fn paper_pipeline_cli_with_readback(
                     "paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
                 ledger.save(&target)?;
                 if whole_run {
-                    whole::observe_child(&mut run, &target)?;
+                    whole::observe_child(&mut run, &target, &mut ledger)?;
                     ensure(ledger.get(s(&run["key"]))?.as_ref() == Some(&parent_checkpoint),
                         "whole-paper checkpoint advanced during owner maintenance; preserve the other operator's update")?;
                     ledger.save(&run)?;

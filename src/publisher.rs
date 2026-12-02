@@ -931,16 +931,23 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         fs::read(output.join("site/CNAME"))? == b"papers.trureturing.org\n",
         "generated CNAME differs",
     )?;
-    let works = read(&output.join("catalog/works.json"))?;
-    let (works, eligible) = select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
-    let public_works = eligible
-        .into_iter()
-        .filter_map(|key| works.get(&key).cloned().map(|work| (key, work)))
-        .filter(|(_, work)| work["source"].is_object())
-        .collect();
-    let production = read(&source.join("production.json"))?;
-    let prepared_projection = if production["whole_paper"]["prepared_publication"] == true {
+    let production_path = source.join("production.json");
+    let production = if production_path.try_exists()? {
+        read(&production_path)?
+    } else {
+        Value::Null
+    };
+    let prepared_enabled = production["whole_paper"]["prepared_publication"] == true;
+    let prepared_projection = if prepared_enabled {
         let projected = (|| {
+            let works = read(&output.join("catalog/works.json"))?;
+            let (works, eligible) =
+                select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
+            let public_works = eligible
+                .into_iter()
+                .filter_map(|key| works.get(&key).cloned().map(|work| (key, work)))
+                .filter(|(_, work)| work["source"].is_object())
+                .collect();
             let mut ledger = crate::github::Ledger::new(api, s(&production["state_repository"]))?;
             prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)
         })();
@@ -1401,19 +1408,21 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
         Some(catalog_state),
         &BTreeMap::new(),
     )?;
-    let prepared_receipt = prepared_projection
-        .map(|projection| {
-            let digests: BTreeMap<_, _> = projection
-                .into_iter()
-                .map(|(name, bytes)| (name, sha(&bytes)))
-                .collect();
-            json!(digests)
-        })
-        .unwrap_or(Value::Null);
-    write(
-        &stage.join("applied-prepared-targets.json"),
-        &prepared_receipt,
-    )?;
+    if prepared_enabled {
+        let prepared_receipt = prepared_projection
+            .map(|projection| {
+                let digests: BTreeMap<_, _> = projection
+                    .into_iter()
+                    .map(|(name, bytes)| (name, sha(&bytes)))
+                    .collect();
+                json!(digests)
+            })
+            .unwrap_or(Value::Null);
+        write(
+            &stage.join("applied-prepared-targets.json"),
+            &prepared_receipt,
+        )?;
+    }
     Ok(())
 }
 /// Reconcile only the existing native owner's exact operational guide plan.
@@ -1753,7 +1762,7 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         .then(|| {
             read(&prepared).ok().and_then(|receipt| {
                 receipt.as_object().map(|checks| {
-                    !checks.is_empty()
+                    checks.contains_key(crate::paper_pipeline::whole::publication::FEED)
                         && checks.iter().all(|(name, expected)| {
                             crate::paper_pipeline::whole::publication::managed(name)
                                 && fetch
@@ -1801,6 +1810,44 @@ pub fn verify(stage: &Path, fetch: &dyn doi::Fetch) -> Result<Value> {
         json!({"schema":"mathesis.paper-factory-verification.v1","snapshot_time":inventory["snapshot_time"],"papers":rows.len(),"passed":rows.iter().filter(|r|r["ok"]==true).count(),"paper_targets_feed_ok":target_feed_ok,"prepared_targets_feed_ok":prepared_targets_feed_ok,"entries":rows}),
     )
 }
+pub fn verification_complete(report: &Value, prepared_required: bool) -> bool {
+    report["passed"] == report["papers"]
+        && report["paper_targets_feed_ok"] == true
+        && (!prepared_required || report["prepared_targets_feed_ok"] == true)
+}
+
+#[cfg(test)]
+#[test]
+fn prepared_readback_is_required_when_publication_is_enabled() {
+    struct PublicBytes(Vec<u8>);
+    impl doi::Fetch for PublicBytes {
+        fn fetch(&self, _: &str, _: usize) -> Result<Vec<u8>> {
+            Ok(self.0.clone())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let stage = temp.path();
+    write(&stage.join("plan.json"), &json!({})).unwrap();
+    write(&stage.join("factory/factory.json"), &json!({"entries":[]})).unwrap();
+    let receipt = stage.join("applied-prepared-targets.json");
+    let feed = crate::paper_pipeline::whole::publication::FEED;
+    let bytes = b"prepared target projection";
+    let network = PublicBytes(bytes.to_vec());
+    for data in [
+        Value::Null,
+        json!({"prepared-paper-targets/not-a-package.json":sha(bytes)}),
+        json!({(feed):sha(b"stale bytes")}),
+    ] {
+        write(&receipt, &data).unwrap();
+        let report = verify(stage, &network).unwrap();
+        assert!(verification_complete(&report, false));
+        assert!(!verification_complete(&report, true));
+    }
+    write(&receipt, &json!({(feed):sha(bytes)})).unwrap();
+    let report = verify(stage, &network).unwrap();
+    assert!(verification_complete(&report, true));
+}
+
 fn verify_row(stage: &Path, plan: &Value, row: &Value, fetch: &dyn doi::Fetch) -> Result<Value> {
     let work = s(&row["work"]);
     crate::repository_names::verify_alias_pdf(work, plan, fetch)?;
