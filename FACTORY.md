@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-12-02T03:17:39.773614926Z`.
+Snapshot: `2026-12-02T04:53:08.940522759Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -158,6 +158,7 @@ Snapshot: `2026-12-02T03:17:39.773614926Z`.
 | [Quantitative extensions of Araújo et al.'s phase obstruction for Liu, Wesołowski, Thompson, Gu and Pira's uncontrolled fractional-evolution question](https://github.com/mathesis-papers/liu-wesolowski-2026-ordinary-fractional-evolution) | 3 | [DOI](https://doi.org/10.5281/zenodo.24414717) |  | 0 / 0 / 0 | 5 no target yet |
 | [A three-point negative answer to Luo–McCullough–Tsikalas's pseudo-Pick quotient question](https://github.com/mathesis-papers/luo-mccullough-tsikalas-pseudo-pick-quotient) | 2 | [DOI](https://doi.org/10.5281/zenodo.24488320) |  | 0 / 0 / 0 | 6 no target yet |
 | [OEIS A323206, COMMENTS (revision 52): Proof of Luschny's parity conjecture and binary consequences](https://github.com/mathesis-papers/luschny-a323206) | 2 | [DOI](https://doi.org/10.5281/zenodo.24407820) |  | 0 / 0 / 0 | 9 no target yet |
+| [Lyudogovskiy's local simplex-dimension jump problem](https://github.com/mathesis-papers/10.5281-zenodo.24725238-lyudogovskiy-s-local-simplex-dimension-jump-problem) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 5 no target yet |
 | [Equal-block extensions of Colbrook's refutation of the Mourad–Abbas spectral conjecture](https://github.com/mathesis-papers/ma2013-dsspectral-equal-blocks) | 3 | [DOI](https://doi.org/10.5281/zenodo.24446056) |  | 0 / 0 / 0 | 6 no target yet |
 | [MathOverflow 512579, revision 1: The elementary symmetric inequality for a Hermitian Jordan product](https://github.com/mathesis-papers/10.5281-zenodo.23920582) | [1](https://github.com/mathesis-papers/10.5281-zenodo.23920582/tree/main/versions/v1/publication/) | [DOI](https://doi.org/10.5281/zenodo.23920583) | en, zh | 2 / 1 / 0 | 5 no target yet |
 | [The first odd count in Mandal and Neetu's dicyclic subset parity question: extending Neetu, Shetty and Shankar](https://github.com/mathesis-papers/mandal-neetu-dicyclic-question-63-refutation) | 2 | [DOI](https://doi.org/10.5281/zenodo.24657451) |  | 0 / 0 / 0 | 8 no target yet |
@@ -176,7 +177,7 @@ Snapshot: `2026-12-02T03:17:39.773614926Z`.
 | [Proof of the weighted-minor inequality in MathOverflow 469781](https://github.com/mathesis-papers/10.5281-zenodo.23931737) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23931737/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23931738) | en, zh | 2 / 1 / 0 | 7 no target yet |
 | [MathOverflow 513954, revision 2: singular signed downdates, fixed coordinates, and a sharp polynomial sphere bound](https://github.com/mathesis-papers/10.5281-zenodo.23920597) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23920597/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23920598) | en, zh | 2 / 1 / 0 | 11 no target yet |
 | [The weighted Böttcher–Wenzel conjecture of Mayumi, Kimura, Ohno and Chruściński: the mixed-norm case](https://github.com/mathesis-papers/mayumi-kimura-ohno-chruscinski-2024-weighted-bottcher-wenzel-ii) | 2 | [DOI](https://doi.org/10.5281/zenodo.24646972) |  | 0 / 0 / 0 | 3 no target yet |
-| [McCormack and Zelinsky's Question 38 and a carry graph for strongly pseudoperfect families](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38) | 2 | [DOI](https://doi.org/10.5281/zenodo.24579322) |  | 0 / 0 / 0 | 3 no target yet |
+| [McCormack and Zelinsky's Question 38 and a carry graph for strongly pseudoperfect families](https://github.com/mathesis-papers/10.5281-zenodo.24579321-mccormack-and-zelinsky-s-question-38-and-a-carry-graph-for-strongly) | 2 | [DOI](https://doi.org/10.5281/zenodo.24579322) |  | 0 / 0 / 0 | 3 no target yet |
 | [Neighborhood two-shadowing for progression subshifts: an extension of Moothathu (2010) answering Meddaugh–Stephens, arXiv:2509.04312v1, Section 5, Question 5.6](https://github.com/mathesis-papers/meddaugh-stephens-2025-mixing-small-periodic-sets) | 2 | [DOI](https://doi.org/10.5281/zenodo.24404947) |  | 0 / 0 / 0 | 5 no target yet |
 | [Extending Meddaugh and Stephens' examples to every finite neighborhood-shadowing separation](https://github.com/mathesis-papers/meddaugh-stephens-2025-neighborhood-shadowing-hierarchy) | 2 | [DOI](https://doi.org/10.5281/zenodo.24498082) |  | 0 / 0 / 0 | 7 no target yet |
 | [Distinct products of orthogonality factors in Mehat's Euler magic matrix problems](https://github.com/mathesis-papers/mehat-2026-problem-92-orthogonality-products) | 1 | [DOI](https://doi.org/10.5281/zenodo.24637127) |  | 0 / 0 / 0 | 3 no target yet |
