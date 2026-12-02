@@ -4,6 +4,7 @@ use super::*;
 use crate::doi::Fetch;
 use crate::github::{Http, APP};
 mod adoption;
+mod credit;
 pub use adoption::adoption_files;
 
 pub const FEED: &str = "prepared-paper-targets-index.json";
@@ -263,6 +264,7 @@ fn project_run(
     kind: &str,
     archive: &[u8],
     store: &mut dyn Checkpoints,
+    credit_corrections: &BTreeMap<String, credit::Correction>,
 ) -> Result<Vec<(Value, String, Vec<u8>)>> {
     let plan = saved_plan(run)?;
     revision::gate(run, store)?;
@@ -433,6 +435,9 @@ fn project_run(
             "repository":{"id":context.repository_id,"origin":plan.input.repository,"current":context.current_repository,"revision":plan.input.base_revision,"tree":context.tree},
             "source":source,"target":{"id":input["target_id"],"kind":input["kind"],"sha256":proposal["target"]["target_digest"],"lean":proposal["target"]["lean"],"environment":environment(&child),"reading":reading},
             "selection":{"priority":priority,"reason":{"en":reading["en"]["motivation"],"zh":reading["zh"]["motivation"]},"dependencies":dependencies},"provenance":provenance});
+        if let Some(correction) = credit_corrections.get(identity) {
+            correction.apply(&mut row)?;
+        }
         let path = format!("{PACKAGE_PREFIX}{}.json", sha(identity.as_bytes()));
         let bytes = packed(
             &json!({"schema":"mathesis.prepared-paper-target-package.v1","identity":row["identity"],"work":row["work"],"version":row["version"],"archive_sha256":row["archive_sha256"],"repository":row["repository"],"source":row["source"],"target":row["target"],"source_utf8":source_utf8}),
@@ -453,6 +458,7 @@ pub fn project(
     mapping: &Value,
     http: &Http,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
+    let credit_corrections = credit::load()?;
     let mut rows = BTreeMap::new();
     let mut files = BTreeMap::new();
     for run in store.jobs()?.into_iter().filter(|run| {
@@ -469,7 +475,15 @@ pub fn project(
         let Some((kind, archive)) = current_archive(work, http)? else {
             continue;
         };
-        for (row, path, bytes) in project_run(&run, work, mapping, kind, &archive, store)? {
+        for (row, path, bytes) in project_run(
+            &run,
+            work,
+            mapping,
+            kind,
+            &archive,
+            store,
+            &credit_corrections,
+        )? {
             ensure(
                 rows.insert(s(&row["identity"]).to_owned(), row).is_none()
                     && files.insert(path, bytes).is_none(),
