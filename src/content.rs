@@ -125,6 +125,23 @@ pub fn checkout(repo: &str, dest: &Path, commit: Option<&str>) -> Result<String>
     )?;
     Ok(head)
 }
+/// The caller has authenticated a same-provider location before selecting
+/// navigation. Reuse a saved checkout only at its original immutable pin.
+pub(crate) fn checkout_at(
+    original: &str,
+    navigation: &str,
+    dest: &Path,
+    commit: Option<&str>,
+) -> Result<String> {
+    if original != navigation && dest.exists() {
+        let origin = cmd(&["git", "remote", "get-url", "origin"], Some(dest))?;
+        if origin.trim_end_matches(".git") == format!("https://github.com/{original}") {
+            return checkout(original, dest, commit);
+        }
+    }
+    checkout(navigation, dest, commit)
+}
+
 pub fn archive_checkout(source: &Path, dest: &Path) -> Result<()> {
     ensure(!dest.exists(), "authored staging exists; inspect it")?;
     fs::create_dir_all(dest)?;
@@ -297,6 +314,28 @@ pub fn prepare(
     projection: Option<&Path>,
     skill: Option<&Path>,
 ) -> Result<(PathBuf, PathBuf, Value)> {
+    prepare_at(
+        workspace,
+        p,
+        template,
+        allow_requests,
+        toolchain,
+        projection,
+        skill,
+        s(&p["repository"]),
+    )
+}
+
+pub(crate) fn prepare_at(
+    workspace: &Path,
+    p: &Value,
+    template: &Path,
+    allow_requests: bool,
+    toolchain: Option<&Path>,
+    projection: Option<&Path>,
+    skill: Option<&Path>,
+    navigation: &str,
+) -> Result<(PathBuf, PathBuf, Value)> {
     fs::create_dir_all(workspace)?;
     ensure(
         fs2::available_space(workspace)? >= 8 * 1024u64.pow(3),
@@ -304,7 +343,7 @@ pub fn prepare(
     )?;
     validate_cohort(&json!({"schema":"mathesis.serial-cohort.v1","papers":[p]}))?;
     let origin = workspace.join("papers").join(s(&p["id"]));
-    checkout(s(&p["repository"]), &origin, None)?;
+    checkout_at(s(&p["repository"]), navigation, &origin, None)?;
     let inputs = projection.unwrap_or(&origin);
     let record = read(&inputs.join("paper.json"))?;
     ensure(

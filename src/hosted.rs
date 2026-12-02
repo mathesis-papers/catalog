@@ -11,6 +11,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+mod material_location;
 mod restore_observation;
 mod stage_adaptation;
 pub fn workspaces() -> Result<BTreeMap<String, String>> {
@@ -131,7 +132,10 @@ fn prepare(
             || factory_stage.is_some(),
         "consumed source restore requires a freshly checked publisher stage",
     )?;
-    let p = json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))});
+    let p = state.map(|state| state["identity"]["paper"].clone()).unwrap_or_else(|| json!({"id":w["work"],"version":w["current_version"],"title":w["title"],"repository":format!("{ORG}/{}",s(&w["repository_name"]))}));
+    let navigation = state
+        .map(material_location::repository)
+        .unwrap_or_else(|| s(&p["repository"]));
     // A saved source pack keeps its authoring identity, but renders with the
     // currently admitted template. Published jobs already reach this through
     // adapt_template; first-publication recoveries must take the same import
@@ -195,7 +199,7 @@ fn prepare(
             .as_str()
             .or_else(|| s["paper_commit"].as_str())
     });
-    let head = content::checkout(s(&p["repository"]), &source, paper_pin)?;
+    let head = content::checkout_at(s(&p["repository"]), navigation, &source, paper_pin)?;
     let projection = folder.join("frozen-input");
     let projection = if let Some(state) = state {
         if state["input_packet"].is_null() {
@@ -233,7 +237,7 @@ fn prepare(
     let allow = state
         .map(|s| s["identity"]["allow_request_registration"] == true)
         .unwrap_or(config["allow_request_registration"] == true);
-    let (mut repo, run, mut env) = content::prepare(
+    let (mut repo, run, mut env) = content::prepare_at(
         &folder,
         &p,
         &template,
@@ -241,6 +245,7 @@ fn prepare(
         None,
         projection.as_deref(),
         Some(&skill),
+        navigation,
     )?;
     if let Some(state) = state {
         let mut expected = state["identity"].clone();
@@ -356,10 +361,7 @@ pub fn recover_publication(ledger: &mut Ledger<'_>, state: &mut Value) -> Result
     if state["publication_intent"].is_null() {
         return Ok(false);
     }
-    let repository = s(&state["identity"]["paper"]["repository"])
-        .split('/')
-        .nth(1)
-        .ok_or_else(|| Error::Invalid("invalid paper repository".into()))?;
+    let repository = material_location::slug(state)?;
     let remote = ledger.api.state(repository)?;
     let actual: Value = remote
         .entries
@@ -608,6 +610,31 @@ pub(crate) fn owns_material_job(job: &Value) -> bool {
             .is_some_and(|id| !id.is_empty())
 }
 
+fn refresh_material_location(
+    root: &Path,
+    state: &mut Value,
+    ledger: &mut Ledger<'_>,
+) -> Result<()> {
+    let location = material_location::authenticate(root, state, ledger.api)?;
+    if let Some(location) = location {
+        ensure(
+            state["material_repository_location"].is_null()
+                || state["material_repository_location"] == location,
+            "saved material location changed independently",
+        )?;
+        if state["material_repository_location"].is_null() {
+            state["material_repository_location"] = location;
+            ledger.save(state)?;
+        }
+    } else {
+        ensure(
+            state["material_repository_location"].is_null(),
+            "reviewed material location disappeared",
+        )?;
+    }
+    Ok(())
+}
+
 fn reconcile_with_readback(
     root: &Path,
     workspace: &Path,
@@ -628,6 +655,16 @@ fn reconcile_with_readback(
     let works = read(&root.join("works.json"))?;
     let http = Http::new()?;
     for state in &mut jobs {
+        let current_version = arr(&works["works"]).iter().any(|work| {
+            work["work"] == state["identity"]["paper"]["id"]
+                && work["current_version"] == state["identity"]["paper"]["version"]
+        });
+        if current_version {
+            if let Err(error) = refresh_material_location(root, state, ledger) {
+                wait(ledger, state, "material_repository_location", &error)?;
+                continue;
+            }
+        }
         let recovery = config["saved_build_recovery"]
             .get(s(&state["key"]))
             .cloned()
@@ -1160,10 +1197,7 @@ fn stage_book_rebase(
         "saved publication base differs from source checkout",
     )?;
     let p = &state["identity"]["paper"];
-    let name = s(&p["repository"])
-        .split('/')
-        .nth(1)
-        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let name = material_location::slug(state)?;
     let remote = api.state(name)?;
     if remote.parent == base && !env["publisher_stage"].is_object() {
         return Ok(());
@@ -1174,10 +1208,12 @@ fn stage_book_rebase(
     )?;
     let stage = factory_stage
         .ok_or_else(|| Error::Conflict("book rebase needs checked publisher projection".into()))?;
+    let mut navigation_paper = p.clone();
+    navigation_paper["repository"] = json!(material_location::repository(state));
     let expected = book_publication_tree(
         &original,
         base,
-        p,
+        &navigation_paper,
         &stage.join("output/papers").join(name),
         Path::new(s(&env["template_path"])),
     )?;
@@ -1359,6 +1395,7 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     let mut state = ledger
         .get(s(&ready["key"]))?
         .ok_or_else(|| Error::Invalid("missing job".into()))?;
+    refresh_material_location(root, &mut state, ledger)?;
     if recover_publication(ledger, &mut state)? {
         return Ok(state);
     }
@@ -1381,11 +1418,8 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     // Historical products/build_receipt fields are never used as this evidence.
     retain_build_evidence(root, ledger, &mut state, run, true)?;
     let p = state["identity"]["paper"].clone();
-    let repository = s(&p["repository"])
-        .split('/')
-        .nth(1)
-        .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
-    let remote = ledger.api.state(repository)?;
+    let repository = material_location::slug(&state)?.to_owned();
+    let remote = ledger.api.state(&repository)?;
     let original = content::tracked_tree(source)?;
     let mut rebased = BTreeSet::new();
     let base = state["publication_base"]
@@ -1400,7 +1434,7 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         )?;
         let projection = ready["factory_stage"]
             .as_str()
-            .map(|p| Path::new(p).join("output/papers").join(repository));
+            .map(|p| Path::new(p).join("output/papers").join(&repository));
         if original.contains_key(".mathesis/book.json") {
             ensure(
                 cmd(&["git", "rev-parse", "HEAD"], Some(source))? == base,
@@ -1418,7 +1452,10 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
                             == read(&root.join("production.json"))?["template_commit"]),
                 "checked template differs from admitted production pin",
             )?;
-            let expected = book_publication_tree(&original, &base, &p, projection, template)?;
+            let mut navigation_paper = p.clone();
+            navigation_paper["repository"] = json!(material_location::repository(&state));
+            let expected =
+                book_publication_tree(&original, &base, &navigation_paper, projection, template)?;
             rebased = checked_book_rebase(&original, &expected, &remote)?;
             let checked = content::working_tree(repo)?;
             ensure(
@@ -1426,8 +1463,17 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
                 "checked book lacks publisher advance; rebuild without new authoring",
             )?;
         } else {
-            rebased =
-                checked_control_rebase(&original, &remote, &p, ledger.api, projection.as_deref())?;
+            rebased = {
+                let mut navigation_paper = p.clone();
+                navigation_paper["repository"] = json!(material_location::repository(&state));
+                checked_control_rebase(
+                    &original,
+                    &remote,
+                    &navigation_paper,
+                    ledger.api,
+                    projection.as_deref(),
+                )?
+            };
         }
         if !state["publication_rebase_history"].is_array() {
             state["publication_rebase_history"] = json!([])
@@ -1502,7 +1548,7 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     state["publication_intent"] = json!({"source_tree":files.iter().map(|(n,d)|(n.clone(),json!({"sha":blob_sha(d),"mode":modes[n]}))).collect::<serde_json::Map<_,_>>(),"manifest":read(&repo.join("_site/mathesis-materials.json"))?});
     ledger.save(&state)?;
     let receipt = ledger.api.sync(
-        repository,
+        &repository,
         &files,
         &|p| original.contains_key(p) || tree.contains_key(p) || rebased.contains(p),
         "Publish checked bilingual paper materials",
@@ -1575,10 +1621,7 @@ fn checked_publication_template(state: &Value) -> Result<Option<&str>> {
 }
 
 fn verify_published_template(ledger: &mut Ledger<'_>, state: &Value) -> Result<()> {
-    let repository = s(&state["identity"]["paper"]["repository"])
-        .split('/')
-        .nth(1)
-        .ok_or_else(|| Error::Invalid("invalid paper repository".into()))?;
+    let repository = material_location::slug(state)?;
     // Publisher-owned snapshots, history and admitted layers may advance the
     // default branch before readback. The receipt belongs to this immutable
     // publication, whose exact tree and template bytes still have to match.
@@ -1657,15 +1700,22 @@ pub fn readback(
     let checked_template = checked_publication_template(state)?.map(str::to_owned);
     let manifest = state["expected_manifest"].clone();
     let base = s(&manifest["site_url"]);
-    let repository = s(&state["identity"]["paper"]["repository"]);
-    let slug = repository
+    let original = s(&state["identity"]["paper"]["repository"]);
+    let repository = material_location::repository(state);
+    let slug = original
         .split('/')
         .nth(1)
         .ok_or_else(|| Error::Invalid("invalid repo".into()))?;
+    let current_base = format!("{SITE}/{}/", material_location::slug(state)?);
     ensure(
-        base == format!("{SITE}/{slug}/"),
+        base == format!("{SITE}/{slug}/") || base == current_base,
         "unexpected material site",
     )?;
+    let projected = if base != current_base {
+        crate::collection::relocate_materials(&manifest, slug, material_location::slug(state)?)?
+    } else {
+        manifest.clone()
+    };
     let runs: Value = serde_json::from_slice(&http.fetch(
         &format!(
             "https://api.github.com/repos/{repository}/actions/runs?head_sha={}&per_page=100",
@@ -1681,18 +1731,27 @@ pub fn readback(
     }) else {
         return Ok(false);
     };
-    let current: Value = serde_json::from_slice(
-        &http.fetch(&format!("{base}mathesis-materials.json"), 1024 * 1024)?,
-    )?;
-    if current != manifest {
+    let current: Value = serde_json::from_slice(&http.fetch(
+        &format!("{current_base}mathesis-materials.json"),
+        1024 * 1024,
+    )?)?;
+    if current != manifest && current != projected {
         return Ok(false);
     }
+    let observed_base = s(&current["site_url"]);
+    let navigate = |url: &str| -> Result<String> {
+        crate::publisher::media_url(observed_base, url)?;
+        let path = url
+            .strip_prefix(observed_base)
+            .ok_or_else(|| Error::Invalid("material receipt URL differs".into()))?;
+        Ok(format!("{current_base}{path}"))
+    };
     content::check_material_products(&current, &state["visualization"])?;
     if let Some(reading) = current["reading"].as_object() {
         for url in reading.values() {
-            crate::publisher::media_url(base, s(url))?;
+            crate::publisher::media_url(observed_base, s(url))?;
             ensure(
-                String::from_utf8_lossy(&http.fetch(s(url), 8 * 1024 * 1024)?)
+                String::from_utf8_lossy(&http.fetch(&navigate(s(url))?, 8 * 1024 * 1024)?)
                     .to_lowercase()
                     .contains("<html"),
                 "reading readback failed",
@@ -1701,27 +1760,27 @@ pub fn readback(
     }
     for slide in arr(&current["slides"]) {
         for field in ["pdf_url", "notes_url"] {
-            crate::publisher::media_url(base, s(&slide[field]))?;
+            crate::publisher::media_url(observed_base, s(&slide[field]))?;
             ensure(
-                http.fetch(s(&slide[field]), 128 * 1024 * 1024)?
+                http.fetch(&navigate(s(&slide[field]))?, 128 * 1024 * 1024)?
                     .starts_with(b"%PDF-"),
                 "slide readback failed",
             )?;
         }
     }
     for video in arr(&current["videos"]) {
-        crate::publisher::media_url(base, s(&video["mp4_url"]))?;
+        crate::publisher::media_url(observed_base, s(&video["mp4_url"]))?;
         ensure(
-            http.fetch(s(&video["mp4_url"]), 256 * 1024 * 1024)?
+            http.fetch(&navigate(s(&video["mp4_url"]))?, 256 * 1024 * 1024)?
                 .get(4..8)
                 == Some(b"ftyp"),
             "film readback failed",
         )?;
     }
     for visual in arr(&current["visualizations"]) {
-        crate::publisher::media_url(base, s(&visual["url"]))?;
+        crate::publisher::media_url(observed_base, s(&visual["url"]))?;
         ensure(
-            String::from_utf8_lossy(&http.fetch(s(&visual["url"]), 8 * 1024 * 1024)?)
+            String::from_utf8_lossy(&http.fetch(&navigate(s(&visual["url"]))?, 8 * 1024 * 1024)?)
                 .to_lowercase()
                 .contains("<html"),
             "visual readback failed",
@@ -1992,6 +2051,62 @@ mod publication_template_tests {
         let mut ledger = Ledger::new(git, "production-state").unwrap();
         ledger.get(KEY).unwrap();
         ledger
+    }
+
+    #[test]
+    fn migrated_material_readback_uses_current_visual_and_preserves_original_manifest() {
+        for projected in [false, true] {
+            let (mut git, mut public, mut state) = fixture("published");
+            state["build_receipt"]["source_template_adaptation"] = Value::Null;
+            state["material_repository_location"] =
+                json!({"current_repository":"mathesis-papers/current"});
+            state["visualization"]["decision"] = json!("built");
+            let old_base = format!("{SITE}/fixture/");
+            let current_base = format!("{SITE}/current/");
+            state["expected_manifest"]["repository_url"] =
+                json!("https://github.com/mathesis-papers/fixture");
+            state["expected_manifest"]["visualizations"] =
+                json!([{"url":format!("{old_base}viz/example/")}]);
+            let original = state.clone();
+            let manifest = if projected {
+                crate::collection::relocate_materials(
+                    &state["expected_manifest"],
+                    "fixture",
+                    "current",
+                )
+                .unwrap()
+            } else {
+                state["expected_manifest"].clone()
+            };
+            let mut responses = BTreeMap::new();
+            for (url, bytes) in std::mem::take(&mut public.responses) {
+                if let Some(path) = url.strip_prefix(&old_base) {
+                    responses.insert(format!("{current_base}{path}"), bytes);
+                } else {
+                    responses.insert(
+                        url.replace(
+                            "/repos/mathesis-papers/fixture/",
+                            "/repos/mathesis-papers/current/",
+                        ),
+                        bytes,
+                    );
+                }
+            }
+            responses.insert(
+                format!("{current_base}mathesis-materials.json"),
+                packed(&manifest),
+            );
+            responses.insert(
+                format!("{current_base}viz/example/"),
+                b"<html>Visual rendering</html>".to_vec(),
+            );
+            public.responses = responses;
+            git.job = state.clone();
+            // Older template receipts still require public products; the original
+            // saved manifest and Pages evidence remain byte-identical.
+            assert!(readback(&mut ledger(&mut git), &mut state, &public).unwrap());
+            assert_eq!(state, original);
+        }
     }
 
     fn advance_publisher(git: &mut Git) {
@@ -2279,6 +2394,11 @@ mod publication_template_tests {
         write(
             &root.path().join("works.json"),
             &json!({"works":[{"work":"fixture","current_version":2}]}),
+        )
+        .unwrap();
+        write(
+            &root.path().join("repositories.json"),
+            &json!({"fixture":"fixture"}),
         )
         .unwrap();
         let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
