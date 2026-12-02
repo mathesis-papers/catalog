@@ -348,21 +348,6 @@ pub fn redirects(path: &Path, output: &Path, fetch: &dyn Fetch) -> Result<Value>
         }
         let name = s(&row["new"]);
         mapping[work] = row["new"].clone();
-        let record = json!({"schema":"mathesis.material-repository-location.v1",
-            "work":work,"version":row["work"]["current_version"],
-            "original_repository":format!("{ORG}/{}",s(&row["old"])),
-            "current_repository":format!("{ORG}/{}",s(&row["new"])),
-            "provider_repository_id":row["repository_id"],"original_revision":row["revision"],
-            "original_tree":row["tree"],"original_paper_sha256":row["paper_sha256"],
-            "pdf":{"sha256":row["work"]["pdf"]["sha256"],"bytes":row["work"]["pdf"]["bytes"]},
-            "source":{"sha256":row["work"]["source"]["sha256"],"bytes":row["work"]["source"]["bytes"]},
-            "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work]});
-        ensure(
-            config["repository_material_locations"][work].is_null()
-                || config["repository_material_locations"][work] == record,
-            "an existing material location cannot be replaced with another migration",
-        )?;
-        config["repository_material_locations"][work] = record;
         aliases[work] = json!([row["old"]]);
         let expected = &row["naming_evidence"]["files"]["pdf"];
         let bytes = fetch.fetch(s(&expected["url"]), CAP)?;
@@ -585,6 +570,21 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
             "durable repository mapping changed independently",
         )?;
         mapping[work] = row["new"].clone();
+        let record = json!({"schema":"mathesis.material-repository-location.v1",
+            "work":work,"version":row["work"]["current_version"],
+            "original_repository":format!("{ORG}/{}",s(&row["old"])),
+            "current_repository":format!("{ORG}/{}",s(&row["new"])),
+            "provider_repository_id":row["repository_id"],"original_revision":row["revision"],
+            "original_tree":row["tree"],"original_paper_sha256":row["paper_sha256"],
+            "pdf":{"sha256":row["work"]["pdf"]["sha256"],"bytes":row["work"]["pdf"]["bytes"]},
+            "source":{"sha256":row["work"]["source"]["sha256"],"bytes":row["work"]["source"]["bytes"]},
+            "migration_plan_sha256":digest(&plan),"observation":journal["rows"][work]});
+        ensure(
+            config["repository_material_locations"][work].is_null()
+                || config["repository_material_locations"][work] == record,
+            "an existing material location cannot be replaced with another migration",
+        )?;
+        config["repository_material_locations"][work] = record;
         let mut aliases = arr(&config["repository_aliases"][work]).to_vec();
         if !aliases.contains(&row["old"]) {
             aliases.push(row["old"].clone());
