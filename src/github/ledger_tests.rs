@@ -544,3 +544,45 @@ fn listing_initial_snapshot_explicit_reads_and_absence_keep_distinct_fences() {
         ledger.save(&another).unwrap();
     }
 }
+
+#[test]
+fn lean4human_checkpoint_cas_retains_original_bytes_without_material_capacity() {
+    let key = "a".repeat(64);
+    let state_path = format!("lean4human/{key}/state.json");
+    let request_path = format!("lean4human/{key}/request.json");
+    let mut git = Git::new(&BTreeMap::new());
+    let mut peer = git.peer();
+    let mut first = Ledger::new(&mut git, "production-state").unwrap();
+    let mut second = Ledger::new(&mut peer, "production-state").unwrap();
+    assert!(first.get_bytes(&state_path).unwrap().is_none());
+    assert!(second.get_bytes(&state_path).unwrap().is_none());
+    let mut state = json!({"externalKey":key,"status":"awaiting_downstream"});
+    let original = b"exact original request bytes".to_vec();
+    first
+        .put_lean4human(
+            &state,
+            [(request_path.clone(), original.clone())]
+                .into_iter()
+                .collect(),
+        )
+        .unwrap();
+    assert!(second.put_lean4human(&state, Default::default()).is_err());
+    assert!(first.jobs().unwrap().is_empty());
+    state["status"] = json!("delivery_unknown");
+    first.put_lean4human(&state, Default::default()).unwrap();
+    assert_eq!(first.get_bytes(&request_path).unwrap().unwrap(), original);
+    assert!(first
+        .put_lean4human(
+            &state,
+            [(request_path, b"changed".to_vec())].into_iter().collect()
+        )
+        .is_err());
+    assert!(first
+        .put_lean4human(
+            &state,
+            [("jobs/unrelated.json".into(), b"unrelated".to_vec())]
+                .into_iter()
+                .collect()
+        )
+        .is_err());
+}

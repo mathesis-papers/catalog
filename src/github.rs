@@ -774,21 +774,63 @@ impl<'a> Ledger<'a> {
     fn put_at(
         &mut self,
         state: &Value,
-        mut files: BTreeMap<String, Vec<u8>>,
+        files: BTreeMap<String, Vec<u8>>,
         current: State,
     ) -> Result<()> {
         let key = s(&state["key"]);
         safe_path(key)?;
         let path = format!("jobs/{key}.json");
-        files.insert(path.clone(), packed(state));
-        let actual = current.entries.get(&path).map(|r| s(&r["sha"]).to_owned());
+        self.put_checkpoint(
+            &path,
+            state,
+            files,
+            current,
+            "Checkpoint exact-version material production",
+        )
+    }
+    pub(crate) fn put_lean4human(
+        &mut self,
+        state: &Value,
+        files: BTreeMap<String, Vec<u8>>,
+    ) -> Result<()> {
+        let key = s(&state["externalKey"]);
         ensure(
-            self.expected.get(&path) == Some(&actual),
+            matches(r"^[a-f0-9]{64}$", key),
+            "invalid external delivery key",
+        )?;
+        let prefix = format!("lean4human/{key}/");
+        ensure(
+            files
+                .keys()
+                .all(|path| path.starts_with(&prefix) && path != &format!("{prefix}state.json")),
+            "delivery artifact outside original identity",
+        )?;
+        let current = self.api.state("production-state")?;
+        self.put_checkpoint(
+            &format!("{prefix}state.json"),
+            state,
+            files,
+            current,
+            "Checkpoint exact-source Lean4Human delivery",
+        )
+    }
+    fn put_checkpoint(
+        &mut self,
+        path: &str,
+        state: &Value,
+        mut files: BTreeMap<String, Vec<u8>>,
+        current: State,
+        message: &str,
+    ) -> Result<()> {
+        files.insert(path.to_owned(), packed(state));
+        let actual = current.entries.get(path).map(|r| s(&r["sha"]).to_owned());
+        ensure(
+            self.expected.get(path) == Some(&actual),
             "production checkpoint advanced under another operator",
         )?;
         for (n, d) in &files {
             safe_path(n)?;
-            if n != &path {
+            if n != path {
                 if let Some(r) = current.entries.get(n) {
                     ensure(
                         r["sha"] == blob_sha(d),
@@ -809,10 +851,7 @@ impl<'a> Ledger<'a> {
         let mut attempt = [0u8; 32];
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut attempt)
             .map_err(|_| Error::Dependency("ledger transition entropy unavailable".into()))?;
-        let message = format!(
-            "Checkpoint exact-version material production\n\nState transition: {}",
-            sha(&attempt)
-        );
+        let message = format!("{message}\n\nState transition: {}", sha(&attempt));
         self.api.sync(
             "production-state",
             &files,
@@ -822,7 +861,7 @@ impl<'a> Ledger<'a> {
             &BTreeMap::new(),
         )?;
         self.expected
-            .insert(path.clone(), Some(blob_sha(&files[&path])));
+            .insert(path.to_owned(), Some(blob_sha(&files[path])));
         Ok(())
     }
     pub fn save(&mut self, state: &Value) -> Result<()> {

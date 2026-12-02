@@ -51,7 +51,7 @@ stage_source_env = source_env.merge(
 )
 raise 'source credentials must be scoped to staging/apply and absent in dry-run' unless
   publisher_steps.fetch(stage_index).fetch('env') == stage_source_env &&
-  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection whole_reconcile]
+  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection lean4human_delivery whole_reconcile]
 %w[app app_no_issues].each do |id|
   index = publisher_steps.index { |step| step['id'] == id }
   raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
@@ -109,6 +109,19 @@ raise 'native runtime must be prepared before the pinned renderer, with no conta
   material_build.include?('--mount "type=bind,src=$MATHESIS_LAYER_BIN,dst=$MATHESIS_LAYER_BIN,readonly"')
 raise 'unaccepted whole-paper paid admission must remain disabled' unless
   production.fetch('whole_paper') == {'enabled' => false, 'new_admissions' => false, 'backend' => 'cma'}
+delivery_mint_index = publisher_steps.index { |step| step['id'] == 'lean4human_app' }
+delivery = publisher_steps.fetch(delivery_mint_index + 1)
+delivery_mint = publisher_steps.fetch(delivery_mint_index)
+raise 'Lean4Human delivery requires fresh state-only authority and opt-in' unless
+  delivery_mint_index > readback_index && delivery['id'] == 'lean4human_delivery' &&
+  delivery_mint['if'] == delivery['if'] && delivery['if'].include?('!inputs.dry_run') &&
+  delivery['if'].include?("steps.projection.outcome == 'success'") &&
+  delivery['if'].include?("steps.public_readback.outcome == 'success'") &&
+  delivery['if'].include?("vars.MATHESIS_LEAN4HUMAN_AUTOMATION == 'enabled'") &&
+  delivery_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
+  delivery_mint['with'] == token_inputs.merge('repositories' => 'production-state', 'permission-contents' => 'write') &&
+  delivery.fetch('env')['PUBLISHER_TOKEN'] == '${{ steps.lean4human_app.outputs.token }}' &&
+  source_env.all? { |key, value| delivery.fetch('env')[key] == value }
 fresh_callers = {
   'curation_app' => ['Prepare the whole canonical queue and resume target operations',
                      {'permission-contents' => 'write', 'permission-pull-requests' => 'write'}],

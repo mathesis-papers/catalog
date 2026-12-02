@@ -110,12 +110,49 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage (disabled by default); resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
+        println!("mathesis-catalog-control <lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage (disabled by default); resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
         return Ok(());
     }
     let command = raw.remove(0);
     let args = Args::parse(raw)?;
     match command.as_str() {
+        "lean4human-delivery" => {
+            let root = args.root()?;
+            match args.action()? {
+                "reconcile" => {
+                    ensure(args.flag("apply"), "reconcile requires --apply")?;
+                    print(&crate::lean4human_delivery::reconcile(
+                        &root,
+                        &args.path("factory-stage")?,
+                        args.get("service-id")?,
+                        args.get("connection-id")?,
+                    )?)
+                }
+                "prepare" => print(&crate::lean4human_delivery::prepare(
+                    &root,
+                    &args.path("state-dir")?,
+                    args.get("identity")?,
+                    args.get("service-id")?,
+                    args.get("connection-id")?,
+                )?),
+                "status" | "resume" => {
+                    let apply = args.action()? == "resume" && args.flag("apply");
+                    ensure(
+                        args.action()? != "resume" || apply,
+                        "resume requires --apply",
+                    )?;
+                    print(&crate::lean4human_delivery::run(
+                        &root,
+                        &args.path("state-dir")?,
+                        args.get("key")?,
+                        apply,
+                    )?)
+                }
+                _ => Err(Error::Invalid(
+                    "lean4human-delivery action must be prepare/status/resume/reconcile".into(),
+                )),
+            }
+        }
         "pins" => {
             let root = args.root()?;
             let config = read(&root.join("publisher.json"))?;

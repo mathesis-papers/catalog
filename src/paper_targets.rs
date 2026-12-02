@@ -131,6 +131,207 @@ fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u
         CAP,
     )
 }
+/// Form one exportable source packet from the independently checked catalog row.
+/// The exact current registry, source member, target and original native packets
+/// must remain available and retain their admitted content digests.
+pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Result<Value> {
+    let feed = read(&catalog.join(FEED))?;
+    ensure(
+        feed["schema"] == "mathesis.paper-targets-index.v1",
+        "invalid target feed",
+    )?;
+    let matching: Vec<_> = arr(&feed["targets"])
+        .iter()
+        .filter(|row| row["identity"] == identity)
+        .collect();
+    ensure(matching.len() == 1, "source target missing or duplicated")?;
+    let row = matching[0];
+    ensure(
+        row["state"] == "ready" && arr(&row["proofs"]).is_empty(),
+        "source target must currently await proof",
+    )?;
+    let works = read(&catalog.join("works.json"))?;
+    let matching: Vec<_> = arr(&works["works"])
+        .iter()
+        .filter(|work| work["work"] == row["work"])
+        .collect();
+    ensure(matching.len() == 1, "source work missing or duplicated")?;
+    let work = matching[0];
+    ensure(
+        same_version(&work["current_version"], &row["version"])
+            && work["source"]["sha256"] == row["source_sha256"]
+            && work["license"] == "CC-BY-4.0",
+        "current source edition or explicit export license differs",
+    )?;
+    let repository_url = s(&row["repository_url"]);
+    let repo = repository_url
+        .strip_prefix("https://github.com/")
+        .filter(|repo| repository(repo))
+        .ok_or_else(|| Error::Invalid("invalid source repository".into()))?;
+    let revision = s(&row["registry_revision"]);
+    full_sha(revision)?;
+    let id = s(&row["id"]);
+    ensure(matches(r"^[A-Za-z0-9_-]{1,100}$", id), "invalid target id")?;
+    let http = Http::new()?.paper_source_reader()?;
+    let pinned = |revision: &str, path: &str| -> Result<Vec<u8>> {
+        full_sha(revision)?;
+        safe_path(path)?;
+        raw(&http, repo, revision, &path_url(path))?
+            .ok_or_else(|| Error::Dependency("source delivery artifact missing".into()))
+    };
+    let registry_bytes = pinned(revision, REGISTRY)?;
+    ensure(
+        sha(&registry_bytes) == row["registry_sha256"],
+        "registry digest differs",
+    )?;
+    let manifest: Value = serde_json::from_slice(&registry_bytes)?;
+    let original_repo = s(&manifest["repository"]);
+    ensure(
+        repository(original_repo)
+            && identity == format!("{original_repo}/{id}")
+            && manifest["harness_revision"] == row["harness_revision"]
+            && manifest["environment"] == row["environment"],
+        "original target identity differs",
+    )?;
+    let info = api(&http, repo, "")?;
+    ensure(
+        info["full_name"] == repo
+            && info["private"] == false
+            && info["archived"] == false
+            && info["default_branch"] == manifest["branch"],
+        "source repository is no longer publicly eligible",
+    )?;
+    let branch = s(&manifest["branch"]);
+    let current = api(&http, repo, &format!("branches/{}", urlpart(branch)))?;
+    ensure(
+        current["commit"]["sha"] == revision,
+        "source repository advanced; refresh catalog evidence",
+    )?;
+    let target = &manifest["targets"][id];
+    let source = &target["source"];
+    ensure(
+        target["state"] == "ready"
+            && target["target_digest"] == row["target_sha256"]
+            && source["sha256"] == row["source_blob_sha256"]
+            && source["locator"] == row["source_location"]
+            && source["authors"] == row["source_authors"]
+            && target["request_alias"] == row["request_alias"],
+        "source/target binding differs",
+    )?;
+    let source_revision = s(&source["revision"]);
+    let source_path = s(&source["path"]);
+    let source_bytes = pinned(source_revision, source_path)?;
+    ensure(
+        sha(&source_bytes) == source["sha256"],
+        "source member bytes differ",
+    )?;
+    let config = read(&root.join("publisher.json"))?;
+    let base = url::Url::parse(s(&config["api_base"]))
+        .map_err(|_| Error::Invalid("invalid public Mathesis origin".into()))?;
+    ensure(
+        base.scheme() == "https"
+            && base.username().is_empty()
+            && base.password().is_none()
+            && base.path() == "/"
+            && base.query().is_none(),
+        "invalid public Mathesis origin",
+    )?;
+    let work_url = format!(
+        "{}/api/v1/collected-papers/{}",
+        base.origin().ascii_serialization(),
+        urlpart(s(&work["work"]))
+    );
+    let current_work = http.json(&work_url, CAP)?;
+    ensure(
+        same_version(&current_work["revision"], &row["version"])
+            && current_work["id"] == work["work"]
+            && current_work["license"] == work["license"]
+            && current_work["source"]["sha256"] == row["source_sha256"],
+        "published source edition advanced",
+    )?;
+    let version_number = row["version"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("invalid source version".into()))?;
+    let archive_url = format!("{work_url}/files/source?version={version_number}");
+    let archive_bytes = http.get(&archive_url, CAP)?;
+    let archive = tempfile::NamedTempFile::new()?;
+    fs::write(archive.path(), archive_bytes)?;
+    ensure(
+        source_in_archive(
+            archive.path(),
+            &row["source_sha256"],
+            version_number,
+            source,
+        )?,
+        "source member absent from the exact published edition",
+    )?;
+    let lean_path = format!("lean/targets/{id}/Target.lean");
+    let lean = pinned(revision, &lean_path)?;
+    ensure(
+        sha(&lean) == target["target_digest"],
+        "exact Lean bytes differ",
+    )?;
+    let owner = &row["admission"]["owner_admission"];
+    let evidence = &owner["evidence"];
+    let proposal = pinned(
+        s(&owner["head"]),
+        &format!("lean/preparation/{id}/proposal.json"),
+    )?;
+    let audit = pinned(
+        s(&owner["head"]),
+        &format!("lean/preparation/{id}/audit.json"),
+    )?;
+    ensure(
+        sha(&proposal) == evidence["proposal_sha256"]
+            && sha(&audit) == evidence["audit_sha256"]
+            && evidence == &target["review"]["evidence"],
+        "original proposal or audit digest differs",
+    )?;
+    let elaboration = &row["elaboration"]["original_elaboration"];
+    let environment_files = &elaboration["environment_files"];
+    ensure(
+        elaboration["closed_prop_guard"] == true
+            && elaboration["environment"] == manifest["environment"]
+            && elaboration["targets"][id] == target["target_digest"]
+            && row["elaboration"]["record"]["revision"] == revision,
+        "original elaboration does not bind current target",
+    )?;
+    for name in ["lean-toolchain", "lakefile.toml", "lake-manifest.json"] {
+        let bytes = pinned(revision, &format!("lean/environment/{name}"))?;
+        ensure(
+            sha(&bytes) == environment_files[name],
+            "original environment file digest differs",
+        )?;
+    }
+    let reading = &target["reading"]["en"];
+    let review = &target["review"];
+    let assumptions = ["domains", "boundary_cases", "nonvacuity", "dependencies"]
+        .into_iter()
+        .map(|field| format!("{field}: {}", s(&review[field])))
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let lean =
+        String::from_utf8(lean).map_err(|_| Error::Invalid("Lean target is not UTF-8".into()))?;
+    let source_url = s(&row["source_url"]);
+    let version = row["version"]
+        .as_u64()
+        .ok_or_else(|| Error::Invalid("invalid source version".into()))?
+        .to_string();
+    let kind = s(&target["kind"]);
+    ensure(
+        matches!(kind, "written-result" | "open-question"),
+        "invalid target kind",
+    )?;
+    Ok(json!({
+        "schema":"mathesis.source-delivery.v1",
+        "identity":{"producer":"mathesis","workId":work["work"],"sourceVersion":version,"claimsRevision":null,"claimId":identity,"deliveryRevision":1},
+        "content":{"title":reading["title"],"statement":reading["statement"],"source":format!("{} — {} ({source_url})", s(&work["title"]), s(&source["locator"])),"assumptions":assumptions,
+            "leanStatement":lean,"leanInputKind":"file","subjects":[],"references":[{"citation":work["title"],"url":source_url,"locator":source["locator"]}]},
+        "sourceEvidence":{"sourceUrl":source_url,"archiveSha256":row["source_sha256"],"memberPath":source_path,"memberSha256":source["sha256"],"sourceRevision":source_revision,"locator":source["locator"],"licence":work["license"],"authors":source["authors"],"proposalSha256":evidence["proposal_sha256"],"auditSha256":evidence["audit_sha256"],"targetId":id,"targetKind":kind,"targetDigest":target["target_digest"],"checkerRevision":manifest["harness_revision"],"environment":manifest["environment"],"environmentFiles":environment_files,
+            "provenance":{"originalRepository":original_repo,"providerRepositoryId":info["id"],"currentRepositoryUrl":repository_url,"registryRevision":revision,"registrySha256":row["registry_sha256"],"targetUrl":row["target_url"],"ownerAdmission":{"pullUrl":owner["pull_url"],"head":owner["head"],"mergeCommit":owner["merge_commit"],"actorId":owner["actor"]["id"]},"proposalUrl":format!("{repository_url}/blob/{}/lean/preparation/{id}/proposal.json",s(&owner["head"])),"auditUrl":format!("{repository_url}/blob/{}/lean/preparation/{id}/audit.json",s(&owner["head"])),"elaboration":row["elaboration"],"requestAlias":row["request_alias"],"priorCredit":source["prior_credit"],"translations":target["reading"]}}
+    }))
+}
+
 fn admitted_checker(http: &Http, config: &Value, checker: &Value) -> Result<bool> {
     let repo = s(&config["mathesis_repository"]);
     let current = &config["mathesis_commit"];
