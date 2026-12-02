@@ -113,7 +113,7 @@ fn inventory(names: &mut BTreeMap<String, bool>, name: &str, directory: bool) ->
 }
 
 fn zip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
-    // zip 2 coalesces duplicate names: check the original directory count too.
+    // Check the original count as well as the reader's normalized directory.
     let footer = bytes
         .windows(4)
         .enumerate()
@@ -133,6 +133,12 @@ fn zip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>> {
         count == archive.len() && count <= ENTRIES,
         "duplicate or oversized ZIP inventory",
     )?;
+    // Whole-source verification also reads this unchanged archive with unzip.
+    // Require both ZIP headers to describe the same members before retaining
+    // any bytes; central-directory-only inspection can hide a different file.
+    archive
+        .validate_header_consistency()
+        .map_err(|error| Error::Invalid(format!("inconsistent ZIP source headers: {error}")))?;
     let mut files = BTreeMap::new();
     let mut names = BTreeMap::new();
     for index in 0..archive.len() {
