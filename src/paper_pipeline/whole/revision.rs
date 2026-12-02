@@ -1,50 +1,6 @@
 //! Explicit revision selection and activation on the existing checkpoint store.
 use super::*;
 
-fn terminal_receipt(op: &Value, store: &mut dyn Checkpoints) -> Result<()> {
-    if op["execution_backend"] == "cma" {
-        provider::identifier(s(&op["lifecycle_id"]))?;
-        provider::identifier(s(&op["agent_id"]))?;
-        provider::artifact_prefix(op)?;
-        return Ok(());
-    }
-    let key = s(&op["key"]);
-    let events = store
-        .bytes(&format!("paper-sources/{key}/events.jsonl"))?
-        .ok_or_else(|| Error::Dependency("original completed local events missing".into()))?;
-    let errors = store
-        .bytes(&format!("paper-sources/{key}/stderr.log"))?
-        .ok_or_else(|| Error::Dependency("original local stderr missing".into()))?;
-    let mut thread = None;
-    let mut completed = false;
-    for line in events
-        .split(|byte| *byte == b'\n')
-        .filter(|line| !line.is_empty())
-    {
-        let row: Value = serde_json::from_slice(line)?;
-        if row["type"] == "thread.started" {
-            thread = row["thread_id"].as_str().map(str::to_owned);
-        }
-        completed |= row["type"] == "turn.completed";
-    }
-    let receipt = &op["local_receipt"];
-    ensure(
-        events.len() <= 8 * 1024 * 1024
-            && errors.len() <= 256 * 1024
-            && op["local_started"] == true
-            && (op["local_exit_code"].is_null() || op["local_exit_code"] == 0)
-            && completed
-            && thread.is_some()
-            && receipt["thread_id"].as_str() == thread.as_deref()
-            && receipt["events_sha256"] == sha(&events)
-            && receipt["stderr_sha256"] == sha(&errors)
-            && receipt["model_requested"] == op["request"]["profile"]["model"]
-            && receipt["reasoning_effort_requested"]
-                == op["request"]["profile"]["reasoning_effort"],
-        "original local completion receipt differs or is uncertain; retain its original operation",
-    )
-}
-
 fn parent_evidence(
     parent: &Value,
     store: &mut dyn Checkpoints,

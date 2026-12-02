@@ -313,6 +313,35 @@ retain its original request/events/stderr/PID and repair that operation. A provi
 error is not evidence that no operation was admitted. No pipeline state grants
 proof credit.
 
+A per-target producer whose original output deterministically fails finalization,
+or a prepared target whose completed independent source audit requests revision,
+can receive one explicit correction of the same immutable intake. Supply a
+bounded UTF-8 correction describing the required source correspondence:
+
+```sh
+scripts/catalog-control paper-pipeline revise --key ORIGINAL_TARGET_KEY \
+  --correction /path/to/correction.txt --workspace /path/to/paper-run --rehearsal
+scripts/catalog-control paper-pipeline resume --key RETURNED_TARGET_KEY \
+  --workspace /path/to/paper-run --rehearsal
+```
+
+The live path uses `--apply` and the production root. Selection validates the
+original provider request, saved raw proposal, terminal receipt and cleanup.
+For audit-requested corrections it also validates the original finalized
+proposal and both independent audit and native preflight evidence. Selection
+requires the absence of owner or publication activity. The derived key binds
+the immutable target identity, original execution profile, rejection and
+correction. Selection spends zero provider calls and repeated selection of the
+same correction returns the same key. The original record keeps its evidence
+and gains a single fenced link to the correction. A second correction is
+refused. Only explicit resume of the returned key activates new authoring,
+using the same backend, workspace, source, environment and target ID. The new
+source auditor reads the original context and the new proposal. A whole-paper
+run follows the activated child and retains the preceding candidates and the
+original child key and outcome. Use the effective child key for maintenance
+and public observation, then resume the whole-paper record normally. Unknown
+provider, cleanup or owner outcomes remain on their original handles.
+
 After the paper owner's maintenance merge, CI and ordinary catalog publication,
 observe the original per-target job without starting a publisher or model:
 
