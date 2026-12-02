@@ -357,9 +357,10 @@ pub fn legacy_projection(source: &Path, dest: &Path) -> Result<()> {
     marker["sha256"] = hashes;
     write(&dest.join(".mathesis/generated.json"), &marker)
 }
-pub fn redirects(site: &Path, mapping: &Value, aliases: &Value, projections: &Path) -> Result<()> {
+pub fn redirect_documents(mapping: &Value, aliases: &Value) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut output = BTreeMap::new();
     if aliases.is_null() || object(aliases)?.is_empty() {
-        return Ok(());
+        return Ok(output);
     }
     let destinations: Value = object(aliases)?
         .iter()
@@ -370,17 +371,32 @@ pub fn redirects(site: &Path, mapping: &Value, aliases: &Value, projections: &Pa
         })
         .collect();
     let script=format!("<script>const names={};const parts=location.pathname.split('/');if(names[parts[1]]){{parts[1]=names[parts[1]];location.replace(parts.join('/')+location.search+location.hash)}}</script>",serde_json::to_string(&destinations)?.replace('<',"\\u003c"));
-    atomic(&site.join("404.html"),format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Mathesis papers</title>{script}<p>This paper may have moved. <a href=\"/\">Browse the papers</a>.</p></html>\n").as_bytes())?;
+    output.insert("404.html".into(),format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Mathesis papers</title>{script}<p>This paper may have moved. <a href=\"/\">Browse the papers</a>.</p></html>\n").into_bytes());
     for (w, names) in object(aliases)? {
         let repo = s(&mapping[w]);
         for old in arr(names) {
             let old = s(old);
             for suffix in ["", "en/", "zh/"] {
                 let url = format!("{SITE}/{repo}/{suffix}");
-                atomic(&site.join(old).join(suffix).join("index.html"),format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><link rel=\"canonical\" href=\"{}\">{script}<p><a href=\"{}\">Open the paper</a>.</p></html>\n",html(&url),html(&url)).as_bytes())?;
+                output.insert(format!("{old}/{suffix}index.html"),format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><link rel=\"canonical\" href=\"{}\">{script}<p><a href=\"{}\">Open the paper</a>.</p></html>\n",html(&url),html(&url)).into_bytes());
             }
+        }
+    }
+    Ok(output)
+}
+
+pub fn redirects(site: &Path, mapping: &Value, aliases: &Value, projections: &Path) -> Result<()> {
+    for (path, bytes) in redirect_documents(mapping, aliases)? {
+        atomic(&site.join(path), &bytes)?;
+    }
+    if aliases.is_null() {
+        return Ok(());
+    }
+    for (work, names) in object(aliases)? {
+        let repo = s(&mapping[work]);
+        for old in arr(names) {
             atomic(
-                &site.join(old).join("paper.pdf"),
+                &site.join(s(old)).join("paper.pdf"),
                 &fs::read(projections.join(repo).join("paper.pdf"))?,
             )?;
         }

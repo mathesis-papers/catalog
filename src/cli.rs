@@ -116,6 +116,49 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     let command = raw.remove(0);
     let args = Args::parse(raw)?;
     match command.as_str() {
+        "repository-names" => {
+            let output = args.path("state")?;
+            match args.action()? {
+                "prepare" => print(&crate::repository_names::prepare(
+                    &args.root()?,
+                    &output,
+                    &mut Github::environment()?,
+                    &Http::new()?,
+                )?),
+                "retry-blocked" => print(&crate::repository_names::retry_blocked(
+                    &args.root()?,
+                    &output,
+                    &mut Github::environment()?,
+                    &Http::new()?,
+                )?),
+                "redirects" => print(&crate::repository_names::redirects(
+                    &output,
+                    &args.path("output")?,
+                    &Http::new()?,
+                )?),
+                "apply" => {
+                    ensure(args.flag("apply"), "repository rename requires --apply")?;
+                    let mut api=Github::environment()?;
+                    let fetch=Http::new()?;
+                    let receipts=args.path("receipts")?;
+                    if let Some(work)=args.optional("work") {
+                        print(&crate::repository_names::apply(&output,&receipts,work,&mut api,&fetch)?)
+                    } else {
+                        let limit=args.optional("limit").unwrap_or("500").parse::<usize>().map_err(|_|Error::Invalid("invalid migration batch limit".into()))?;
+                        print(&crate::repository_names::apply_pending(&output,&receipts,limit,&mut api,&fetch)?)
+                    }
+                }
+                "controls" => print(&crate::repository_names::controls(
+                    &output,
+                    &args.path("receipts")?,
+                    &args.root()?,
+                    &mut Github::environment()?,
+                )?),
+                _ => Err(Error::Invalid(
+                    "repository-names action must be prepare/retry-blocked/redirects/apply/controls".into(),
+                )),
+            }
+        }
         "lean4human-delivery" => {
             let root = args.root()?;
             match args.action()? {
