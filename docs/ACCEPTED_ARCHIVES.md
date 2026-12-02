@@ -106,6 +106,17 @@ archives and missing upstream-owned collected DOIs appear in
 saved stage repeats the live checks before repository bootstrap and the Catalog
 index commit. A stale source requires a fresh stage.
 
+The native command writes the complete report at `--output` and a whitelisted
+`.summary.json` sibling, and prints that summary. It states the actual `apply`
+and credential-`configured` booleans and each record's outcome without arbitrary
+error text or provider data. A successful stage alone establishes neither token
+configuration nor archive publication. The existing `paper-factory-receipts`
+artifact retains these pre-stage files and both the original and revalidated
+stage reports/summaries even when later publication fails. `factory.json` is the
+public repository inventory; credential state remains in operational receipts.
+`configured` reports that this process received a credential; registry permission
+and publication success are established separately by the recorded outcomes.
+
 No live Zenodo write is exercised by the unit tests. They cover successful exact
 publication, unchanged reruns, lost create/publish recovery, invisible uncertain
 creation, definite rejection retry, idempotent file recovery, new-version concept

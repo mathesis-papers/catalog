@@ -123,10 +123,8 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                 args.action()? == "reconcile",
                 "archive-publications action must be reconcile",
             )?;
-            print(&crate::archive::run(
-                &args.path("output")?,
-                args.flag("apply"),
-            )?)
+            let report = crate::archive::run(&args.path("output")?, args.flag("apply"))?;
+            print(&crate::archive::summary(&report)?)
         }
         "repository-names" => {
             let output = args.path("state")?;
