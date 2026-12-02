@@ -516,14 +516,18 @@ fn paper_pipeline_cli_with_readback(
                 | "publish"
                 | "export"
                 | "prepared-stage"
+                | "adopt-prepared"
         ),
         "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish",
     )?;
-    if action == "prepared-stage" {
-        ensure(
-            a.flag("rehearsal") && !a.flag("apply"),
-            "prepared-stage reads isolated local checkpoints only",
-        )?;
+    if matches!(action, "prepared-stage" | "adopt-prepared") {
+        if action == "prepared-stage" {
+            ensure(
+                a.flag("rehearsal") && !a.flag("apply"),
+                "prepared-stage reads isolated local checkpoints only",
+            )?;
+        }
+
         let root = a.root()?;
         let config = read(&root.join("publisher.json"))?;
         let allowed = read(&root.join("publish.json"))?;
@@ -535,6 +539,28 @@ fn paper_pipeline_cli_with_readback(
             .map(|key| (key.clone(), works[&key].clone()))
             .collect();
         let mut store = paper_pipeline::Rehearsal::open(&a.path("workspace")?.join("checkpoints"))?;
+        if action == "adopt-prepared" {
+            ensure(
+                !a.flag("rehearsal") || !a.flag("apply"),
+                "private Ledger adoption requires explicit apply outside rehearsal",
+            )?;
+            let (run, files) = whole::publication::adoption_files(
+                a.get("key")?,
+                &mut store,
+                &selected,
+                &read(&root.join("repositories.json"))?,
+                &Http::new()?,
+            )?;
+            let mut result = json!({"status":"validated","key":run["key"],"files":files.len(),"provider_calls":0});
+            if a.flag("apply") {
+                let config = read(&root.join("production.json"))?;
+                let mut api = Github::environment()?;
+                let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
+                result["receipt"] = ledger.adopt_prepared(&run, &files)?;
+                result["status"] = json!("adopted");
+            }
+            return print(&result);
+        }
         let files = whole::publication::project(
             &mut store,
             &selected,

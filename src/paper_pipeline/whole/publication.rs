@@ -2,6 +2,8 @@
 //! checkpoint ledger remains the authority for each original operation.
 use super::*;
 use crate::github::{Http, APP};
+mod adoption;
+pub use adoption::adoption_files;
 
 pub const FEED: &str = "prepared-paper-targets-index.json";
 pub const PACKAGE_PREFIX: &str = "prepared-paper-targets/";
@@ -502,5 +504,50 @@ mod tests {
         assert!(!managed("paper-targets-index.json"));
         assert!(!managed("prepared-paper-targets/other.json"));
         assert!(!managed("prepared-paper-targets/private/operation.json"));
+    }
+}
+
+#[cfg(test)]
+mod ledger_tests {
+    use super::*;
+    use crate::github::ledger_tests::Git;
+
+    #[test]
+    fn private_adoption_repeats_exactly_and_refuses_state_conflicts() {
+        let key = "e".repeat(64);
+        let identity = json!({"work":"fixture","version":1,"source_archive_sha256":"a".repeat(64)});
+        let run = json!({"kind":KIND,"phase":"prepared","key":key,"execution_backend":"local-codex","published_source":identity});
+        let operation = "f".repeat(64);
+        let plan_path = format!("whole-paper/{key}/plan.json");
+        let files = BTreeMap::from([
+            (format!("jobs/{key}.json"), packed(&run)),
+            (plan_path.clone(), b"saved original plan".to_vec()),
+            (
+                format!("paper-sources/{operation}/whole-paper-audit.json"),
+                b"saved audit".to_vec(),
+            ),
+        ]);
+        let mut git = Git::new(&BTreeMap::new());
+        let state = git.objects.clone();
+        let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+        ledger.adopt_prepared(&run, &files).unwrap();
+        assert_eq!(state.lock().unwrap().files(), files);
+        ledger.adopt_prepared(&run, &files).unwrap();
+        assert_eq!(state.lock().unwrap().files(), files);
+        let mut changed = files.clone();
+        changed.insert(plan_path, b"replacement plan".to_vec());
+        assert!(ledger.adopt_prepared(&run, &changed).is_err());
+        assert_eq!(state.lock().unwrap().files(), files);
+
+        let other = json!({"kind":KIND,"phase":"awaiting_preparation","key":"a".repeat(64),"published_source":identity});
+        let other_files =
+            BTreeMap::from([(format!("jobs/{}.json", s(&other["key"])), packed(&other))]);
+        let mut git = Git::new(&other_files);
+        let state = git.objects.clone();
+        assert!(Ledger::new(&mut git, "production-state")
+            .unwrap()
+            .adopt_prepared(&run, &files)
+            .is_err());
+        assert_eq!(state.lock().unwrap().files(), other_files);
     }
 }

@@ -1128,6 +1128,58 @@ impl<'a> Ledger<'a> {
         self.put_at(state, BTreeMap::new(), current)?;
         Ok(None)
     }
+    /// Adopt verified terminal local preparation evidence as a single snapshot.
+    /// An existing path may hold only the identical original blob.
+    #[cfg(feature = "pipeline")]
+    pub(crate) fn adopt_prepared(
+        &mut self,
+        run: &Value,
+        files: &BTreeMap<String, Vec<u8>>,
+    ) -> Result<Value> {
+        let key = s(&run["key"]);
+        ensure(
+            matches(r"^[a-f0-9]{64}$", key)
+                && run["phase"] == "prepared"
+                && run["execution_backend"] == "local-codex"
+                && files.contains_key(&format!("jobs/{key}.json")),
+            "expected verified prepared rehearsal evidence",
+        )?;
+        let current = self.api.state("production-state")?;
+        for original in self.jobs_at(&current)? {
+            let original_key = s(&original["key"]);
+            if !files.contains_key(&format!("jobs/{original_key}.json"))
+                && crate::paper_targets::whole_source::reserved_by(run, &original)?
+            {
+                return Err(Error::Conflict(
+                    "a different durable job already reserves the prepared edition".into(),
+                ));
+            }
+        }
+        for (path, bytes) in files {
+            safe_path(path)?;
+            ensure(
+                matches(
+                    r"^(jobs/[a-f0-9]{64}\.json|whole-paper/[a-f0-9]{64}/(plan|handoff)\.json|paper-sources/[a-f0-9]{64}/(proposal|audit|whole-paper-proposal|whole-paper-audit|finalized-proposal)\.json|paper-sources/[a-f0-9]{64}/(events\.jsonl|stderr\.log))$",
+                    path,
+                ),
+                "prepared evidence path outside original ledger artifacts",
+            )?;
+            if let Some(entry) = current.entries.get(path) {
+                ensure(
+                    entry["sha"] == blob_sha(bytes),
+                    "preserve differing original private ledger bytes",
+                )?;
+            }
+        }
+        self.api.sync(
+            "production-state",
+            files,
+            &|path| files.contains_key(path),
+            "Adopt exact completed paper preparation evidence",
+            Some(current),
+            &BTreeMap::new(),
+        )
+    }
     /// Reserve shared paid capacity and create the immutable first intent in
     /// one conditional ledger transition. Policy reads EVERY job from this
     /// exact Git snapshot, then selects the intent's original CMA workspace and

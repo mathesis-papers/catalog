@@ -689,3 +689,14 @@ starting a model job, run the following command against the existing checkpoints
 scripts/catalog-control paper-pipeline prepared-stage --rehearsal \
   --workspace WORKSPACE --output NEW_OUTPUT_DIRECTORY
 ```
+
+Use `paper-pipeline adopt-prepared --workspace WORKSPACE --key RUN_KEY` to
+check a completed local source-first rehearsal against the current public
+edition and exact provider tree. It verifies the complete correction chain,
+both levels of independent source audit, exact artifacts and terminal local
+operation receipts. The command reports the selected original files. With
+`--apply`, the same command atomically appends those files under their existing
+keys to the private production Ledger. An identical repeat is idempotent. A
+competing edition reservation or any different existing byte aborts the update.
+The original backend, operation identities and cleanup receipts are preserved.
+The ordinary prepared publication path then revalidates the adopted records.
