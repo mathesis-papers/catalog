@@ -672,6 +672,13 @@ reading, priority band, dependency links and provenance digests. The repository
 revision and immutable GitHub source link are retained. Operation requests,
 raw audits, private review and provider logs remain in the private ledger.
 
+Catalog may publish a reviewed correction to Chinese credit from its checked-in
+`credit-corrections.json`. Each entry cites lines in the immutable manuscript
+and binds the target identity, archive, source member, original proposal and
+audit, and full credit before and after the replacement. The publisher applies
+the replacement after validating the audited proposal and recalculates the
+public package digest. Duplicate entries and mismatched evidence fail projection.
+
 `production.json` controls prepared publication and separate CMA preparation.
 The `MATHESIS_WHOLE_PAPER_AUTOMATION` workflow variable gates execution. The
 scheduled caller checks existing editions and their durable reservations before
