@@ -51,6 +51,12 @@ After a lost response, rerun the exact command with the original plan/journal: i
 reads `/repositories/ID` before deciding whether any write remains necessary.
 Repository replacement, another destination, source drift and missing admission
 fail closed. This operation issues no proof, release, publication or credit.
+Run one owner migration at a time. GitHub's rename API has no atomic Git-head CAS;
+the command rechecks the ordinary publisher immediately before writing and checks
+the unchanged head/tree afterward. A completed rename returning to its old name
+requires explicit owner investigation, rather than overwriting the original
+receipt. To retry blocked discovery after restoring its actual prerequisite,
+preserve the original plan and prepare a new file.
 
 After every ready row has its observed rename receipt, prepare the reviewed
 publisher controls in an isolated catalog checkout:

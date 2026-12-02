@@ -4,7 +4,7 @@ use crate::{
     collection,
     common::*,
     doi::{self, Fetch},
-    github::{Api, ORG, SITE},
+    github::{Api, ORG},
     publisher,
 };
 use serde_json::{json, Value};
@@ -198,6 +198,7 @@ pub fn prepare(root: &Path, output: &Path, api: &mut dyn Api, fetch: &dyn Fetch)
         );
         plan["rows"][id] = row;
         write(output, &plan)?;
+        eprintln!("repository-names {id}: {}", s(&plan["rows"][id]["status"]));
     }
     // Validate all proposed navigation names together, including retained gaps.
     let mut proposed = mapping.clone();
@@ -238,6 +239,19 @@ fn plan(path: &Path) -> Result<Value> {
     )?;
     collection::validate_aliases(&plan["proposed_mapping"], &plan["proposed_aliases"])?;
     Ok(plan)
+}
+
+fn compatibility(plan: &Value) -> Result<(Value, Value)> {
+    let mut mapping = json!({});
+    let mut aliases = json!({});
+    for (work, row) in object(&plan["rows"])? {
+        if row["status"] == "ready" {
+            mapping[work] = row["new"].clone();
+            aliases[work] = json!([row["old"]]);
+        }
+    }
+    collection::validate_aliases(&mapping, &aliases)?;
+    Ok((mapping, aliases))
 }
 
 /// Generate only new compatibility paths. The existing hub and its 404 survive.
@@ -366,25 +380,20 @@ pub fn apply(
         builds["status"] == "built" && builds["commit"] == hub.parent,
         "compatibility Pages publication has not completed at the current hub revision",
     )?;
+    let (alias_mapping, alias_names) = compatibility(&plan)?;
+    let expected_documents = collection::redirect_documents(&alias_mapping, &alias_names)?;
     for suffix in ["index.html", "en/index.html", "zh/index.html", "paper.pdf"] {
-        let bytes = checked_blob(api, HUB, &hub, &format!("{old}/{suffix}"))?;
+        let path = format!("{old}/{suffix}");
+        let bytes = checked_blob(api, HUB, &hub, &path)?;
         if suffix == "paper.pdf" {
             ensure(
                 row["work"]["pdf"]["sha256"] == sha(&bytes),
                 "old Pages PDF compatibility bytes differ",
             )?;
         } else {
-            let text = std::str::from_utf8(&bytes)
-                .map_err(|_| Error::Invalid("invalid compatibility HTML".into()))?;
-            let destination = format!(
-                "{SITE}/{new}/{}",
-                suffix.strip_suffix("index.html").unwrap()
-            );
             ensure(
-                text.contains(&format!("href=\"{destination}\""))
-                    && text.contains("location.replace")
-                    && text.contains(&format!("\"{old}\":\"{new}\"")),
-                "old Pages alias does not name the exact new destination",
+                expected_documents.get(&path) == Some(&bytes),
+                "old Pages alias differs from the exact deterministic compatibility document",
             )?;
         }
     }
@@ -399,7 +408,9 @@ pub fn apply(
         "receipt journal belongs to a different frozen migration",
     )?;
     if current == old {
+        ensure(journal["rows"][work]["state"] != "renamed", "repository returned to the original name after a completed migration; preserve its original receipt")?;
         ensure(api.repo(new, true)?.is_none(), "rename destination exists")?;
+        no_live_publisher(api)?;
         journal["rows"][work] = json!({"state":"intent","repository_id":id,"old":old,"new":new,"revision":state.parent});
         write(receipts, &journal)?;
         // An uncertain response is never blindly replayed: the next invocation
@@ -448,6 +459,7 @@ pub fn controls(path: &Path, receipts: &Path, root: &Path, api: &mut dyn Api) ->
                 && journal["rows"][work]["tree"] == row["tree"],
             "complete every admitted rename before updating publisher controls",
         )?;
+        full_sha(s(&journal["rows"][work]["compatibility_revision"]))?;
         let info = metadata(api, s(&row["new"]))?;
         let state = api.state(s(&row["new"]))?;
         ensure(
