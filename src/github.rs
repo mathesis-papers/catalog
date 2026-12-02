@@ -42,6 +42,15 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
         json!({"response_prefix_sha256":sha(body),"response_prefix_bytes":body.len()});
     if let Some(request) = request {
         context["request_sha256"] = json!(sha(request));
+        if let Ok(value) = serde_json::from_slice::<Value>(request) {
+            if let Some(changes) = value["tree"]
+                .as_array()
+                .filter(|_| value["base_tree"].is_string())
+            {
+                context["request_bytes"] = json!(request.len());
+                context["tree_entries"] = json!(changes.len());
+            }
+        }
     }
     let message = s(&parsed["message"]);
     if [
@@ -138,6 +147,17 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
         }
     }
     format!("; github={context}")
+}
+
+fn missing_tree_blob(status: u16, method: &str, path: &str, message: &str) -> Option<String> {
+    if status != 422 || method != "POST" || !path.ends_with("/git/trees") {
+        return None;
+    }
+    let oid = message
+        .strip_prefix("tree.sha ")?
+        .strip_suffix(" is not a valid blob")?;
+    full_sha(oid).ok()?;
+    Some(oid.into())
 }
 fn cma_diagnostic(headers: &HeaderMap, parsed: &Value, status: u16, code: Option<&str>) -> String {
     let mut context = json!({"response_schema":"unclassified"});
@@ -511,12 +531,24 @@ impl Http {
                     } else {
                         String::new()
                     };
+                    let path = url::Url::parse(url)
+                        .map(|u| u.path().to_owned())
+                        .unwrap_or_default();
+                    if service == "GitHub" {
+                        if let Some(sha) =
+                            missing_tree_blob(status, method, &path, s(&p["message"]))
+                        {
+                            return Err(Error::GitTreeBlobUnavailable {
+                                path,
+                                sha,
+                                diagnostic,
+                            });
+                        }
+                    }
                     return Err(Error::Http {
                         service: service.into(),
                         method: method.into(),
-                        path: url::Url::parse(url)
-                            .map(|u| u.path().to_owned())
-                            .unwrap_or_default(),
+                        path,
                         status,
                         code,
                         field,
@@ -649,12 +681,14 @@ pub trait Api {
         };
         let prefix = format!("/repos/{ORG}/{name}/git");
         let mut changes = Vec::new();
+        let mut uploaded = BTreeMap::new();
         for (path, data) in files {
             safe_path(path)?;
             ensure(managed(path), format!("unmanaged destination {path}"))?;
             let old = state.entries.get(path).unwrap_or(&Value::Null);
             let mode = modes.get(path).map(String::as_str).unwrap_or("100644");
-            if old["sha"] == blob_sha(data) && old["mode"] == mode {
+            let expected_sha = blob_sha(data);
+            if old["sha"] == expected_sha && old["mode"] == mode {
                 continue;
             }
             let blob = self
@@ -665,7 +699,12 @@ pub trait Api {
                     false,
                 )?
                 .unwrap();
-            changes.push(json!({"path":path,"mode":mode,"type":"blob","sha":blob["sha"]}));
+            ensure(
+                blob["sha"] == expected_sha,
+                "GitHub did not confirm the exact uploaded Git blob",
+            )?;
+            changes.push(json!({"path":path,"mode":mode,"type":"blob","sha":expected_sha}));
+            uploaded.insert(expected_sha, data.len());
         }
         for (path, row) in &state.entries {
             if managed(path) && !files.contains_key(path) {
@@ -676,14 +715,13 @@ pub trait Api {
         if changes.is_empty() {
             return Ok(json!({"before":state.parent,"after":state.parent,"changed_paths":0}));
         }
-        let tree = self
-            .call(
-                "POST",
-                &format!("{prefix}/trees"),
-                Some(&json!({"base_tree":state.tree,"tree":changes})),
-                false,
-            )?
-            .unwrap();
+        let tree = create_tree(
+            self,
+            name,
+            &json!({"base_tree":state.tree,"tree":changes}),
+            &uploaded,
+            std::thread::sleep,
+        )?;
         let commit = self
             .call(
                 "POST",
@@ -701,6 +739,67 @@ pub trait Api {
         Ok(json!({"before":state.parent,"after":commit["sha"],"changed_paths":changes.len()}))
     }
 }
+
+fn create_tree<A: Api + ?Sized>(
+    api: &mut A,
+    repo: &str,
+    request: &Value,
+    uploaded: &BTreeMap<String, usize>,
+    wait: impl Fn(Duration),
+) -> Result<Value> {
+    let path = format!("/repos/{ORG}/{repo}/git/trees");
+    let post_tree = |api: &mut A| -> Result<Value> {
+        api.call("POST", &path, Some(request), false)?
+            .ok_or_else(|| Error::Invalid("GitHub tree receipt missing".into()))
+    };
+    let mut refusal = match post_tree(api) {
+        Ok(tree) => return Ok(tree),
+        Err(error) => error,
+    };
+    // A successful blob upload may precede visibility to Git's tree endpoint.
+    // Only an exact refusal of a blob uploaded by this transaction qualifies.
+    // Each retry sends the same tree body after an independent exact blob read.
+    for (attempt, delay) in [1, 2, 4, 8].into_iter().enumerate() {
+        let Error::GitTreeBlobUnavailable { sha, .. } = &refusal else {
+            break;
+        };
+        let Some(expected_bytes) = uploaded.get(sha) else {
+            break;
+        };
+        let attempt = attempt + 1;
+        eprintln!("Git tree blob observation {attempt} for {repo}: {refusal}");
+        wait(Duration::from_secs(delay));
+        match api.blob(repo, &json!({"sha":sha})) {
+            Ok(bytes) => {
+                ensure(
+                    bytes.len() == *expected_bytes && blob_sha(&bytes) == *sha,
+                    "GitHub tree recovery blob differs from the uploaded bytes",
+                )?;
+                eprintln!("Git tree retry {attempt} for {repo}: exact uploaded blob verified");
+            }
+            Err(Error::Http { status: 404, .. }) => {
+                eprintln!("Git tree blob observation {attempt} for {repo}: HTTP 404");
+                continue;
+            }
+            Err(error) => return Err(error),
+        }
+        match post_tree(api) {
+            Ok(tree) => {
+                eprintln!("Git tree retry {attempt} for {repo}: accepted");
+                return Ok(tree);
+            }
+            Err(error) => {
+                eprintln!("Git tree retry {attempt} for {repo}: {error}");
+                refusal = error;
+            }
+        }
+    }
+    Err(refusal)
+}
+
+#[cfg(test)]
+mod tree_tests;
+
 #[derive(Clone, Debug)]
 pub struct State {
     pub branch: String,
