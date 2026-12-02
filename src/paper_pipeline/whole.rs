@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 pub const KIND: &str = "mathesis.whole-paper-pipeline.v1";
 
 mod export;
+pub mod publication;
 mod revision;
 pub use export::export;
 pub use revision::{activate_revision, revise};

@@ -650,3 +650,42 @@ assessment and selection evidence, while missing mathematical source support
 requires the existing `source_incomplete` disposition. Equality attainability
 requires source-supported proof or an exact example, and existence or nonvacuity
 claims need the actual supporting passage within their entry.
+
+## Prepared target publication
+
+The ordinary publisher projects completed source-first preparations to
+`prepared-paper-targets-index.json` and `prepared-paper-targets/<digest>.json`
+in the Catalog and paper site. It matches the selected public edition against
+live Mathesis authorship, archive consent and exact archive bytes. The Rust
+producer reconstructs the complete source handoff from both original operation
+outputs, checks each target proposal and independent audit against the persisted
+profile and source, and emits only the prepared record. The published package
+contains the selected exact manuscript member and Lean source, linked by the
+archive, member, Lean and package digests. The index includes mathematical
+reading, priority band, dependency links and provenance digests. The repository
+revision and immutable GitHub source link are retained. Operation requests,
+raw audits, private review and provider logs remain in the private ledger.
+
+`production.json` controls prepared publication and separate CMA preparation.
+The `MATHESIS_WHOLE_PAPER_AUTOMATION` workflow variable gates execution. The
+scheduled caller checks existing editions and their durable reservations before
+starting a new source. One live source preparation occupies the ordinary source
+slot. Uncertain operations remain recoverable and retain their paid capacity
+under the existing limits. A completed mechanical rejection or independent
+revise audit may advance the original source-first correction chain within its
+bounded budget. The original operation is recovered by its saved identity.
+
+The prepared export advances in the ordinary publisher pass after preparation
+settles. A projection error leaves the last complete prepared publication in
+place and reports a separate receipt. Live withdrawal or a superseding edition
+removes the previous prepared rows when the publisher next refreshes. Site
+readback compares exact digests for the prepared feed and source packages
+separately from ordinary paper and proof readback.
+
+To validate a complete local rehearsal and write the public-shaped files without
+starting a model job, run the following command against the existing checkpoints.
+
+```sh
+scripts/catalog-control paper-pipeline prepared-stage --rehearsal \
+  --workspace WORKSPACE --output NEW_OUTPUT_DIRECTORY
+```

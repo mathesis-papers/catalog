@@ -597,3 +597,27 @@ fn real_published_scoped_originals_wait_without_replanning_or_paid_replacement()
         assert_eq!(git.files, before);
     }
 }
+
+#[test]
+fn source_slot_does_not_count_legacy_terminal_or_uncertain_jobs() {
+    let run = |phase, source_first| {
+        json!({"kind":whole::KIND,"phase":phase,
+        "plan":{"source_preparation":if source_first {json!({})}else{Value::Null}}})
+    };
+    for phase in [
+        "awaiting_preparation",
+        "awaiting_audit",
+        "awaiting_candidate_intake",
+    ] {
+        assert!(active_source(&run(phase, true)));
+        assert!(!active_source(&run(phase, false)));
+    }
+    for phase in [
+        "provider_uncertain",
+        "needs_repair",
+        "requires_source_revision",
+        "prepared",
+    ] {
+        assert!(!active_source(&run(phase, true)));
+    }
+}

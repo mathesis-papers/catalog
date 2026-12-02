@@ -508,10 +508,51 @@ fn paper_pipeline_cli_with_readback(
     ensure(
         matches!(
             action,
-            "run" | "resume" | "status" | "revise" | "observe" | "publish" | "export"
+            "run"
+                | "resume"
+                | "status"
+                | "revise"
+                | "observe"
+                | "publish"
+                | "export"
+                | "prepared-stage"
         ),
         "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish",
     )?;
+    if action == "prepared-stage" {
+        ensure(
+            a.flag("rehearsal") && !a.flag("apply"),
+            "prepared-stage reads isolated local checkpoints only",
+        )?;
+        let root = a.root()?;
+        let config = read(&root.join("publisher.json"))?;
+        let allowed = read(&root.join("publish.json"))?;
+        let work_document = read(&root.join("works.json"))?;
+        let (works, eligible) =
+            publisher::select_works(&config, &allowed, &work_document["works"])?;
+        let selected = eligible
+            .into_iter()
+            .map(|key| (key.clone(), works[&key].clone()))
+            .collect();
+        let mut store = paper_pipeline::Rehearsal::open(&a.path("workspace")?.join("checkpoints"))?;
+        let files = whole::publication::project(
+            &mut store,
+            &selected,
+            &read(&root.join("repositories.json"))?,
+            &Http::new()?,
+        )?;
+        let output = a.path("output")?;
+        ensure(
+            !output.exists(),
+            "use a new prepared publication stage output",
+        )?;
+        for (name, bytes) in &files {
+            atomic(&output.join(name), bytes)?;
+        }
+        return print(
+            &json!({"status":"staged","feed":output.join(whole::publication::FEED),"targets":files.len()-1,"provider_calls":0}),
+        );
+    }
     let work = a.path("workspace")?;
     let mut api = if a.flag("rehearsal") {
         None

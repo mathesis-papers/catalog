@@ -700,6 +700,9 @@ fn legacy_source_match(
 }
 
 impl Sources for PublishedSources {
+    fn source_first(&self) -> bool {
+        self.source_first
+    }
     fn candidates(&mut self) -> Result<Vec<Value>> {
         ensure(
             read(&self.stage.join("seal.json"))? == crate::publisher::seal_files(&self.stage)?,

@@ -561,6 +561,26 @@ pub(crate) fn validate_plan(plan: &Plan) -> Result<()> {
             && plan.resources["contract_sha256"] == sha(s(&plan.resources["contract"]).as_bytes()),
         "saved whole-paper resources differ",
     )?;
+    if let Some(template) = plan.resources.get("source_first_template") {
+        let bytes = s(&plan.resources["instructions"]).as_bytes();
+        let prefix = template["whole_instructions_bytes"]
+            .as_u64()
+            .and_then(|len| usize::try_from(len).ok())
+            .and_then(|len| bytes.get(..len));
+        ensure(
+            plan.source_preparation.is_some()
+                && template["schema"] == "mathesis.source-first-template.v1"
+                && template["whole_instructions_path"] == "resources/whole-paper-v2.md"
+                && prefix.is_some_and(|bytes| template["whole_instructions_sha256"] == sha(bytes))
+                && template["target_instructions_path"] == "resources/paper-pipeline.md"
+                && template["target_instructions_sha256"]
+                    == plan.resources["execution_policy"]["policy_sha256"]
+                && template["target_schema_path"] == "contracts/paper-intake-v1.schema.json"
+                && template["target_schema_sha256"]
+                    == plan.resources["execution_policy"]["intake_schema_sha256"],
+            "retained source-first template bytes differ",
+        )?;
+    }
     let sources = plan
         .sources
         .iter()
@@ -717,11 +737,14 @@ pub(crate) fn source_first_plan(
         .push(json!("selection_checks"));
     contract["$defs"]["audit"]["properties"]["selection_checks"] =
         json!({"type":"object","additionalProperties":{"type":"string"}});
+    contract["$defs"]["plan"]["properties"]["resources"]["properties"]["source_first_template"] =
+        json!({"type":"object"});
     let contract = serde_json::to_string(&contract)?;
     resources["contract_sha256"] = json!(sha(contract.as_bytes()));
     resources["contract"] = json!(contract);
     resources["instructions_sha256"] = json!(sha(instructions.as_bytes()));
     resources["instructions"] = json!(instructions);
+    resources["source_first_template"] = json!({"schema":"mathesis.source-first-template.v1","whole_instructions_path":"resources/whole-paper-v2.md","whole_instructions_bytes":POLICY_V2.len(),"whole_instructions_sha256":sha(POLICY_V2.as_bytes()),"target_instructions_path":"resources/paper-pipeline.md","target_instructions_sha256":execution["policy_sha256"],"target_schema_path":"contracts/paper-intake-v1.schema.json","target_schema_sha256":execution["intake_schema_sha256"]});
     let registry = context
         .registry_original_utf8
         .as_deref()

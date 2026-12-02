@@ -7,6 +7,9 @@ use std::collections::BTreeSet;
 /// Fact acquisition is replaceable for controlled caller tests. Production
 /// uses the frozen publisher projection and scoped App source reader.
 pub trait Sources {
+    fn source_first(&self) -> bool {
+        false
+    }
     fn candidates(&mut self) -> Result<Vec<Value>>;
     fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool>;
     fn plan(&mut self, candidate: &Value) -> Result<Value>;
@@ -167,6 +170,47 @@ fn advance_original(
     controls: &Controls<'_>,
     fetch: &dyn Fetch,
 ) -> Result<()> {
+    let automatic = config["whole_paper"]["new_admissions"] == true
+        && sources.source_first()
+        && run["kind"] == whole::KIND
+        && run["plan"]["source_preparation"].is_object()
+        && run["execution_backend"] == "cma";
+    if automatic
+        && matches!(
+            s(&run["phase"]),
+            "needs_repair" | "requires_source_revision"
+        )
+        && run["active_child"].is_null()
+        && provider.is_some()
+    {
+        let plan: crate::whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
+        let eligible = plan.revision.is_none()
+            || run["phase"] == "requires_source_revision"
+                && plan.can_revise_audit_after_mechanical();
+        if eligible {
+            for mut op in ledger
+                .jobs()?
+                .into_iter()
+                .filter(|op| op["kind"] == OPERATION && op["identity"]["run"] == run["key"])
+            {
+                ensure(
+                    !recover_saved_cleanup(&mut op, ledger, provider)?,
+                    "original cleanup pending before bounded source-first correction",
+                )?;
+            }
+            match whole::revise(run, ledger) {
+                Ok(mut correction) => {
+                    whole::activate_revision(&mut correction, ledger)?;
+                    *run = ledger.get(s(&run["key"]))?.ok_or_else(|| {
+                        Error::Dependency("original corrected parent missing".into())
+                    })?;
+                    return Ok(());
+                }
+                Err(Error::Invalid(_)) if run["phase"] == "needs_repair" => {}
+                Err(error) => return Err(error),
+            }
+        }
+    }
     if run["kind"] == KIND {
         revision::gate(run, ledger)?;
         if run["preparation_revision"].is_object() {
@@ -277,6 +321,15 @@ fn advance_original(
     Ok(())
 }
 
+fn active_source(run: &Value) -> bool {
+    run["kind"] == whole::KIND
+        && run["plan"]["source_preparation"].is_object()
+        && matches!(
+            s(&run["phase"]),
+            "awaiting_preparation" | "awaiting_audit" | "awaiting_candidate_intake"
+        )
+}
+
 pub fn reconcile(
     api: &mut dyn Api,
     mut provider: Option<&mut dyn Provider>,
@@ -329,6 +382,11 @@ pub fn reconcile(
             "status":"source_facts_gap","originals":reports,"gap":error.to_string(),"proof_credit":false}))
         }
     };
+    if sources.source_first() && ledger.jobs()?.iter().any(active_source) {
+        return Ok(
+            json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":"source_slot_occupied","originals":reports,"sources":[],"proof_credit":false}),
+        );
+    }
     let mut fresh = Vec::new();
     for candidate in candidates {
         let mut created = false;
@@ -371,6 +429,14 @@ pub fn reconcile(
             if let Some(existing) = ledger.reserve_source(&run, &mut |original| {
                 if !matches!(s(&original["kind"]), KIND | whole::KIND | OPERATION) {
                     return Ok(false);
+                }
+                if sources.source_first()
+                    && active_source(original)
+                    && original["published_source"] != identity
+                {
+                    return Err(Error::Dependency(
+                        "another source-first preparation occupies the serial source slot".into(),
+                    ));
                 }
                 sources.same_source(&candidate, original)
             })? {

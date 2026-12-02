@@ -1,0 +1,506 @@
+//! Public, source-bound projection of completed preparation. The private
+//! checkpoint ledger remains the authority for each original operation.
+use super::*;
+use crate::github::{Http, APP};
+
+pub const FEED: &str = "prepared-paper-targets-index.json";
+pub const PACKAGE_PREFIX: &str = "prepared-paper-targets/";
+const MAX_BYTES: usize = 8 * 1024 * 1024;
+const MAX_ROWS: usize = 10_000;
+
+pub fn managed(path: &str) -> bool {
+    path == FEED
+        || path
+            .strip_prefix(PACKAGE_PREFIX)
+            .is_some_and(|name| matches(r"^[a-f0-9]{64}\.json$", name))
+}
+
+fn original_output(store: &mut dyn Checkpoints, expected: &Value, stage: &str) -> Result<Vec<u8>> {
+    let op = store
+        .get(s(&expected["key"]))?
+        .ok_or_else(|| Error::Dependency(format!("original {stage} operation missing")))?;
+    let bytes = store
+        .bytes(&output_path(&op, stage))?
+        .ok_or_else(|| Error::Dependency(format!("original {stage} output missing")))?;
+    for field in [
+        "schema",
+        "kind",
+        "key",
+        "identity",
+        "execution_backend",
+        "idempotency_key",
+    ] {
+        ensure(
+            op[field] == expected[field],
+            "saved operation identity differs",
+        )?;
+    }
+    ensure(
+        op["phase"] == "awaiting_review"
+            && op["output_saved"] == true
+            && op["output_sha256"] == sha(&bytes)
+            && same_paper_request(&op["request"], &expected["request"])?
+            && bytes.len() <= CAP,
+        "original operation bytes or request differs",
+    )?;
+    provider::request_bytes(&op)?;
+    terminal_receipt(&op, store)?;
+    Ok(bytes)
+}
+
+fn whole_outputs(
+    run: &Value,
+    plan: &Plan,
+    store: &mut dyn Checkpoints,
+) -> Result<(Handoff, Value)> {
+    let backend = s(&run["execution_backend"]);
+    let workspace = s(&run["execution_workspace"]);
+    let mut results = Vec::new();
+    for (stage, name) in [
+        (Stage::Proposal, "whole-paper-proposal"),
+        (Stage::Audit, "whole-paper-audit"),
+    ] {
+        let operation_key = source::operation_key(plan, stage);
+        let op = store
+            .get(&operation_key)?
+            .ok_or_else(|| Error::Dependency(format!("original {name} operation missing")))?;
+        let expected = source::operation(
+            plan,
+            stage,
+            results.first().map(Vec::as_slice),
+            backend,
+            workspace,
+            provider::origin(&op),
+        )?;
+        results.push(original_output(store, &expected, name)?);
+    }
+    let handoff = source::validate(plan, &results[0], &results[1])?;
+    let serialized = serde_json::to_value(&handoff)?;
+    let bytes = packed(&serialized);
+    let path = evidence_path(&plan.key, "handoff");
+    ensure(
+        handoff.audit.disposition == AuditDisposition::Supported
+            && run["handoff"] == serialized
+            && run["handoff_sha256"] == sha(&bytes)
+            && run["handoff_path"] == path
+            && store.bytes(&path)?.as_deref() == Some(bytes.as_slice()),
+        "saved independently supported handoff differs",
+    )?;
+    Ok((
+        handoff,
+        json!({"whole_key":plan.key,"whole_proposal_sha256":sha(&results[0]),"whole_audit_sha256":sha(&results[1])}),
+    ))
+}
+
+fn child_output(
+    child: &Value,
+    store: &mut dyn Checkpoints,
+    backend: &str,
+    workspace: &str,
+) -> Result<Value> {
+    super::super::revision::gate(child, store)?;
+    ensure(
+        child["phase"] == "prepared"
+            && independent(child)
+            && child["registry"].is_null()
+            && child["candidate_registry"].is_null()
+            && child["proof_credit"] == false
+            && child["maintenance"].is_null()
+            && child["publication"].is_null(),
+        "target lacks independent source preparation",
+    )?;
+    let mut producer_child = child.clone();
+    producer_child.as_object_mut().unwrap().remove("proposal");
+    let read_stage = |run: &Value, stage: &str, store: &mut dyn Checkpoints| -> Result<Vec<u8>> {
+        let key = operation_key(run, stage);
+        let op = store
+            .get(&key)?
+            .ok_or_else(|| Error::Dependency(format!("original target {stage} missing")))?;
+        let expected = operation(run, stage, backend, workspace, provider::origin(&op))?;
+        original_output(store, &expected, stage)
+    };
+    let raw = read_stage(&producer_child, "proposal", store)?;
+    let proposal = finalize_proposal(child, &raw)?;
+    let audit = read_stage(child, "audit", store)?;
+    let parsed: Value = serde_json::from_slice(&audit)?;
+    ensure(
+        child["proposal"] == proposal
+            && child["producer_raw_sha256"] == sha(&raw)
+            && child["proposal_sha256"] == sha(&packed(&proposal))
+            && child["audit"] == parsed
+            && child["audit_sha256"] == sha(&audit)
+            && parsed["disposition"] == "supported",
+        "original per-target proposal or audit differs",
+    )?;
+    let checked = validate_preparation(child)?;
+    ensure(
+        checked["state"] == "prepared"
+            && checked["admitted"] == false
+            && checked["proof_credit"] == false
+            && checked["validation"] == child["validation"]
+            && checked["target_digest"] == proposal["target"]["target_digest"],
+        "retained independent preparation check differs",
+    )?;
+    Ok(proposal)
+}
+
+fn public_text(value: &str, limit: usize) -> bool {
+    !value.trim().is_empty()
+        && value.len() <= limit
+        && !value
+            .chars()
+            .any(|c| c.is_control() && c != '\n' && c != '\t')
+}
+
+fn reading(proposal: &Value) -> Result<Value> {
+    let mut reading = json!({});
+    for locale in ["en", "zh"] {
+        for (field, limit) in [
+            ("title", 2_000),
+            ("statement", 60_000),
+            ("motivation", 20_000),
+            ("credit", 20_000),
+            ("contribution", 20_000),
+        ] {
+            let value = s(&proposal["reading"][locale][field]);
+            ensure(
+                public_text(value, limit),
+                "incomplete public mathematical reading",
+            )?;
+            reading[locale][field] = json!(value);
+        }
+    }
+    Ok(reading)
+}
+
+/// Rejoin the current public listing and live detail at the exact edition.
+/// The staged catalog provides selection and the API supplies live visibility,
+/// consent, authorship and the actual bounded public archive.
+fn current_archive(work: &Value, http: &Http) -> Result<Option<(&'static str, Vec<u8>)>> {
+    let work_key = urlpart(s(&work["work"]));
+    let (lane, detail) = match http.json(
+        &format!("{APP}/api/v1/collected-papers/{work_key}"),
+        MAX_BYTES,
+    ) {
+        Ok(detail) => {
+            if detail["id"] != work["work"]
+                || !same_version(&detail["revision"], &work["current_version"])
+                || detail["license"] != work["license"]
+            {
+                return Ok(None);
+            }
+            ("collection", detail)
+        }
+        Err(Error::Http { status: 404, .. }) if s(&work["record"]).starts_with("WP-") => {
+            let record = urlpart(s(&work["record"]));
+            match http.json(&format!("{APP}/api/v1/papers/{record}"), MAX_BYTES) {
+                Ok(detail) if detail["publication"]["version"] == work["current_version"] => {
+                    ("record", detail)
+                }
+                Ok(_) | Err(Error::Http { status: 404, .. }) => return Ok(None),
+                Err(error) => return Err(error),
+            }
+        }
+        Err(Error::Http { status: 404, .. }) => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let (kind, descriptor, authors, title) = if lane == "collection" {
+        (
+            "collected",
+            &detail["source"],
+            &detail["authors"],
+            &detail["title"],
+        )
+    } else {
+        if detail["summary"]["archive_consent"] != true
+            || detail["archive"]["marker"] != "public-archive-2026-11-12"
+            || detail["archive"]["licence"] != "CC-BY-4.0"
+            || detail["summary"]["record"] != work["record"]
+        {
+            return Ok(None);
+        }
+        (
+            "record",
+            &detail["archive"]["source"],
+            &detail["summary"]["authors"],
+            &detail["summary"]["title"],
+        )
+    };
+    if descriptor != &work["source"] || authors != &work["authors"] || title != &work["title"] {
+        return Ok(None);
+    }
+    let url = s(&descriptor["url"]);
+    ensure(
+        url.starts_with("/api/v1/") && !url.contains(".."),
+        "invalid public archive URL",
+    )?;
+    let bytes = http.get(&format!("{APP}{url}"), crate::source_members::ARCHIVE_LIMIT)?;
+    ensure(
+        descriptor["sha256"] == sha(&bytes) && descriptor["bytes"] == bytes.len(),
+        "live public archive bytes differ",
+    )?;
+    Ok(Some((kind, bytes)))
+}
+
+fn project_run(
+    run: &Value,
+    work: &Value,
+    mapping: &Value,
+    kind: &str,
+    archive: &[u8],
+    store: &mut dyn Checkpoints,
+) -> Result<Vec<(Value, String, Vec<u8>)>> {
+    let plan = saved_plan(run)?;
+    revision::gate(run, store)?;
+    let context = plan
+        .source_preparation
+        .as_ref()
+        .ok_or_else(|| Error::Invalid("missing source-first provenance".into()))?;
+    ensure(
+        crate::paper_pipeline::reconcile::source_identity(work)? == run["published_source"]
+            && crate::paper_pipeline::reconcile::source_identity(&context.work)?
+                == run["published_source"]
+            && ["title", "authors", "license", "source"]
+                .iter()
+                .all(|field| context.work[*field] == work[*field])
+            && work["source"]["sha256"] == sha(archive)
+            && work["source"]["bytes"] == archive.len(),
+        "prepared work differs from current source edition",
+    )?;
+    let mapped = mapping[s(&work["work"])]
+        .as_str()
+        .map(|name| format!("{}/{name}", crate::github::ORG));
+    ensure(
+        mapped.as_deref() == Some(&context.current_repository)
+            || work["repository_url"]
+                == format!("https://github.com/{}", context.current_repository),
+        "prepared repository is outside current publication mapping",
+    )?;
+    let package = crate::source_members::parse(archive)?;
+    ensure(
+        package.format == context.archive_format
+            && package.members.len() == context.archive_members.len()
+            && plan.sources.len() == package.members.len(),
+        "prepared plan does not cover the complete source archive",
+    )?;
+    let mut source_members = BTreeMap::new();
+    for (name, bytes) in &package.members {
+        let member = context
+            .archive_members
+            .get(name)
+            .ok_or_else(|| Error::Invalid("archive member absent from prepared plan".into()))?;
+        let pinned = plan
+            .sources
+            .iter()
+            .find(|source| source.member == *member)
+            .ok_or_else(|| Error::Invalid("prepared manuscript member missing".into()))?;
+        ensure(
+            pinned.text.as_bytes() == bytes && member.sha256 == sha(bytes),
+            "prepared manuscript differs from exact current archive bytes",
+        )?;
+        source_members.insert(member.path.as_str(), (name.as_str(), pinned.text.as_str()));
+    }
+    let (handoff, whole_provenance) = whole_outputs(run, &plan, store)?;
+    ensure(
+        arr(&run["children"]).len() == handoff.candidates.len() && run["active_child"].is_null(),
+        "prepared candidate set differs from original handoff",
+    )?;
+    let selections = handoff
+        .inventory
+        .selection
+        .as_ref()
+        .ok_or_else(|| Error::Invalid("prepared priority missing".into()))?;
+    let ids: BTreeMap<_, _> = handoff
+        .candidates
+        .iter()
+        .map(|c| {
+            (
+                c.entry_id.as_str(),
+                format!("{}/{}", plan.input.repository, s(&c.intake["target_id"])),
+            )
+        })
+        .collect();
+    let mut seen = BTreeSet::new();
+    let mut rows = Vec::new();
+    for link in arr(&run["children"]) {
+        let entry = s(&link["entry_id"]);
+        ensure(seen.insert(entry), "duplicate prepared entry")?;
+        let candidate = handoff
+            .candidates
+            .iter()
+            .find(|candidate| candidate.entry_id == entry)
+            .ok_or_else(|| Error::Invalid("prepared child absent from handoff".into()))?;
+        let original = store
+            .get(s(&link["key"]))?
+            .ok_or_else(|| Error::Dependency("original prepared child missing".into()))?;
+        let child = super::super::revision::effective(original.clone(), store)?;
+        let expected_context = child_context(
+            &plan,
+            &handoff,
+            candidate,
+            s(&run["handoff_path"]),
+            &run["handoff_sha256"],
+        )?;
+        let input: &Value = &candidate.intake;
+        let source = input["source"].clone();
+        let (_, source_utf8) = source_members
+            .get(s(&source["path"]))
+            .ok_or_else(|| Error::Invalid("selected prepared member missing".into()))?;
+        let expected_plan = independent_plan(
+            &serde_json::from_value(input.clone())?,
+            (*source_utf8).to_owned(),
+            &plan,
+            expected_context.clone(),
+        )?;
+        ensure(
+            original["key"] == expected_plan["key"]
+                && original["identity"] == expected_plan["identity"]
+                && child["identity"] == expected_plan["identity"]
+                && child["whole_paper"] == expected_context
+                && child["source_bytes"] == *source_utf8
+                && link["intake"] == *input
+                && (child["key"] == link["key"] && link["effective_key"].is_null()
+                    || child["key"] == link["effective_key"]),
+            "prepared child differs from original selected source and profile",
+        )?;
+        let proposal = child_output(
+            &child,
+            store,
+            s(&run["execution_backend"]),
+            s(&run["execution_workspace"]),
+        )?;
+        let reading = reading(&proposal)?;
+        let selection = selections
+            .get(entry)
+            .ok_or_else(|| Error::Invalid("prepared priority absent".into()))?;
+        let priority = match selection.priority {
+            1 => "start_here",
+            2..=3 => "next",
+            _ => "deep",
+        };
+        let dependencies: Vec<_> = candidate
+            .dependency_entries
+            .iter()
+            .map(|id| json!({"entry_id":id,"target_identity":ids.get(id.as_str())}))
+            .collect();
+        let mut provenance = whole_provenance.clone();
+        provenance["child_key"] = child["key"].clone();
+        provenance["proposal_sha256"] = child["proposal_sha256"].clone();
+        provenance["audit_sha256"] = child["audit_sha256"].clone();
+        let mut source = source;
+        source["kind"] = json!(kind);
+        let path = s(&source["path"]);
+        let authors: Vec<_> = arr(&work["authors"])
+            .iter()
+            .map(|author| s(&author["name"]))
+            .collect();
+        ensure(
+            source["authors"] == json!(authors)
+                && !authors.is_empty()
+                && authors.len() <= 200
+                && authors.iter().all(|name| public_text(name, 500))
+                && source["revision"] == plan.input.base_revision
+                && public_text(s(&source["locator"]), 4000)
+                && public_text(s(&source["prior_credit"]), 20_000)
+                && path.len() <= 2048
+                && !path.contains(['\\', '\0', '\r', '\n', '?', '#'])
+                && public_text(s(&proposal["target"]["lean"]), 256 * 1024)
+                && (kind != "record" || s(&work["work"]).starts_with("WP-")),
+            "prepared source metadata exceeds public projection bounds",
+        )?;
+        let encoded = path.split('/').map(urlpart).collect::<Vec<_>>().join("/");
+        source["url"] = json!(format!(
+            "https://github.com/{}/blob/{}/{encoded}",
+            context.current_repository, plan.input.base_revision
+        ));
+        source["bytes"] = json!(source_utf8.len());
+        let identity = &ids[entry];
+        let mut row = json!({"identity":identity,"status":"prepared","work":work["work"],"version":work["current_version"],"archive_sha256":work["source"]["sha256"],
+            "repository":{"id":context.repository_id,"origin":plan.input.repository,"current":context.current_repository,"revision":plan.input.base_revision,"tree":context.tree},
+            "source":source,"target":{"id":input["target_id"],"kind":input["kind"],"sha256":proposal["target"]["target_digest"],"lean":proposal["target"]["lean"],"environment":environment(&child),"reading":reading},
+            "selection":{"priority":priority,"reason":{"en":reading["en"]["motivation"],"zh":reading["zh"]["motivation"]},"dependencies":dependencies},"provenance":provenance});
+        let path = format!("{PACKAGE_PREFIX}{}.json", sha(identity.as_bytes()));
+        let bytes = packed(
+            &json!({"schema":"mathesis.prepared-paper-target-package.v1","identity":row["identity"],"work":row["work"],"version":row["version"],"archive_sha256":row["archive_sha256"],"repository":row["repository"],"source":row["source"],"target":row["target"],"source_utf8":source_utf8}),
+        );
+        ensure(
+            bytes.len() <= MAX_BYTES,
+            "prepared public source package exceeds bound",
+        )?;
+        row["package"] = json!({"path":path,"sha256":sha(&bytes)});
+        rows.push((row, path, bytes));
+    }
+    Ok(rows)
+}
+
+pub fn project(
+    store: &mut dyn Checkpoints,
+    works: &BTreeMap<String, Value>,
+    mapping: &Value,
+    http: &Http,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut rows = BTreeMap::new();
+    let mut files = BTreeMap::new();
+    for run in store.jobs()?.into_iter().filter(|run| {
+        run["kind"] == KIND
+            && run["phase"] == "prepared"
+            && run["plan"]["source_preparation"].is_object()
+    }) {
+        let Some(work) = works.get(s(&run["published_source"]["work"])) else {
+            continue;
+        };
+        if run["published_source"] != crate::paper_pipeline::reconcile::source_identity(work)? {
+            continue;
+        }
+        let Some((kind, archive)) = current_archive(work, http)? else {
+            continue;
+        };
+        for (row, path, bytes) in project_run(&run, work, mapping, kind, &archive, store)? {
+            ensure(
+                rows.insert(s(&row["identity"]).to_owned(), row).is_none()
+                    && files.insert(path, bytes).is_none(),
+                "duplicate prepared target identity",
+            )?;
+        }
+    }
+    let feed = packed(
+        &json!({"schema":"mathesis.prepared-paper-targets-index.v1","generated_at":now(),"targets":rows.values().collect::<Vec<_>>()}),
+    );
+    ensure(
+        rows.len() <= MAX_ROWS && feed.len() <= MAX_BYTES,
+        "prepared paper target index exceeds feed bounds",
+    )?;
+    files.insert(FEED.into(), feed);
+    Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_reading_whitelists_fields_and_uses_consumer_bounds() {
+        let reading_source = json!({"title":"A closed-window bound","statement":"A complete quantified proposition.",
+            "motivation":"A quantitative inference at both endpoints.","credit":"Original manuscript authors.",
+            "contribution":"The dip bounds the two thresholds.","private_review":"private raw audit"});
+        let mut proposal = json!({"reading":{"en":reading_source,"zh":reading_source},"review_scope":{"private":"no projection"}});
+        let public = reading(&proposal).unwrap();
+        for locale in ["en", "zh"] {
+            assert_eq!(public[locale].as_object().unwrap().len(), 5);
+            assert!(public[locale].get("private_review").is_none());
+        }
+        proposal["reading"]["en"]["statement"] = json!("a".repeat(60_000));
+        assert!(reading(&proposal).is_ok());
+        proposal["reading"]["en"]["title"] = json!("a".repeat(2001));
+        assert!(reading(&proposal).is_err());
+    }
+
+    #[test]
+    fn prepared_publisher_only_owns_its_feed_and_valid_package_paths() {
+        assert!(managed(FEED));
+        assert!(managed(&format!("{PACKAGE_PREFIX}{}.json", "a".repeat(64))));
+        assert!(!managed("paper-targets-index.json"));
+        assert!(!managed("prepared-paper-targets/other.json"));
+        assert!(!managed("prepared-paper-targets/private/operation.json"));
+    }
+}
