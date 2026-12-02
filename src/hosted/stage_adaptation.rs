@@ -313,6 +313,23 @@ pub(super) fn authored_attempt(
     Ok((authored, attempt))
 }
 
+/// A frozen input projection can create a preview book, but cannot replace an
+/// existing book's immutable originals. Collections still need that preview's
+/// conversion before saved authoring can be imported.
+pub(super) fn recovery_attempt(
+    source: &Path,
+    preview: &Path,
+    parent: &Path,
+    source_revision: &str,
+) -> Result<(PathBuf, tempfile::TempDir)> {
+    let (seed, revision) = if source.join(".mathesis/book.json").is_file() {
+        (source, source_revision.to_owned())
+    } else {
+        (preview, cmd(&["git", "rev-parse", "HEAD"], Some(preview))?)
+    };
+    authored_attempt(seed, parent, &revision)
+}
+
 pub(super) fn verify_environment(
     root: &Path,
     stage: &Path,

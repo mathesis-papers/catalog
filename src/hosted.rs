@@ -251,14 +251,13 @@ fn prepare(
     }
     let mut owned_attempt = None;
     if let Some(selected) = stage_selection {
-        // A book's ordinary content workspace can be its original checkout.
-        // Keep that source base pristine while a saved recovery imports and
-        // checks a newer admitted runtime in a disposable authored clone.
-        let seed_revision = cmd(&["git", "rev-parse", "HEAD"], Some(&repo))?;
-        let (authored, attempt) = stage_adaptation::authored_attempt(
+        // Frozen projection bytes define the authoring identity. An existing
+        // book's exact Git checkout defines the originals that import retains.
+        let (authored, attempt) = stage_adaptation::recovery_attempt(
+            &source,
             &repo,
             &folder.join("publisher-recovery").join(&pin),
-            &seed_revision,
+            &head,
         )?;
         repo = authored;
         owned_attempt = Some(attempt);
