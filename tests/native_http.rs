@@ -1,7 +1,84 @@
 use mathesis_catalog_control::{
     common::{sha, Error},
-    github::{Api, Github},
+    github::{Api, Github, Http},
 };
+
+#[test]
+fn public_get_retries_http_500_with_the_existing_bounded_attempts() {
+    for (service, method, statuses) in [
+        ("public", "GET", vec![500, 200]),
+        ("public", "GET", vec![500, 500, 500]),
+        ("public", "POST", vec![500]),
+        ("GitHub", "GET", vec![500]),
+        ("CMA", "GET", vec![500]),
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let expected = *statuses.last().unwrap();
+        let server = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(12);
+            for status in statuses {
+                let mut stream = loop {
+                    assert!(Instant::now() < deadline, "bounded HTTP fixture timed out");
+                    match listener.accept() {
+                        Ok((stream, _)) => break stream,
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        Err(e) => panic!("{e}"),
+                    }
+                };
+                stream.set_nonblocking(false).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(2)))
+                    .unwrap();
+                let mut headers = Vec::new();
+                while !headers.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0];
+                    stream.read_exact(&mut byte).unwrap();
+                    headers.push(byte[0]);
+                    assert!(headers.len() <= 16384);
+                }
+                let headers = String::from_utf8(headers).unwrap();
+                assert!(headers.starts_with(&format!("{method} /frozen-source?version=2 ")));
+                if service == "public" {
+                    assert!(!headers.to_ascii_lowercase().contains("authorization:"));
+                }
+                let body = if status == 200 {
+                    "exact archive bytes"
+                } else {
+                    "retryable fixture error"
+                };
+                write!(stream, "HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            }
+        });
+        let http = Http::new().unwrap();
+        let result = http.request(
+            service,
+            method,
+            &format!("http://{address}/frozen-source?version=2"),
+            if service == "public" {
+                None
+            } else {
+                Some("fixture-token")
+            },
+            None,
+            None,
+            1024,
+            false,
+        );
+        if expected == 200 {
+            assert_eq!(result.unwrap().unwrap(), b"exact archive bytes");
+        } else {
+            assert!(matches!(
+                result.unwrap_err(),
+                Error::Http { status: 500, .. }
+            ));
+        }
+        server.join().unwrap();
+    }
+}
 use std::{
     io::{Read, Write},
     net::TcpListener,
