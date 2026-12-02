@@ -752,7 +752,9 @@ fn paper_pipeline_cli_with_readback(
     }
     paper_pipeline::observe_feed(
         &mut run,
-        &read(&stage.join("output/site").join(crate::paper_targets::FEED))?,
+        &crate::paper_targets::feed::read(
+            &stage.join("output/site").join(crate::paper_targets::FEED),
+        )?,
     )?;
     store.save(&run)?;
     if run["phase"] == "stale_source" {
@@ -817,7 +819,9 @@ fn whole_reconcile_cli(a: &Args) -> Result<()> {
         .ok()
         .and_then(|m| m.get("collection").cloned())
         .unwrap_or_default();
-    let feed = read(&stage.join("output/site").join(crate::paper_targets::FEED))?;
+    let feed = crate::paper_targets::feed::read(
+        &stage.join("output/site").join(crate::paper_targets::FEED),
+    )?;
     let controls = paper_pipeline::reconcile::Controls {
         apply: true,
         work: &work,

@@ -1197,18 +1197,10 @@ pub fn original_audit(run: &Value, store: &mut dyn Checkpoints) -> Result<Vec<u8
 /// source archive check, owner merge and actual elaboration-release validation.
 /// It cannot manufacture a display row from a model or local elaboration file.
 pub fn observe_feed(run: &mut Value, feed: &Value) -> Result<()> {
-    ensure(
-        feed["schema"] == "mathesis.paper-targets-index.v1",
-        "unsupported publication feed",
-    )?;
+    let feed = crate::paper_targets::feed::Feed::new(feed)?;
     let input = &run["identity"]["intake"];
     let identity = format!("{}/{}", s(&input["repository"]), s(&input["target_id"]));
-    let rows: Vec<_> = arr(&feed["targets"])
-        .iter()
-        .filter(|r| r["identity"] == identity)
-        .collect();
-    ensure(rows.len() <= 1, "duplicate published paper target")?;
-    let Some(row) = rows.first() else {
+    let Some(row) = feed.target(&identity)? else {
         run["publication"] = Value::Null;
         phase(run,Phase::AwaitingDiscovery,"Enroll/publish this exact paper archive edition through the existing catalog mapping/API. Inspect paper-targets-index pending diagnostics; no new API or queue is required.")?;
         return Ok(());
@@ -1220,7 +1212,7 @@ pub fn observe_feed(run: &mut Value, feed: &Value) -> Result<()> {
         phase(run,Phase::StaleSource,"Published source/target/environment differs from this immutable preparation. Preserve the original packets and receipts; repair the owning source/admission binding before publishing this run.")?;
         return Ok(());
     }
-    run["publication"] = (*row).clone();
+    run["publication"] = row.clone();
     if row["admission"]["owner_admission"].is_null() {
         phase(
             run,
@@ -1245,7 +1237,7 @@ pub fn observe_feed(run: &mut Value, feed: &Value) -> Result<()> {
 pub fn readback(run: &mut Value, http: &dyn crate::doi::Fetch) -> Result<()> {
     let feed: Value = serde_json::from_slice(&http.fetch(
         &format!("{}/{}", crate::github::SITE, crate::paper_targets::FEED),
-        8 * 1024 * 1024,
+        crate::paper_targets::feed::MAX_BYTES,
     )?)?;
     observe_feed(run, &feed)?;
     if run["phase"] != "awaiting_discovery"

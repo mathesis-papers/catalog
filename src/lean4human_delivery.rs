@@ -338,11 +338,8 @@ pub fn reconcile(
         "staged catalog changed after checking",
     )?;
     let catalog = stage.join("output/catalog");
-    let feed = read(&catalog.join(paper_targets::FEED))?;
-    ensure(
-        feed["schema"] == "mathesis.paper-targets-index.v1",
-        "invalid staged target feed",
-    )?;
+    let document = paper_targets::feed::read(&catalog.join(paper_targets::FEED))?;
+    let feed = paper_targets::feed::Feed::new(&document)?;
     let receiver = NyxId::environment()?;
     let mut api = Github::environment()?;
     let mut ledger = Ledger::new(&mut api, "production-state")?;
@@ -407,7 +404,7 @@ pub fn reconcile(
     }
     // One new unaliased exact target per publisher run. Canonical shared
     // request aliases retain their present action until shared-credit cutover.
-    for row in arr(&feed["targets"]) {
+    for row in feed.rows() {
         if row["state"] != "ready"
             || !arr(&row["proofs"]).is_empty()
             || !row["request_alias"].is_null()

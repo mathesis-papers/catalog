@@ -129,7 +129,8 @@ fn finish_child(
     ) {
         let intake = &child["identity"]["intake"];
         let identity = format!("{}/{}", s(&intake["repository"]), s(&intake["target_id"]));
-        if arr(&controls.feed["targets"])
+        if crate::paper_targets::feed::Feed::new(controls.feed)?
+            .rows()
             .iter()
             .any(|r| r["identity"] == identity)
         {
@@ -285,6 +286,7 @@ pub fn reconcile(
     if let Some(skipped) = skip(config, controls.apply) {
         return Ok(skipped);
     }
+    crate::paper_targets::feed::Feed::new(controls.feed)?;
     let mut ledger = Ledger::new(api, s(&config["state_repository"]))?;
     // Enumeration MUST precede candidate acquisition/planning, including old
     // records created before this adapter. Unknown/opaque records stay intact.
