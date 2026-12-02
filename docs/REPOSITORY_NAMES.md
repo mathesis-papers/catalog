@@ -27,6 +27,10 @@ new plan. Proposed names are checked together for namespace collisions.
 Original paper metadata may predate DOI registration and contain null DOI fields;
 the exact frozen repository PDF and source must still match the verified deposit.
 Their original metadata bytes are preserved. A conflicting non-null DOI is held.
+An earlier bibliographic title may likewise differ from the current exact-version
+Zenodo title. The plan preserves both titles and the original metadata hash;
+work identity, version, authors, licence and both actual frozen files must still
+agree. The name uses the independently verified current deposit title.
 
 Empty enrolled Lean registries still have immutable semantic origins. They
 require the existing compatible checker and protected owner PR admitting

@@ -96,9 +96,15 @@ fn verified_name(work: &Value, fetch: &dyn Fetch) -> Result<(String, Value)> {
 }
 
 fn paper_matches(paper: &Value, work: &Value) -> Result<()> {
-    for field in ["work", "title", "current_version", "authors", "license"] {
+    for field in ["work", "current_version", "authors", "license"] {
         ensure(paper["work"][field] == work[field], format!("published paper {field} differs from catalog; complete the ordinary publisher first"))?;
     }
+    ensure(
+        paper["work"]["title"]
+            .as_str()
+            .is_some_and(|title| !title.trim().is_empty()),
+        "original paper title is missing",
+    )?;
     for field in ["doi", "concept_doi"] {
         ensure(
             paper["work"][field].is_null() || paper["work"][field] == work[field],
@@ -156,7 +162,8 @@ fn candidate(api: &mut dyn Api, fetch: &dyn Fetch, work: &Value, old: &str) -> R
     frozen_files(api, old, &state, &paper, work)?;
     let mut row = json!({"status":"ready","work":work,"old":old,"new":new,
         "repository_id":info["id"],"revision":state.parent,"tree":state.tree,
-        "paper_sha256":sha(&paper_bytes),"naming_evidence":evidence});
+        "paper_sha256":sha(&paper_bytes),"original_title":paper["work"]["title"],
+        "catalog_title":work["title"],"naming_evidence":evidence});
     if state.entries.contains_key(REGISTRY) {
         // Empty enrolled registries have the same immutable-origin contract.
         // Only the owning native adapter can authenticate an admitted rename.
@@ -413,6 +420,12 @@ pub fn apply(
     ensure(sha(&paper) == row["paper_sha256"], "paper metadata changed")?;
     let paper: Value = serde_json::from_slice(&paper)?;
     paper_matches(&paper, &row["work"])?;
+    let original_title = row.get("original_title").unwrap_or(&row["work"]["title"]);
+    ensure(
+        paper["work"]["title"] == *original_title
+            && (row["catalog_title"].is_null() || row["catalog_title"] == row["work"]["title"]),
+        "original or verified catalog title differs from the frozen name plan",
+    )?;
     frozen_files(api, current, &state, &paper, &row["work"])?;
     if state.entries.contains_key(REGISTRY) {
         let registry_bytes = checked_blob(api, current, &state, REGISTRY)?;

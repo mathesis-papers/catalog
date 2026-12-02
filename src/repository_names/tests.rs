@@ -277,9 +277,19 @@ fn a_later_verified_doi_can_name_original_bytes_without_rewriting_legacy_metadat
     let mut paper: Value = serde_json::from_slice(&git.files["paper.json"]).unwrap();
     paper["work"]["doi"] = Value::Null;
     paper["work"]["concept_doi"] = Value::Null;
+    paper["work"]["title"] = json!("An earlier bibliographic title");
     let original = packed(&paper);
     git.files.insert("paper.json".into(), original.clone());
     let (path, journal) = staged(temp.path(), &mut git, &fetch);
+    let frozen_plan = read(&path).unwrap();
+    assert_eq!(
+        frozen_plan["rows"]["example"]["original_title"],
+        "An earlier bibliographic title"
+    );
+    assert_eq!(
+        frozen_plan["rows"]["example"]["catalog_title"],
+        "A useful theorem"
+    );
     apply(&path, &journal, "example", &mut git, &fetch).unwrap();
     assert_eq!(git.files["paper.json"], original);
     assert_eq!(git.writes, 1);
