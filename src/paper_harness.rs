@@ -10,6 +10,8 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path};
 
 pub const MARKER: &str = ".mathesis/paper-harness-bootstrap.json";
 const SCHEMA: &str = "mathesis.paper-harness-bootstrap.v1";
+mod protection;
+pub use protection::MARKER as PROTECTION_MARKER;
 const PATHS: [&str; 10] = [
     ".github/workflows/paper-proof.yml",
     ".github/workflows/paper-publish.yml",

@@ -950,7 +950,7 @@ fn protected_preparation_policy(
     )
 }
 
-fn protected_preparation_policy_using(
+pub(crate) fn protected_preparation_policy_using(
     repo: &str,
     head: &str,
     manifest: &Value,

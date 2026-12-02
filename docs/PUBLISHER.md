@@ -144,6 +144,26 @@ one issue titled **Prepare the reading, visualizations and slides**, with the
 layer checklist; open, closed and paginated issues are checked to avoid repeats.
 It generates no book text, visualizations or slides.
 
+New mappings also receive the pinned native Lean paper harness with an empty
+target registry. Before the initial manuscript commit, the publisher authenticates
+its App through the signed GitHub `/app` endpoint and installs one repository
+ruleset for `main`: the strict **Mathesis paper proof** check from GitHub Actions
+(integration `15368`). Only that publisher App and repository administrators may
+bypass the rule. Existing mapped papers, classic protections, inherited policies
+and owner rulesets are not changed. This does not enable proof auto-merge.
+
+The paper-owned `.mathesis/paper-harness-protection.json` records the exact
+bootstrap, App and intended policy before the single settings request. Its Git
+ref update must be acknowledged and still be the current HEAD. A lost response
+never grants another POST: a later run may only read back the original exact
+ruleset, protected branch and effective check. A missing, duplicated or changed
+rule requires owner maintenance. A recovered first publication checks original
+source bytes, modes and scientific ownership before installing any settings.
+An existing populated book without this intent and collection ownership also
+requires owner maintenance. A completed intent can recover a lost final mapping
+checkpoint by readback while retaining owner-added targets, proofs and notes;
+its record is excluded from recurring collection ownership.
+
 It then updates only `profile/README.md` in `.github`; the generated org index,
 DOI redirects, `.nojekyll` and `CNAME` in `mathesis-papers.github.io`; and catalog
 JSON, README, repository mapping and per-work materials in `catalog`. Unrelated
