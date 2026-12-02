@@ -276,6 +276,10 @@ publisher_steps.drop(readback_index + 1).each do |step|
   core_token = step.fetch('env', {}).fetch('PUBLISHER_CORE_TOKEN', '')
   raise 'upfront Core publisher token reused after public readback' if core_token.match?(/steps\.core_app\./)
 end
+receipt_upload=publisher_steps.find { |step|step['name']=='Keep the checked inventory and publication receipts' }
+archive_receipts=%w[mathesis-accepted-archives.json mathesis-accepted-archives.summary.json mathesis-publisher/archive-publications-original.json mathesis-publisher/archive-publications-original-summary.json mathesis-publisher/archive-publications.json mathesis-publisher/archive-publications-summary.json]
+raise 'original and revalidated archive outcomes must survive failure in the existing receipt artifact' unless
+  receipt_upload['if']=='always()' && archive_receipts.all? { |path|receipt_upload.dig('with','path').lines.map(&:strip).include?("${{ runner.temp }}/#{path}") }
 workflows = [workflow, YAML.load_file('.github/workflows/native-controls.yml'), YAML.load_file('controls/collection-pages.yml')]
 steps = workflows.flat_map { |w| w['jobs'].values.flat_map { |job| job.fetch('steps', []) } }
 steps.each do |step|

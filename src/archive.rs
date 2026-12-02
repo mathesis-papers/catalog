@@ -9,7 +9,9 @@ use serde_json::{json, Value};
 use std::{collections::BTreeMap, fs, path::Path};
 
 mod client;
+mod summary;
 pub use client::Zenodo;
+pub use summary::summary;
 #[cfg(test)]
 mod tests;
 
@@ -1083,6 +1085,7 @@ pub fn run(output: &Path, apply: bool) -> Result<Value> {
         reconcile(apply, &mut registry, &http, &mut ReadOnly)?
     };
     write(output, &report)?;
+    write(&output.with_extension("summary.json"), &summary(&report)?)?;
     Ok(report)
 }
 
