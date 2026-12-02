@@ -55,11 +55,12 @@ PDF-only collections and source archives above the extraction limit retain an
 explicit unavailable receipt and continue ordinary publication. Large archives
 are hashed with bounded memory; missing sources have no invented archive hash.
 
-ZIP members can then enter the existing whole-source selector through their real
-Git blobs. Bounded raw UTF-8 TeX, tar and tar.gz materialization is also available,
-but materialization alone does not confer whole-paper selection: the current
-whole-source acquisition contract still requires ZIP. Other formats retain an
-explicit selection gap. Existing mapped collections and saved V1/V2 plans keep
+ZIP, tar and tar.gz members can enter the source-first selector through their
+original paths and real Git blobs. A bounded standalone UTF-8 TeX upload uses
+`main.tex` with the exact uploaded bytes. Saved standalone TeX plans using
+`manuscript.tex` retain that original identity and can still be exported. Other
+formats retain an explicit selection gap. Existing mapped collections and saved
+V1/V2 plans keep
 their original source acquisition, exact input, resource bytes and operation
 identities; this adapter does not backfill or replan them.
 

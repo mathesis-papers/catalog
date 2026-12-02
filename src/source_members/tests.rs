@@ -335,14 +335,46 @@ fn raw_tex_and_regular_tar_members_are_materialized_without_claiming_whole_plan_
         let package = parse(&bytes).unwrap();
         assert_eq!(package.format, format);
         assert_eq!(package.members.len(), 1);
+        assert_eq!(package.members.keys().next().unwrap(), TEX_MEMBER);
         assert_eq!(package.members.values().next().unwrap().as_slice(), tex);
         let temp = tempfile::tempdir().unwrap();
         let projection = projection(temp.path(), &bytes);
         let report = materialize(&projection, &temp.path().join("publication")).unwrap();
         assert_eq!(report.state, "available");
         assert_eq!(report.format.as_deref(), Some(format));
+        let member = format!("versions/v2/manuscript/{TEX_MEMBER}");
+        assert_eq!(report.members[&member]["sha256"], sha(tex));
+        assert_eq!(
+            fs::read(temp.path().join("publication").join(member)).unwrap(),
+            tex
+        );
+        assert_eq!(fs::read(projection.join("source.archive")).unwrap(), bytes);
     }
     let mut oversized = b"\\documentclass{article}".to_vec();
     oversized.resize(EXPANDED + 1, b'x');
     assert!(parse(&oversized).is_err());
+}
+
+#[test]
+fn saved_single_tex_alias_preserves_bytes_and_never_renames_zipped_members() {
+    let tex = b"\\documentclass{article}\n\\begin{document}Text.\\end{document}";
+    let legacy = parse_saved(tex, true).unwrap();
+    assert_eq!(legacy.members[LEGACY_TEX_MEMBER], tex);
+    assert_eq!(parse(tex).unwrap().members[TEX_MEMBER], tex);
+    assert!(same_member_name("tex", TEX_MEMBER, LEGACY_TEX_MEMBER));
+    assert!(!same_member_name("tex", TEX_MEMBER, "uploaded-note.tex"));
+
+    let zip = zipped(&[("uploaded-note.tex", tex)]);
+    let package = parse_saved(&zip, true).unwrap();
+    assert_eq!(package.members["uploaded-note.tex"], tex);
+    assert!(!same_member_name(
+        package.format,
+        "uploaded-note.tex",
+        TEX_MEMBER
+    ));
+    assert!(!same_member_name(
+        package.format,
+        TEX_MEMBER,
+        LEGACY_TEX_MEMBER
+    ));
 }
