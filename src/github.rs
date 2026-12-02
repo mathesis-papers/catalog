@@ -405,7 +405,8 @@ impl Http {
                         return Ok(Some(bytes));
                     }
                     if method == "GET"
-                        && matches!(status, 502 | 503 | 504)
+                        && (matches!(status, 502 | 503 | 504)
+                            || (service == "public" && status == 500))
                         && attempt + 1 < attempts
                     {
                         std::thread::sleep(Duration::from_secs(attempt + 1));
