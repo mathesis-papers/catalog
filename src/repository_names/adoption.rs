@@ -10,7 +10,12 @@ fn protected(path: &str) -> bool {
         .any(|prefix| path.starts_with(prefix))
 }
 
-fn protected_tree(api: &mut dyn Api, name: &str, revision: &str, tree: &str) -> Result<Value> {
+fn pinned_tree(
+    api: &mut dyn Api,
+    name: &str,
+    revision: &str,
+    tree: &str,
+) -> Result<BTreeMap<String, Value>> {
     full_sha(revision)?;
     full_sha(tree)?;
     let prefix = format!("/repos/{ORG}/{name}/git");
@@ -34,24 +39,27 @@ fn protected_tree(api: &mut dyn Api, name: &str, revision: &str, tree: &str) -> 
         "migration requires a complete pinned Git tree",
     )?;
     let mut seen = std::collections::BTreeSet::new();
-    let mut protected_entries = BTreeMap::new();
+    let mut entries = BTreeMap::new();
     for entry in arr(&response["tree"]) {
         let path = s(&entry["path"]);
         safe_path(path)?;
         ensure(seen.insert(path), "duplicate Git tree path")?;
         full_sha(s(&entry["sha"]))?;
-        if protected(path) {
-            protected_entries.insert(
+        // Compare every leaf, including alternate source paths and book data.
+        // Directory IDs change with descendants and are also retained for the
+        // explicitly protected scientific directories.
+        if entry["type"] != "tree" || protected(path) {
+            entries.insert(
                 path.to_owned(),
                 json!({"mode":entry["mode"],"type":entry["type"],"sha":entry["sha"]}),
             );
         }
     }
     ensure(
-        protected_entries.contains_key("paper.json") && protected_entries.contains_key("paper.pdf"),
+        entries.contains_key("paper.json") && entries.contains_key("paper.pdf"),
         "migration protected tree lacks original publication",
     )?;
-    Ok(serde_json::to_value(protected_entries)?)
+    Ok(entries)
 }
 
 pub(super) fn compare(
@@ -84,13 +92,40 @@ pub(super) fn compare(
             && comparison["ahead_by"].as_u64().is_some_and(|n| n > 0),
         "migration source does not descend from the original commit",
     )?;
-    let original = protected_tree(api, name, old_revision, old_tree)?;
-    let current = protected_tree(api, name, new_revision, new_tree)?;
-    ensure(
-        original == current,
-        "migration protected source or Lean tree changed",
-    )?;
-    Ok(original)
+    let original = pinned_tree(api, name, old_revision, old_tree)?;
+    let current = pinned_tree(api, name, new_revision, new_tree)?;
+    // This exact list was derived from the four independently observed owner
+    // template upgrades during the migration. No new path or unclassified
+    // author file is eligible merely because it lies outside a source folder.
+    let allowed: std::collections::BTreeSet<_> =
+        include_str!("engineering_paths.txt").lines().collect();
+    let mut delta = BTreeMap::new();
+    for path in original
+        .keys()
+        .chain(current.keys())
+        .collect::<std::collections::BTreeSet<_>>()
+    {
+        let before = original.get(path);
+        let after = current.get(path);
+        if before != after {
+            ensure(
+                !protected(path) && allowed.contains(path.as_str()),
+                format!("migration source or unclassified path changed: {path}"),
+            )?;
+            ensure(
+                before.into_iter().chain(after).all(|entry| {
+                    entry["type"] == "blob" && matches!(s(&entry["mode"]), "100644" | "100755")
+                }),
+                "engineering update is not an ordinary Git file",
+            )?;
+            delta.insert(path, json!({"before":before,"after":after}));
+        }
+    }
+    let protected_entries: BTreeMap<_, _> = original
+        .iter()
+        .filter(|(path, _)| protected(path))
+        .collect();
+    Ok(json!({"protected_entries":protected_entries,"engineering_changes":delta}))
 }
 
 pub(super) fn journal(plan: &Value, receipts: &Path) -> Result<Value> {
@@ -123,7 +158,8 @@ pub(super) fn pin<'a>(row: &'a Value, adoption: &'a Value) -> Result<(&'a str, &
             && adoption["new"] == row["new"]
             && adoption["original_revision"] == row["revision"]
             && adoption["original_tree"] == row["tree"]
-            && adoption["protected_entries"].is_object(),
+            && adoption["protected_entries"].is_object()
+            && adoption["engineering_changes"].is_object(),
         "admitted source pin differs from frozen plan",
     )?;
     full_sha(s(&adoption["revision"]))?;
@@ -143,7 +179,8 @@ pub(super) fn recheck(api: &mut dyn Api, name: &str, row: &Value, adoption: &Val
             tree,
         )?;
         ensure(
-            entries == adoption["protected_entries"],
+            entries["protected_entries"] == adoption["protected_entries"]
+                && entries["engineering_changes"] == adoption["engineering_changes"],
             "source adoption Git evidence differs",
         )?;
     }
@@ -186,7 +223,7 @@ pub fn adopt_source(path: &Path, receipts: &Path, work: &str, api: &mut dyn Api)
         )?;
     }
     let state = api.state(name)?;
-    let protected_entries = compare(
+    let evidence = compare(
         api,
         name,
         s(&row["revision"]),
@@ -194,7 +231,7 @@ pub fn adopt_source(path: &Path, receipts: &Path, work: &str, api: &mut dyn Api)
         &state.parent,
         &state.tree,
     )?;
-    let record = json!({"schema":"mathesis.repository-name-source-adoption.v1","repository_id":row["repository_id"],"old":old,"new":new,"original_revision":row["revision"],"original_tree":row["tree"],"revision":state.parent,"tree":state.tree,"protected_entries":protected_entries,"prior_intent":prior});
+    let record = json!({"schema":"mathesis.repository-name-source-adoption.v1","repository_id":row["repository_id"],"old":old,"new":new,"original_revision":row["revision"],"original_tree":row["tree"],"revision":state.parent,"tree":state.tree,"protected_entries":evidence["protected_entries"],"engineering_changes":evidence["engineering_changes"],"prior_intent":prior});
     if !journal["source_adoptions"][work].is_null() {
         ensure(
             journal["source_adoptions"][work] == record,

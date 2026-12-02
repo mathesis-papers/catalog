@@ -210,7 +210,7 @@ fn advance(git: &mut Git, revision: char, tree: char) {
     git.revision = revision.to_string().repeat(40);
     git.tree = tree.to_string().repeat(40);
     git.files
-        .insert("tools/engineering.toml".into(), b"owner update".to_vec());
+        .insert("tools/ci/harness_check.py".into(), b"owner update".to_vec());
 }
 
 #[test]
@@ -271,6 +271,10 @@ fn changed_protected_source_or_history_rewrite_rejects_adoption() {
     for path in [
         "paper.json",
         "source.archive",
+        "source.zip",
+        "new-result.lean",
+        ".mathesis/collection-history.json",
+        "site/versions/v1/paper.pdf",
         "versions/v1/paper.tex",
         "lean/targets.json",
         "rewrite",
