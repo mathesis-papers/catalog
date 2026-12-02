@@ -161,7 +161,8 @@ impl PublishedSources {
                     ensure(
                         detail["authors"] == candidate["authors"]
                             && detail["source"] == candidate["source"]
-                            && detail["title"] == candidate["title"],
+                            && detail["title"] == candidate["title"]
+                            && detail["lean"] == candidate["lean_source"],
                         "live Mathesis collection authors or source differs from catalog",
                     )?;
                 } else {
@@ -177,31 +178,8 @@ impl PublishedSources {
                 }
                 crate::paper_pipeline::reconcile::source_identity(candidate)?;
                 let version = candidate["current_version"].as_u64().unwrap();
-                let published: Value = serde_json::from_slice(&whole_paper::blob(
-                    &checkout,
-                    head,
-                    &format!("versions/v{version}/publication/paper.json"),
-                    CAP,
-                )?)?;
-                ensure(
-                    [
-                        "work",
-                        "current_version",
-                        "publication",
-                        "license",
-                        "source",
-                        "authors",
-                    ]
-                    .iter()
-                    .all(|field| candidate[*field] == published["work"][*field]),
-                    "current and versioned published source facts differ",
-                )?;
-                direct_archive = whole_paper::blob(
-                    &checkout,
-                    head,
-                    &format!("versions/v{version}/publication/source.archive"),
-                    crate::source_members::ARCHIVE_LIMIT,
-                )?;
+                let (_, archive) = whole_paper::published_edition(&checkout, head, version)?;
+                direct_archive = archive;
                 let url = s(&candidate["source"]["url"]);
                 ensure(
                     self.config["api_base"] == crate::github::APP
@@ -229,12 +207,9 @@ impl PublishedSources {
         let edition = candidate["current_version"]
             .as_u64()
             .ok_or_else(|| Error::Invalid("published edition missing".into()))?;
-        let published: Value = serde_json::from_slice(&whole_paper::blob(
-            &checkout,
-            head,
-            &format!("versions/v{edition}/publication/paper.json"),
-            CAP,
-        )?)?;
+        let (published_bytes, pinned_archive) =
+            whole_paper::published_edition(&checkout, head, edition)?;
+        let published: Value = serde_json::from_slice(&published_bytes)?;
         ensure(
             [
                 "work",
@@ -243,18 +218,14 @@ impl PublishedSources {
                 "license",
                 "source",
                 "authors",
+                "title",
             ]
             .iter()
             .all(|field| candidate[*field] == published["work"][*field]),
             "Git versioned publication record differs from selected edition",
         )?;
         ensure(
-            whole_paper::blob(
-                &checkout,
-                head,
-                &format!("versions/v{edition}/publication/source.archive"),
-                crate::source_members::ARCHIVE_LIMIT,
-            )? == archive_bytes,
+            pinned_archive == archive_bytes,
             "Git published archive differs from selected source archive",
         )?;
         let package = crate::source_members::parse(&archive_bytes)?;
@@ -351,6 +322,16 @@ impl PublishedSources {
                 }
             }
         }
+        let reported_lean = match candidate["lean_source"].is_object() {
+            true => match reported_lean_source(&self.http, &candidate["lean_source"]) {
+                Ok(evidence) => evidence,
+                Err(_) => {
+                    prior_gaps.push("Published Lean source link could not be read at its reported immutable revision");
+                    Value::Null
+                }
+            },
+            false => Value::Null,
+        };
         let profile_name = match registry.as_deref() {
             Some(registry)
                 if !arr(&serde_json::from_str::<Value>(registry)?["environment"]["libraries"])
@@ -374,7 +355,7 @@ impl PublishedSources {
             archive_members: members,
             registry_original_utf8: registry,
             profile,
-            prior_formalization: json!({"coverage":"unknown", "published_index":prior_index,"published_targets":prior_targets,"coverage_gaps":prior_gaps,"lean_source":candidate["lean_source"]}),
+            prior_formalization: json!({"coverage":"unknown", "published_index":prior_index,"published_targets":prior_targets,"coverage_gaps":prior_gaps,"lean_source":candidate["lean_source"],"reported_lean_source":reported_lean}),
         };
         let mut run = crate::paper_pipeline::whole::start(whole_paper::source_first_plan(
             &input,
@@ -505,6 +486,53 @@ impl PublishedSources {
         self.checkouts.insert(key, (temp, checkout.clone()));
         Ok(checkout)
     }
+}
+
+/// Read the exact reported public Lean source as untrusted mathematical evidence.
+/// No compilation, correspondence certificate or credit is inferred.
+fn reported_lean_source(http: &Http, descriptor: &Value) -> Result<Value> {
+    let url = url::Url::parse(s(&descriptor["url"]))
+        .map_err(|_| Error::Invalid("invalid reported Lean URL".into()))?;
+    ensure(
+        url.scheme() == "https"
+            && url.host_str() == Some("github.com")
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.port().is_none()
+            && url.query().is_none(),
+        "unsupported reported Lean URL",
+    )?;
+    let segments: Vec<_> = url
+        .path_segments()
+        .ok_or_else(|| Error::Invalid("missing reported Lean path".into()))?
+        .collect();
+    ensure(
+        segments.len() >= 5 && segments[2] == "blob" && segments[3] == s(&descriptor["revision"]),
+        "reported Lean URL differs from its revision",
+    )?;
+    full_sha(segments[3])?;
+    let repo = format!("{}/{}", segments[0], segments[1]);
+    let path = segments[4..].join("/");
+    ensure(
+        repository(&repo) && path.ends_with(".lean"),
+        "invalid reported Lean repository or file",
+    )?;
+    safe_path(&path)?;
+    let bytes = public_get(
+        http,
+        &format!(
+            "https://raw.githubusercontent.com/{repo}/{}/{}",
+            segments[3],
+            path_url(&path)
+        ),
+        whole_paper::SOURCE_LIMIT,
+    )?
+    .ok_or_else(|| Error::Dependency("reported Lean source absent".into()))?;
+    let text = std::str::from_utf8(&bytes)
+        .map_err(|_| Error::Invalid("reported Lean source is not UTF-8".into()))?;
+    Ok(
+        json!({"descriptor":descriptor,"repository":repo,"revision":segments[3],"path":path,"sha256":sha(&bytes),"bytes":bytes.len(),"text":text,"scope":"source_reported_not_independently_verified","proof_credit":false}),
+    )
 }
 
 fn archive_members(archive: &Path) -> Result<Vec<String>> {

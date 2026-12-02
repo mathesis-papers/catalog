@@ -39,12 +39,7 @@ pub fn export(
 ) -> Result<Value> {
     let plan = saved_plan(run)?;
     ensure(version > 0, "published version required")?;
-    let paper = source::blob(
-        repo,
-        &plan.input.base_revision,
-        &format!("versions/v{version}/publication/paper.json"),
-        CAP,
-    )?;
+    let (paper, archive) = source::published_edition(repo, &plan.input.base_revision, version)?;
     let paper_record: Value = serde_json::from_slice(&paper)?;
     let work = &paper_record["work"];
     let publication_identity = crate::paper_pipeline::reconcile::source_identity(work)?;
@@ -59,7 +54,8 @@ pub fn export(
             ensure(
                 crate::paper_pipeline::reconcile::source_identity(&context.work)?
                     == publication_identity
-                    && context.work["authors"] == work["authors"],
+                    && context.work["authors"] == work["authors"]
+                    && context.work["title"] == work["title"],
                 "source-first context binds another publication",
             )?;
         }
@@ -75,12 +71,6 @@ pub fn export(
         )?;
         "historical_versioned_git_members_no_saved_archive_identity"
     };
-    let archive = source::blob(
-        repo,
-        &plan.input.base_revision,
-        &format!("versions/v{version}/publication/source.archive"),
-        crate::source_members::ARCHIVE_LIMIT,
-    )?;
     ensure(
         work["current_version"] == version
             && work["source"]["sha256"] == sha(&archive)

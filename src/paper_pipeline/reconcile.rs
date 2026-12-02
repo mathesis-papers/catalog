@@ -337,14 +337,9 @@ pub fn reconcile(
             // Exact published bindings precede legacy member comparison, so
             // recovery does not need current navigation/policy just to dedup an
             // already bound source after an unrelated deployment.
-            let source_jobs = || {
-                originals.iter().filter(|r| {
-                    r["kind"] == KIND || r["kind"] == whole::KIND || r["kind"] == OPERATION
-                })
-            };
-            for original in source_jobs()
-                .filter(|r| r["published_source"].is_object())
-                .chain(source_jobs().filter(|r| !r["published_source"].is_object()))
+            for original in crate::github::source_reservation_order(&originals)
+                .into_iter()
+                .filter(|r| matches!(s(&r["kind"]), KIND | whole::KIND | OPERATION))
             {
                 if sources.same_source(&candidate, original)? {
                     return Ok(

@@ -1400,3 +1400,54 @@ fn v2_repeated_utf8_anchors_keep_exact_occurrence_offsets_and_digests() {
         .occurrence = 2;
     assert!(validate_proposal(&plan, &bytes(&output)).is_err());
 }
+
+#[test]
+fn versioned_publication_uses_legacy_layout_only_when_current_directory_absent() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path();
+    cmd(&["git", "init", "-q"], Some(repo)).unwrap();
+    std::fs::create_dir_all(repo.join("versions/v2")).unwrap();
+    std::fs::write(repo.join("versions/v2/paper.json"), b"legacy record").unwrap();
+    std::fs::write(repo.join("versions/v2/source.archive"), b"legacy archive").unwrap();
+    let commit = || {
+        cmd(&["git", "add", "."], Some(repo)).unwrap();
+        cmd(
+            &[
+                "git",
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.test",
+                "commit",
+                "-qm",
+                "fixture",
+            ],
+            Some(repo),
+        )
+        .unwrap();
+        cmd(&["git", "rev-parse", "HEAD"], Some(repo)).unwrap()
+    };
+    let legacy = commit();
+    assert_eq!(
+        published_edition(repo, &legacy, 2).unwrap(),
+        (b"legacy record".to_vec(), b"legacy archive".to_vec())
+    );
+    std::fs::create_dir_all(repo.join("versions/v2/publication")).unwrap();
+    std::fs::write(
+        repo.join("versions/v2/publication/paper.json"),
+        b"current record",
+    )
+    .unwrap();
+    let incomplete = commit();
+    assert!(published_edition(repo, &incomplete, 2).is_err());
+    std::fs::write(
+        repo.join("versions/v2/publication/source.archive"),
+        b"current archive",
+    )
+    .unwrap();
+    let current = commit();
+    assert_eq!(
+        published_edition(repo, &current, 2).unwrap(),
+        (b"current record".to_vec(), b"current archive".to_vec())
+    );
+}

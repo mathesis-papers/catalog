@@ -30,6 +30,7 @@ impl Args {
             "rehearsal",
             "whole-paper",
             "source-first",
+            "snapshot-only",
         ];
         let mut i = 0;
         while i < raw.len() {
@@ -459,6 +460,10 @@ fn paper_pipeline_cli_with_readback(
     if action == "reconcile" {
         return whole_reconcile_cli(a);
     }
+    ensure(
+        !a.flag("snapshot-only") || (action == "run" && a.flag("source-first")),
+        "snapshot-only applies to source-first run",
+    )?;
     let whole_requested = a.flag("whole-paper") || a.optional("input").is_some();
     ensure(
         !whole_requested || a.optional("intake").is_none(),
@@ -542,6 +547,17 @@ fn paper_pipeline_cli_with_readback(
             let intake = serde_json::from_value(read(&a.path("intake")?)?)?;
             paper_pipeline::plan(&a.path("paper-repository")?, &intake)?
         };
+        if a.flag("source-first") {
+            let plan: crate::whole_paper::Plan = serde_json::from_value(planned["plan"].clone())?;
+            crate::whole_paper::operation(
+                &plan,
+                crate::whole_paper::Stage::Proposal,
+                None,
+                "local-codex",
+                "local",
+                provider::ORIGIN,
+            )?;
+        }
         let saved = if a.flag("source-first") {
             let retained = store.reserve_source(&planned, &mut |original| {
                 crate::paper_targets::whole_source::reserved_by(&planned, original)
@@ -583,6 +599,20 @@ fn paper_pipeline_cli_with_readback(
         "not a paper pipeline checkpoint",
     )?;
     let whole_run = run["kind"] == whole::KIND;
+    if a.flag("snapshot-only") {
+        let plan: crate::whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
+        let operation = crate::whole_paper::operation(
+            &plan,
+            crate::whole_paper::Stage::Proposal,
+            None,
+            "local-codex",
+            "local",
+            provider::ORIGIN,
+        )?;
+        return print(
+            &json!({"schema":"mathesis.source-first-snapshot.v1","key":run["key"],"state":run["phase"],"published_source":run["published_source"],"proposal_operation":operation["key"],"proposal_prompt_bytes":s(&operation["request"]["initial_message"]).len(),"provider_calls":0,"proof_credit":false}),
+        );
+    }
     if action == "export" {
         ensure(
             whole_run,

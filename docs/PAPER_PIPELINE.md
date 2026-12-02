@@ -614,3 +614,20 @@ scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
   --workspace WORKSPACE --paper-repository IMMUTABLE_GIT_CHECKOUT \
   --version N --output PREPARED_SOURCE_EXPORT.json
 ```
+
+Existing collected editions may use either `versions/vN/publication/` or the
+older `versions/vN/` layout. The latter is selected only when the newer directory
+is absent at the bound Git commit. Both planning and export check the same
+versioned record and archive bytes. The source-first plan retains the actual
+reported public Lean source at its immutable revision when available, with its
+source byte digest and explicit reported-evidence scope.
+
+For an isolated source-first rehearsal, use `run --source-first --snapshot-only
+--rehearsal` with the normal repository and workspace options. It validates and
+stores the original plan, returns the exact bounded producer prompt size, and
+starts zero model operations. Then resume the returned key in the same
+workspace using `resume --rehearsal --provider local-codex` from a clean execution
+environment containing the normal Codex CLI configuration and pinned harness
+path. The source-acquisition GitHub credential is only needed in the first
+invocation. This allows local generation and source review without passing the
+source reader or publication credentials into the model process.

@@ -242,6 +242,35 @@ pub(crate) fn blob(repo: &Path, revision: &str, path: &str, cap: usize) -> Resul
     Ok(bytes)
 }
 
+/// Older published collections store their immutable edition directly under
+/// versions/vN. A present publication directory always selects the newer
+/// layout, including when its contents are missing or invalid.
+pub(crate) fn published_edition(
+    repo: &Path,
+    revision: &str,
+    version: u64,
+) -> Result<(Vec<u8>, Vec<u8>)> {
+    full_sha(revision)?;
+    ensure(version > 0, "published version required")?;
+    let legacy = format!("versions/v{version}");
+    let current = format!("{legacy}/publication");
+    let tree = cmd(&["git", "ls-tree", revision, "--", &current], Some(repo))?;
+    let prefix = if tree.is_empty() { legacy } else { current };
+    let record = blob(
+        repo,
+        revision,
+        &format!("{prefix}/paper.json"),
+        REGISTRY_LIMIT,
+    )?;
+    let archive = blob(
+        repo,
+        revision,
+        &format!("{prefix}/source.archive"),
+        crate::source_members::ARCHIVE_LIMIT,
+    )?;
+    Ok((record, archive))
+}
+
 /// Read the entire declared paper and every existing own Target.lean at pins.
 /// Semantic completeness of the declared package still requires source audit.
 pub fn plan(repo: &Path, input: &Input, execution: &Value) -> Result<Plan> {
