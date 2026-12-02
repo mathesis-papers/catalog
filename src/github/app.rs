@@ -82,7 +82,7 @@ impl Installation {
         let (permissions, ids) = match profile {
             "state" => (json!({"contents":"write"}), vec![1464303124]),
             "publisher" => (
-                json!({"contents":"write","pull_requests":"write"}),
+                json!({"contents":"write","pull_requests":"read"}),
                 super::routing::CORES.iter().map(|r| r.id).collect(),
             ),
             _ => {

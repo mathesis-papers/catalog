@@ -732,6 +732,10 @@ pub enum MaintenanceDisposition {
     Merged,
     ClosedUnmerged,
 }
+/// Legacy downstream maintenance, outside the upstream-only production run.
+/// Creating its PR requires separately authorized Core pull-requests write.
+/// The current Core publisher profile is read-only for PRs; callers must not
+/// invoke this path or promote/fallback credentials to bypass that boundary.
 pub fn propose_maintenance(api: &mut dyn Api, files: &BTreeMap<String, Vec<u8>>) -> Result<Value> {
     ensure(
         files.keys().all(|n| !n.starts_with("curation/")),

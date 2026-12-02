@@ -483,7 +483,7 @@ fn core_profiles_are_repository_bound_and_renew_without_paper_or_stale_token_fal
     let publisher = Installation::core("123", "456", KEY, "publisher").unwrap();
     assert_eq!(
         publisher.permissions,
-        json!({"contents":"write","pull_requests":"write"})
+        json!({"contents":"write","pull_requests":"read"})
     );
     assert_eq!(publisher.repository_ids, Some(ids));
     assert!(Installation::core("123", "456", KEY, "all").is_err());
@@ -550,5 +550,32 @@ fn core_profiles_are_repository_bound_and_renew_without_paper_or_stale_token_fal
             START + 1900
         )
         .is_err());
+    server.join().unwrap();
+}
+
+#[test]
+fn core_publisher_mint_keeps_pull_requests_read_only() {
+    let ids: Vec<_> = super::super::routing::CORES.iter().map(|r| r.id).collect();
+    let expected =
+        json!({"permissions":{"contents":"write","pull_requests":"read"},"repository_ids":ids});
+    let (github, server) = fixture(
+        vec![Exchange {
+            method: "POST",
+            path: "/app/installations/456/access_tokens",
+            token: "jwt",
+            body: expected,
+            status: 201,
+            response: json!({"token":"core-read-prs","expires_at":chrono::DateTime::from_timestamp(START+1000,0).unwrap().to_rfc3339()}),
+        }],
+        false,
+    );
+    let mut core = Installation::core("123", "456", KEY, "publisher").unwrap();
+    assert_eq!(
+        core.token(&github.http, &github.base, START).unwrap(),
+        "core-read-prs"
+    );
+    // Neither an ordinary publisher profile nor an invented permission profile
+    // may silently promote this core capability to PR creation.
+    assert!(Installation::core("123", "456", KEY, "publisher-write-prs").is_err());
     server.join().unwrap();
 }
