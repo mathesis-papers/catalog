@@ -116,6 +116,7 @@ raise 'Lean4Human delivery requires fresh state-only authority and opt-in' unles
   delivery_mint_index > readback_index && delivery['id'] == 'lean4human_delivery' &&
   delivery_mint['if'] == delivery['if'] && delivery['if'].include?('!inputs.dry_run') &&
   delivery['if'].include?("steps.projection.outcome == 'success'") &&
+  delivery['if'].include?("steps.public_readback.outcome == 'success'") &&
   delivery['if'].include?("vars.MATHESIS_LEAN4HUMAN_AUTOMATION == 'enabled'") &&
   delivery_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
   delivery_mint['with'] == token_inputs.merge('repositories' => 'production-state', 'permission-contents' => 'write') &&
