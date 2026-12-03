@@ -10,6 +10,7 @@ use std::{
 use wait_timeout::ChildExt;
 
 const DEADLINE: Duration = Duration::from_secs(180);
+const CLEANUP_BUDGET: Duration = Duration::from_secs(5);
 const STDOUT_LIMIT: usize = 8 * 1024 * 1024;
 const STDERR_LIMIT: usize = 256 * 1024;
 
@@ -38,26 +39,50 @@ impl Process {
         Ok(info.si_signo != 0)
     }
 
+    #[cfg(target_os = "macos")]
     fn zombie_only_group(&self) -> bool {
+        // Darwin can refuse killpg with EPERM when the only member is an
+        // unreaped zombie. Accept that case only after checking the entire
+        // group: two slots distinguish a sole leader from a truncated list.
+        let mut members = [0 as libc::pid_t; 2];
+        let count = unsafe {
+            libc::proc_listpgrppids(
+                self.child.id() as libc::pid_t,
+                members.as_mut_ptr().cast(),
+                std::mem::size_of_val(&members) as i32,
+            )
+        };
+        count == 1 && members[0] == self.child.id() as libc::pid_t && self.exited().unwrap_or(false)
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    fn await_terminal(&self, deadline: Instant) -> bool {
+        loop {
+            match self.exited() {
+                Ok(true) => return true,
+                Ok(false) => {}
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(_) => return false,
+            }
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return false;
+            }
+            std::thread::sleep(remaining.min(Duration::from_millis(1)));
+        }
+    }
+
+    fn settled_zombie_only_group(&self, deadline: Instant) -> bool {
         #[cfg(target_os = "macos")]
         {
-            // Darwin can refuse killpg with EPERM when the only member is an
-            // unreaped zombie. Accept that case only after checking the entire
-            // group: two slots distinguish a sole leader from a truncated list.
-            let mut members = [0 as libc::pid_t; 2];
-            let count = unsafe {
-                libc::proc_listpgrppids(
-                    self.child.id() as libc::pid_t,
-                    members.as_mut_ptr().cast(),
-                    std::mem::size_of_val(&members) as i32,
-                )
-            };
-            count == 1
-                && members[0] == self.child.id() as libc::pid_t
-                && self.exited().unwrap_or(false)
+            // Closing an overflowing pipe can leave the leader dying before
+            // WNOWAIT can observe it. Keep its PID reserved until exit settles,
+            // then require the same complete sole-member proof before reaping.
+            self.await_terminal(deadline) && self.zombie_only_group()
         }
         #[cfg(not(target_os = "macos"))]
         {
+            let _ = deadline;
             false
         }
     }
@@ -66,14 +91,12 @@ impl Process {
         if let Some(status) = self.reaped {
             return Ok(status);
         }
+        let deadline = Instant::now() + CLEANUP_BUDGET;
         // Always kill the group, including after its leader exits. Descendants
         // may otherwise keep a captured pipe open, or survive a failed command.
         let group_error = if self.group_owned {
             let killed = unsafe { libc::kill(-(self.child.id() as i32), libc::SIGKILL) };
-            let error = (killed == -1).then(io::Error::last_os_error);
-            error.filter(|error| {
-                error.raw_os_error() != Some(libc::EPERM) || !self.zombie_only_group()
-            })
+            (killed == -1).then(io::Error::last_os_error)
         } else {
             None
         };
@@ -83,11 +106,16 @@ impl Process {
         } else {
             self.child.kill().err()
         };
+        let group_error = group_error.filter(|error| {
+            error.raw_os_error() != Some(libc::EPERM) || !self.settled_zombie_only_group(deadline)
+        });
         // No path may signal this PGID after the following reap attempt,
         // including Drop following a signalling error or wait failure.
         self.group_owned = false;
         // Reap our direct child on every exit path, including capture failures.
-        let waited = self.child.wait_timeout(Duration::from_secs(5))?;
+        let waited = self
+            .child
+            .wait_timeout(deadline.saturating_duration_since(Instant::now()))?;
         self.reaped = waited;
         if let Some(error) = group_error {
             if error.raw_os_error() != Some(libc::ESRCH) {
@@ -248,7 +276,7 @@ fn capture(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
+    use std::{fs, io::Write};
 
     fn shell(script: &str) -> Command {
         let mut command = Command::new("sh");
@@ -272,6 +300,91 @@ mod tests {
                 "{name} {pid} remains running: {status}"
             );
             std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn terminal_wait_is_bounded_and_does_not_reap_a_delayed_exit() {
+        let mut child = shell("read gate; exit 7")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let mut input = child.stdin.take().unwrap();
+        let mut process = Process {
+            child,
+            group_owned: true,
+            reaped: None,
+        };
+        let started = Instant::now();
+        assert!(!process.await_terminal(started + Duration::from_millis(20)));
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(
+            !process.exited().unwrap(),
+            "the unreleased input still owns a live leader"
+        );
+
+        let started = Instant::now();
+        let writer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            input.write_all(b"go\n").unwrap();
+        });
+        assert!(process.await_terminal(started + Duration::from_secs(1)));
+        writer.join().unwrap();
+        assert!(started.elapsed() >= Duration::from_millis(20));
+        assert!(process.group_owned && process.reaped.is_none());
+        assert!(
+            process.exited().unwrap(),
+            "terminal observation leaves the leader waitable"
+        );
+        assert_eq!(process.cleanup().unwrap().code(), Some(7));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn deferred_darwin_proof_requires_terminal_leader_and_complete_sole_membership() {
+        for (script, has_descendant) in [
+            ("read gate; exit 7", false),
+            ("read gate; sleep 30 & echo $! > descendant; exit 7", true),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let mut child = shell(script)
+                .current_dir(root.path())
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .process_group(0)
+                .spawn()
+                .unwrap();
+            let mut input = child.stdin.take().unwrap();
+            let mut process = Process {
+                child,
+                group_owned: true,
+                reaped: None,
+            };
+            assert!(!process.exited().unwrap());
+            let writer = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(20));
+                input.write_all(b"go\n").unwrap();
+            });
+            assert_eq!(
+                process.settled_zombie_only_group(Instant::now() + Duration::from_secs(1)),
+                !has_descendant
+            );
+            writer.join().unwrap();
+            assert!(process.group_owned && process.reaped.is_none());
+            assert!(process.exited().unwrap());
+            assert_eq!(process.cleanup().unwrap().code(), Some(7));
+            if has_descendant {
+                let pid = fs::read_to_string(root.path().join("descendant"))
+                    .unwrap()
+                    .trim()
+                    .parse()
+                    .unwrap();
+                assert_stopped(pid, "deferred proof's live descendant");
+            }
         }
     }
 
@@ -453,7 +566,7 @@ mod tests {
             // Closing an overflowing stream can make the child exit between
             // WNOWAIT observation and the redundant direct signal. Exercise
             // both stream races repeatedly, retaining the original cap error.
-            for _ in 0..8 {
+            for repetition in 0..8 {
                 let started = Instant::now();
                 let error = capture(
                     &mut shell(script),
@@ -467,7 +580,8 @@ mod tests {
                     error
                         .to_string()
                         .contains(&format!("{stream} exceeds 1024 bytes")),
-                    "{error}"
+                    "{stream}, repetition {}: {error}",
+                    repetition + 1
                 );
                 assert!(started.elapsed() < Duration::from_secs(5));
             }
