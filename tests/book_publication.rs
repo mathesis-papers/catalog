@@ -236,6 +236,10 @@ fn admitted_book_rebase_retains_the_git_fence_against_a_later_concurrent_commit(
                     "another operator advanced the publication ref".into(),
                 ));
             }
+            if path.ends_with("/blobs") {
+                let content = unb64(s(&body.unwrap()["content"]))?;
+                return Ok(Some(json!({"sha":blob_sha(&content)})));
+            }
             Ok(Some(json!({"sha":"f".repeat(40)})))
         }
     }

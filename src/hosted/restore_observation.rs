@@ -44,7 +44,7 @@ fn observation(stage: &Path, error: &Error) -> Value {
         Error::Retryable(_) => "retryable",
         Error::Dependency(_) => "dependency",
         Error::Uncertain(_) => "uncertain",
-        Error::Http { .. } => "http",
+        Error::Http { .. } | Error::GitTreeBlobUnavailable { .. } => "http",
         Error::Command(_) => "command",
         Error::Io(_) => "io",
         Error::Json(_) => "json",
@@ -67,6 +67,8 @@ fn observation(stage: &Path, error: &Error) -> Value {
         result["error"]["field"] = json!(field
             .as_ref()
             .map(|text| text.chars().take(128).collect::<String>()));
+    } else if matches!(error, Error::GitTreeBlobUnavailable { .. }) {
+        result["error"]["status"] = json!(422);
     }
     result
 }
