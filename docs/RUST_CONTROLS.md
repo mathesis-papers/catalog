@@ -345,6 +345,35 @@ consumes the migration even under a different ID. No provider/model operation,
 source generation, publication or credit is available at this boundary. Existing
 QA, publication and readback remain required. No default control is activated.
 
+For one existing material job, the operator can use the same native recovery
+with a fresh workspace and an exact already checked publisher stage:
+
+```sh
+scripts/catalog-control hosted-materials reconcile --root CONTROLS \
+  --workspace RECOVERY_WORKSPACE --factory-stage SEALED_STAGE \
+  --resume-only --key ORIGINAL_JOB_SHA256
+```
+
+This is a mutating operator command, limited to the existing original job.
+`--key` requires `--resume-only`, a full lowercase SHA-256 key and that exact
+material checkpoint in the private ledger. Unknown, ambiguous or foreign-protocol
+keys fail before observations or writes; a workspace with another job's ready
+marker is refused. Nonselected jobs are read for unchanged global capacity
+accounting but receive no provider calls, checkpoint writes or ready handling.
+The selected job retains its original provider/source/owner permissions and all
+ordinary stage, full-tree, host QA, publication and readback gates. The default
+publisher still reconciles the complete existing queue. No new job or capacity
+waiver is available through this selector.
+
+The existing `Publish Mathesis papers` workflow accepts optional manual
+`material_key`. With that input, ordinary sealed staging, public projection and
+readback still run first; the same native material caller receives the quoted
+key and `--resume-only`. Whole-paper work and its provider credentials are skipped,
+and legacy curation remains disabled. The selected saved source then uses the
+unchanged pinned renderer, QA, publication and receipt collection. Empty input
+retains the normal hourly/manual behavior. A key selects a saved job; its exact
+recovery intent must still be admitted separately in the existing controls.
+
 Changes affect this repository's default-branch hourly/manual publisher and scoped native PR validation, its material rendering invocation, the Mathesis catalog display-monitor repair paths, operator commands/documentation/skill instructions and newly generated collection Pages workflows. Workflow schedules, runner defaults, concurrency, permissions, branch protections, required external checks, upstream workflows, canonical claim/completion, accepted target/proof/environment records and proof/credit authority are unchanged. SDK tests and the native publisher tests run before production staging; all original source/receipt/readback gates remain required. Generated Pages still use the exact artifact/run/source binding and one deployment POST; an uncertain POST is never automatically repeated.
 
 ## Historical I6 validation handoff

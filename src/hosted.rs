@@ -15,7 +15,10 @@ mod citation_replay;
 mod host_preflight;
 mod material_location;
 mod restore_observation;
+mod selection;
 mod stage_adaptation;
+pub(crate) use selection::check_ready as validate_material_workspace;
+pub(crate) use selection::validate_key as validate_material_key;
 pub fn workspaces() -> Result<BTreeMap<String, String>> {
     let shared = std::env::var("CMA_COLLECTION_WORKSPACE")
         .or_else(|_| std::env::var("CMA_EXTERNAL_WORKSPACE"))
@@ -601,6 +604,33 @@ pub fn reconcile_saved(
     )
 }
 
+/// Operator recovery of exactly one existing original material job. Selection
+/// changes no provider, source, stage, permission or shared-capacity gate.
+pub fn reconcile_saved_key(
+    root: &Path,
+    workspace: &Path,
+    config: &Value,
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    workspaces: &BTreeMap<String, String>,
+    factory_stage: Option<&Path>,
+    key: &str,
+) -> Result<Value> {
+    selection::validate_key(key)?;
+    reconcile_selected_with_readback(
+        root,
+        workspace,
+        config,
+        ledger,
+        provider,
+        workspaces,
+        factory_stage,
+        &Http::new()?,
+        true,
+        Some(key),
+    )
+}
+
 pub(crate) fn owns_material_job(job: &Value) -> bool {
     // Durable material intents have carried this schema since their first
     // producer, with no kind discriminator. Missing newer optional fields does
@@ -648,10 +678,50 @@ fn reconcile_with_readback(
     readback_http: &dyn crate::doi::Fetch,
     saved_only: bool,
 ) -> Result<Value> {
+    reconcile_selected_with_readback(
+        root,
+        workspace,
+        config,
+        ledger,
+        provider,
+        workspaces,
+        factory_stage,
+        readback_http,
+        saved_only,
+        None,
+    )
+}
+
+fn reconcile_selected_with_readback(
+    root: &Path,
+    workspace: &Path,
+    config: &Value,
+    ledger: &mut Ledger<'_>,
+    provider: &mut dyn Provider,
+    workspaces: &BTreeMap<String, String>,
+    factory_stage: Option<&Path>,
+    readback_http: &dyn crate::doi::Fetch,
+    saved_only: bool,
+    key: Option<&str>,
+) -> Result<Value> {
+    if let Some(key) = key {
+        selection::validate_key(key)?;
+        ensure(saved_only, "a material key requires saved-only recovery")?;
+        selection::check_ready(workspace, key)?;
+    }
     let all = ledger.jobs()?;
+    // Resolve the exact original before admission, observations, checkpoints or
+    // ready handling. The unfiltered snapshot still owns capacity accounting.
+    let mut jobs = selection::jobs(&all, key)?;
+    if let Some(key) = key {
+        let original = ledger.get(key)?;
+        ensure(
+            original.as_ref() == jobs.first(),
+            "selected original material path changed or does not match the ledger snapshot",
+        )?;
+    }
     let capacity = config["authoring_concurrency"].as_u64().unwrap_or(1);
     admission(&all, capacity)?;
-    let mut jobs: Vec<_> = all.into_iter().filter(owns_material_job).collect();
     let mut ready = None;
     let mut source_restores = Vec::new();
     let works = read(&root.join("works.json"))?;
@@ -976,6 +1046,9 @@ fn reconcile_with_readback(
     } else {
         "new_and_saved"
     });
+    if let Some(key) = key {
+        result["selected_key"] = json!(key);
+    }
     result["phases"] = phases;
     result["needs_attention"] = json!(jobs
         .iter()
