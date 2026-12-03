@@ -5,6 +5,188 @@ const REPO: &str = "fixture";
 const PATH: &str = "/repos/mathesis-papers/fixture/git/trees";
 const BLOB_PATH: &str = "/repos/mathesis-papers/fixture/git/blobs";
 const CONTENT: &[u8] = b"staged immutable bytes";
+const PAGES: &str = "mathesis-papers.github.io";
+
+struct PagesGit {
+    baseline: State,
+    entries: BTreeMap<String, Value>,
+    objects: usize,
+    reads: usize,
+    commits: usize,
+    refs: usize,
+    corrupt_second_read: bool,
+}
+
+impl PagesGit {
+    fn new(corrupt_second_read: bool) -> Self {
+        let mut entries = BTreeMap::new();
+        for (path, mode) in [
+            ("swap", "100644"),
+            ("collapse/child", "100644"),
+            ("unmanaged", "120000"),
+            ("CNAME", "100644"),
+        ] {
+            entries.insert(
+                path.into(),
+                json!({"path":path,"mode":mode,"type":"blob","sha":blob_sha(path.as_bytes())}),
+            );
+        }
+        Self {
+            baseline: State {
+                branch: "main".into(),
+                parent: "a".repeat(40),
+                tree: "b".repeat(40),
+                entries: entries.clone(),
+            },
+            entries,
+            objects: 0,
+            reads: 0,
+            commits: 0,
+            refs: 0,
+            corrupt_second_read,
+        }
+    }
+
+    fn oid(&self) -> String {
+        if self.objects == 0 {
+            self.baseline.tree.clone()
+        } else {
+            format!("{:040x}", self.objects)
+        }
+    }
+}
+
+impl Api for PagesGit {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        data: Option<&Value>,
+        _: bool,
+    ) -> Result<Option<Value>> {
+        let prefix = format!("/repos/{ORG}/{PAGES}/git/");
+        let response = match (method, path.strip_prefix(&prefix).unwrap()) {
+            ("POST", "blobs") => {
+                assert_eq!(self.objects, 0);
+                let body = data.unwrap();
+                assert_eq!(body["encoding"], "base64");
+                json!({"sha":blob_sha(&unb64(s(&body["content"])).unwrap())})
+            }
+            ("POST", "trees") => {
+                assert_eq!(self.reads, self.objects);
+                let body = data.unwrap();
+                assert_eq!(body["base_tree"], self.oid());
+                let changes = body["tree"].as_array().unwrap();
+                if self.objects == 0 {
+                    assert_eq!(changes.len(), 2);
+                    assert_eq!(changes[0]["path"], "collapse/child");
+                    assert_eq!(changes[1]["path"], "swap");
+                    assert!(changes[..2].iter().all(|row| row["sha"].is_null()));
+                }
+                assert!(changes.len() <= PAGES_TREE_BATCH);
+                for row in changes {
+                    let path = s(&row["path"]);
+                    if row["sha"].is_null() {
+                        assert!(self.entries.remove(path).is_some());
+                    } else {
+                        self.entries.insert(path.into(), row.clone());
+                    }
+                }
+                self.objects += 1;
+                json!({"sha":self.oid()})
+            }
+            ("GET", suffix) if suffix == format!("trees/{}?recursive=1", self.oid()) => {
+                self.reads += 1;
+                let mut rows: Vec<_> = self.entries.values().cloned().collect();
+                if self.corrupt_second_read && self.reads == 2 {
+                    let row = rows
+                        .iter_mut()
+                        .find(|row| row["path"] == "unmanaged")
+                        .unwrap();
+                    row["mode"] = json!("100644");
+                }
+                json!({"sha":self.oid(),"truncated":false,"tree":rows})
+            }
+            ("POST", "commits") => {
+                self.commits += 1;
+                assert_eq!(self.reads, self.objects);
+                let body = data.unwrap();
+                assert_eq!(body["tree"], self.oid());
+                assert_eq!(body["parents"], json!([self.baseline.parent]));
+                json!({"sha":"c".repeat(40)})
+            }
+            ("PATCH", "refs/heads/main") => {
+                self.refs += 1;
+                assert_eq!(self.commits, 1);
+                assert_eq!(data.unwrap(), &json!({"sha":"c".repeat(40),"force":false}));
+                json!({})
+            }
+            _ => panic!("unexpected Pages operation {method} {path}"),
+        };
+        Ok(Some(response))
+    }
+}
+
+#[test]
+fn pages_sync_verifies_each_subtree_before_one_commit_and_ref() {
+    let mut files: BTreeMap<_, _> = (0..PAGES_TREE_BATCH * 2 - 3)
+        .map(|index| {
+            (
+                format!("works/{index}/index.html"),
+                format!("page {index}").into_bytes(),
+            )
+        })
+        .collect();
+    files.insert("swap/child".into(), b"new child".to_vec());
+    files.insert("collapse".into(), b"new leaf".to_vec());
+    for corrupt in [false, true] {
+        let mut github = PagesGit::new(corrupt);
+        let baseline = github.baseline.clone();
+        let result = github.sync(
+            PAGES,
+            &files,
+            &|path| path != "unmanaged" && path != "CNAME",
+            "publish Pages",
+            Some(baseline.clone()),
+            &BTreeMap::new(),
+        );
+        if corrupt {
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("unexpected or duplicate leaves"));
+            assert_eq!(
+                (github.objects, github.reads, github.commits, github.refs),
+                (2, 2, 0, 0)
+            );
+        } else {
+            assert_eq!(result.unwrap()["changed_paths"], PAGES_TREE_BATCH * 2 + 1);
+            assert_eq!(
+                (github.objects, github.reads, github.commits, github.refs),
+                (3, 3, 1, 1)
+            );
+            assert_eq!(github.entries.len(), files.len() + 2);
+            for path in ["unmanaged", "CNAME"] {
+                assert_eq!(github.entries[path], baseline.entries[path]);
+            }
+        }
+    }
+}
+
+#[test]
+fn pages_composition_rejects_duplicate_paths_and_leaf_prefix_conflicts() {
+    for paths in [["duplicate", "duplicate"], ["swap/child", "other"]] {
+        let mut github = PagesGit::new(false);
+        let state = github.baseline.clone();
+        let changes = paths
+            .map(|path| json!({"path":path,"mode":"100644","type":"blob","sha":blob_sha(CONTENT)}));
+        assert!(create_pages_tree(&mut github, PAGES, &state, &changes, &BTreeMap::new()).is_err());
+        assert_eq!(
+            (github.objects, github.reads, github.commits, github.refs),
+            (0, 0, 0, 0)
+        );
+    }
+}
 
 fn unavailable(sha: String) -> Error {
     Error::GitTreeBlobUnavailable {
