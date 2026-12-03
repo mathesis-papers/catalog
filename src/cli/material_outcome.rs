@@ -27,7 +27,11 @@ pub(super) fn project(
         .iter()
         .rev()
         .find(|restore| restore["key"] == key && restore["state"] == "deferred");
-    let waiting = !s(&original["waiting_stage"]).is_empty();
+    let publication = &result["selected_publication_readback"];
+    let publication_matches = publication["key"] == key
+        && publication["published_commit"] == original["published_commit"]
+        && publication["checked_template_commit"] == config["template_commit"]
+        && publication["manifest_sha256"] == digest(&original["expected_manifest"]);
     let (outcome, reason) = if deferred.is_none()
         && result["state"] == "ready_for_host_qa"
         && original["phase"] == "sources_saved"
@@ -38,20 +42,26 @@ pub(super) fn project(
                 .into(),
         )
     } else if deferred.is_none()
-        && !waiting
         && original["phase"] == "published"
         && matches(r"^[a-f0-9]{40}$", s(&config["template_commit"]))
         && original["last_published_template"] == config["template_commit"]
+        && publication_matches
+        && publication["outcome"] == "passed"
     {
         (
             "already_published",
-            "The selected original job is recorded as published; this reconciliation creates no new build or publication receipt."
+            "The selected original publication passed current readback; this reconciliation creates no new build or publication receipt."
                 .into(),
         )
     } else {
         let reason = deferred
             .map(|restore| bounded(&restore["reason"], 1000))
             .filter(|reason| !reason.is_empty())
+            .or_else(|| {
+                (publication["key"] == key && publication["outcome"] != "passed")
+                    .then(|| bounded(&publication["reason"], 1000))
+                    .filter(|reason| !reason.is_empty())
+            })
             .unwrap_or_else(|| bounded(&original["last_error"]["reason"], 1000));
         (
             "held",
@@ -72,6 +82,7 @@ pub(super) fn project(
         "phase":bounded(&original["phase"], 80),
         "waiting_stage":bounded(&original["waiting_stage"], 80),
         "blocked_stage":bounded(&original["blocked_stage"], 80),
+        "publication_readback":if publication_matches { publication["outcome"].clone() } else { Value::Null },
         "reason":reason,
     }))
 }

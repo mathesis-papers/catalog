@@ -8,6 +8,7 @@ fn selected(phase: &str) -> (Value, Value, Value) {
             "state":"waiting_for_original_job","phases":{phase:1},"source_restores":[]}),
         json!({"schema":"mathesis.cma-content.v1","key":KEY,"phase":phase,
             "last_published_template":"b".repeat(40),"published_commit":"c".repeat(40),
+            "expected_manifest":{"site_url":"https://papers.trureturing.org/fixture/"},
             "idempotency_key":"original-key","credit":{"untouched":true}}),
         json!({"template_commit":"b".repeat(40)}),
     )
@@ -68,23 +69,50 @@ fn ready_selected_recovery_reports_host_qa_pending_without_rewriting_frozen_fail
 }
 
 #[test]
-fn already_published_requires_current_phase_and_pin_without_live_wait() {
-    let (result, original, config) = selected("published");
+fn already_published_requires_fresh_matching_readback_and_retains_frozen_wait() {
+    let (mut result, mut original, config) = selected("published");
+    original["waiting_stage"] = json!("source_restore");
+    original["last_error"] = json!({"reason":"older frozen restore failure"});
+    assert_eq!(
+        project(KEY, &result, &original, &config).unwrap()["outcome"],
+        "held"
+    );
+    let observation = json!({"key":KEY,"outcome":"passed","reason":"",
+        "published_commit":original["published_commit"],"checked_template_commit":config["template_commit"],
+        "manifest_sha256":digest(&original["expected_manifest"])});
+    result["selected_publication_readback"] = observation.clone();
     let before = original.clone();
     let outcome = project(KEY, &result, &original, &config).unwrap();
     assert_eq!(outcome["outcome"], "already_published");
     assert!(s(&outcome["reason"]).contains("no new build or publication receipt"));
     finish(tempfile::tempdir().unwrap().path(), &outcome).unwrap();
+    let mut held = original.clone();
+    held["last_published_template"] = json!("d".repeat(40));
+    assert_eq!(
+        project(KEY, &result, &held, &config).unwrap()["outcome"],
+        "held"
+    );
     for (field, value) in [
-        ("waiting_stage", json!("public_readback")),
-        ("last_published_template", json!("d".repeat(40))),
+        ("key", json!("d".repeat(64))),
+        ("published_commit", json!("d".repeat(40))),
+        ("checked_template_commit", Value::Null),
+        ("manifest_sha256", json!("d".repeat(64))),
     ] {
-        let mut held = original.clone();
-        held[field] = value;
+        result["selected_publication_readback"] = observation.clone();
+        result["selected_publication_readback"][field] = value;
         assert_eq!(
-            project(KEY, &result, &held, &config).unwrap()["outcome"],
+            project(KEY, &result, &original, &config).unwrap()["outcome"],
             "held"
         );
+    }
+    for status in ["pending", "failed"] {
+        result["selected_publication_readback"] = observation.clone();
+        result["selected_publication_readback"]["outcome"] = json!(status);
+        result["selected_publication_readback"]["reason"] =
+            json!("fresh public readback did not pass");
+        let outcome = project(KEY, &result, &original, &config).unwrap();
+        assert_eq!(outcome["outcome"], "held");
+        assert_eq!(outcome["reason"], "fresh public readback did not pass");
     }
     assert_eq!(original, before);
 }

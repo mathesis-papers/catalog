@@ -94,8 +94,13 @@ existing `paper-factory-receipts` artifact. This is a reconciliation report,
 not a host-QA acceptance or proof receipt. A fresh source-restore deferral takes
 precedence over the original frozen failure. Historical published products do
 not make a currently held job successful. Success means sources are ready for
-the existing host build/QA, or the original job is already in published phase
-at the current template pin without a live wait. No-key scheduled and ordinary
+the existing host build/QA, or the original job is in published phase at the
+current checked template pin and passes the existing public readback in this
+call. That selected readback runs once, reusing the existing implementation;
+its bounded observation binds the publication commit, checked template and
+manifest digest. Frozen waiting/error history is preserved and does not override
+a fresh successful readback. A failed or pending readback remains held even if
+the phase already says published. No-key scheduled and ordinary
 queue reconciliation keep their existing behavior and admission rules.
 
 Saved-book recovery may replay an already sealed first versioned publication

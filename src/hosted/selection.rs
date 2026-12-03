@@ -54,5 +54,23 @@ pub(super) fn jobs(all: &[Value], key: Option<&str>) -> Result<Vec<Value>> {
     }
 }
 
+/// Ephemeral fact from this call's existing readback, never a new ledger receipt.
+pub(super) fn publication_observation(state: &Value, result: &Result<bool>) -> Value {
+    let (outcome, reason) = match result {
+        Ok(true) => ("passed", String::new()),
+        Ok(false) => (
+            "pending",
+            "Original publication has not passed current Pages and product readback.".into(),
+        ),
+        Err(error) => ("failed", error.to_string().chars().take(1000).collect()),
+    };
+    json!({
+        "key":state["key"],"outcome":outcome,"reason":reason,
+        "published_commit":state["published_commit"],
+        "checked_template_commit":checked_publication_template(state).ok().flatten(),
+        "manifest_sha256":digest(&state["expected_manifest"]),
+    })
+}
+
 #[cfg(test)]
 mod tests;

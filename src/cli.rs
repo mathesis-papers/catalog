@@ -1482,6 +1482,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
         "source_restores",
         "selected_key",
         "selected_outcome",
+        "selected_publication_readback",
     ]
     .iter()
     .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
