@@ -97,16 +97,20 @@ impl Process {
                 ));
             }
         }
-        if let Some(error) = child_error {
-            if error.raw_os_error() != Some(libc::ESRCH) {
-                return Err(io::Error::new(
-                    error.kind(),
-                    format!("direct-child signal failed: {error}"),
-                ));
-            }
-        }
+        // The child may exit between the observation and redundant signal
+        // (for example when closing an overflowing pipe delivers SIGPIPE).
+        // A completed reap proves it is gone even if that signal was refused.
         waited.ok_or_else(|| {
-            io::Error::new(io::ErrorKind::TimedOut, "child did not exit after SIGKILL")
+            if let Some(error) = child_error {
+                io::Error::new(
+                    error.kind(),
+                    format!(
+                        "direct-child signal failed: {error}; child did not exit after SIGKILL"
+                    ),
+                )
+            } else {
+                io::Error::new(io::ErrorKind::TimedOut, "child did not exit after SIGKILL")
+            }
         })
     }
 }
@@ -446,19 +450,27 @@ mod tests {
             ("while :; do printf '0123456789'; done", "stdout"),
             ("while :; do printf '0123456789' >&2; done", "stderr"),
         ] {
-            let started = Instant::now();
-            let error = capture(
-                &mut shell(script),
-                "fixture: update",
-                Duration::from_secs(5),
-                1024,
-                1024,
-            )
-            .unwrap_err();
-            assert!(error
-                .to_string()
-                .contains(&format!("{stream} exceeds 1024 bytes")));
-            assert!(started.elapsed() < Duration::from_secs(5));
+            // Closing an overflowing stream can make the child exit between
+            // WNOWAIT observation and the redundant direct signal. Exercise
+            // both stream races repeatedly, retaining the original cap error.
+            for _ in 0..8 {
+                let started = Instant::now();
+                let error = capture(
+                    &mut shell(script),
+                    "fixture: update",
+                    Duration::from_secs(5),
+                    1024,
+                    1024,
+                )
+                .unwrap_err();
+                assert!(
+                    error
+                        .to_string()
+                        .contains(&format!("{stream} exceeds 1024 bytes")),
+                    "{error}"
+                );
+                assert!(started.elapsed() < Duration::from_secs(5));
+            }
         }
     }
 }
