@@ -63,6 +63,7 @@ pub(super) fn run_using(
                     && observation["checked_template_commit"].is_string()
                     && observation["checked_template_commit"] == state["last_published_template"]
                     && state["pages_receipt"]["head_sha"] == state["published_commit"]
+                    && state["pages_receipt"]["conclusion"] == "success"
                     && state["pages_receipt"]["run_id"].as_u64().is_some_and(|id| id > 0) =>
             {
                 ("published", String::new())
@@ -88,6 +89,11 @@ pub(super) fn run_using(
             "published_commit":state["published_commit"],
             "checked_template_commit":observation["checked_template_commit"],
             "manifest_sha256":observation["manifest_sha256"],
+            "pages_receipt":{
+                "run_id":state["pages_receipt"]["run_id"].as_u64(),
+                "head_sha":state["pages_receipt"]["head_sha"].as_str().filter(|value| full_sha(value).is_ok()),
+                "conclusion":state["pages_receipt"]["conclusion"].as_str().filter(|value| value.len() <= 32),
+            },
             "attempts":attempt,"maximum_attempts":budget.attempts,
             "interval_seconds":budget.interval_seconds,"reason":reason,
         });

@@ -2709,6 +2709,7 @@ mod publication_template_tests {
         assert_eq!(report["outcome"], "published");
         assert_eq!(report["published_commit"], original["published_commit"]);
         assert_eq!(report["checked_template_commit"], EXECUTED);
+        assert_eq!(report["pages_receipt"], state["pages_receipt"]);
         assert_eq!(state["phase"], "published");
         assert_eq!(
             state["pages_receipt"]["head_sha"],
@@ -2808,6 +2809,44 @@ mod publication_template_tests {
         assert_eq!(report["attempts"], 1);
         assert_eq!(pauses, 0);
         assert!(git.job["build_receipt"]["source_template_adaptation"].is_null());
+    }
+
+    #[test]
+    fn publication_wait_rejects_a_stale_or_unsuccessful_stored_pages_receipt() {
+        for (field, value) in [
+            ("head_sha", json!("d".repeat(40))),
+            ("conclusion", json!("failure")),
+            ("run_id", json!(0)),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let (mut git, public, mut state) = fixture("published");
+            state["last_published_template"] = json!(EXECUTED);
+            state["pages_receipt"][field] = value;
+            git.job = state.clone();
+            let original = state.clone();
+            let mut pauses = 0;
+            let report = publication_wait::run_using(
+                root.path(),
+                &mut ledger(&mut git),
+                &mut state,
+                PublicationWaitBudget::new(3, 15).unwrap(),
+                &public,
+                &mut |_| pauses += 1,
+            )
+            .unwrap();
+            assert!(require_publication_readback(&report).is_err());
+            assert_eq!(report["outcome"], "failed");
+            assert_eq!(report["attempts"], 1);
+            assert_eq!(object(&report["pages_receipt"]).unwrap().len(), 3);
+            assert_eq!(
+                report["pages_receipt"][field],
+                original["pages_receipt"][field]
+            );
+            assert_eq!(pauses, 0);
+            assert_eq!(state, original);
+            assert_eq!(git.job, original);
+            assert_eq!(git.writes, 0);
+        }
     }
 
     #[test]
