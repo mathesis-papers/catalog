@@ -1903,6 +1903,10 @@ fn git_transaction_keeps_unowned_human_files_uses_original_parent_and_never_forc
     impl Api for Transaction {
         fn call(&mut self, m: &str, p: &str, b: Option<&Value>, _: bool) -> Result<Option<Value>> {
             self.calls.push((m.into(), p.into(), b.cloned()));
+            if p.ends_with("/blobs") {
+                let content = unb64(s(&b.unwrap()["content"]))?;
+                return Ok(Some(json!({"sha":blob_sha(&content)})));
+            }
             Ok(Some(json!({"sha":"b".repeat(40)})))
         }
     }
