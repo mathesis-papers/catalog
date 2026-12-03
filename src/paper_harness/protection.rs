@@ -151,6 +151,47 @@ fn readback(api: &mut dyn Api, repo: &str, remote: &State, payload: &Value) -> R
 }
 
 impl Bootstrap {
+    fn original_protected_bootstrap(
+        &self,
+        api: &mut dyn Api,
+        repo: &str,
+        remote: &State,
+        created: bool,
+    ) -> Result<Option<Self>> {
+        let Some(entry) = remote.entries.get(super::MARKER) else {
+            return Ok(None);
+        };
+        if entry["sha"] == blob_sha(&packed(&self.record)) {
+            return Ok(None);
+        }
+        ensure(
+            !created
+                && entry["type"] == "blob"
+                && entry["mode"] == "100644"
+                && remote.entries.contains_key(MARKER)
+                && remote.entries.contains_key("paper.json"),
+            "existing paper has a different initial harness receipt; retain owner files",
+        )?;
+        let bytes = api.blob(repo, entry)?;
+        let record: Value = serde_json::from_slice(&bytes)?;
+        let revision = s(&record["harness_revision"]);
+        ensure(
+            record["manuscript"] == self.record["manuscript"]
+                && revision != s(&self.record["harness_revision"]),
+            "existing paper bootstrap differs from the staged manuscript or harness; retain owner files",
+        )?;
+        let expected = Self::for_manuscript(
+            self.record["manuscript"].clone(),
+            &format!("{ORG}/{repo}"),
+            revision,
+        )?;
+        ensure(
+            bytes == packed(&expected.record),
+            "existing paper bootstrap differs from its original native harness; retain owner files",
+        )?;
+        Ok(Some(expected))
+    }
+
     fn protection_source(&self, api: &mut dyn Api, repo: &str, remote: &State) -> Result<()> {
         if let Some(entry) = remote.entries.get("paper.json") {
             let paper: Value = serde_json::from_slice(&api.blob(repo, entry)?)?;
@@ -216,12 +257,14 @@ impl Bootstrap {
             actor > 0 && remote.branch == "main" && info["default_branch"] == "main",
             "new paper protection requires its authenticated App and exact default branch",
         )?;
-        let preserve_harness = self.preserve_remote(api, repo, &remote, info, created)?;
-        self.protection_source(api, repo, &remote)?;
+        let original = self.original_protected_bootstrap(api, repo, &remote, created)?;
+        let bootstrap = original.as_ref().unwrap_or(self);
+        let preserve_harness = bootstrap.preserve_remote(api, repo, &remote, info, created)?;
+        bootstrap.protection_source(api, repo, &remote)?;
         let payload = desired(actor);
         let intent = packed(&json!({"schema":SCHEMA,"state":"create_attempted",
             "repository":format!("{ORG}/{repo}"),"branch":"main",
-            "bootstrap_sha256":digest(&self.record),"app_actor":actor,"ruleset":payload}));
+            "bootstrap_sha256":digest(&bootstrap.record),"app_actor":actor,"ruleset":payload}));
         let rule = existing(api, repo, &payload)?;
         let prior = remote.entries.get(MARKER);
         if let Some(entry) = prior {
@@ -240,6 +283,10 @@ impl Bootstrap {
                 preserve_harness,
             });
         }
+        ensure(
+            original.is_none(),
+            "historical paper bootstrap requires its original protection intent",
+        )?;
         ensure(
             rule.is_none(),
             "existing paper rule has no original bootstrap intent; retain owner policy",

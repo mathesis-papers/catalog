@@ -135,8 +135,12 @@ fn manuscript(root: &Path, work: &str, repository: &str) -> Result<Value> {
 
 impl Bootstrap {
     fn at(root: &Path, work: &str, repository: &str, revision: &str) -> Result<Self> {
+        Self::for_manuscript(manuscript(root, work, repository)?, repository, revision)
+    }
+
+    fn for_manuscript(manuscript: Value, repository: &str, revision: &str) -> Result<Self> {
         let bundle = foundation(repository, revision)?;
-        let record = json!({"schema":SCHEMA,"manuscript":manuscript(root,work,repository)?,
+        let record = json!({"schema":SCHEMA,"manuscript":manuscript,
             "harness_revision":revision,"profile":"mathlib","initial_files":bundle.iter().map(|(path,bytes)|(path.clone(),json!({"sha256":sha(bytes),"mode":"100644"}))).collect::<serde_json::Map<String,Value>>()});
         Ok(Self { record, bundle })
     }
