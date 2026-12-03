@@ -65,6 +65,16 @@ are never printed and exact UTF-8/occurrence matching is unchanged. Saved
 mechanical rejections remain immutable: revision selection checks their exact
 current or historical first-error text against the same retained proposal.
 
+`paper-pipeline owner-stage` is the explicit native bridge from an independently
+audited source-first preparation into owner maintenance. It reads the complete
+retained source/operation history and actual terminal receipts, checks the current
+eligible publication and clean Git checkout, and delegates installation and source
+policy to the pinned owning `paper-init` and `paper-validate` interfaces. It stages
+a deterministic no-clobber patch, preserving the original finalized proposal and
+raw audit. Original jobs and owner files are read only. A numbered PR creates a
+review candidate, while actual pinned elaboration and owner admission remain the
+existing authority. No provider, proof, credit or upstream change is introduced.
+
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
 The ordinary publisher's metadata-only ownership preview, hook recognition,

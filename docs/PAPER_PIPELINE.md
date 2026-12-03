@@ -618,6 +618,43 @@ actual producer and auditor bytes and identities, inventory, handoff and
 original/effective child artifacts. Historical auxiliary members outside the
 original audit scope retain that fact separately from the candidate outcome.
 
+An already supported source-first candidate can enter a paper's owner-maintenance
+route without another model operation. Use the current clean paper checkout and
+the original whole-paper key and exact target ID:
+
+```sh
+scripts/catalog-control paper-pipeline owner-stage --key ORIGINAL_WHOLE_KEY \
+  --target EXACT_TARGET_ID --paper-repository /path/to/clean-paper \
+  --workspace /path/to/original-run --output /path/to/new-owner-stage --rehearsal
+```
+
+For original jobs in the private Ledger, omit `--rehearsal` and supply the ordinary
+catalog root and state-reader credentials. This command reads the original store;
+it never updates jobs, calls a provider, compiles Lean or publishes a repository.
+The parent output directory must already exist. `files/` contains only the
+reviewable additive patch; `plan.json` binds its current Git base, exact source,
+native checker/environment, original operation and receipt identities, and file
+hashes. Repeated staging into different new directories produces the same bytes.
+An existing destination, including a dangling symlink, is never overwritten.
+
+The owning `paper-init` installer runs in disposable staging and preserves an
+existing exact owner policy. The owning `paper-validate` checks the original
+finalized proposal, original raw source audit and manuscript again against that
+registry. Unsupported audits, uncertain operations, changed source/profile,
+existing target IDs or conflicting policies remain explicit errors. The actual
+paper checkout and original jobs remain unchanged on success or failure.
+The original plan and selected manuscript revision must be ancestors of the
+current owner branch; merely retaining their Git objects on unrelated history
+does not qualify.
+
+Without `--owner-pr`, the new registry entry stays `preparing`. After opening the
+ordinary owner-maintenance PR, repeat into a new directory with `--owner-pr N` to
+bind the original preparation artifacts to that exact PR. This is a proposed
+registry change: actual pinned closed-`Prop` elaboration and the authenticated
+protected owner merge still precede public readiness. The command issues no proof
+receipt, admission, automatic merge or contribution credit. Manuscript, previous
+targets, proofs, notes and original provider packets retain their identities.
+
 ```
 scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
   --workspace WORKSPACE --paper-repository IMMUTABLE_GIT_CHECKOUT \
