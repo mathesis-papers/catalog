@@ -143,6 +143,65 @@ impl Api for Git {
 }
 
 #[test]
+fn interrupted_mapping_recovers_the_original_protection_across_a_harness_pin_change() {
+    let fixture = Fixture::new();
+    let original = fixture.install();
+    let updated = Bootstrap::for_manuscript(
+        original.record["manuscript"].clone(),
+        &format!("{ORG}/{REPO}"),
+        "dd1c1e3d893187a5e4cb5b5147f04ad4f5bf8cce",
+    )
+    .unwrap();
+    assert_ne!(original.record, updated.record);
+
+    let mut git = Git::default();
+    let initial = git.protect(&original).unwrap();
+    git.files.extend(files(&fixture.root, &[]).unwrap());
+    git.files
+        .insert("lean/README.md".into(), b"An owner update\n".to_vec());
+    let baseline = git.files.clone();
+    let recover = |git: &mut Git| {
+        let remote = git.current();
+        updated.protect_remote(
+            git,
+            REPO,
+            remote,
+            &json!({"default_branch":"main"}),
+            123,
+            false,
+        )
+    };
+
+    let resumed = recover(&mut git).unwrap();
+    assert!(resumed.preserve_harness);
+    assert_eq!(resumed.intent, initial.intent);
+    assert_eq!(git.files, baseline);
+    assert_eq!(git.posts, 1);
+    assert_eq!(git.intent_messages.len(), 1);
+
+    let rules = std::mem::take(&mut git.rules);
+    assert!(recover(&mut git).is_err());
+    git.rules = rules;
+    git.files.remove(MARKER);
+    assert!(recover(&mut git).is_err());
+    git.files = baseline.clone();
+
+    let mut wrong_record = original.record.clone();
+    wrong_record["manuscript"]["version"] = json!(2);
+    git.files
+        .insert(super::super::MARKER.into(), packed(&wrong_record));
+    assert!(recover(&mut git).is_err());
+    git.files = baseline;
+    git.files.insert(
+        ".github/workflows/paper-proof.yml".into(),
+        b"Changed owner workflow\n".to_vec(),
+    );
+    assert!(recover(&mut git).is_err());
+    assert_eq!(git.posts, 1);
+    assert_eq!(git.intent_messages.len(), 1);
+}
+
+#[test]
 fn single_use_rule_is_exact_and_capability_requires_real_protected_workflows() {
     let f = Fixture::new();
     let bootstrap = f.install();
