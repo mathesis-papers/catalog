@@ -148,16 +148,22 @@ fn concept_inventory(fetch: &mut PublicationFetch, ids: &[u64]) {
 }
 
 #[test]
-fn mapped_concept_discovers_exact_frozen_version_without_datacite() {
+fn mapped_concept_discovers_the_older_exact_frozen_version_without_datacite() {
     let (root, mut paper, record, mut fetch) = replay();
     paper["work"]["doi"] = Value::Null;
     paper["work"]["concept_doi"] = Value::Null;
     write(&root.path().join("paper.json"), &paper).unwrap();
+    let mut newer = published_candidate(record.clone(), 24626947);
+    newer["metadata"]["version"] = json!("2");
+    fetch.0.insert(
+        "https://zenodo.org/api/records/24626947".into(),
+        packed(&newer),
+    );
     fetch.0.insert(
         REGISTRY.into(),
         packed(&published_candidate(record, 24626946)),
     );
-    concept_inventory(&mut fetch, &[24626946]);
+    concept_inventory(&mut fetch, &[24626947, 24626946]);
     let before = files(root.path(), &[]).unwrap();
     let report = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
     assert_eq!(report["status"], "verified");
