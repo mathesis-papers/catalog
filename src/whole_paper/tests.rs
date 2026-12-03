@@ -574,6 +574,178 @@ fn stale_source_omitted_clause_duplicate_target_and_missing_definition_fail() {
     assert!(validate_proposal(&plan, &bytes(&no_comparison)).is_err());
 }
 
+fn source_anchor_diagnostics(plan: &Plan, output: &Decomposition) -> (String, Value) {
+    let error = validate_proposal(plan, &bytes(output))
+        .unwrap_err()
+        .to_string();
+    let details = serde_json::from_str(
+        error
+            .strip_prefix("exact source anchor validation failed: ")
+            .unwrap(),
+    )
+    .unwrap();
+    (error, details)
+}
+
+#[test]
+fn source_anchor_batch_identifies_all_entries_without_relaxing_exact_quotes_or_occurrences() {
+    for plan in [fixture(), v2_plan()] {
+        let original = proposal(&plan);
+        let raw = bytes(&original);
+        assert_eq!(bytes(&validate_proposal(&plan, &raw).unwrap()), raw);
+        for out_of_range in [false, true] {
+            let mut output = original.clone();
+            output.entries[1].clauses[0]
+                .source
+                .quote
+                .make_ascii_uppercase();
+            if out_of_range {
+                output.entries[2].clauses[0].source.occurrence = usize::MAX;
+            } else {
+                output.entries[2].clauses[0].source.quote = output.entries[2].clauses[0]
+                    .source
+                    .quote
+                    .replacen("For every S", "For every\nS", 1);
+            }
+            let before = bytes(&output);
+            let (error, batch) = source_anchor_diagnostics(&plan, &output);
+            assert_eq!(batch["invalid"], 2);
+            assert_eq!(batch["shown"], 2);
+            assert_eq!(batch["omitted"], 0);
+            for (index, entry_index) in [1usize, 2].into_iter().enumerate() {
+                let row = &batch["details"][index];
+                let entry = &output.entries[entry_index];
+                let clause = &entry.clauses[0];
+                assert_eq!(row["entry_index"], entry_index);
+                assert_eq!(row["entry_id"], entry.id);
+                assert_eq!(row["clause_index"], 0);
+                assert_eq!(row["clause_id"], clause.id);
+                assert_eq!(row["member"], "paper.txt");
+                assert_eq!(row["member_truncated"], false);
+                assert_eq!(row["occurrence"], clause.source.occurrence);
+                assert_eq!(row["quote_sha256"], sha(clause.source.quote.as_bytes()));
+                assert_eq!(
+                    row["reason"],
+                    "stale or invented exact source clause/occurrence"
+                );
+                assert!(!error.contains(&clause.source.quote));
+            }
+            assert_eq!(
+                bytes(&output),
+                before,
+                "diagnosis must preserve producer bytes"
+            );
+            assert!(proposal_rejection_matches(&plan, &before, &json!(error)).unwrap());
+            assert!(proposal_rejection_matches(
+                &plan,
+                &before,
+                &json!("stale or invented exact source clause/occurrence")
+            )
+            .unwrap());
+            assert!(!proposal_rejection_matches(
+                &plan,
+                &before,
+                &json!("stale or invented exact source clause/occurrence forged suffix")
+            )
+            .unwrap());
+        }
+    }
+}
+
+#[test]
+fn source_anchor_batch_caps_details_counts_omissions_and_escapes_untrusted_metadata() {
+    let plan = fixture();
+    let mut output = proposal(&plan);
+    let mut entry = output.entries.remove(0);
+    entry.id = "unsafe-entry-identifier".repeat(100);
+    let oversized = "private quote bytes".repeat(4000);
+    let member = format!("\"\\\n{}", "界".repeat(1000));
+    entry.clauses = (0..40)
+        .map(|index| Clause {
+            id: if index == 0 {
+                "unsafe\nclause".repeat(100)
+            } else {
+                format!("clause-{index}")
+            },
+            source: Anchor {
+                member: member.clone(),
+                quote: if index == 0 {
+                    oversized.clone()
+                } else {
+                    format!("private missing quote {index}")
+                },
+                occurrence: usize::MAX,
+            },
+            facets: vec![Facet::Conclusions],
+        })
+        .collect();
+    output.entries = vec![entry];
+    let (error, batch) = source_anchor_diagnostics(&plan, &output);
+    assert_eq!(batch["invalid"], 40);
+    assert_eq!(batch["shown"], 16);
+    assert_eq!(batch["omitted"], 24);
+    assert_eq!(batch["details"].as_array().unwrap().len(), 16);
+    assert_eq!(batch["details"][0]["entry_id"], Value::Null);
+    assert_eq!(batch["details"][0]["clause_id"], Value::Null);
+    assert_eq!(
+        batch["details"][0]["reason"],
+        "empty/oversized exact source clause"
+    );
+    assert_eq!(
+        batch["details"][0]["quote_sha256"],
+        sha(oversized.as_bytes())
+    );
+    assert_eq!(
+        batch["details"][1]["reason"],
+        "clause names an undeclared source member"
+    );
+    for row in batch["details"].as_array().unwrap() {
+        assert_eq!(s(&row["member"]).chars().count(), 128);
+        assert!(member.starts_with(s(&row["member"])));
+        assert_eq!(row["member_truncated"], true);
+    }
+    assert!(error.len() < 32 * 1024);
+    assert!(
+        !error.contains('\n'),
+        "control characters must be JSON escaped"
+    );
+    assert!(!error.contains(&member));
+    assert!(!error.contains("private quote bytes"));
+    assert!(!error.contains("private missing quote"));
+    assert!(!error.contains(&output.entries[0].id));
+    assert!(!error.contains(&output.entries[0].clauses[0].id));
+}
+
+#[test]
+fn source_anchor_batch_checks_complete_inventory_bounds_before_scanning() {
+    let plan = fixture();
+    let mut output = proposal(&plan);
+    output.entries[0].clauses[0].source.quote = "missing private source bytes".into();
+    let mut excessive_entries = output.clone();
+    excessive_entries.entries = vec![output.entries[0].clone(); 65];
+    assert_eq!(
+        validate_proposal(&plan, &bytes(&excessive_entries))
+            .unwrap_err()
+            .to_string(),
+        "whole-paper proposal identity/inventory differs"
+    );
+    let mut excessive_clauses = output.clone();
+    excessive_clauses.entries[0].clauses = vec![output.entries[0].clauses[0].clone(); 1025];
+    assert_eq!(
+        validate_proposal(&plan, &bytes(&excessive_clauses))
+            .unwrap_err()
+            .to_string(),
+        "missing source clauses or clause bound exceeded"
+    );
+    output.entries.last_mut().unwrap().clauses.clear();
+    assert_eq!(
+        validate_proposal(&plan, &bytes(&output))
+            .unwrap_err()
+            .to_string(),
+        "missing source clauses or clause bound exceeded"
+    );
+}
+
 #[test]
 fn every_citation_in_a_supplied_reuse_brief_requires_its_field_facet() {
     let plan = fixture();

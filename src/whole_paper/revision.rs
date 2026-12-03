@@ -72,14 +72,12 @@ impl PreparationRevision {
                     && rejection["output_sha256"] == self.proposal_sha256,
                 "source-first mechanical evidence incomplete",
             )?;
-            let actual = validate_proposal(&self.parent, self.proposal_original_utf8.as_bytes())
-                .err()
-                .ok_or_else(|| {
-                    Error::Invalid("original producer now passes native validation".into())
-                })?;
             ensure(
-                matches!(actual, Error::Invalid(_) | Error::Json(_))
-                    && rejection["error"]["message"] == actual.to_string(),
+                proposal_rejection_matches(
+                    &self.parent,
+                    self.proposal_original_utf8.as_bytes(),
+                    &rejection["error"]["message"],
+                )?,
                 "original deterministic rejection changed",
             )?;
             return Ok(());

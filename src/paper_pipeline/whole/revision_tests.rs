@@ -576,6 +576,70 @@ fn source_first_mechanical_rejection_has_one_explicit_revision_without_fake_audi
 }
 
 #[test]
+fn source_anchor_batch_and_legacy_rejections_replay_without_rewriting_original_evidence() {
+    for legacy in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let plan = source_first_fixture();
+        let mut inventory = source_first_proposal(&plan);
+        inventory.entries[1].clauses[0]
+            .source
+            .quote
+            .make_ascii_uppercase();
+        inventory.entries[2].clauses[0].source.occurrence = usize::MAX;
+        let proposal = packed(&serde_json::to_value(inventory).unwrap());
+        let mut provider = Replay::new(&plan, proposal.clone(), b"{}".to_vec());
+        let mut store = Rehearsal::open(temp.path()).unwrap();
+        let mut parent = start(plan.clone()).unwrap();
+        let result = advance_with_planner(
+            &mut parent,
+            &mut store,
+            Some(&mut provider),
+            &execution(temp.path()),
+            |_| panic!("invalid source anchors must not reach target planning"),
+        )
+        .unwrap();
+        assert_eq!(result.state, Phase::NeedsRepair);
+        assert!(s(&parent["last_error"]["message"]).contains("\"invalid\":2"));
+        if legacy {
+            // A synthetic pre-diagnostics receipt, with its original exact
+            // deterministic text; selection must retain these saved bytes.
+            parent["last_error"]["message"] =
+                json!("stale or invented exact source clause/occurrence");
+            store.save(&parent).unwrap();
+        }
+        let error = parent["last_error"].clone();
+        let key = source::operation_key(&plan, Stage::Proposal);
+        let operation = store.get(&key).unwrap().unwrap();
+        let path = output_path(&operation, "whole-paper-proposal");
+        let mut forged = parent.clone();
+        forged["last_error"]["message"] = json!(format!("{} forged suffix", s(&error["message"])));
+        assert!(revise(&forged, &mut store).is_err());
+        let child = revise(&parent, &mut store).unwrap();
+        let child_plan = saved_plan(&child).unwrap();
+        let retained = child_plan.revision.as_ref().unwrap();
+        assert_eq!(retained.proposal_original_utf8.as_bytes(), proposal);
+        assert_eq!(
+            retained.mechanical_rejection.as_ref().unwrap()["error"],
+            error
+        );
+        let mut tampered = child.clone();
+        tampered["plan"]["revision"]["mechanical_rejection"]["error"]["message"] =
+            json!("stale or invented exact source clause/occurrence forged suffix");
+        assert!(saved_plan(&tampered).is_err());
+        assert_eq!(store.get(&key).unwrap().unwrap(), operation);
+        assert_eq!(store.bytes(&path).unwrap().unwrap(), proposal);
+        assert!(store
+            .get(&source::operation_key(&plan, Stage::Audit))
+            .unwrap()
+            .is_none());
+        assert_eq!(provider.creates.len(), 1);
+        assert!(parent["handoff"].is_null());
+        assert!(child["handoff"].is_null());
+        assert_eq!(child["proof_credit"], false);
+    }
+}
+
+#[test]
 fn source_first_has_one_mechanical_and_one_real_audit_repair() {
     let temp = tempfile::tempdir().unwrap();
     let plan = source_first_fixture();
