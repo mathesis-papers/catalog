@@ -66,6 +66,11 @@ group has been signalled; no group signal follows a reap. On Darwin, `EPERM` fro
 a zombie-only group is accepted only when an untruncated native group listing
 contains exactly that unreaped, exited leader. Other members or uncertain group
 evidence retain the cleanup failure.
+If pipe closure races the leader's exit, bounded WNOWAIT observation first lets
+that terminal state settle before checking the same complete group evidence.
+The observation and final reap share the existing five-second cleanup budget;
+the leader stays unreaped throughout the proof, and other group errors remain
+failures. A verified cleanup preserves the original timeout or output-cap error.
 
 The pinned template's `requirements.txt` supplies `epubcheck==5.3.0`. Its wheel exposes `epubcheck = epubcheck.cli:main`; the image prepends `/opt/tbook/venv/bin` to `PATH` and smoke-tests `epubcheck <EPUB>`. Native validation uses this installed external command when no explicit `EPUBCHECK_JAR` or existing cached JAR is supplied. The package owns locating its bundled `epubcheck/epubcheck.jar` and `lib/` dependencies; Rust owns the configured edition loop and requires each validator process to exit successfully. An invalid override, missing executable, package/Java error or validator rejection fails the build. Neither optional upstream validation nor a missing tool counts as a successful native check.
 
