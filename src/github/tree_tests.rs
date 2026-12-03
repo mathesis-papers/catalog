@@ -3,6 +3,7 @@ use std::{cell::RefCell, collections::VecDeque};
 
 const REPO: &str = "fixture";
 const PATH: &str = "/repos/mathesis-papers/fixture/git/trees";
+const BLOB_PATH: &str = "/repos/mathesis-papers/fixture/git/blobs";
 const CONTENT: &[u8] = b"staged immutable bytes";
 
 fn unavailable(sha: String) -> Error {
@@ -14,10 +15,14 @@ fn unavailable(sha: String) -> Error {
 }
 
 fn http(status: u16, method: &str) -> Error {
+    http_at(status, method, PATH)
+}
+
+fn http_at(status: u16, method: &str, path: &str) -> Error {
     Error::Http {
         service: "GitHub".into(),
         method: method.into(),
-        path: PATH.into(),
+        path: path.into(),
         status,
         code: None,
         field: None,
@@ -120,22 +125,24 @@ fn unavailable_unrelated_or_corrupt_object_cannot_advance_the_tree() {
 }
 
 #[test]
-fn retries_the_exact_tree_body_after_a_github_502_without_reading_blobs() {
+fn retries_the_exact_tree_body_after_github_server_errors_without_reading_blobs() {
     let tree = json!({"sha":"b".repeat(40)});
-    let mut git = Git::new(vec![Err(http(502, "POST")), Ok(tree.clone())], vec![]);
-    assert_eq!(git.create().unwrap(), tree);
-    assert_eq!((git.posts, git.reads), (2, 0));
-    assert_eq!(git.waits, [Duration::from_secs(1)]);
+    for status in [500, 502, 503, 504] {
+        let mut git = Git::new(vec![Err(http(status, "POST")), Ok(tree.clone())], vec![]);
+        assert_eq!(git.create().unwrap(), tree);
+        assert_eq!((git.posts, git.reads), (2, 0));
+        assert_eq!(git.waits, [Duration::from_secs(1)]);
+    }
 }
 
 #[test]
 fn tree_gateway_retries_have_one_budget_across_blob_visibility_recovery() {
     let mut git = Git::new(
         vec![
-            Err(http(502, "POST")),
+            Err(http(503, "POST")),
             Err(unavailable(blob_sha(CONTENT))),
-            Err(http(502, "POST")),
-            Err(http(502, "POST")),
+            Err(http(500, "POST")),
+            Err(http(504, "POST")),
             Err(http(502, "POST")),
         ],
         vec![Ok(CONTENT.to_vec())],
@@ -147,7 +154,7 @@ fn tree_gateway_retries_have_one_budget_across_blob_visibility_recovery() {
 
 #[test]
 fn tree_gateway_retry_excludes_other_statuses_and_transport_errors() {
-    let errors = [401, 403, 422, 500, 503, 504]
+    let errors = [401, 403, 422, 429, 501]
         .map(|status| http(status, "POST"))
         .into_iter()
         .chain([
@@ -288,4 +295,62 @@ fn wrong_upload_receipt_stops_before_tree_creation() {
     assert!(error
         .to_string()
         .contains("did not confirm the exact uploaded Git blob"));
+}
+
+#[test]
+fn blob_retry_repeats_the_exact_body_with_a_fixed_budget() {
+    struct BlobPosts(VecDeque<Result<Value>>);
+
+    impl Api for BlobPosts {
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            body: Option<&Value>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            assert_eq!((method, path), ("POST", BLOB_PATH));
+            assert_eq!(
+                legacy_json(body.unwrap(), false, true),
+                legacy_json(
+                    &json!({"content":b64(CONTENT),"encoding":"base64"}),
+                    false,
+                    true
+                ),
+            );
+            self.0.pop_front().unwrap().map(Some)
+        }
+    }
+
+    let cases = [
+        (vec![500], true, vec![1]),
+        (vec![500, 502, 503, 504], false, vec![1, 2, 4]),
+        (vec![500, 422], false, vec![1]),
+        (vec![403], false, vec![]),
+    ];
+    let expected_sha = blob_sha(CONTENT);
+    for (statuses, accepted, delays) in cases {
+        let errors = statuses
+            .into_iter()
+            .map(|status| Err(http_at(status, "POST", BLOB_PATH)));
+        let success = accepted.then(|| Ok(json!({"sha":expected_sha})));
+        let mut posts = BlobPosts(errors.chain(success).collect());
+        let waits = RefCell::new(vec![]);
+        let result = post_git_object(
+            &mut posts,
+            BLOB_PATH,
+            &json!({"content":b64(CONTENT),"encoding":"base64"}),
+            &mut GIT_OBJECT_RETRY_DELAYS.into_iter(),
+            &|delay| waits.borrow_mut().push(delay),
+        );
+        assert_eq!(result.is_ok(), accepted);
+        assert!(posts.0.is_empty());
+        assert_eq!(
+            waits.into_inner(),
+            delays
+                .into_iter()
+                .map(Duration::from_secs)
+                .collect::<Vec<_>>(),
+        );
+    }
 }

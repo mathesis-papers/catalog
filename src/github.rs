@@ -42,12 +42,12 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
         json!({"response_prefix_sha256":sha(body),"response_prefix_bytes":body.len()});
     if let Some(request) = request {
         context["request_sha256"] = json!(sha(request));
+        context["request_bytes"] = json!(request.len());
         if let Ok(value) = serde_json::from_slice::<Value>(request) {
             if let Some(changes) = value["tree"]
                 .as_array()
                 .filter(|_| value["base_tree"].is_string())
             {
-                context["request_bytes"] = json!(request.len());
                 context["tree_entries"] = json!(changes.len());
             }
         }
@@ -691,14 +691,13 @@ pub trait Api {
             if old["sha"] == expected_sha && old["mode"] == mode {
                 continue;
             }
-            let blob = self
-                .call(
-                    "POST",
-                    &format!("{prefix}/blobs"),
-                    Some(&json!({"content":b64(data),"encoding":"base64"})),
-                    false,
-                )?
-                .unwrap();
+            let blob = post_git_object(
+                self,
+                &format!("{prefix}/blobs"),
+                &json!({"content":b64(data),"encoding":"base64"}),
+                &mut GIT_OBJECT_RETRY_DELAYS.into_iter(),
+                &std::thread::sleep,
+            )?;
             ensure(
                 blob["sha"] == expected_sha,
                 "GitHub did not confirm the exact uploaded Git blob",
@@ -740,6 +739,41 @@ pub trait Api {
     }
 }
 
+const GIT_OBJECT_RETRY_DELAYS: [u64; 3] = [1, 2, 4];
+
+fn post_git_object<A: Api + ?Sized>(
+    api: &mut A,
+    path: &str,
+    request: &Value,
+    retries: &mut impl Iterator<Item = u64>,
+    wait: &impl Fn(Duration),
+) -> Result<Value> {
+    loop {
+        let error = match api.call("POST", path, Some(request), false) {
+            Ok(object) => {
+                return object
+                    .ok_or_else(|| Error::Invalid("GitHub object receipt missing".into()));
+            }
+            Err(error) => error,
+        };
+        if !matches!(&error, Error::Http {
+            service, method, path: endpoint, status: 500 | 502 | 503 | 504, ..
+        } if service == "GitHub" && method == "POST"
+            && ["/git/blobs", "/git/trees"].into_iter()
+                .any(|suffix| path.ends_with(suffix) && endpoint.ends_with(suffix)))
+        {
+            return Err(error);
+        }
+        // The same request can only recreate the same content-addressed object.
+        eprintln!("Git object creation: {error}");
+        let Some(delay) = retries.next() else {
+            return Err(error);
+        };
+        eprintln!("Git object retry for {path} in {delay}s");
+        wait(Duration::from_secs(delay));
+    }
+}
+
 fn create_tree<A: Api + ?Sized>(
     api: &mut A,
     repo: &str,
@@ -748,34 +782,8 @@ fn create_tree<A: Api + ?Sized>(
     wait: impl Fn(Duration),
 ) -> Result<Value> {
     let path = format!("/repos/{ORG}/{repo}/git/trees");
-    let mut gateway_retries = [1, 2, 4].into_iter().enumerate();
-    let mut post_tree = |api: &mut A| -> Result<Value> {
-        loop {
-            let error = match api.call("POST", &path, Some(request), false) {
-                Ok(tree) => {
-                    return tree
-                        .ok_or_else(|| Error::Invalid("GitHub tree receipt missing".into()));
-                }
-                Err(error) => error,
-            };
-            if !matches!(&error, Error::Http { service, method, path, status: 502, .. }
-                if service == "GitHub" && method == "POST" && path.ends_with("/git/trees"))
-            {
-                return Err(error);
-            }
-            // The immutable tree can be recreated from the same body.
-            // Keep the provider's diagnostics for each failed attempt.
-            eprintln!("Git tree creation for {repo}: {error}");
-            let Some((attempt, delay)) = gateway_retries.next() else {
-                return Err(error);
-            };
-            eprintln!(
-                "Git tree gateway retry {} for {repo} in {delay}s",
-                attempt + 1
-            );
-            wait(Duration::from_secs(delay));
-        }
-    };
+    let mut retries = GIT_OBJECT_RETRY_DELAYS.into_iter();
+    let mut post_tree = |api: &mut A| post_git_object(api, &path, request, &mut retries, &wait);
     let mut refusal = match post_tree(api) {
         Ok(tree) => return Ok(tree),
         Err(error) => error,

@@ -256,6 +256,7 @@ fn actual_tree_request_keeps_safe_422_evidence_without_retry_or_private_echo() {
         assert!(!text.contains("private-filename-and-fixture-credential"));
         let context: Value = serde_json::from_str(text.split_once("; github=").unwrap().1).unwrap();
         assert_eq!(context["request_sha256"], sha(request));
+        assert_eq!(context["request_bytes"], request.len());
         assert_eq!(context["response_prefix_sha256"], expected_response_sha);
         assert_eq!(context["x-github-request-id"], "A123:BC45:678D");
         assert_eq!(context["retry-after"], "60");
