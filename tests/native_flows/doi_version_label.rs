@@ -251,6 +251,13 @@ fn mapped_concept_skips_ambiguous_truncated_or_unavailable_searches() {
     let bounded = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
     assert_eq!(bounded["status"], "unconfirmed");
     assert!(bounded["concept_search_limitation"].is_string());
+    concept_inventory(&mut fetch, &[24626946, 24626946]);
+    let duplicate = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(duplicate["status"], "unconfirmed");
+    assert_eq!(
+        duplicate["concept_search_limitation"],
+        "Zenodo concept inventory repeats a record"
+    );
     fetch.0.remove(CONCEPT_SEARCH);
     let transient = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
     assert_eq!(transient["status"], "unconfirmed");

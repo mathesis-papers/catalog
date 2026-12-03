@@ -170,7 +170,8 @@ fn concept_candidates(concept: &str, fetch: &dyn Fetch) -> Result<BTreeSet<Strin
         hits.len() <= LIMIT && response["hits"]["total"] == hits.len(),
         "Zenodo concept inventory is incomplete or exceeds its bound",
     )?;
-    hits.iter()
+    let candidates = hits
+        .iter()
         .map(|hit| {
             let id = hit["id"]
                 .as_u64()
@@ -182,7 +183,12 @@ fn concept_candidates(concept: &str, fetch: &dyn Fetch) -> Result<BTreeSet<Strin
             )?;
             Ok(format!("10.5281/zenodo.{id}"))
         })
-        .collect()
+        .collect::<Result<BTreeSet<_>>>()?;
+    ensure(
+        candidates.len() == hits.len(),
+        "Zenodo concept inventory repeats a record",
+    )?;
+    Ok(candidates)
 }
 
 fn resolve(
