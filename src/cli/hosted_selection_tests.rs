@@ -52,3 +52,72 @@ fn selected_recovery_refuses_another_ready_marker_before_loading_credentials() {
         .contains("another material job"));
     assert_eq!(fs::read(&marker).unwrap(), original);
 }
+
+#[test]
+fn publication_wait_bounds_and_flags_fail_before_credentials_or_workspace_creation() {
+    for options in [
+        vec!["publish", "--wait-for-readback", "--readback-attempts", "0"],
+        vec![
+            "publish",
+            "--wait-for-readback",
+            "--readback-attempts",
+            "41",
+        ],
+        vec![
+            "publish",
+            "--wait-for-readback",
+            "--readback-attempts",
+            "not-a-number",
+        ],
+        vec![
+            "publish",
+            "--wait-for-readback",
+            "--readback-interval-seconds",
+            "0",
+        ],
+        vec![
+            "publish",
+            "--wait-for-readback",
+            "--readback-interval-seconds",
+            "16",
+        ],
+        vec!["publish", "--readback-attempts", "2"],
+        vec!["reconcile", "--wait-for-readback"],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("must-not-be-created");
+        let mut args = options
+            .iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<_>>();
+        args.extend([
+            "--workspace".into(),
+            workspace.to_string_lossy().into_owned(),
+        ]);
+        let error = hosted_cli(&Args::parse(args).unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("readback"), "{error}");
+        assert!(!workspace.exists());
+    }
+}
+
+#[test]
+fn ordinary_publication_has_no_wait_and_selected_wait_has_a_bounded_default() {
+    let ordinary = Args::parse(vec!["publish".into()]).unwrap();
+    assert!(publication_wait_budget(&ordinary).unwrap().is_none());
+    for options in [
+        vec!["publish", "--wait-for-readback"],
+        vec![
+            "publish",
+            "--wait-for-readback",
+            "--readback-attempts",
+            "1",
+            "--readback-interval-seconds",
+            "1",
+        ],
+    ] {
+        let args = Args::parse(options.iter().map(|value| value.to_string()).collect()).unwrap();
+        assert!(publication_wait_budget(&args).unwrap().is_some());
+    }
+}

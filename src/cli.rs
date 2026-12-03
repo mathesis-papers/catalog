@@ -13,6 +13,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
 };
+mod material_outcome;
 struct Args {
     values: BTreeMap<String, String>,
     positionals: Vec<String>,
@@ -26,6 +27,7 @@ impl Args {
             "rebuild",
             "source-only",
             "resume-only",
+            "wait-for-readback",
             "allow-request-registration",
             "rehearsal",
             "whole-paper",
@@ -1261,6 +1263,7 @@ fn curate_cli(a: &Args) -> Result<()> {
 }
 fn hosted_cli(a: &Args) -> Result<()> {
     let action = a.action()?;
+    let publication_wait = publication_wait_budget(a)?;
     if action == "reconcile" {
         if let Some(key) = a.optional("key") {
             hosted::validate_material_key(key)?;
@@ -1409,18 +1412,38 @@ fn hosted_cli(a: &Args) -> Result<()> {
                 )?;
                 state
             }
-            "publish" => match hosted::publish_checked(&root, &workspace, &mut ledger) {
-                Ok(r) => r,
-                Err(e) => {
-                    let ready = read(&workspace.join("ready.json"))?;
-                    content::record_failure(Path::new(s(&ready["run"])), "publication", &e)?;
-                    return Err(e);
+            "publish" => {
+                let mut published = match hosted::publish_checked(&root, &workspace, &mut ledger) {
+                    Ok(result) => result,
+                    Err(error) => {
+                        let ready = read(&workspace.join("ready.json"))?;
+                        content::record_failure(
+                            Path::new(s(&ready["run"])),
+                            "publication",
+                            &error,
+                        )?;
+                        return Err(error);
+                    }
+                };
+                if let Some(budget) = publication_wait {
+                    full_sha(s(&published["published_commit"]))?;
+                    // Only this acknowledged source commit suppresses the
+                    // existing host-build attention path during a Pages wait.
+                    append_env("GITHUB_OUTPUT", "source_committed=true\n")?;
+                    let report = hosted::wait_for_publication(
+                        &workspace,
+                        &mut ledger,
+                        &mut published,
+                        budget,
+                    )?;
+                    published["publication_readback"] = report;
                 }
-            },
+                published
+            }
             "reconcile" => {
                 let mut cma = Cma::environment()?;
                 let stage = a.optional("factory-stage").map(PathBuf::from);
-                let r = if let Some(key) = a.optional("key") {
+                let mut r = if let Some(key) = a.optional("key") {
                     hosted::reconcile_saved_key(
                         &root,
                         &workspace,
@@ -1447,6 +1470,14 @@ fn hosted_cli(a: &Args) -> Result<()> {
                         stage.as_deref(),
                     )?
                 };
+                if let Some(key) = a.optional("key") {
+                    let original = ledger.get(key)?.ok_or_else(|| {
+                        Error::Conflict("selected original material job disappeared".into())
+                    })?;
+                    let outcome = material_outcome::project(key, &r, &original, &config)?;
+                    r["state"] = outcome["outcome"].clone();
+                    r["selected_outcome"] = outcome;
+                }
                 if r["state"] == "ready_for_host_qa" {
                     append_env(
                         "GITHUB_OUTPUT",
@@ -1472,6 +1503,9 @@ fn hosted_cli(a: &Args) -> Result<()> {
         "lane_capacity",
         "source_restores",
         "selected_key",
+        "selected_outcome",
+        "selected_publication_readback",
+        "publication_readback",
     ]
     .iter()
     .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
@@ -1489,7 +1523,38 @@ fn hosted_cli(a: &Args) -> Result<()> {
             ),
         )?;
     }
-    print(&status)
+    print(&status)?;
+    if let Some(outcome) = status.get("selected_outcome") {
+        material_outcome::finish(&workspace, outcome)?;
+    }
+    if let Some(report) = status.get("publication_readback") {
+        hosted::require_publication_readback(report)?;
+    }
+    Ok(())
+}
+
+fn publication_wait_budget(a: &Args) -> Result<Option<hosted::PublicationWaitBudget>> {
+    let enabled = a.flag("wait-for-readback");
+    let attempts = a.optional("readback-attempts");
+    let interval = a.optional("readback-interval-seconds");
+    if !enabled && attempts.is_none() && interval.is_none() {
+        return Ok(None);
+    }
+    ensure(
+        a.action()? == "publish" && enabled,
+        "publication readback options require hosted-materials publish --wait-for-readback",
+    )?;
+    let parse = |value: Option<&str>, default, option| {
+        value.map_or(Ok(default), |value| {
+            value
+                .parse::<u64>()
+                .map_err(|_| Error::Invalid(format!("{option} must be a bounded positive integer")))
+        })
+    };
+    Ok(Some(hosted::PublicationWaitBudget::new(
+        parse(attempts, 40, "--readback-attempts")?,
+        parse(interval, 15, "--readback-interval-seconds")?,
+    )?))
 }
 #[cfg(test)]
 #[path = "cli/hosted_selection_tests.rs"]

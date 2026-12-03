@@ -264,6 +264,28 @@ raise 'post-render publication and failure checkpointing require fresh separate 
   material_core_mint['with'] == core_state_mint &&
   material_attention['name'] == 'Preserve a build or publication failure without restarting authoring' &&
   [material_publish, material_attention].all? { |step| step.dig('env', 'PUBLISHER_TOKEN') == '${{ steps.material_app.outputs.token }}' }
+raise 'only explicit selected publication may request the bounded native readback wait' unless
+  material_publish.dig('env', 'MATERIAL_RECOVERY_KEY') == "${{ inputs.material_key || '' }}" &&
+  material_publish['run'].include?('if [ -n "$MATERIAL_RECOVERY_KEY" ]; then') &&
+  material_publish['run'].include?('mode+=(--wait-for-readback)') &&
+  material_publish['run'].include?('scripts/catalog-control hosted-materials publish') &&
+  material_publish['run'].include?('"${mode[@]}"') && !material_publish['run'].include?('${{')
+publish_preamble = material_publish['run'].split('scripts/catalog-control hosted-materials publish', 2).first
+[['', []], [key, ['--wait-for-readback']], ['$(exit 7) with spaces', ['--wait-for-readback']]].each do |selected, expected|
+  script = publish_preamble + "\nfor argument in \"${mode[@]}\"; do printf '%s\\0' \"$argument\"; done\n"
+  output, status = Open3.capture2e({'MATERIAL_RECOVERY_KEY' => selected}, 'bash', '-c', script)
+  raise 'selected publication changed default argv or evaluated the key' unless status.success? && output.split("\0") == expected
+end
+attention_gate = "${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || (steps.material_publish.outcome == 'failure' && steps.material_publish.outputs.source_committed != 'true')) }}"
+raise 'acknowledged source publication must retain its original pending readback instead of host-build attention' unless material_attention['if'] == attention_gate
+# The exact expression above is pinned before these route examples; source_committed
+# is emitted by Rust only after the checked source publication acknowledges its SHA.
+[['success', 'success', '', false], ['failure', 'skipped', '', true],
+ ['success', 'failure', '', true], ['success', 'failure', 'true', false],
+ ['failure', 'failure', 'true', true]].each do |build, publication, committed, expected|
+  actual = build == 'failure' || (publication == 'failure' && committed != 'true')
+  raise 'build/pre-commit failures or committed readback waits changed attention routing' unless actual == expected
+end
 core_callers = {
   archives => core_env('archive_core_app', 'state', true),
   projection => core_env('core_app', 'publisher'),
