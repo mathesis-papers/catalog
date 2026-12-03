@@ -966,7 +966,27 @@ fn merge_book_guidance(
     // The SDK's operational guide is mutable without a scientific revision.
     // Apply after the layer front, retaining its independently generated suffix.
     if projection.join("CONTRIBUTING.md").is_file() || projection.join("README.md").is_file() {
-        let guidance = crate::guidance::plan(api, repo, remote, projection)?;
+        let mut guidance = crate::guidance::plan(api, repo, remote, projection)?;
+        const MARKER: &str = ".mathesis/generated.json";
+        if let (Some(planned), Some(guided)) = (updates.get(MARKER), guidance.get(MARKER)) {
+            let entry = remote.entries.get(MARKER).ok_or_else(|| {
+                Error::Invalid("missing shared publisher ownership baseline".into())
+            })?;
+            let original = api.blob(repo, entry)?;
+            ensure(
+                entry["type"] == "blob"
+                    && entry["mode"] == "100644"
+                    && entry["sha"] == blob_sha(&original),
+                "shared publisher ownership baseline differs",
+            )?;
+            let marker = merge_book_guidance_marker(
+                &original,
+                planned,
+                guided,
+                updates.get("paper.json").map(Vec::as_slice),
+            )?;
+            guidance.insert(MARKER.into(), marker);
+        }
         if let Some(readme) = guidance.get("README.md") {
             if let Some(runtime_readme) = updates.get("README.md") {
                 let old_front = collection::front_prefix(runtime_readme)?;
@@ -984,6 +1004,58 @@ fn merge_book_guidance(
     }
     Ok(())
 }
+
+/// Navigation and operational guidance share an ownership manifest but own
+/// disjoint fields. Replay their exact deltas from the same checked baseline;
+/// replacing either complete manifest would discard the other operation.
+fn merge_book_guidance_marker(
+    original: &[u8],
+    planned: &[u8],
+    guided: &[u8],
+    paper: Option<&[u8]>,
+) -> Result<Vec<u8>> {
+    let base: Value = serde_json::from_slice(original)?;
+    let mut planned: Value = serde_json::from_slice(planned)?;
+    let guided: Value = serde_json::from_slice(guided)?;
+    for marker in [&base, &planned, &guided] {
+        object(marker)?;
+        object(&marker["sha256"])?;
+    }
+    let paper = paper.ok_or_else(|| {
+        Error::Invalid("shared publisher ownership requires planned navigation metadata".into())
+    })?;
+    let mut unchanged = planned.clone();
+    unchanged["sha256"]["paper.json"] = base["sha256"]["paper.json"].clone();
+    ensure(
+        unchanged == base && planned["sha256"]["paper.json"] == sha(paper),
+        "navigation ownership changes more than the checked paper metadata",
+    )?;
+    let mut unchanged = guided.clone();
+    for name in ["README.md", "CONTRIBUTING.md"] {
+        ensure(
+            matches(r"^[a-f0-9]{64}$", s(&guided["sha256"][name])),
+            "guidance ownership omits a checked operational hash",
+        )?;
+        unchanged["sha256"][name] = base["sha256"][name].clone();
+    }
+    unchanged["snapshot_identity"] = base["snapshot_identity"].clone();
+    ensure(
+        unchanged == base && guided["snapshot_identity"] == compact_digest(&guided["sha256"]),
+        "guidance ownership changes more than its checked operational fields",
+    )?;
+    for name in ["README.md", "CONTRIBUTING.md"] {
+        planned["sha256"][name] = guided["sha256"][name].clone();
+    }
+    // Preserve the exact guidance-era identity. Navigation historically updates
+    // its paper hash without relabelling that earlier snapshot; a fresh digest
+    // here would fail to reproduce the admitted ordinary publication sequence.
+    planned["snapshot_identity"] = guided["snapshot_identity"].clone();
+    Ok(packed(&planned))
+}
+
+#[cfg(test)]
+#[path = "publisher/guidance_tests.rs"]
+mod guidance_tests;
 
 pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Value) -> Result<()> {
     use crate::paper_pipeline::whole::publication as prepared;
