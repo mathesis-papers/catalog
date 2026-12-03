@@ -177,6 +177,21 @@ pub(super) fn select(
     production_template: &Path,
     config: &Value,
 ) -> Result<Selection> {
+    let mut selected = inspect(root, stage, state, production_template, config)?;
+    bind_consumed_restore(state, &mut selected.binding)?;
+    Ok(selected)
+}
+
+/// Authenticate the selected template and renderer for comparison only. This
+/// inspection grants no source restore or transition; `select` retains that
+/// capability's original source/phase fence above.
+pub(super) fn inspect(
+    root: &Path,
+    stage: &Path,
+    state: &Value,
+    production_template: &Path,
+    config: &Value,
+) -> Result<Selection> {
     let seal_bytes = fs::read(stage.join("seal.json"))?;
     let seal: Value = serde_json::from_slice(&seal_bytes)?;
     ensure(
@@ -249,7 +264,6 @@ pub(super) fn select(
     if !state["material_repository_location"].is_null() {
         binding["material_repository_location"] = state["material_repository_location"].clone();
     }
-    bind_consumed_restore(state, &mut binding)?;
     Ok(Selection { template, binding })
 }
 

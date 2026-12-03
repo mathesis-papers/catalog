@@ -245,6 +245,75 @@ fn distinct_publisher_pin_preserves_original_operation_and_binds_all_checked_inp
 }
 
 #[test]
+fn published_factory_comparison_preserves_same_pin_and_legacy_fallback_but_adapts_real_changes() {
+    for legacy in [false, true] {
+        let mut f = Fixture::new();
+        let selected = inspect(&f.root, &f.stage, &f.state, &f.production, &f.config).unwrap();
+        f.state["phase"] = json!("published");
+        f.state["published_commit"] = json!("9".repeat(40));
+        if legacy {
+            f.state["identity"]["template_commit"] = selected.binding["template_commit"].clone();
+            assert!(f.state.get("last_published_template").is_none());
+            assert!(f.state.get("source_restore_recovery").is_none());
+        } else {
+            f.state["last_published_template"] = selected.binding["template_commit"].clone();
+        }
+        let before = f.state.clone();
+        let checked = inspect(&f.root, &f.stage, &f.state, &f.production, &f.config).unwrap();
+        assert_ne!(
+            checked.binding["template_commit"],
+            f.config["template_commit"]
+        );
+        assert!(!transition(
+            "adapt_template",
+            &mut f.state,
+            json!({"template_commit":checked.binding["template_commit"]})
+        )
+        .unwrap());
+        assert_eq!(f.state, before);
+        f.state["last_published_template"] = f.config["template_commit"].clone();
+        assert!(transition(
+            "adapt_template",
+            &mut f.state,
+            json!({"template_commit":checked.binding["template_commit"]})
+        )
+        .unwrap());
+        assert_eq!(f.state["phase"], "sources_saved");
+        assert_eq!(
+            f.state["template_adaptation"]["template_commit"],
+            checked.binding["template_commit"]
+        );
+    }
+}
+
+#[test]
+fn factory_inspection_requires_original_source_pin_and_never_grants_consumed_restore() {
+    let mut f = Fixture::new();
+    let before = f.state.clone();
+    f.state.as_object_mut().unwrap().remove("publication_base");
+    assert!(inspect(&f.root, &f.stage, &f.state, &f.production, &f.config).is_err());
+    f.state = before;
+    let selected = f.select().unwrap();
+    f.state["source_restore_recovery"] = json!({"schema":"mathesis.saved-source-restore-recovery.v1","publisher_stage":selected.binding});
+    f.state["phase"] = json!("published");
+    assert!(inspect(&f.root, &f.stage, &f.state, &f.production, &f.config).is_ok());
+    assert!(f
+        .select()
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("capability is consumed"));
+    f.state["phase"] = json!("sources_saved");
+    f.state["publication_base"] = json!("9".repeat(40));
+    assert!(f
+        .select()
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("same original source and native environment"));
+}
+
+#[test]
 fn altered_stage_controls_mapping_version_template_and_renderer_inputs_refuse() {
     for case in [
         "seal",

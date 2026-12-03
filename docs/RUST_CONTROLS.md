@@ -65,6 +65,17 @@ are never printed and exact UTF-8/occurrence matching is unchanged. Saved
 mechanical rejections remain immutable: revision selection checks their exact
 current or historical first-error text against the same retained proposal.
 
+Published material compares its checked template to the current authenticated
+factory stage, including exact controls, clean template and unchanged renderer
+inputs; a distinct production bootstrap pin alone does not schedule a render.
+The two known December 3 false-requeue records have a finite metadata repair:
+their exact source-recovery marker and final publication-history snapshot must
+match, then immutable Git evidence and live Pages/products are checked before a
+single checkpoint CAS restores the original intent. Original dates, errors,
+history, receipts, source/provider identities and credit stay unchanged. The
+consumed source-revision guard remains strict; this repair grants no render,
+provider operation or new publication.
+
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
 The ordinary publisher's metadata-only ownership preview, hook recognition,
