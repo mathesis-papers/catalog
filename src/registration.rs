@@ -144,19 +144,24 @@ pub fn relocate(
             && mapping["version"] == paper["work"]["current_version"],
         "registration belongs to another work/version",
     )?;
-    let output = Command::new("bash")
-        .arg(template.join("tbook"))
-        .args(["requests", "--json"])
-        .current_dir(root)
-        .env("TBOOK_ROOT", root)
-        .env("PYTHONDONTWRITEBYTECODE", "1")
-        .env_remove("PYTHONPATH")
-        .env_remove("TBOOK_REPO")
-        .env_remove("TBOOK_BASE_URL")
-        .output()?;
+    let output = crate::metadata_process::output(
+        Command::new("bash")
+            .arg(template.join("tbook"))
+            .args(["requests", "--json"])
+            .current_dir(root)
+            .env("TBOOK_ROOT", root)
+            .env("PYTHONDONTWRITEBYTECODE", "1")
+            .env_remove("PYTHONPATH")
+            .env_remove("TBOOK_REPO")
+            .env_remove("TBOOK_BASE_URL"),
+        &format!("{repo}: admitted tbook request inventory"),
+    )?;
     ensure(
         output.status.success(),
-        format!("{repo}: admitted tbook request inventory failed; no registration rewrite"),
+        format!(
+            "{repo}: admitted tbook request inventory exited {:?}; no registration rewrite",
+            output.status.code()
+        ),
     )?;
     let groups: Value = serde_json::from_slice(&output.stdout)?;
     for group in groups

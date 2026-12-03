@@ -26,6 +26,8 @@ pub mod lean4human_delivery;
 pub mod material_evidence;
 #[cfg(feature = "pipeline")]
 pub mod material_runtime;
+#[cfg(feature = "pipeline")]
+mod metadata_process;
 pub mod pages;
 #[cfg(feature = "pipeline")]
 pub mod paper_harness;
