@@ -57,40 +57,41 @@ and comparison record. Exact existing coverage, partial coverage, written proof
 awaiting formalization, genuinely open mathematics and uninspected correspondence
 are different states. Never infer whole-paper coverage from a Lean link, CI,
 issue closure or a book's completion stage. Do not invent GIDs or receipts.
-For an owner-installed paper target registry, the operator can use the native
-`paper-pipeline plan/run --input WHOLE_INPUT --paper-repository REPO` route in
-`docs/PAPER_PIPELINE.md`. Its input selects complete immutable source members
-and credit; Rust discovers results/questions, audits the full inventory and
-feeds original per-target preparation. It does not require shared-request
-registration. This material-authoring worker must not start another provider
-operation; report that executable handoff to the operator. The hourly material
-bootstrap does not schedule the whole-paper entry. Existing request-backed
-work keeps its original canonical identity and authority.
+Mathesis prepares propositions through its independent native `paper-pipeline`,
+using the complete immutable manuscript and original credit. The ordinary
+publisher's source-first entry discovers main results, useful lemmas, definitions
+and open questions, independently audits the inventory, then prepares supported
+targets. `docs/PAPER_PIPELINE.md` documents that entry and explicit source-selection
+commands. A paper needs no new shared-request issue to enter this pipeline.
 
-For an authorized shared-request gap, search existing open and closed requests
-before registering it.
-On Mathesis layer 0.6.2 or later, retain an uncovered result's registered
-`formalization_request` (`label` and canonical `url`) in its existing mapping
-row, including for unbadged remarks without a DOI. The written-proof request,
-when present, must agree. An exactly covered row needs no duplicate proof task.
-Follow the installed request contract, preserving paper/version/source location,
-original authors, earlier literature and historical registration markers. Read `docs/REQUEST_CURATION.md`
-and `contracts/formalization-request-v1.schema.json` in the pinned catalog controls
-before preparing a new request. Use `scripts/catalog-control request-curation request` to emit the
-versioned issue body or reuse the existing canonical ID. Include all definitions,
-domains, quantifiers, hypotheses, conclusion clauses and boundary cases, the
-specific mathematical use, proof contribution, exact source hashes and credit.
-Registration feeds the existing periodic source-bound target-preparation path;
-it does not admit a target. Preserve named source/definition/coverage gaps for
-requests that cannot yet support a complete proposition. Target preparation needs
-a separate source-correspondence/nonvacuity audit and pinned elaboration before
-protected maintenance admission. Do not reserve extra CMA slots, create another
-queue, or treat a Lean link or model approval as complete formal coverage.
+Record useful formalization gaps in the existing result report's `remaining`
+field: give the exact manuscript version and source locator, necessary definitions,
+assumptions, complete conclusion and boundary cases, and explain what proving it
+would add. Distinguish an unresolved conjecture from a theorem already proved in
+the paper. The whole-source pipeline checks these readings independently; this
+material worker must not start another provider operation, admit a target or
+award credit. Target preparation, owner admission, pinned elaboration and proof
+verification retain their separate gates.
 
-Community work uses the same canonical request. Link contribution instructions
-and focused contributor-fork PRs to upstream's existing route. This task does
-not authorize changing upstream mathematics, CI, admission rules or interfaces.
-Do not create another queue or assign platform points from GitHub activity.
+New automatic material envelopes do not authorize registering upstream requests. Keep
+`requests` empty when the paper has no existing canonical request. Preserve an
+existing `formalization_request` and its original source/credit mapping; when a
+written-proof block already has a request, both references must agree. For a
+faithful statement with no such request, use ordinary attributed prose or an
+unbadged `.remark` block with its Mathesis claim mapping and comparison fields.
+Theorem and lemma blocks retain their installed written-proof/source requirements.
+Do not add a written-proof badge, invent a request or claim complete coverage to
+pass a check.
+
+Saved envelopes and explicit operator runs authorizing shared-request registration
+retain that authority and their pinned instructions. For those jobs, deduplicate open and
+closed requests, preserve original registration identities, and follow
+`docs/REQUEST_CURATION.md` and `contracts/formalization-request-v1.schema.json`.
+The native `request-curation request` interface emits the existing versioned issue
+body. Trureturing Requests remains an independent source with its own contribution
+and admission rules. Existing links do not authorize changing upstream mathematics,
+CI, workflows or interfaces. Do not create another queue, reserve extra provider
+capacity or assign platform points from GitHub activity.
 
 Keep the existing DOI and concept/version distinction. Audit the actual public
 record, licence, authors and source identity. An explanation, slides or new repo

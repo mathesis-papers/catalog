@@ -35,6 +35,16 @@ Every new paid operation still requires the current public edition, archive
 consent and the shared atomic workspace-capacity gate. An unresolved original
 provider intent retains its reservation and can leave a selected source waiting.
 
+Fresh material jobs use the current production skill and do not authorize new
+Trureturing Requests issues. They retain source-bound statement comparisons and
+useful gaps in the existing result report; the independent source-first paper
+pipeline prepares propositions from the exact manuscript. Existing canonical
+request links remain readable. Saved material jobs retain their original request
+authority, exact skill hash/bytes and serialized provider request; current
+configuration does not rewrite those identities. Ordinary attributed prose or
+unbadged `.remark` blocks support new material without inventing a request or
+claiming a written-proof badge.
+
 This entry reuses the existing local-Codex/CMA lifecycle, native source validators,
 private Ledger and original operation recovery. It retains full source/plan/raw
 discovery/audit/handoff and serial candidate links. Prepared propositions enter

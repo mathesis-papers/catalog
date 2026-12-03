@@ -229,24 +229,7 @@ fn prepare(
         provider::restore_projection(&packet, &projection)?;
         Some(projection)
     };
-    let current_skill = root.join("skills/mathesis-paper-production/SKILL.md");
-    let mut skill = current_skill.clone();
-    if let Some(state) = state {
-        if state["identity"]["skill_sha256"] != sha(&fs::read(&current_skill)?) {
-            let commit = s(&state["catalog_commit"]);
-            full_sha(commit)?;
-            let bytes=Http::new()?.get(&format!("https://raw.githubusercontent.com/mathesis-papers/catalog/{commit}/skills/mathesis-paper-production/SKILL.md"),256*1024)?;
-            ensure(
-                state["identity"]["skill_sha256"] == sha(&bytes),
-                "original skill bytes differ",
-            )?;
-            skill = folder.join("original-production-skill.md");
-            atomic(&skill, &bytes)?;
-        }
-    }
-    let allow = state
-        .map(|s| s["identity"]["allow_request_registration"] == true)
-        .unwrap_or(config["allow_request_registration"] == true);
+    let (skill, allow) = authoring_policy(root, &folder, config, state, &Http::new()?)?;
     let (mut repo, run, mut env) = content::prepare_at(
         &folder,
         &p,
@@ -285,6 +268,38 @@ fn prepare(
     }
     Ok((repo, run, env, head, owned_attempt))
 }
+
+fn authoring_policy(
+    root: &Path,
+    folder: &Path,
+    config: &Value,
+    state: Option<&Value>,
+    fetch: &dyn crate::doi::Fetch,
+) -> Result<(PathBuf, bool)> {
+    let current_skill = root.join("skills/mathesis-paper-production/SKILL.md");
+    let mut skill = current_skill.clone();
+    if let Some(state) = state {
+        if state["identity"]["skill_sha256"] != sha(&fs::read(&current_skill)?) {
+            let commit = s(&state["catalog_commit"]);
+            full_sha(commit)?;
+            let bytes = fetch.fetch(&format!("https://raw.githubusercontent.com/mathesis-papers/catalog/{commit}/skills/mathesis-paper-production/SKILL.md"), 256 * 1024)?;
+            ensure(
+                state["identity"]["skill_sha256"] == sha(&bytes),
+                "original skill bytes differ",
+            )?;
+            skill = folder.join("original-production-skill.md");
+            atomic(&skill, &bytes)?;
+        }
+    }
+    let allow = state
+        .map(|state| state["identity"]["allow_request_registration"] == true)
+        .unwrap_or(config["allow_request_registration"] == true);
+    Ok((skill, allow))
+}
+
+#[cfg(test)]
+#[path = "hosted/authoring_policy_tests.rs"]
+mod authoring_policy_tests;
 
 struct PreparedSource {
     repo: PathBuf,
