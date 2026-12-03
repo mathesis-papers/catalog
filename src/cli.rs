@@ -13,6 +13,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
 };
+mod material_outcome;
 struct Args {
     values: BTreeMap<String, String>,
     positionals: Vec<String>,
@@ -1420,7 +1421,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
             "reconcile" => {
                 let mut cma = Cma::environment()?;
                 let stage = a.optional("factory-stage").map(PathBuf::from);
-                let r = if let Some(key) = a.optional("key") {
+                let mut r = if let Some(key) = a.optional("key") {
                     hosted::reconcile_saved_key(
                         &root,
                         &workspace,
@@ -1447,6 +1448,14 @@ fn hosted_cli(a: &Args) -> Result<()> {
                         stage.as_deref(),
                     )?
                 };
+                if let Some(key) = a.optional("key") {
+                    let original = ledger.get(key)?.ok_or_else(|| {
+                        Error::Conflict("selected original material job disappeared".into())
+                    })?;
+                    let outcome = material_outcome::project(key, &r, &original, &config)?;
+                    r["state"] = outcome["outcome"].clone();
+                    r["selected_outcome"] = outcome;
+                }
                 if r["state"] == "ready_for_host_qa" {
                     append_env(
                         "GITHUB_OUTPUT",
@@ -1472,6 +1481,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
         "lane_capacity",
         "source_restores",
         "selected_key",
+        "selected_outcome",
     ]
     .iter()
     .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
@@ -1489,7 +1499,11 @@ fn hosted_cli(a: &Args) -> Result<()> {
             ),
         )?;
     }
-    print(&status)
+    print(&status)?;
+    if let Some(outcome) = status.get("selected_outcome") {
+        material_outcome::finish(&workspace, outcome)?;
+    }
+    Ok(())
 }
 #[cfg(test)]
 #[path = "cli/hosted_selection_tests.rs"]
