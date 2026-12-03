@@ -394,9 +394,10 @@ apply/readback in memory, current guidance preservation, no-op Git transactions
 and rejected scientific, attribution, binary, history and citation changes;
 they create no public writes, provider operation or proof credit.
 
-Renamed books keep their frozen root `paper.json`, source, DOI, credit and
-request registrations. The existing alias adapter sets `base_url` to the
-admitted canonical consumer. It obtains written-proof uses through the admitted
+Renamed books keep their frozen version snapshots, source, DOI, credit and
+request registrations. The existing alias adapter sets `base_url` and the mutable
+root `paper.json` repository name to the admitted canonical consumer, updating
+only that descriptor's generated ownership hash. It obtains written-proof uses through the admitted
 external `tbook requests --json` interface, then reads the canonical issues and
 paginated comments. It selects the single source/current repository identity
 whose exact marker and exact DOI/source clause occur together in one document
@@ -688,8 +689,11 @@ handles other old nested paths through its 404 page. GitHub Pages does not
 provide server redirects on repository rename, so browser redirects are explicit.
 
 Collection updates keep original version snapshots byte-for-byte, even when
-the current address changes. Authored books retain their original projection identity and registration
-keys, which GitHub redirects to the same renamed repository. Their public
+the current address changes. Authored books retain their original registration
+keys, which GitHub redirects to the same renamed repository. Their mutable root
+descriptor follows the authenticated current repository; the native checker
+binds historical registration to the hash-verified same-version snapshot.
+Their public
 `site.base_url` uses the DOI address. Their legacy material identities are
 adapted through the same explicit alias mapping; the existing book contract
 and upstream request registrations remain valid. The generated README navigation

@@ -1253,10 +1253,19 @@ fn replay_saved_book(
             crate::registration::AliasNavigation {
                 aliases,
                 provider_id,
-                lookup: &mut |_| {
-                    Err(Error::Conflict(
-                        "additional material repository alias lacks reviewed continuity".into(),
-                    ))
+                lookup: &mut |requested| {
+                    // The saved location was just checked against this exact
+                    // original identity and destination provider ID. Reuse that
+                    // admitted observation when root metadata already follows
+                    // the current route; other aliases still need their own
+                    // reviewed continuity.
+                    if requested == old {
+                        Ok(info.clone())
+                    } else {
+                        Err(Error::Conflict(
+                            "additional material repository alias lacks reviewed continuity".into(),
+                        ))
+                    }
                 },
             },
         )?;

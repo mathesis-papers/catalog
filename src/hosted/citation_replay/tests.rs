@@ -230,7 +230,17 @@ fn saved_book_replays_reviewed_navigation_under_the_complete_tree_fence() {
     assert!(std::str::from_utf8(&next["README.md"].0)
         .unwrap()
         .ends_with(&format!("{SITE}/{name}/\n")));
-    assert_eq!(next["paper.json"], f.original["paper.json"]);
+    let mut paper: Value = serde_json::from_slice(&next["paper.json"].0).unwrap();
+    assert_eq!(paper["work"]["repository_name"], name);
+    paper["work"]["repository_name"] = json!(work);
+    assert_eq!(
+        paper,
+        serde_json::from_slice::<Value>(&f.original["paper.json"].0).unwrap()
+    );
+    assert_eq!(
+        replay_saved_book(&next, base, &state, &f.projection, &template, &mut api).unwrap(),
+        next
+    );
 
     let mut remote = f.remote(&next);
     checked_book_rebase(&f.original, &next, &remote).unwrap();

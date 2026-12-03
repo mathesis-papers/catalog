@@ -324,19 +324,22 @@ mod tests {
         let aliases = [json!(FROZEN), json!(WORK)];
         let marker = format!("<!-- tbook:{ORG}/{WORK}:{WORK}:main -->");
         let original = format!("{marker}\n{CLAUSE}");
-        let adapt = |provider_id, documents| {
+        let adapt = |saved: &BTreeMap<String, Vec<u8>>, provider_id, documents| {
             relocate(
                 &mut ReadOnly { documents },
                 CURRENT,
                 &state,
                 temp.path(),
-                &files,
+                saved,
                 WORK,
                 AliasNavigation {
                     aliases: &aliases,
                     provider_id: Some(ID),
                     lookup: &mut |requested| {
-                        assert_eq!(requested, format!("{ORG}/{WORK}"));
+                        assert!(
+                            requested == format!("{ORG}/{WORK}")
+                                || requested == format!("{ORG}/{FROZEN}")
+                        );
                         Ok(
                             json!({"id":provider_id,"full_name":format!("{ORG}/{CURRENT}"),"private":false,"archived":false}),
                         )
@@ -344,11 +347,21 @@ mod tests {
                 },
             )
         };
-        let moved = adapt(ID, vec![original.clone()]).unwrap();
-        assert_eq!(moved["paper.json"], files["paper.json"]);
+        let moved = adapt(&files, ID, vec![original.clone()]).unwrap();
+        let mut root: Value = serde_json::from_slice(&moved["paper.json"]).unwrap();
+        assert_eq!(root["work"]["repository_name"], CURRENT);
+        root["work"]["repository_name"] = json!(FROZEN);
         assert_eq!(
-            moved[".mathesis/generated.json"],
-            files[".mathesis/generated.json"]
+            root,
+            serde_json::from_slice::<Value>(&files["paper.json"]).unwrap()
+        );
+        let mut manifest: Value =
+            serde_json::from_slice(&moved[".mathesis/generated.json"]).unwrap();
+        assert_eq!(manifest["sha256"]["paper.json"], sha(&moved["paper.json"]));
+        manifest["sha256"]["paper.json"] = json!(sha(&paper));
+        assert_eq!(
+            manifest,
+            serde_json::from_slice::<Value>(&files[".mathesis/generated.json"]).unwrap()
         );
         let config = std::str::from_utf8(&moved["site.toml"]).unwrap();
         assert!(config.contains(&format!("repo = \"{ORG}/{WORK}\"")));
@@ -359,11 +372,39 @@ mod tests {
         assert!(std::str::from_utf8(&moved["README.md"])
             .unwrap()
             .contains(&format!("{}/{CURRENT}/", crate::github::SITE)));
-        assert!(adapt(ID + 1, vec![original])
+        assert_eq!(adapt(&moved, ID, vec![original.clone()]).unwrap(), moved);
+        assert!(adapt(&moved, ID + 1, vec![original.clone()])
             .unwrap_err()
             .to_string()
             .contains("did not resolve to the current paper repository"));
-        assert!(adapt(ID, vec![marker, CLAUSE.into()])
+        // The exact original registration also survives a second pass. Once
+        // root metadata uses CURRENT, its historical alias must still resolve
+        // to the same live provider ID, rather than trusting its spelling.
+        let frozen_marker = format!("<!-- tbook:{ORG}/{FROZEN}:{WORK}:main -->");
+        let frozen_document = format!("{frozen_marker}\n{CLAUSE}");
+        let mut frozen_registration = files.clone();
+        frozen_registration.insert(
+            "site.toml".into(),
+            format!(
+                "[site]\nrepo = \"{ORG}/{FROZEN}\"\nbase_url = \"{}/{WORK}/\"\n",
+                crate::github::SITE
+            )
+            .into_bytes(),
+        );
+        let frozen_moved = adapt(&frozen_registration, ID, vec![frozen_document.clone()]).unwrap();
+        assert_eq!(
+            adapt(&frozen_moved, ID, vec![frozen_document.clone()]).unwrap(),
+            frozen_moved
+        );
+        assert!(adapt(&frozen_moved, ID + 1, vec![frozen_document])
+            .unwrap_err()
+            .to_string()
+            .contains("did not resolve to the current paper repository"));
+        assert!(adapt(&files, ID + 1, vec![original])
+            .unwrap_err()
+            .to_string()
+            .contains("did not resolve to the current paper repository"));
+        assert!(adapt(&files, ID, vec![marker, CLAUSE.into()])
             .unwrap_err()
             .to_string()
             .contains("expected one complete admitted identity, found 0"));
