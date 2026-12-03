@@ -38,12 +38,18 @@ key to the Rust client through step-local `PUBLISHER_APP_*` variables. Within
 the exact same explicit permissions, including the selected Issues fallback.
 It reads each token's `expires_at`, caches it only in memory, and renews before
 the next API request when at most five minutes remain, covering all three bounded
-read attempts as well as single-attempt writes. This also covers a long
+read attempts as well as writes. This also covers a long
 sequence of blob writes inside one repository. The first request obtains a token
 with a known expiry instead of guessing the seed action token's remaining life.
 Other callers supplying only `PUBLISHER_TOKEN` retain their existing interface;
 partial App configuration fails closed. The source-fact reader never uses these
 write credentials. Core repositories use their separate installation below.
+
+Git blob and tree creation replay the same immutable request body after an
+explicit GitHub HTTP 500, 502, 503 or 504. Each object has three retries after
+one, two and four seconds. Tree creation shares that budget with recovery
+after an uploaded blob becomes readable. Blob receipts must match the locally
+computed Git object ID. Failures record the request digest and size.
 
 Projection receives independent paper and Core publisher credentials; its Core
 profile grants contents write and PR read on only the five fixed repositories.
