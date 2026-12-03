@@ -330,3 +330,296 @@ fn replay_does_not_bypass_historical_file_or_full_remote_tree_checks() {
     remote.entries.insert("unrelated-human-file.txt".into(), json!({"path":"unrelated-human-file.txt","sha":"0".repeat(40),"mode":"100644","type":"blob"}));
     assert!(checked_book_rebase(&f.original, &replay, &remote).is_err());
 }
+
+#[test]
+#[ignore = "operator-selected original source, exact sealed projection and admitted native template; no provider or publication"]
+fn actual_saved_book_replays_the_complete_current_publisher_tree() {
+    struct Destination {
+        name: String,
+        id: u64,
+        book: crate::github::State,
+        files: BTreeMap<String, Vec<u8>>,
+    }
+    impl Api for Destination {
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            body: Option<&Value>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            assert_eq!(method, "GET");
+            assert!(body.is_none());
+            assert!(path.starts_with(&format!("/repos/{}/issues/", crate::curation::QUEUE)));
+            Ok(Some(serde_json::from_str(&cmd(
+                &["gh", "api", "--method", "GET", path],
+                None,
+            )?)?))
+        }
+        fn repo(&mut self, name: &str, _: bool) -> Result<Option<Value>> {
+            if name == "production-state" {
+                return Ok(Some(json!({"private":true})));
+            }
+            assert_eq!(name, self.name);
+            Ok(Some(
+                json!({"id":self.id,"full_name":format!("{ORG}/{name}"),
+                "private":false,"archived":false}),
+            ))
+        }
+        fn state(&mut self, name: &str) -> Result<crate::github::State> {
+            if name == self.name {
+                return Ok(self.book.clone());
+            }
+            assert_eq!(name, "production-state");
+            Ok(crate::github::State { branch:"main".into(),parent:"a".repeat(40),tree:"b".repeat(40),
+                entries:self.files.iter().map(|(path,bytes)|(path.clone(),json!({"path":path,"type":"blob","mode":"100644","sha":blob_sha(bytes)}))).collect() })
+        }
+        fn blob(&mut self, name: &str, row: &Value) -> Result<Vec<u8>> {
+            assert_eq!(name, "production-state");
+            self.files
+                .values()
+                .find(|b| row["sha"] == blob_sha(b))
+                .cloned()
+                .ok_or_else(|| Error::Invalid("uncaptured original state blob".into()))
+        }
+    }
+    let data = PathBuf::from(std::env::var_os("MATHESIS_ACTUAL_BOOK_REPLAY").unwrap());
+    let template = PathBuf::from(std::env::var_os("MATHESIS_NATIVE_TEMPLATE").unwrap());
+    let state = read(&data.join("state.json")).unwrap();
+    let original = content::tracked_tree(&data.join("bala-base")).unwrap();
+    let current = content::tracked_tree(&data.join("bala-source")).unwrap();
+    let stage = data.join("replay-stage");
+    let name = material_location::slug(&state).unwrap();
+    let plan = read(&stage.join("plan.json")).unwrap();
+    let captured = PathBuf::from(std::env::var_os("MATHESIS_ORIGINAL_PUBLISHER_STAGE").unwrap());
+    assert_eq!(plan, read(&captured.join("plan.json")).unwrap());
+    let seal = read(&captured.join("seal.json")).unwrap();
+    let prefix = format!("output/papers/{name}/");
+    let mut checked = 0;
+    for (path, row) in object(&seal).unwrap() {
+        if path.starts_with(&prefix) {
+            let actual = stage.join(path);
+            assert_eq!(row["sha256"], sha(&fs::read(&actual).unwrap()), "{path}");
+            assert_eq!(row["mode"], mode(&actual).unwrap(), "{path}");
+            checked += 1;
+        }
+    }
+    assert!(
+        checked > 0,
+        "the actual selected projection must be present in the captured publisher seal"
+    );
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        plan["config"]["template_commit"]
+    );
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&data.join("bala-base"))).unwrap(),
+        state["publication_base"]
+    );
+    let remote = crate::github::State {
+        branch: "main".into(),
+        parent: cmd(
+            &["git", "rev-parse", "HEAD"],
+            Some(&data.join("bala-source")),
+        )
+        .unwrap(),
+        tree: cmd(
+            &["git", "rev-parse", "HEAD^{tree}"],
+            Some(&data.join("bala-source")),
+        )
+        .unwrap(),
+        entries: tree_entries(&current),
+    };
+    let key = s(&state["key"]);
+    let mut api = Destination {
+        name: name.into(),
+        id: state["material_repository_location"]["provider_repository_id"]
+            .as_u64()
+            .unwrap(),
+        book: remote.clone(),
+        files: BTreeMap::from([
+            (format!("jobs/{key}.json"), packed(&state)),
+            (
+                format!("sources/{key}/handoff.json"),
+                fs::read(data.join("handoff.json")).unwrap(),
+            ),
+            (
+                format!("sources/{key}/sources.tar.gz"),
+                fs::read(data.join("sources.tar.gz")).unwrap(),
+            ),
+        ]),
+    };
+    let expected = replay_saved_book(
+        &original,
+        s(&state["publication_base"]),
+        &state,
+        &stage.join("output/papers").join(name),
+        &template,
+        &mut api,
+    )
+    .unwrap();
+    let names: BTreeSet<_> = expected.keys().chain(current.keys()).collect();
+    let differences: Vec<_> = names.into_iter().filter(|path|expected.get(*path)!=current.get(*path))
+        .map(|path|json!({"path":path,"expected":expected.get(path).map(|(b,m)|json!({"blob":blob_sha(b),"mode":m})),
+            "actual":current.get(path).map(|(b,m)|json!({"blob":blob_sha(b),"mode":m}))})).collect();
+    println!("Actual native replay differences: {}", json!(differences));
+    for (label, tree) in [("expected", &expected), ("actual", &current)] {
+        let marker: Value = serde_json::from_slice(&tree[".mathesis/generated.json"].0).unwrap();
+        println!(
+            "{} marker: {}",
+            label,
+            json!({"paper":marker["sha256"]["paper.json"],"snapshot":marker["snapshot_identity"]})
+        );
+    }
+    checked_book_rebase(&original, &expected, &remote).unwrap();
+    for mutation in ["extra", "source", "mode"] {
+        let mut changed = remote.clone();
+        match mutation {
+            "extra" => {
+                changed.entries.insert("lean/targets/independent/Target.lean".into(),
+                json!({"path":"lean/targets/independent/Target.lean","type":"blob","sha":"0".repeat(40),"mode":"100644"}));
+            }
+            "source" => {
+                changed
+                    .entries
+                    .get_mut("versions/v3/publication/paper.json")
+                    .unwrap()["sha"] = json!("0".repeat(40))
+            }
+            "mode" => changed.entries.get_mut("paper.json").unwrap()["mode"] = json!("100755"),
+            _ => unreachable!(),
+        }
+        assert!(
+            checked_book_rebase(&original, &expected, &changed).is_err(),
+            "{mutation}"
+        );
+    }
+
+    // Run the same original-archive candidate and prepare_source_files callback
+    // used by the selected host recovery. Stop deliberately before its Ledger
+    // CAS: the real job, consumed capabilities and remote trees remain untouched.
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("catalog");
+    let selected_stage = temp.path().join("stage");
+    for (name, bytes) in files(&stage, &[]).unwrap() {
+        atomic(&selected_stage.join(name), &bytes).unwrap();
+    }
+    std::os::unix::fs::symlink(&template, selected_stage.join("template")).unwrap();
+    write(
+        &selected_stage.join("seal.json"),
+        &crate::publisher::seal_files(&selected_stage).unwrap(),
+    )
+    .unwrap();
+    let config = read(&data.join("production.json")).unwrap();
+    for (path, value) in [
+        ("publisher.json", &plan["config"]),
+        ("production.json", &config),
+        ("repositories.json", &plan["original_mapping"]),
+        ("publish.json", &plan["allow_list"]),
+    ] {
+        write(&root.join(path), value).unwrap();
+    }
+    atomic(
+        &root.join("skills/mathesis-paper-production/SKILL.md"),
+        &fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("skills/mathesis-paper-production/SKILL.md"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let workspace = temp.path().join("workspace");
+    let folder = workspace.join(format!("job-{}",digest(&json!({"work":state["identity"]["paper"]["id"],"version":state["identity"]["paper"]["version"]}))));
+    let work = s(&state["identity"]["paper"]["id"]);
+    let source = stage_adaptation::authored_copy(
+        &data.join("bala-base"),
+        &folder.join("papers").join(work),
+        s(&state["publication_base"]),
+    )
+    .unwrap();
+    run_git(
+        &source,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            &format!(
+                "https://github.com/{}.git",
+                s(&state["identity"]["paper"]["repository"])
+            ),
+        ],
+    )
+    .unwrap();
+    let production_template = workspace
+        .join("templates")
+        .join(s(&config["template_commit"]));
+    fs::create_dir_all(production_template.parent().unwrap()).unwrap();
+    cmd(
+        &[
+            "git",
+            "clone",
+            "--shared",
+            "--no-checkout",
+            template.to_str().unwrap(),
+            production_template.to_str().unwrap(),
+        ],
+        None,
+    )
+    .unwrap();
+    run_git(
+        &production_template,
+        &["checkout", "--detach", s(&config["template_commit"])],
+    )
+    .unwrap();
+    run_git(
+        &production_template,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/mathesis-papers/paper-template.git",
+        ],
+    )
+    .unwrap();
+    let projection = read(
+        &selected_stage
+            .join("output/papers")
+            .join(name)
+            .join("paper.json"),
+    )
+    .unwrap();
+    let intent = read(&data.join("intent.json")).unwrap();
+    let mut held = state.clone();
+    let before = api.files.clone();
+    let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+    let result: Result<Option<()>> = host_preflight::prepare_and_commit(
+        &mut held,
+        &config,
+        &intent,
+        &mut ledger,
+        |candidate, ledger| {
+            let prepared = prepare_source_files(
+                &root,
+                &workspace,
+                Some(&projection["work"]),
+                &config,
+                candidate,
+                ledger,
+                Some(&selected_stage),
+            )?;
+            let envelope = read(&prepared.run.join("envelope.json"))?;
+            stage_adaptation::verify_installed(&prepared.repo, &envelope["publisher_stage"])?;
+            assert_eq!(candidate["phase"], "sources_saved");
+            println!("Actual original archive and prepare_source_files callback passed; stopped before CAS, ready marker or QA");
+            Err(Error::Invalid(
+                "read-only preflight complete; no CAS".into(),
+            ))
+        },
+    );
+    assert!(
+        matches!(result,Err(Error::Invalid(ref reason)) if reason=="read-only preflight complete; no CAS"),
+        "{result:?}"
+    );
+    drop(ledger);
+    assert_eq!(held, state);
+    assert_eq!(api.files, before);
+    assert!(!workspace.join("ready.json").exists());
+}
