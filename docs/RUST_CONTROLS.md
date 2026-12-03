@@ -42,7 +42,7 @@ pipeline prepares propositions from the exact manuscript. Existing canonical
 request links remain readable. Saved material jobs retain their original request
 authority, exact skill hash/bytes and serialized provider request; current
 configuration does not rewrite those identities. Ordinary attributed prose or
-unbadged statement blocks support new material without inventing a request or
+unbadged `.remark` blocks support new material without inventing a request or
 claiming a written-proof badge.
 
 This entry reuses the existing local-Codex/CMA lifecycle, native source validators,

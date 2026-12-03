@@ -73,16 +73,18 @@ material worker must not start another provider operation, admit a target or
 award credit. Target preparation, owner admission, pinned elaboration and proof
 verification retain their separate gates.
 
-New material envelopes do not authorize registering upstream requests. Keep
+New automatic material envelopes do not authorize registering upstream requests. Keep
 `requests` empty when the paper has no existing canonical request. Preserve an
 existing `formalization_request` and its original source/credit mapping; when a
 written-proof block already has a request, both references must agree. For a
-faithful statement with no such request, use the installed template's ordinary
-attributed prose or unbadged statement blocks and comparison fields. Do not add a
-written-proof badge, invent a request or claim complete coverage to pass a check.
+faithful statement with no such request, use ordinary attributed prose or an
+unbadged `.remark` block with its Mathesis claim mapping and comparison fields.
+Theorem and lemma blocks retain their installed written-proof/source requirements.
+Do not add a written-proof badge, invent a request or claim complete coverage to
+pass a check.
 
-Legacy envelopes explicitly authorizing shared-request registration retain that
-authority and their pinned instructions. For those jobs, deduplicate open and
+Saved envelopes and explicit operator runs authorizing shared-request registration
+retain that authority and their pinned instructions. For those jobs, deduplicate open and
 closed requests, preserve original registration identities, and follow
 `docs/REQUEST_CURATION.md` and `contracts/formalization-request-v1.schema.json`.
 The native `request-curation request` interface emits the existing versioned issue
