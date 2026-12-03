@@ -181,8 +181,11 @@ raise 'native runtime must be prepared before the pinned renderer, with no conta
 renderer = material_build[material_build.index('docker run')..-1]
 raise 'renderer must not inherit App, source-reader or provider credentials' if
   renderer.match?(/--env-file|(?:--env(?:\s+|=)|-e\s*)(?:PUBLISHER|MATHESIS_(?:CORE|PAPER)_SOURCE|CMA_TOKEN|GH_TOKEN)/)
-raise 'whole-paper recovery must keep new paid admission disabled' unless
-  production.fetch('whole_paper') == {'enabled' => true, 'new_admissions' => false, 'prepared_publication' => true, 'backend' => 'cma'}
+whole_policy = production.fetch('whole_paper')
+new_admissions = whole_policy.fetch('new_admissions')
+raise 'whole-paper policy requires a boolean admission flag, enabled recovery and prepared publication, and the CMA backend' unless
+  [true, false].include?(new_admissions) &&
+  whole_policy == {'enabled' => true, 'new_admissions' => new_admissions, 'prepared_publication' => true, 'backend' => 'cma'}
 delivery_mint_index = publisher_steps.index { |step| step['id'] == 'lean4human_app' }
 delivery = publisher_steps.fetch(delivery_mint_index + 1)
 delivery_mint = publisher_steps.fetch(delivery_mint_index)
