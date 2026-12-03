@@ -724,6 +724,7 @@ fn reconcile_selected_with_readback(
     admission(&all, capacity)?;
     let mut ready = None;
     let mut source_restores = Vec::new();
+    let mut selected_publication_readback = None;
     let works = read(&root.join("works.json"))?;
     let http = Http::new()?;
     for state in &mut jobs {
@@ -817,7 +818,18 @@ fn reconcile_selected_with_readback(
             // A prior caller may have stamped its planned migration instead of
             // the template in the successful build. Verify that publication
             // before allowing SDK policy to decide whether another render is due.
-            match repair_published_template(ledger, state, readback_http) {
+            let publication = if key.is_some() {
+                // An explicit selected recovery needs this call's actual
+                // readback, not the ordinary same-stamp repair fast path.
+                readback(ledger, state, readback_http)
+            } else {
+                repair_published_template(ledger, state, readback_http)
+            };
+            if key.is_some() {
+                selected_publication_readback =
+                    Some(selection::publication_observation(state, &publication));
+            }
+            match publication {
                 Ok(true) => {}
                 Ok(false) => continue,
                 Err(e) => {
@@ -884,7 +896,12 @@ fn reconcile_selected_with_readback(
             }
         }
         if state["phase"] == "publication_pending" {
-            match readback(ledger, state, readback_http) {
+            let publication = readback(ledger, state, readback_http);
+            if key.is_some() {
+                selected_publication_readback =
+                    Some(selection::publication_observation(state, &publication));
+            }
+            match publication {
                 Ok(_) => {}
                 Err(e) => wait(ledger, state, "public_readback", &e)?,
             }
@@ -1048,6 +1065,9 @@ fn reconcile_selected_with_readback(
     });
     if let Some(key) = key {
         result["selected_key"] = json!(key);
+        if let Some(observation) = selected_publication_readback {
+            result["selected_publication_readback"] = observation;
+        }
     }
     result["phases"] = phases;
     result["needs_attention"] = json!(jobs
@@ -2470,6 +2490,166 @@ mod publication_template_tests {
             "repeat readback preserves publication time/receipts"
         );
         assert_eq!(git.writes, 1);
+    }
+
+    #[test]
+    fn selected_published_observation_reads_once_and_preserves_frozen_wait_history() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            &root.path().join("works.json"),
+            &json!({"works":[{"work":"fixture","current_version":2}]}),
+        )
+        .unwrap();
+        write(
+            &root.path().join("repositories.json"),
+            &json!({"fixture":"fixture"}),
+        )
+        .unwrap();
+        let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+        for response in ["passed", "failed", "pending"] {
+            let (mut git, mut public, mut original) = fixture("published");
+            original["last_published_template"] = json!(EXECUTED);
+            original["waiting_stage"] = json!("source_restore");
+            original["last_error"] = json!({"reason":"frozen historical restore failure"});
+            git.job = original.clone();
+            if response == "failed" {
+                public
+                    .responses
+                    .insert(format!("{SITE}/fixture/en/"), b"missing HTML".to_vec());
+            } else if response == "pending" {
+                public.responses.insert(
+                    format!("https://api.github.com/repos/mathesis-papers/fixture/actions/runs?head_sha={}&per_page=100", "e".repeat(40)),
+                    packed(&json!({"workflow_runs":[]})),
+                );
+            }
+            let result = reconcile_selected_with_readback(
+                root.path(),
+                root.path(),
+                &config,
+                &mut ledger(&mut git),
+                &mut NoProvider,
+                &BTreeMap::new(),
+                None,
+                &public,
+                true,
+                Some(KEY),
+            )
+            .unwrap();
+            let observed = &result["selected_publication_readback"];
+            assert_eq!(observed["outcome"], response);
+            assert_eq!(observed["key"], KEY);
+            assert_eq!(observed["published_commit"], original["published_commit"]);
+            assert_eq!(observed["checked_template_commit"], EXECUTED);
+            assert_eq!(
+                observed["manifest_sha256"],
+                digest(&original["expected_manifest"])
+            );
+            assert_eq!(git.job["phase"], "published");
+            if response == "passed" {
+                assert_eq!(git.job, original);
+                assert_eq!(git.writes, 0);
+                assert_eq!(
+                    public.calls.get(),
+                    7,
+                    "one full readback, no repeated products"
+                );
+            } else if response == "failed" {
+                assert_eq!(git.job["waiting_stage"], "public_readback");
+                assert_eq!(observed["reason"], "reading readback failed");
+                let mut restored = git.job.clone();
+                restored["waiting_stage"] = original["waiting_stage"].clone();
+                restored["last_error"] = original["last_error"].clone();
+                assert_eq!(restored, original);
+            } else {
+                assert_eq!(git.job, original);
+                assert_eq!(git.writes, 0);
+                assert_eq!(public.calls.get(), 1);
+            }
+        }
+    }
+
+    #[test]
+    fn selected_pending_publication_reports_fresh_success_without_clearing_old_failure() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            &root.path().join("works.json"),
+            &json!({"works":[{"work":"fixture","current_version":2}]}),
+        )
+        .unwrap();
+        write(
+            &root.path().join("repositories.json"),
+            &json!({"fixture":"fixture"}),
+        )
+        .unwrap();
+        let (mut git, public, mut original) = fixture("publication_pending");
+        original["waiting_stage"] = json!("source_restore");
+        original["last_error"] = json!({"reason":"frozen historical restore failure"});
+        git.job = original.clone();
+        let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+        let result = reconcile_selected_with_readback(
+            root.path(),
+            root.path(),
+            &config,
+            &mut ledger(&mut git),
+            &mut NoProvider,
+            &BTreeMap::new(),
+            None,
+            &public,
+            true,
+            Some(KEY),
+        )
+        .unwrap();
+        assert_eq!(result["selected_publication_readback"]["outcome"], "passed");
+        assert_eq!(git.job["phase"], "published");
+        assert_eq!(git.job["last_published_template"], EXECUTED);
+        assert_eq!(git.job["waiting_stage"], original["waiting_stage"]);
+        assert_eq!(git.job["last_error"], original["last_error"]);
+        assert_eq!(git.job["credit"], original["credit"]);
+        assert_eq!(git.job["idempotency_key"], original["idempotency_key"]);
+        assert_eq!(git.writes, 1);
+        assert_eq!(public.calls.get(), 7);
+    }
+
+    #[test]
+    fn selected_legacy_readback_does_not_invent_checked_template_evidence() {
+        let root = tempfile::tempdir().unwrap();
+        write(
+            &root.path().join("works.json"),
+            &json!({"works":[{"work":"fixture","current_version":2}]}),
+        )
+        .unwrap();
+        write(
+            &root.path().join("repositories.json"),
+            &json!({"fixture":"fixture"}),
+        )
+        .unwrap();
+        let (mut git, public, mut original) = fixture("published");
+        original["last_published_template"] = json!(EXECUTED);
+        original["build_receipt"]
+            .as_object_mut()
+            .unwrap()
+            .remove("source_template_adaptation");
+        git.job = original.clone();
+        let config = json!({"template_commit":EXECUTED,"authoring_concurrency":1,"toolchain_image":"fixture-renderer"});
+        let result = reconcile_selected_with_readback(
+            root.path(),
+            root.path(),
+            &config,
+            &mut ledger(&mut git),
+            &mut NoProvider,
+            &BTreeMap::new(),
+            None,
+            &public,
+            true,
+            Some(KEY),
+        )
+        .unwrap();
+        assert_eq!(result["selected_publication_readback"]["outcome"], "passed");
+        assert!(result["selected_publication_readback"]["checked_template_commit"].is_null());
+        assert_eq!(git.job, original);
+        assert_eq!(git.writes, 0);
+        assert_eq!(public.calls.get(), 7);
+        assert!(git.reads.is_empty());
     }
 
     #[test]
