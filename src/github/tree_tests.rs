@@ -50,7 +50,7 @@ impl Git {
             self,
             REPO,
             &request,
-            &BTreeMap::from([(blob_sha(CONTENT), CONTENT.len())]),
+            &BTreeMap::from([(blob_sha(CONTENT), (CONTENT.len(), sha(CONTENT)))]),
             |_| {},
         )
     }

@@ -704,7 +704,7 @@ pub trait Api {
                 "GitHub did not confirm the exact uploaded Git blob",
             )?;
             changes.push(json!({"path":path,"mode":mode,"type":"blob","sha":expected_sha}));
-            uploaded.insert(expected_sha, data.len());
+            uploaded.insert(expected_sha, (data.len(), sha(data)));
         }
         for (path, row) in &state.entries {
             if managed(path) && !files.contains_key(path) {
@@ -744,7 +744,7 @@ fn create_tree<A: Api + ?Sized>(
     api: &mut A,
     repo: &str,
     request: &Value,
-    uploaded: &BTreeMap<String, usize>,
+    uploaded: &BTreeMap<String, (usize, String)>,
     wait: impl Fn(Duration),
 ) -> Result<Value> {
     let path = format!("/repos/{ORG}/{repo}/git/trees");
@@ -760,19 +760,21 @@ fn create_tree<A: Api + ?Sized>(
     // Only an exact refusal of a blob uploaded by this transaction qualifies.
     // Each retry sends the same tree body after an independent exact blob read.
     for (attempt, delay) in [1, 2, 4, 8].into_iter().enumerate() {
-        let Error::GitTreeBlobUnavailable { sha, .. } = &refusal else {
+        let Error::GitTreeBlobUnavailable { sha: object, .. } = &refusal else {
             break;
         };
-        let Some(expected_bytes) = uploaded.get(sha) else {
+        let Some((expected_bytes, expected_digest)) = uploaded.get(object) else {
             break;
         };
         let attempt = attempt + 1;
         eprintln!("Git tree blob observation {attempt} for {repo}: {refusal}");
         wait(Duration::from_secs(delay));
-        match api.blob(repo, &json!({"sha":sha})) {
+        match api.blob(repo, &json!({"sha":object})) {
             Ok(bytes) => {
                 ensure(
-                    bytes.len() == *expected_bytes && blob_sha(&bytes) == *sha,
+                    bytes.len() == *expected_bytes
+                        && sha(&bytes) == *expected_digest
+                        && blob_sha(&bytes) == *object,
                     "GitHub tree recovery blob differs from the uploaded bytes",
                 )?;
                 eprintln!("Git tree retry {attempt} for {repo}: exact uploaded blob verified");
