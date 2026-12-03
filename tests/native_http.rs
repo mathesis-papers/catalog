@@ -276,3 +276,105 @@ fn actual_tree_request_keeps_safe_422_evidence_without_retry_or_private_echo() {
         server.join().unwrap();
     }
 }
+
+#[test]
+fn empty_blob_500_repeats_wire_bytes_and_checks_oid_before_tree() {
+    use mathesis_catalog_control::{common::blob_sha, github::State};
+    use std::collections::BTreeMap;
+
+    const CONTENT: &[u8] = b"sealed bytes";
+    const PREFIX: &str = "/repos/mathesis-papers/fixture/git";
+    const REQUEST: &[u8] = br#"{"content": "c2VhbGVkIGJ5dGVz", "encoding": "base64"}"#;
+    fn receipt(oid: &str) -> String {
+        serde_json::json!({"sha":oid}).to_string()
+    }
+
+    let oid = blob_sha(CONTENT);
+    for valid in [true, false] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let received_oid = if valid { oid.clone() } else { "f".repeat(40) };
+        let server = std::thread::spawn(move || {
+            let mut responses = vec![
+                ("POST", "blobs", 500, String::new()),
+                ("POST", "blobs", 201, receipt(&received_oid)),
+            ];
+            if valid {
+                responses.extend([
+                    ("POST", "trees", 201, receipt(&"c".repeat(40))),
+                    ("POST", "commits", 201, receipt(&"d".repeat(40))),
+                    ("PATCH", "refs/heads/main", 200, "{}".into()),
+                ]);
+            }
+            let deadline = Instant::now() + Duration::from_secs(10);
+            for (method, path, status, response) in responses {
+                let mut stream = loop {
+                    assert!(Instant::now() < deadline, "bounded HTTP fixture timed out");
+                    match listener.accept() {
+                        Ok((stream, _)) => break stream,
+                        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        Err(error) => panic!("{error}"),
+                    }
+                };
+                stream.set_nonblocking(false).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(2)))
+                    .unwrap();
+                let mut headers = Vec::new();
+                while !headers.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0];
+                    stream.read_exact(&mut byte).unwrap();
+                    headers.push(byte[0]);
+                    assert!(headers.len() <= 16384);
+                }
+                let headers = String::from_utf8(headers).unwrap();
+                assert!(headers.starts_with(&format!("{method} {PREFIX}/{path} ")));
+                let length = headers
+                    .to_ascii_lowercase()
+                    .lines()
+                    .find_map(|line| line.strip_prefix("content-length: "))
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                let mut body = vec![0; length];
+                stream.read_exact(&mut body).unwrap();
+                if path == "blobs" {
+                    assert_eq!(body, REQUEST);
+                }
+                write!(
+                    stream,
+                    "HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",
+                    response.len()
+                )
+                .unwrap();
+            }
+        });
+        let mut github = Github::new("fixture-token".into(), &format!("http://{address}")).unwrap();
+        let result = github.sync(
+            "fixture",
+            &BTreeMap::from([("paper.json".into(), CONTENT.to_vec())]),
+            &|_| true,
+            "fixture",
+            Some(State {
+                branch: "main".into(),
+                parent: "a".repeat(40),
+                tree: "b".repeat(40),
+                entries: BTreeMap::new(),
+            }),
+            &BTreeMap::new(),
+        );
+        if valid {
+            assert_eq!(result.unwrap()["after"], "d".repeat(40));
+        } else {
+            assert!(matches!(
+                result,
+                Err(Error::Invalid(message))
+                    if message == "GitHub did not confirm the exact uploaded Git blob"
+            ));
+        }
+        server.join().unwrap();
+    }
+}
