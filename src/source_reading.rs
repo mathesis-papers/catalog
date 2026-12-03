@@ -263,6 +263,16 @@ pub fn publication(
     remote: &State,
     projection: &Path,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
+    publication_using(api, repo, remote, projection, &Http::new()?)
+}
+
+fn publication_using(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    projection: &Path,
+    fetch: &dyn crate::doi::Fetch,
+) -> Result<BTreeMap<String, Vec<u8>>> {
     let paper = read(&projection.join("paper.json"))?;
     let work = s(&paper["work"]["work"]);
     safe_path(work)?;
@@ -307,14 +317,40 @@ pub fn publication(
         "staged PDF receipt bytes differ",
     )?;
     let mut updates = BTreeMap::new();
+    let mut introduces_bytes = false;
     for (path, bytes) in [(receipt_path, receipt_bytes), (text_path, checked_text)] {
         if let Some(entry) = remote.entries.get(&path) {
             ensure(
                 entry["mode"] == "100644" && api.blob(repo, entry)? == bytes,
                 "immutable derived PDF reading differs",
             )?;
+        } else {
+            introduces_bytes = true;
         }
         updates.insert(path, bytes);
+    }
+    if introduces_bytes {
+        let url = format!(
+            "{}/api/v1/prepared-targets/sources/{work}?version={version}",
+            crate::github::APP,
+        );
+        let current = fetch
+            .fetch(&url, 1024 * 1024)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        if current.as_ref().is_none_or(|current| {
+            current["work"] != work
+                || current["version"] != version
+                || current["archive_sha256"] != paper["work"]["source"]["sha256"]
+                || current["pdf"] != receipt["pdf"]
+                || current["pdf_url"] != receipt["pdf_url"]
+                || current["reading"] != receipt
+        }) {
+            // A sidecar never blocks established manuscript publication. Keep
+            // immutable objects already public, but add no new derived bytes.
+            eprintln!("Deferred derived PDF reading for {work} v{version}: current public source binding is unavailable or changed");
+            updates.retain(|path, _| remote.entries.contains_key(path));
+        }
     }
     Ok(updates)
 }
@@ -323,9 +359,11 @@ pub fn publication(
 mod tests {
     use super::*;
 
+    const PDF: &[u8] = b"%PDF-exact frozen public manuscript";
+
     fn fixture() -> (SourcePreparation, Vec<crate::whole_paper::SourceText>) {
         let text = "Theorem 1. Every even integer is divisible by two.\n\u{c}";
-        let work = json!({"work":"WP-2026-0007","current_version":1,"source":{"sha256":"a".repeat(64),"bytes":200},"pdf":{"sha256":"b".repeat(64),"bytes":200}});
+        let work = json!({"work":"WP-2026-0007","current_version":1,"source":{"sha256":"a".repeat(64),"bytes":200},"pdf":{"sha256":sha(PDF),"bytes":PDF.len()}});
         let receipt = json!({"schema":"mathesis.paper-source-reading.v1","protocol":PROTOCOL,"basis":"published_pdf_text","work":work["work"],"version":1,"archive_sha256":work["source"]["sha256"],"pdf":work["pdf"],"pdf_url":"/api/v1/prepared-targets/sources/WP-2026-0007/pdf?version=1","text":{"sha256":sha(text.as_bytes()),"bytes":text.len()},"extractor":{"implementation":"pdftotext","version":"pdftotext version test","arguments":["-q","-layout","-enc","UTF-8","-l","501"]},"pages":[{"number":1,"start":0,"end":text.len()-1,"sha256":sha(&text.as_bytes()[..text.len()-1])}],"limitations":["PDF text may omit figures; inspect the pinned original PDF."]});
         let hash = sha(&canonical(&receipt));
         let member = |path, hash| Member {
@@ -338,7 +376,7 @@ mod tests {
             receipt_sha256: hash.clone(),
             receipt_member: member(path(1, &hash, "json"), hash.clone()),
             text_member: member(path(1, &hash, "txt"), sha(text.as_bytes())),
-            pdf_member: member("versions/v1/publication/paper.pdf".into(), "b".repeat(64)),
+            pdf_member: member("versions/v1/publication/paper.pdf".into(), sha(PDF)),
         };
         let context = SourcePreparation {
             work,
@@ -391,5 +429,241 @@ mod tests {
             .unwrap()
             .get("pdf_reading")
             .is_none());
+    }
+
+    #[test]
+    fn staged_reading_publishes_separately_and_rejoins_official_receipt_and_real_git_bytes() {
+        use std::{
+            io::{Read, Write},
+            net::TcpListener,
+            time::{Duration, Instant},
+        };
+
+        struct NoWrites;
+        impl Api for NoWrites {
+            fn call(
+                &mut self,
+                _: &str,
+                _: &str,
+                _: Option<&Value>,
+                _: bool,
+            ) -> Result<Option<Value>> {
+                panic!("source reading preparation cannot write GitHub")
+            }
+        }
+        struct Current(Option<Value>, u16);
+        impl crate::doi::Fetch for Current {
+            fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+                assert_eq!(
+                    url,
+                    format!(
+                        "{}/api/v1/prepared-targets/sources/WP-2026-0007?version=1",
+                        crate::github::APP
+                    )
+                );
+                assert_eq!(cap, 1024 * 1024);
+                self.0.as_ref().map(packed).ok_or_else(|| Error::Http {
+                    service: "Core".into(),
+                    method: "GET".into(),
+                    path: url.into(),
+                    status: self.1,
+                    code: None,
+                    field: None,
+                    diagnostic: String::new(),
+                })
+            }
+        }
+        struct Existing(BTreeMap<String, Vec<u8>>);
+        impl Api for Existing {
+            fn call(
+                &mut self,
+                _: &str,
+                _: &str,
+                _: Option<&Value>,
+                _: bool,
+            ) -> Result<Option<Value>> {
+                panic!("immutable source readback cannot write GitHub")
+            }
+            fn blob(&mut self, _: &str, entry: &Value) -> Result<Vec<u8>> {
+                Ok(self.0[s(&entry["path"])].clone())
+            }
+        }
+        let (mut context, mut sources) = fixture();
+        let reading = context.pdf_reading.as_ref().unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let projection = root.path().join("output/papers/paper");
+        let original = packed(&json!({"work":context.work}));
+        atomic(&projection.join("paper.json"), &original).unwrap();
+        let staged = root.path().join("output/source-readings/WP-2026-0007");
+        atomic(
+            &staged.join(&reading.receipt_member.path),
+            &canonical(&reading.receipt),
+        )
+        .unwrap();
+        atomic(
+            &staged.join(&reading.text_member.path),
+            sources[0].text.as_bytes(),
+        )
+        .unwrap();
+        let remote = State {
+            branch: "main".into(),
+            parent: "a".repeat(40),
+            tree: "b".repeat(40),
+            entries: BTreeMap::new(),
+        };
+        let current = json!({"work":context.work["work"],"version":1,"archive_sha256":context.work["source"]["sha256"],"pdf":reading.receipt["pdf"],"pdf_url":reading.receipt["pdf_url"],"reading":reading.receipt});
+        let updates = publication_using(
+            &mut NoWrites,
+            "paper",
+            &remote,
+            &projection,
+            &Current(Some(current.clone()), 200),
+        )
+        .unwrap();
+        assert_eq!(updates.len(), 2);
+        assert!(updates
+            .keys()
+            .all(|path| managed_path(path) && !path.starts_with("versions/")));
+        assert_eq!(fs::read(projection.join("paper.json")).unwrap(), original);
+        for status in [404, 500] {
+            assert!(publication_using(
+                &mut NoWrites,
+                "paper",
+                &remote,
+                &projection,
+                &Current(None, status)
+            )
+            .unwrap()
+            .is_empty());
+        }
+        for field in [
+            "work",
+            "version",
+            "archive_sha256",
+            "pdf",
+            "pdf_url",
+            "reading",
+        ] {
+            let mut changed = current.clone();
+            changed[field] = Value::Null;
+            assert!(
+                publication_using(
+                    &mut NoWrites,
+                    "paper",
+                    &remote,
+                    &projection,
+                    &Current(Some(changed), 200)
+                )
+                .unwrap()
+                .is_empty(),
+                "{field}"
+            );
+        }
+        let mut published = remote.clone();
+        published.entries = updates
+            .keys()
+            .map(|path| (path.clone(), json!({"path":path,"mode":"100644"})))
+            .collect();
+        let retained = publication_using(
+            &mut Existing(updates.clone()),
+            "paper",
+            &published,
+            &projection,
+            &Current(None, 404),
+        )
+        .unwrap();
+        assert_eq!(retained, updates);
+        published.entries.remove(&reading.text_member.path);
+        let partial = publication_using(
+            &mut Existing(updates.clone()),
+            "paper",
+            &published,
+            &projection,
+            &Current(None, 500),
+        )
+        .unwrap();
+        assert_eq!(partial.len(), 1);
+        assert!(!partial.contains_key(&reading.text_member.path));
+
+        let repo = root.path().join("paper");
+        fs::create_dir(&repo).unwrap();
+        for (path, bytes) in updates {
+            atomic(&repo.join(path), &bytes).unwrap();
+        }
+        atomic(&repo.join(&reading.pdf_member.path), PDF).unwrap();
+        cmd(&["git", "init", "-q"], Some(&repo)).unwrap();
+        cmd(&["git", "add", "."], Some(&repo)).unwrap();
+        cmd(
+            &[
+                "git",
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-qm",
+                "Frozen source reading",
+            ],
+            Some(&repo),
+        )
+        .unwrap();
+        let head = cmd(&["git", "rev-parse", "HEAD"], Some(&repo)).unwrap();
+        let head = head.trim();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        listener.set_nonblocking(true).unwrap();
+        let document = json!({"receipt":reading.receipt,"text":sources[0].text});
+        let public = json!({"work":context.work["work"],"version":1,"archive_sha256":context.work["source"]["sha256"],"reading":reading.receipt});
+        let server = std::thread::spawn(move || {
+            for (path, body) in [
+                (
+                    "/api/v1/prepared-targets/sources/WP-2026-0007/reading?version=1",
+                    document,
+                ),
+                (
+                    "/api/v1/prepared-targets/sources/WP-2026-0007?version=1",
+                    public,
+                ),
+            ] {
+                let deadline = Instant::now() + Duration::from_secs(8);
+                let mut stream = loop {
+                    assert!(
+                        Instant::now() < deadline,
+                        "bounded reading fixture timed out"
+                    );
+                    match listener.accept() {
+                        Ok((stream, _)) => break stream,
+                        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(Duration::from_millis(2))
+                        }
+                        Err(error) => panic!("{error}"),
+                    }
+                };
+                crate::test_loopback::blocking_reader(&stream, Duration::from_secs(2)).unwrap();
+                let mut header = Vec::new();
+                while !header.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0];
+                    stream.read_exact(&mut byte).unwrap();
+                    header.push(byte[0]);
+                    assert!(header.len() < 16384);
+                }
+                let header = String::from_utf8(header).unwrap();
+                assert!(header.starts_with(&format!("GET {path} HTTP/1.1")));
+                assert!(!header.to_ascii_lowercase().contains("authorization:"));
+                let bytes = packed(&body);
+                write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",bytes.len()).unwrap();
+                stream.write_all(&bytes).unwrap();
+            }
+        });
+        let result = official(&Http::new().unwrap(), &base, &context.work, &repo, head);
+        server.join().unwrap();
+        let (binding, text) = result.unwrap();
+        assert_eq!(text, sources[0].text.as_bytes());
+        assert_eq!(binding.pdf_member.revision, head);
+        verify_git(&repo, &binding, &sources[0].text).unwrap();
+        sources[0].member = binding.text_member.clone();
+        context.pdf_reading = Some(binding);
+        validate(&context, &sources, head).unwrap();
     }
 }

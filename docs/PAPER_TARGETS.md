@@ -151,7 +151,12 @@ SDK staging puts reading artifacts under `source-readings/<work>/derived/vN/<rec
 This subtree is sealed separately from every paper projection. The publisher
 appends only the canonical two objects to the owning paper Git repository at
 `derived/vN/<receiptSHA>/source-reading.{txt,json}`. Existing bytes must match,
-and later cache misses or editions cannot delete these objects. Paper metadata,
+and later cache misses or editions cannot delete these objects. Before adding any
+missing object, the publisher rereads Core's bounded current-source metadata and
+requires the exact edition, raw archive, PDF and receipt binding. A private or
+advanced source, changed reading or unavailable response defers new derivative
+objects while established manuscript publication and identical archived objects
+remain available. Paper metadata,
 generated paper manifests, immutable collection history, citation enrichment and
 the upstream template remain unchanged.
 
