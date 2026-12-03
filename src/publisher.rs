@@ -15,6 +15,7 @@ mod catalog_state;
 mod citation;
 mod naming;
 pub use citation::prepare_publication_citations;
+pub(crate) use citation::publication_metadata as citation_publication_metadata;
 pub use naming::split_doi_publications;
 pub fn formalization_managed(p: &str) -> bool {
     [
