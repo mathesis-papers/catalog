@@ -54,6 +54,8 @@ fn github_diagnostic(headers: &HeaderMap, body: &[u8], request: Option<&[u8]>) -
     }
     let message = s(&parsed["message"]);
     if [
+        "Server Error",
+        "Sorry, your request timed out.  It's likely that your input was too large to process.  Consider building the tree incrementally, or building the commits you need in a local clone of the repository and then pushing them to GitHub.",
         "Validation Failed",
         "Invalid request.",
         "Invalid tree entry",
@@ -714,13 +716,17 @@ pub trait Api {
         if changes.is_empty() {
             return Ok(json!({"before":state.parent,"after":state.parent,"changed_paths":0}));
         }
-        let tree = create_tree(
-            self,
-            name,
-            &json!({"base_tree":state.tree,"tree":changes}),
-            &uploaded,
-            std::thread::sleep,
-        )?;
+        let tree = if name == "mathesis-papers.github.io" && changes.len() > PAGES_TREE_BATCH {
+            create_pages_tree(self, name, &state, &changes, &uploaded)?
+        } else {
+            create_tree(
+                self,
+                name,
+                &json!({"base_tree":state.tree,"tree":changes}),
+                &uploaded,
+                std::thread::sleep,
+            )?
+        };
         let commit = self
             .call(
                 "POST",
@@ -740,6 +746,103 @@ pub trait Api {
 }
 
 const GIT_OBJECT_RETRY_DELAYS: [u64; 3] = [1, 2, 4];
+const PAGES_TREE_BATCH: usize = 128;
+
+fn create_pages_tree<A: Api + ?Sized>(
+    api: &mut A,
+    repo: &str,
+    state: &State,
+    changes: &[Value],
+    uploaded: &BTreeMap<String, (usize, String)>,
+) -> Result<Value> {
+    full_sha(&state.tree)?;
+    // Removing old leaves first also covers a file becoming a directory or
+    // a directory being replaced by a file. Intermediate trees stay unreferenced.
+    let (deletions, upserts): (Vec<_>, Vec<_>) =
+        changes.iter().partition(|change| change["sha"].is_null());
+    let mut expected: BTreeMap<_, _> = state
+        .entries
+        .iter()
+        .map(|(path, row)| (path.as_str(), row))
+        .collect();
+    let mut final_paths: std::collections::BTreeSet<_> = expected.keys().copied().collect();
+    let mut changed_paths = std::collections::BTreeSet::new();
+    for change in deletions.iter().chain(&upserts) {
+        let path = s(&change["path"]);
+        ensure(
+            changed_paths.insert(path),
+            "duplicate Pages Git tree change",
+        )?;
+        if change["sha"].is_null() {
+            final_paths.remove(path);
+        } else {
+            final_paths.insert(path);
+        }
+    }
+    ensure(
+        final_paths.iter().all(|path| {
+            path.match_indices('/')
+                .all(|(separator, _)| !final_paths.contains(&path[..separator]))
+        }),
+        "Pages Git tree has a file and directory at the same path",
+    )?;
+    let mut tree = json!({"sha":state.tree});
+    for batch in deletions
+        .chunks(PAGES_TREE_BATCH)
+        .chain(upserts.chunks(PAGES_TREE_BATCH))
+    {
+        tree = create_tree(
+            api,
+            repo,
+            &json!({"base_tree":tree["sha"],"tree":batch}),
+            uploaded,
+            std::thread::sleep,
+        )?;
+        let oid = s(&tree["sha"]);
+        full_sha(oid)?;
+        for change in batch {
+            let path = s(&change["path"]);
+            if change["sha"].is_null() {
+                expected.remove(path);
+            } else {
+                expected.insert(path, *change);
+            }
+        }
+        let readback = api
+            .call(
+                "GET",
+                &format!("/repos/{ORG}/{repo}/git/trees/{oid}?recursive=1"),
+                None,
+                false,
+            )?
+            .ok_or_else(|| Error::Invalid("missing Pages Git tree readback".into()))?;
+        ensure(
+            readback["sha"] == oid && readback["truncated"] == false,
+            "Pages Git tree readback is incomplete or has a different object id",
+        )?;
+        let rows = readback["tree"]
+            .as_array()
+            .ok_or_else(|| Error::Invalid("missing Pages Git tree entries".into()))?;
+        let mut seen = std::collections::BTreeSet::new();
+        for row in rows.iter().filter(|row| row["type"] != "tree") {
+            let path = s(&row["path"]);
+            ensure(
+                seen.insert(path)
+                    && expected.get(path).is_some_and(|entry| {
+                        ["type", "mode", "sha"]
+                            .iter()
+                            .all(|key| row[*key] == entry[*key])
+                    }),
+                "Pages Git tree readback contains unexpected or duplicate leaves",
+            )?;
+        }
+        ensure(
+            seen.len() == expected.len(),
+            "Pages Git tree readback omits expected leaves",
+        )?;
+    }
+    Ok(tree)
+}
 
 fn post_git_object<A: Api + ?Sized>(
     api: &mut A,
