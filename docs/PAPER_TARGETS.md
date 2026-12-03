@@ -136,3 +136,37 @@ immutable registry origin. Enrollment before physical rename is supported;
 the admitted destination need not exist yet. Saved plans and provider request
 bytes retain their original repository and identity. Physical rename, cohort
 cutover and live post-enrollment elaboration remain pending.
+
+### Frozen-PDF text as an explicit source basis
+
+A complete readable source package keeps the original member path, bytes and
+existing source-first protocol. PDF-only and opaque packages can instead use
+Core's cached `mathesis.paper-source-reading.v1` receipt and exact UTF-8 text.
+The reader binds the raw archive independently from the frozen published PDF,
+records the actual extractor/options and page byte anchors, and performs no
+model, OCR or proof check. Cache absence and extraction/preparation size limits
+remain source gaps before paid admission; original paper publication continues.
+
+SDK staging puts reading artifacts under `source-readings/<work>/derived/vN/<receiptSHA>/`.
+This subtree is sealed separately from every paper projection. The publisher
+appends only the canonical two objects to the owning paper Git repository at
+`derived/vN/<receiptSHA>/source-reading.{txt,json}`. Existing bytes must match,
+and later cache misses or editions cannot delete these objects. Paper metadata,
+generated paper manifests, immutable collection history, citation enrichment and
+the upstream template remain unchanged.
+
+Preparation reads Core's current cached receipt/text and compares them with the
+exact authenticated Git reading, receipt and original frozen PDF. Its optional
+`source_preparation.pdf_reading` is included only for new derived plans. Original
+plans, prompts, operation keys, provider handles and receipts are never rewritten.
+The mathematical proposal and audit remain packet-only: the PDF pin is provenance,
+not inspected visual evidence. Missing symbols, figures, tables or ambiguous
+mathematics must remain explicit source gaps.
+
+Public prepared targets carry a compact optional `source.reading` binding. The
+source URL still identifies the pinned Git derivative; the original-manuscript
+link opens Core's exact-version frozen public PDF for every viewer. Core imports
+only text that joins its own cached reading. Read-only exports retain the raw
+archive separately and label the derived audit scope `pdf_text_layer`; they do
+not describe the text as an original archive member or claim visual coverage,
+Lean verification, admission or proof credit.

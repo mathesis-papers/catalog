@@ -1372,6 +1372,15 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             for p in local.keys() {
                 modes.insert(p.clone(), mode(&root.join(p))?);
             }
+            for (path, bytes) in crate::source_reading::publication(
+                api,
+                repo,
+                &remote,
+                &output.join("papers").join(repo),
+            )? {
+                modes.insert(path.clone(), "100644".into());
+                local.insert(path, bytes);
+            }
             if entries.contains_key("paper.json") {
                 for (p, b) in &mut local {
                     if p.starts_with("versions/") {
@@ -1417,7 +1426,8 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 !entries.contains_key("paper.json")
                     || local.contains_key(p)
                     || ((prior.contains(p) || p == collection::MARKER)
-                        && !p.starts_with("versions/"))
+                        && !p.starts_with("versions/")
+                        && !crate::source_reading::managed_path(p))
             };
             receipts[repo] = api.sync(
                 repo,
@@ -1804,6 +1814,9 @@ pub fn publication_snapshot(
             },
         );
     }
+    updates.extend(crate::source_reading::publication(
+        api, repo, remote, projection,
+    )?);
     Ok(updates)
 }
 

@@ -1381,6 +1381,7 @@ fn source_first_fixture() -> Plan {
     let environment = original.registry["environment"].clone();
     let file = "fixture profile bytes";
     let context = source::SourcePreparation {
+        pdf_reading: None,
         work: json!({"publication":"public","license":"CC-BY-4.0","work":"closure-fixture","current_version":1,"source":{"sha256":"f".repeat(64),"bytes":100}}),
         repository_id: 123,
         current_repository: original.input.repository.clone(),

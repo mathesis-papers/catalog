@@ -228,55 +228,73 @@ impl PublishedSources {
             pinned_archive == archive_bytes,
             "Git published archive differs from selected source archive",
         )?;
-        let package = crate::source_members::parse(&archive_bytes)?;
+        let package = crate::source_members::parse(&archive_bytes).ok();
         let version = candidate["current_version"]
             .as_u64()
             .ok_or_else(|| Error::Invalid("published edition missing".into()))?;
         let mut members = BTreeMap::new();
         let mut sources = BTreeMap::new();
-        for (name, bytes) in &package.members {
-            let relative = edition_relative(name, version)?;
-            let mut paths = vec![
-                crate::source_members::published_path(name, version)?,
-                format!("versions/v{version}/manuscript/{relative}"),
-                format!("manuscript/{relative}"),
-                name.clone(),
-            ];
-            if package.format == "tex" {
-                let legacy = crate::source_members::LEGACY_TEX_MEMBER;
-                paths.extend([
-                    crate::source_members::published_path(legacy, version)?,
-                    format!("manuscript/{legacy}"),
-                    legacy.into(),
-                ]);
+        let mut pdf_reading = None;
+        if let Some(package) = &package {
+            for (name, bytes) in &package.members {
+                let relative = edition_relative(name, version)?;
+                let mut paths = vec![
+                    crate::source_members::published_path(name, version)?,
+                    format!("versions/v{version}/manuscript/{relative}"),
+                    format!("manuscript/{relative}"),
+                    name.clone(),
+                ];
+                if package.format == "tex" {
+                    let legacy = crate::source_members::LEGACY_TEX_MEMBER;
+                    paths.extend([
+                        crate::source_members::published_path(legacy, version)?,
+                        format!("manuscript/{legacy}"),
+                        legacy.into(),
+                    ]);
+                }
+                let path = paths.into_iter().find(|path| whole_paper::blob(&checkout, head, path, whole_paper::SOURCE_LIMIT).is_ok_and(|actual| &actual == bytes)).ok_or_else(|| Error::Dependency(format!("complete published archive member {name} lacks an exact immutable Git manuscript binding")))?;
+                ensure(
+                    sources.insert(path.clone(), bytes.clone()).is_none(),
+                    "duplicate manuscript member Git binding",
+                )?;
+                members.insert(
+                    name.clone(),
+                    whole_paper::Member {
+                        revision: head.into(),
+                        path,
+                        sha256: sha(bytes),
+                    },
+                );
             }
-            let path = paths.into_iter().find(|path| whole_paper::blob(&checkout, head, path, whole_paper::SOURCE_LIMIT).is_ok_and(|actual| &actual == bytes)).ok_or_else(|| Error::Dependency(format!("complete published archive member {name} lacks an exact immutable Git manuscript binding")))?;
-            ensure(
-                sources.insert(path.clone(), bytes.clone()).is_none(),
-                "duplicate manuscript member Git binding",
+        } else {
+            let (reading, text) = crate::source_reading::official(
+                &self.http,
+                s(&self.config["api_base"]),
+                candidate,
+                &checkout,
+                head,
             )?;
-            members.insert(
-                name.clone(),
-                whole_paper::Member {
-                    revision: head.into(),
-                    path,
-                    sha256: sha(bytes),
-                },
-            );
+            sources.insert(reading.text_member.path.clone(), text);
+            pdf_reading = Some(reading);
+        }
+        let mut prior_credit = json!({"work":candidate["work"], "version":candidate["current_version"], "authors":candidate["authors"], "doi":candidate["doi"], "concept_doi":candidate["concept_doi"],"license":candidate["license"], "source":candidate["source"]});
+        if let Some(reading) = &pdf_reading {
+            prior_credit["derived_pdf_reading"] = json!({"protocol":crate::source_reading::PROTOCOL,"basis":"published_pdf_text","receipt_sha256":reading.receipt_sha256,"pdf":reading.pdf_member,"pdf_url":reading.receipt["pdf_url"],"limitations":reading.receipt["limitations"]});
         }
         let input = whole_paper::Input {
             schema: whole_paper::INPUT_SCHEMA.into(),
             repository: origin.origin().into(),
             branch: branch.into(),
             base_revision: head.into(),
-            members: members.values().cloned().collect(),
+            members: pdf_reading.as_ref().map_or_else(
+                || members.values().cloned().collect(),
+                |reading| vec![reading.text_member.clone()],
+            ),
             authors: arr(&candidate["authors"])
                 .iter()
                 .map(|a| s(&a["name"]).into())
                 .collect(),
-            prior_credit: serde_json::to_string(
-                &json!({"work":candidate["work"], "version":candidate["current_version"], "authors":candidate["authors"], "doi":candidate["doi"], "concept_doi":candidate["concept_doi"],"license":candidate["license"], "source":candidate["source"]}),
-            )?,
+            prior_credit: serde_json::to_string(&prior_credit)?,
         };
         let mut prior_index = Vec::new();
         let mut prior_targets = Vec::new();
@@ -355,11 +373,29 @@ impl PublishedSources {
             repository_id: info["id"].as_u64().unwrap(),
             current_repository: current.into(),
             tree,
-            archive_format: package.format.into(),
-            member_kinds: members
-                .keys()
-                .map(|name| (name.clone(), whole_paper::member_kind(name).into()))
-                .collect(),
+            archive_format: package.as_ref().map_or_else(
+                || {
+                    if archive_bytes.starts_with(b"%PDF-") {
+                        "pdf"
+                    } else {
+                        "opaque"
+                    }
+                    .into()
+                },
+                |package| package.format.into(),
+            ),
+            member_kinds: if let Some(reading) = &pdf_reading {
+                BTreeMap::from([(
+                    reading.text_member.path.clone(),
+                    "published_pdf_text".into(),
+                )])
+            } else {
+                members
+                    .keys()
+                    .map(|name| (name.clone(), whole_paper::member_kind(name).into()))
+                    .collect()
+            },
+            pdf_reading,
             archive_members: members,
             registry_original_utf8: registry,
             profile,
@@ -415,10 +451,11 @@ impl PublishedSources {
         // remain explicit gaps. Enumerate ALL members; never truncate/filter a
         // manuscript to the first TeX file or omit an appendix/binary member.
         let names = if self.source_first {
-            crate::source_members::read(&archive)?
-                .members
-                .into_keys()
-                .collect()
+            // A binary/opaque package can proceed only through Core's official
+            // cached PDF derivative in plan_source_first, never local extraction.
+            crate::source_members::read(&archive)
+                .map(|package| package.members.into_keys().collect())
+                .unwrap_or_default()
         } else {
             archive_members(&archive)?
         };

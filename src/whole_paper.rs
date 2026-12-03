@@ -142,6 +142,8 @@ pub struct Plan {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SourcePreparation {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_reading: Option<crate::source_reading::Binding>,
     pub work: Value,
     pub repository_id: u64,
     pub current_repository: String,
@@ -644,15 +646,20 @@ fn validate_source_context(plan: &Plan, context: &SourcePreparation) -> Result<(
                 r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
                 &context.current_repository,
             )
-            && matches!(
-                context.archive_format.as_str(),
-                "zip" | "tar" | "tar.gz" | "tex"
-            )
+            && if context.pdf_reading.is_some() {
+                matches!(context.archive_format.as_str(), "pdf" | "opaque")
+            } else {
+                matches!(
+                    context.archive_format.as_str(),
+                    "zip" | "tar" | "tar.gz" | "tex"
+                )
+            }
             && context.work["source"]["bytes"]
                 .as_u64()
                 .is_some_and(|n| n > 0)
-            && context.archive_members.len() == plan.input.members.len()
-            && context.member_kinds.len() == context.archive_members.len()
+            && (context.pdf_reading.is_some()
+                || context.archive_members.len() == plan.input.members.len())
+            && context.member_kinds.len() == plan.input.members.len()
             && context.prior_formalization["coverage"] == "unknown"
             && context.registry_original_utf8.is_none() == plan.registry.is_null(),
         "incomplete independent source preparation provenance",
@@ -679,6 +686,9 @@ fn validate_source_context(plan: &Plan, context: &SourcePreparation) -> Result<(
         "source-first profile files differ from their pinned digests",
     )?;
     let version = context.work["current_version"].as_u64().unwrap();
+    if context.pdf_reading.is_some() {
+        return crate::source_reading::validate(context, &plan.sources, &plan.input.base_revision);
+    }
     let mut paths = BTreeSet::new();
     for (name, member) in &context.archive_members {
         safe_path(name)?;
@@ -706,7 +716,7 @@ pub(crate) fn source_first_plan(
     execution: &Value,
 ) -> Result<Plan> {
     let mut resources = resources(execution)?;
-    let instructions = format!(
+    let mut instructions = format!(
         "{}{}",
         s(&resources["instructions"]),
         SOURCE_FIRST_INSTRUCTIONS
@@ -722,6 +732,13 @@ pub(crate) fn source_first_plan(
     plan_schema["properties"]["registry_sha256"] =
         json!({"type":"string","pattern":"^([a-f0-9]{64})?$"});
     plan_schema["properties"]["source_preparation"] = json!({"type":"object","additionalProperties":false,"required":["work","repository_id","current_repository","tree","archive_format","archive_members","member_kinds","registry_original_utf8","prior_formalization","profile"],"properties":{"work":{"type":"object"},"repository_id":{"type":"integer","minimum":1},"current_repository":{"type":"string"},"tree":{"type":"string"},"archive_format":{"enum":["zip","tar","tar.gz","tex"]},"archive_members":{"type":"object","additionalProperties":{"$ref":"#/$defs/member"}},"member_kinds":{"type":"object","additionalProperties":{"type":"string"}},"registry_original_utf8":{"type":["string","null"]},"prior_formalization":{"type":"object"},"profile":{"type":"object"}}});
+    if context.pdf_reading.is_some() {
+        plan_schema["properties"]["source_preparation"]["properties"]["pdf_reading"] =
+            json!({"type":"object"});
+        plan_schema["properties"]["source_preparation"]["properties"]["archive_format"]["enum"] =
+            json!(["pdf", "opaque"]);
+        instructions.push_str("\nThe source is explicitly a Core-derived reading of the frozen published PDF, not an original archive member or reconstructed LaTeX. source_preparation.pdf_reading binds the exact raw archive, original PDF Git file, extraction tool and page byte anchors. Use only the supplied exact text and receipt evidence, under the existing packet-only/no-tools rule. The frozen PDF pin records provenance, not inspected visual evidence. If mathematical symbols, figures, tables, layout or statements cannot be resolved from this packet, report a source gap; never invent missing mathematics or claim visual PDF consultation. The text was extracted without OCR or proof verification. Preserve the original authors, citations and credit.\n");
+    }
     contract["$defs"]["entry"]["properties"]["disposition"]["enum"]
         .as_array_mut()
         .ok_or_else(|| Error::Invalid("saved entry contract missing".into()))?
