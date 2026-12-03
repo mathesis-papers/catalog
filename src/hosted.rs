@@ -15,6 +15,7 @@ mod citation_replay;
 mod host_preflight;
 mod material_location;
 mod publication_wait;
+mod published_requeue;
 mod restore_observation;
 mod selection;
 mod stage_adaptation;
@@ -758,6 +759,27 @@ fn reconcile_selected_with_readback(
                 continue;
             }
         }
+        if let Some(stage) = factory_stage.filter(|_| published_requeue::eligible(state)) {
+            let recovery = published_requeue::recover(
+                root,
+                workspace,
+                stage,
+                config,
+                ledger,
+                state,
+                readback_http,
+            );
+            if key.is_some() {
+                selected_publication_readback =
+                    Some(selection::publication_observation(state, &recovery));
+            }
+            source_restores.push(match recovery {
+                Ok(true) => json!({"key":state["key"],"state":"published","recovery":"selected_factory_template"}),
+                Ok(false) => json!({"key":state["key"],"state":"deferred","recovery":"selected_factory_template","reason":"Original publication has not passed current public readback."}),
+                Err(error) => json!({"key":state["key"],"state":"deferred","recovery":"selected_factory_template","reason":error.to_string().chars().take(1000).collect::<String>()}),
+            });
+            continue;
+        }
         let host_recovery = if ready.is_none()
             && factory_stage.is_some()
             && state["phase"] == "needs_attention"
@@ -857,11 +879,20 @@ fn reconcile_selected_with_readback(
                     continue;
                 }
             }
-            if transition(
-                "adapt_template",
+            let template = match published_requeue::selected_template(
+                root,
+                workspace,
+                factory_stage,
                 state,
-                json!({"template_commit":config["template_commit"]}),
-            )? {
+                config,
+            ) {
+                Ok(template) => template,
+                Err(error) => {
+                    wait(ledger, state, "material_template_selection", &error)?;
+                    continue;
+                }
+            };
+            if transition("adapt_template", state, json!({"template_commit":template}))? {
                 ledger.save(state)?;
             } else {
                 continue;
@@ -2123,6 +2154,10 @@ mod publication_template_tests {
     use crate::{doi::Fetch, github::State};
     use std::cell::Cell;
 
+    mod requeue {
+        include!("hosted/published_requeue/tests.rs");
+    }
+
     const ORIGINAL: &str = "88758ae8979dc316442ab8ec6e8de45442a2e36b";
     const PLANNED: &str = "d4dbffed13e867a6e67e938689ee159f477b47c8";
     const EXECUTED: &str = "5cdf555de3c77d55930693454002e3c42b0b3e77";
@@ -2140,6 +2175,7 @@ mod publication_template_tests {
         template: Vec<u8>,
         job: Value,
         writes: usize,
+        concurrent_update: bool,
     }
     impl Api for Git {
         fn call(
@@ -2156,6 +2192,9 @@ mod publication_template_tests {
                 return Err(Error::Retryable("historical evidence unavailable".into()));
             }
             if path == format!("/repos/{ORG}/fixture/git/commits/{}", "e".repeat(40)) {
+                if self.concurrent_update {
+                    self.job["concurrent_operator"] = json!("preserve");
+                }
                 return Ok(Some(
                     json!({"sha":self.publication.parent,"tree":{"sha":self.publication.tree}}),
                 ));
@@ -2197,7 +2236,7 @@ mod publication_template_tests {
                 parent: "a".repeat(40),
                 tree: String::new(),
                 entries: BTreeMap::from([(
-                    format!("jobs/{KEY}.json"),
+                    format!("jobs/{}.json", s(&self.job["key"])),
                     json!({"sha":blob_sha(&packed(&self.job))}),
                 )]),
             })
@@ -2224,7 +2263,8 @@ mod publication_template_tests {
                 "only the local checkpoint may change"
             );
             assert_eq!(files.len(), 1);
-            self.job = serde_json::from_slice(&files[&format!("jobs/{KEY}.json")])?;
+            self.job =
+                serde_json::from_slice(&files[&format!("jobs/{}.json", s(&self.job["key"]))])?;
             self.writes += 1;
             Ok(json!({}))
         }
@@ -2339,6 +2379,7 @@ mod publication_template_tests {
                 template: MANIFEST.to_vec(),
                 job: state.clone(),
                 writes: 0,
+                concurrent_update: false,
             },
             Public {
                 responses,
@@ -2348,8 +2389,9 @@ mod publication_template_tests {
         )
     }
     fn ledger(git: &mut Git) -> Ledger<'_> {
+        let key = s(&git.job["key"]).to_owned();
         let mut ledger = Ledger::new(git, "production-state").unwrap();
-        ledger.get(KEY).unwrap();
+        ledger.get(&key).unwrap();
         ledger
     }
 
