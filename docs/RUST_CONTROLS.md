@@ -309,6 +309,30 @@ Saved-source template adaptation writes `source-template-adaptation.json` in the
 
 ## Caller/gate blast radius
 
+The optional `production.json.saved_host_preflight_recovery` map is keyed by the
+original material job key and is absent by default. An entry is an explicit
+`resume_host_preflight` SDK intent: `id`, `key`, `source_archive_sha256`,
+`toolchain_image`, compact sorted-JSON SHA-256 pins for
+`source_restore_recovery_sha256`, `source_template_adaptation_sha256` and
+`failure_sha256`, the exact `failure_observed_at`, and the last consumed
+`previous_build_recovery_id`. The only supported migration is the saved legacy
+`citation immutable history differs` preflight failure after a consumed source
+restore and later host-build grant. It does not renew either original capability.
+
+The Rust adapter reads the original ledger's `sources/KEY/handoff.json` and
+`sources.tar.gz`, verifies exact bytes/hash/identity and the entire bounded native
+archive inventory, then asks the pure SDK for an authorized candidate. Before any
+ledger change it runs the existing saved-source import, fresh sealed stage,
+consumed-marker native-scope check and complete remote-tree preflight with that
+candidate. A preparation failure drops its disposable attempt and leaves the
+original state, failure and marker untouched. Only then does one ordinary CAS
+save the SDK transition and prepare host QA. A conflict creates no ready marker.
+The SDK appends one `host_preflight_recovery_history` entry and preserves all
+original fields except phase/blocked-stage; any existing new history permanently
+consumes the migration even under a different ID. No provider/model operation,
+source generation, publication or credit is available at this boundary. Existing
+QA, publication and readback remain required. No default control is activated.
+
 Changes affect this repository's default-branch hourly/manual publisher and scoped native PR validation, its material rendering invocation, the Mathesis catalog display-monitor repair paths, operator commands/documentation/skill instructions and newly generated collection Pages workflows. Workflow schedules, runner defaults, concurrency, permissions, branch protections, required external checks, upstream workflows, canonical claim/completion, accepted target/proof/environment records and proof/credit authority are unchanged. SDK tests and the native publisher tests run before production staging; all original source/receipt/readback gates remain required. Generated Pages still use the exact artifact/run/source binding and one deployment POST; an uncertain POST is never automatically repeated.
 
 ## Historical I6 validation handoff

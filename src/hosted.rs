@@ -12,6 +12,7 @@ use std::{
     path::{Path, PathBuf},
 };
 mod citation_replay;
+mod host_preflight;
 mod material_location;
 mod restore_observation;
 mod stage_adaptation;
@@ -664,6 +665,51 @@ fn reconcile_with_readback(
             if let Err(error) = refresh_material_location(root, state, ledger) {
                 wait(ledger, state, "material_repository_location", &error)?;
                 continue;
+            }
+        }
+        let host_recovery = if ready.is_none()
+            && factory_stage.is_some()
+            && state["phase"] == "needs_attention"
+            && state["blocked_stage"] == "source_restore"
+        {
+            config["saved_host_preflight_recovery"].get(s(&state["key"]))
+        } else {
+            None
+        };
+        if let Some(recovery) = host_recovery {
+            let work = arr(&works["works"])
+                .iter()
+                .find(|work| work["work"] == state["identity"]["paper"]["id"]);
+            let recovered = host_preflight::prepare_and_commit(
+                state,
+                config,
+                recovery,
+                ledger,
+                |candidate, ledger| {
+                    prepare_source_files(
+                        root,
+                        workspace,
+                        work,
+                        config,
+                        candidate,
+                        ledger,
+                        factory_stage,
+                    )
+                },
+            );
+            match recovered {
+                Ok(Some(prepared)) => {
+                    ready = Some(ready_source(workspace, state, prepared, factory_stage)?);
+                    source_restores.push(json!({"key":state["key"],"state":"ready_for_host_qa","recovery":"host_preflight"}));
+                    continue;
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    // Do not replace the exact frozen failure that the finite
+                    // operator intent binds, including after a failed CAS.
+                    source_restores.push(json!({"key":state["key"],"state":"deferred","recovery":"host_preflight", "reason":error.to_string().chars().take(1000).collect::<String>()}));
+                    continue;
+                }
             }
         }
         let recovery = config["saved_build_recovery"]
