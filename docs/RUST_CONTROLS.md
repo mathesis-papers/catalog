@@ -57,6 +57,14 @@ and caller-owned native/real-provider validation. Material/legacy ownership and
 saved handles remain unchanged. Enabled scheduling does not establish that all
 papers have completed preparation or that a fresh provider operation has run.
 
+Private native source-anchor failures report one bounded batch after checking
+the existing 64-entry/1,024-clause inventory limits. At most 16 details identify
+the entry/clause, escaped source-path prefix, zero-based occurrence and quote
+SHA-256; the total and omitted counts include every invalid anchor. Quote bytes
+are never printed and exact UTF-8/occurrence matching is unchanged. Saved
+mechanical rejections remain immutable: revision selection checks their exact
+current or historical first-error text against the same retained proposal.
+
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
 The ordinary publisher's metadata-only ownership preview, hook recognition,

@@ -86,14 +86,8 @@ fn parent_evidence(
             "mechanical producer rejection must precede independent audit",
         )?;
         let proposal = originals.pop().unwrap();
-        let rejection = source::validate_proposal(&plan, &proposal)
-            .err()
-            .ok_or_else(|| {
-                Error::Invalid("original producer now passes native validation".into())
-            })?;
         ensure(
-            matches!(rejection, Error::Invalid(_) | Error::Json(_))
-                && parent["last_error"]["message"] == rejection.to_string(),
+            source::proposal_rejection_matches(&plan, &proposal, &parent["last_error"]["message"])?,
             "original deterministic rejection differs",
         )?;
         let context = json!({"error":parent["last_error"],"operation_key":producer["key"],"operation_sha256":sha(&packed(&producer)),"output_sha256":producer["output_sha256"]});

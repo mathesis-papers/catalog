@@ -24,6 +24,7 @@ const SCHEMA: &str = include_str!("../contracts/whole-paper-v1.schema.json");
 const POLICY_V2: &str = include_str!("../resources/whole-paper-v2.md");
 const SCHEMA_V2: &str = include_str!("../contracts/whole-paper-v2.schema.json");
 
+mod anchors;
 mod revision;
 pub use revision::PreparationRevision;
 pub(crate) use revision::{revise_after_mechanical, revise_plan, revise_rejected_proposal};
@@ -1116,6 +1117,35 @@ fn sourced(
 }
 
 pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
+    validate_proposal_with_diagnostics(plan, bytes, true)
+}
+
+// Saved mechanical rejections predate batch diagnostics. Recompute their exact
+// former first-error path instead of rewriting or loosely matching the receipt.
+pub(crate) fn proposal_rejection_matches(
+    plan: &Plan,
+    bytes: &[u8],
+    recorded: &Value,
+) -> Result<bool> {
+    let actual = validate_proposal(plan, bytes)
+        .err()
+        .ok_or_else(|| Error::Invalid("original producer now passes native validation".into()))?;
+    let matches = |error: Error| {
+        matches!(error, Error::Invalid(_) | Error::Json(_)) && *recorded == error.to_string()
+    };
+    if matches(actual) {
+        return Ok(true);
+    }
+    Ok(validate_proposal_with_diagnostics(plan, bytes, false)
+        .err()
+        .is_some_and(matches))
+}
+
+fn validate_proposal_with_diagnostics(
+    plan: &Plan,
+    bytes: &[u8],
+    batch_diagnostics: bool,
+) -> Result<Decomposition> {
     validate_plan(plan)?;
     let version = version(plan)?;
     let output: Decomposition = parse(plan, bytes)?;
@@ -1131,6 +1161,11 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
         output.selection.is_some() == plan.source_preparation.is_some(),
         "source-first selection contract differs from saved plan",
     )?;
+    let mut bound_entries = if batch_diagnostics {
+        Some(anchors::bind_entries(plan, &output.entries)?.into_iter())
+    } else {
+        None
+    };
     let mut entries = BTreeMap::new();
     let mut conclusions = BTreeSet::new();
     let mut clause_count = 0usize;
@@ -1167,7 +1202,12 @@ pub fn validate_proposal(plan: &Plan, bytes: &[u8]) -> Result<Decomposition> {
                     && clauses.insert(clause.id.as_str(), clause).is_none(),
                 "duplicate/empty exact clause",
             )?;
-            bounds.push(bind(plan, &clause.source)?);
+            if bound_entries.is_none() {
+                bounds.push(bind(plan, &clause.source)?);
+            }
+        }
+        if let Some(bound_entries) = &mut bound_entries {
+            bounds = bound_entries.next().unwrap();
         }
         entry_bounds.insert(entry.id.as_str(), bounds);
         let required_facet = |facet| (version == Version::V1).then_some(facet);
