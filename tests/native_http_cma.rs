@@ -159,6 +159,49 @@ fn nyxid_1003_is_schema_evidence_and_keeps_native_code_and_attempt_semantics_sep
 }
 
 #[test]
+fn exact_parent_refusal_is_reported_without_changing_native_error_or_replay_semantics() {
+    let message = "Sandbox was not created through NyxID";
+    for method in ["GET", "POST"] {
+        let body = json!({"error":"not_found", "error_code":1003,
+            "message":message, "request_id":"fixture-private-approval",
+            "details":{"workspace":"fixture-private-workspace"}})
+        .to_string();
+        let error = failed_response("CMA", method, 404, &body, "");
+        assert_eq!(
+            context(&error),
+            json!({"response_schema":"nyxid_error",
+            "error":"not_found", "error_code":1003,
+            "reported_reason":"sandbox_not_created_through_nyxid"})
+        );
+        assert!(matches!(
+            &error,
+            Error::Http {
+                status: 404,
+                code: None,
+                field: None,
+                ..
+            }
+        ));
+    }
+    for (status, category, code, body_message) in [
+        (
+            404,
+            "not_found",
+            1003,
+            format!("{message}: fixture-private-parent"),
+        ),
+        (404, "not_found", 1003, format!(" {message}")),
+        (404, "not_found", 1003, message.to_lowercase()),
+        (403, "forbidden", 1002, message.into()),
+        (500, "not_found", 1003, message.into()),
+    ] {
+        let body = json!({"error":category,"error_code":code,"message":body_message}).to_string();
+        let error = failed_response("CMA", "POST", status, &body, "");
+        assert!(context(&error).get("reported_reason").is_none());
+    }
+}
+
+#[test]
 fn native_cma_codes_and_name_validation_still_reach_the_existing_consumer() {
     for (status, code, field, detail) in [
         (
