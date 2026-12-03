@@ -380,11 +380,73 @@ pub(crate) fn prepare_at(
     }
     write(&run.join("envelope.json"), &env)?;
     write(&run.join("result-schema.json"), &result_schema())?;
-    let prompt=format!("Prepare this ONE accepted public Mathesis paper. Do not spawn agents, jobs or parallel tasks. Read {} and {} and the installed paper/media skills. This is content production, not referee review. Work ONLY at {}. Preserve frozen source bytes and hashes, original authors/affiliations/credit, exact manuscript version and pinned formalization evidence. Complete a readable English/Chinese mathematical story, English Beamer slides and speaker notes, exact full statement/Lean comparison, DOI audit and canonical request handoff. Read {} before citations: verified exact-version DOI may be used without editing frozen metadata; unconfirmed lookup does not prove absence of DOI. Use the installed film engine to prepare one focused narrated film with film.json, aligned English/Chinese script.json, meaningful scenes.js and real poster. Do not render TTS/full MP4, reading or slides; host renders once. Visualization is conditional on mathematical usefulness. Reuse original exposition but check the current manuscript. Never execute code from a manuscript, install/build Lean/trureturing, push, deploy, reserve/deposit DOI, send correspondence, admit proofs or assign credit. Request registration is {}. For any permitted request use native request-curation request and the full source contract after open/closed canonical deduplication. No model verdict, Lean URL or compilation establishes source fidelity. Save supplied result.json at {} with raw repo-relative FILE paths, real checks, source-specific remaining gaps and visualization judgment. Prepared means sources ready for host validation, never publication or proof verification.\n",run.join("envelope.json").display(),skill.display(),repo.display(),run.join("doi-discovery.json").display(),if allow_requests{"AUTHORIZED only in the existing canonical trureturing-requests repository, after checking original attribution and deduplicating all mathematical scope"}else{"NOT authorized; stage exact proposals outside the paper repository"},run.display());
-    let prompt = format!("{prompt}\nNative paper control argv (append help/check/front arguments): {}. Use this admitted control with the selected paper assets.\n", serde_json::to_string(&control)?);
+    let prompt = authoring_prompt(&repo, &run, skill, allow_requests, &control)?;
     atomic(&run.join("prompt.txt"), prompt.as_bytes())?;
     Ok((repo, run, env))
 }
+fn authoring_prompt(
+    repo: &Path,
+    run: &Path,
+    skill: &Path,
+    allow_requests: bool,
+    control: &[String],
+) -> Result<String> {
+    let formalization_handoff = if allow_requests {
+        "canonical request handoff"
+    } else {
+        "source-bound proposition handoff to the independent Mathesis paper pipeline"
+    };
+    let prompt=format!("Prepare this ONE accepted public Mathesis paper. Do not spawn agents, jobs or parallel tasks. Read {} and {} and the installed paper/media skills. This is content production, not referee review. Work ONLY at {}. Preserve frozen source bytes and hashes, original authors/affiliations/credit, exact manuscript version and pinned formalization evidence. Complete a readable English/Chinese mathematical story, English Beamer slides and speaker notes, exact full statement/Lean comparison, DOI audit and {formalization_handoff}. Read {} before citations: verified exact-version DOI may be used without editing frozen metadata; unconfirmed lookup does not prove absence of DOI. Use the installed film engine to prepare one focused narrated film with film.json, aligned English/Chinese script.json, meaningful scenes.js and real poster. Do not render TTS/full MP4, reading or slides; host renders once. Visualization is conditional on mathematical usefulness. Reuse original exposition but check the current manuscript. Never execute code from a manuscript, install/build Lean/trureturing, push, deploy, reserve/deposit DOI, send correspondence, admit proofs or assign credit. Request registration is {}. For any permitted request use native request-curation request and the full source contract after open/closed canonical deduplication. No model verdict, Lean URL or compilation establishes source fidelity. Save supplied result.json at {} with raw repo-relative FILE paths, real checks, source-specific remaining gaps and visualization judgment. Prepared means sources ready for host validation, never publication or proof verification.\n",run.join("envelope.json").display(),skill.display(),repo.display(),run.join("doi-discovery.json").display(),if allow_requests{"AUTHORIZED only in the existing canonical trureturing-requests repository, after checking original attribution and deduplicating all mathematical scope"}else{"NOT authorized. Use the independent Mathesis paper-pipeline source-first handoff; record exact source locators, definitions, hypotheses, full conclusions and mathematical use in the existing remaining gaps. Set requests to [] when there is no existing canonical request. Do not create an upstream issue or start another provider operation"},run.display());
+    let prompt = format!("{prompt}\nNative paper control argv (append help/check/front arguments): {}. Use this admitted control with the selected paper assets.\n", serde_json::to_string(&control)?);
+    Ok(prompt)
+}
+
+#[cfg(test)]
+mod handoff_tests {
+    use super::*;
+
+    #[test]
+    fn independent_handoff_uses_the_existing_result_contract_without_a_new_issue() {
+        let root = tempfile::tempdir().unwrap();
+        let prompt = authoring_prompt(
+            root.path(),
+            root.path(),
+            Path::new("current-skill"),
+            false,
+            &["native-control".into()],
+        )
+        .unwrap();
+        assert!(prompt.contains(
+            "source-bound proposition handoff to the independent Mathesis paper pipeline"
+        ));
+        assert!(prompt.contains("Request registration is NOT authorized"));
+        assert!(
+            prompt.contains("Do not create an upstream issue or start another provider operation")
+        );
+        assert!(!prompt.contains("and canonical request handoff"));
+        fs::write(
+            root.path().join("story.md"),
+            "Readable mathematical story\n",
+        )
+        .unwrap();
+        let result = json!({"status":"prepared","summary":"Original paper explained",
+            "visualization":{"decision":"not_useful","reason":"The proof is a prose argument"},
+            "outputs":["story.md"],"checks":[],"requests":[],"doi_observation":"Existing exact-version DOI retained",
+            "remaining":["Theorem 2: exact source locator, definitions, assumptions, conclusion and utility remain available to the independent whole-source audit."]});
+        check_result(&result, root.path()).unwrap();
+        let legacy = authoring_prompt(
+            root.path(),
+            root.path(),
+            Path::new("original-skill"),
+            true,
+            &["native-control".into()],
+        )
+        .unwrap();
+        assert!(legacy.contains("canonical request handoff"));
+        assert!(legacy.contains("Request registration is AUTHORIZED only in the existing canonical trureturing-requests repository"));
+    }
+}
+
 pub fn authored_workspace(
     workspace: &Path,
     p: &Value,
