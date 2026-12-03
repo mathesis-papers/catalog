@@ -1380,14 +1380,16 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
             for p in local.keys() {
                 modes.insert(p.clone(), mode(&root.join(p))?);
             }
-            for (path, bytes) in crate::source_reading::publication(
-                api,
-                repo,
-                &remote,
-                &output.join("papers").join(repo),
-            )? {
-                modes.insert(path.clone(), "100644".into());
-                local.insert(path, bytes);
+            if is_collection {
+                for (path, bytes) in crate::source_reading::publication(
+                    api,
+                    repo,
+                    &remote,
+                    &output.join("papers").join(repo),
+                )? {
+                    modes.insert(path.clone(), "100644".into());
+                    local.insert(path, bytes);
+                }
             }
             if entries.contains_key("paper.json") {
                 for (p, b) in &mut local {
