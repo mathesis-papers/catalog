@@ -526,6 +526,7 @@ jobs:
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && steps.material_build.outcome == 'success' }}
         id: material_publish
         env:
+          MATERIAL_RECOVERY_KEY: ${{ inputs.material_key || '' }}
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
           PUBLISHER_CORE_TOKEN: ${{ steps.material_core_app.outputs.token }}
           PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
@@ -536,9 +537,15 @@ jobs:
           MATHESIS_CORE_SOURCE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
           MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
           MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
-        run: scripts/catalog-control hosted-materials publish --workspace "$RUNNER_TEMP/mathesis-materials"
+        run: |
+          mode=()
+          if [ -n "$MATERIAL_RECOVERY_KEY" ]; then
+            mode+=(--wait-for-readback)
+          fi
+          scripts/catalog-control hosted-materials publish \
+            --workspace "$RUNNER_TEMP/mathesis-materials" "${mode[@]}"
       - name: Preserve a build or publication failure without restarting authoring
-        if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || steps.material_publish.outcome == 'failure') }}
+        if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || (steps.material_publish.outcome == 'failure' && steps.material_publish.outputs.source_committed != 'true')) }}
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
           PUBLISHER_CORE_TOKEN: ${{ steps.material_core_app.outputs.token }}
