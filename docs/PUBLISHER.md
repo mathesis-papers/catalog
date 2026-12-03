@@ -103,6 +103,28 @@ a fresh successful readback. A failed or pending readback remains held even if
 the phase already says published. No-key scheduled and ordinary
 queue reconciliation keep their existing behavior and admission rules.
 
+Explicit selected recovery also passes `--wait-for-readback` to the existing
+`hosted-materials publish` caller. After source publication acknowledges its
+40-character commit, Rust emits `source_committed=true` and checks that same
+original publication through the existing Pages/manifest/product readback.
+Only a pending `Ok(false)` result is retried; actual readback errors stop
+immediately. The default budget is 40 attempts with 15-second intervals;
+`--readback-attempts` (1–40) and `--readback-interval-seconds` (1–15) must be
+valid before credentials or publication. Individual requests retain their
+existing network bounds. Default publication and ordinary scheduling do not
+wait or change their arguments.
+
+The single current report at
+`WORKSPACE/reconciliation/qa-receipt/publication-readback.json` is retained by
+the existing artifact glob, including pending/error results. Successful
+completion requires the actual published phase, original checked template and
+matching Pages receipt. Exhausting the wait returns nonzero and preserves the
+original pending publication for normal reconciliation. The workflow's failure
+route skips host-build reclassification only after Rust acknowledges the
+source commit; build failures and publication failures before that acknowledgement
+retain their original attention behavior. This wait creates no source commit,
+provider operation, proof receipt or credit.
+
 Saved-book recovery may replay an already sealed first versioned publication
 archive when its saved base predates that archive. It retains every historical
 entry and `source_commit`, adds only the exact validated `paper.json`, `paper.pdf`

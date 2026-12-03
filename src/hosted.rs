@@ -14,9 +14,14 @@ use std::{
 mod citation_replay;
 mod host_preflight;
 mod material_location;
+mod publication_wait;
 mod restore_observation;
 mod selection;
 mod stage_adaptation;
+pub(crate) use publication_wait::{
+    require_complete as require_publication_readback, run as wait_for_publication,
+    Budget as PublicationWaitBudget,
+};
 pub(crate) use selection::check_ready as validate_material_workspace;
 pub(crate) use selection::validate_key as validate_material_key;
 pub fn workspaces() -> Result<BTreeMap<String, String>> {
@@ -2650,6 +2655,159 @@ mod publication_template_tests {
         assert_eq!(git.writes, 0);
         assert_eq!(public.calls.get(), 7);
         assert!(git.reads.is_empty());
+    }
+
+    struct PagesWait<'a> {
+        public: &'a Public,
+        pending: Cell<u64>,
+    }
+    impl Fetch for PagesWait<'_> {
+        fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+            if url.contains("/actions/runs?") && self.pending.get() > 0 {
+                self.pending.set(self.pending.get() - 1);
+                self.public.calls.set(self.public.calls.get() + 1);
+                return Ok(packed(&json!({"workflow_runs":[]})));
+            }
+            self.public.fetch(url, cap)
+        }
+    }
+
+    #[test]
+    fn publication_wait_retries_only_pending_pages_then_finishes_the_same_checked_commit() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut git, public, mut state) = fixture("publication_pending");
+        state["waiting_stage"] = json!("source_restore");
+        state["last_error"] = json!({"reason":"frozen original failure"});
+        git.job = state.clone();
+        let original = state.clone();
+        let transport = PagesWait {
+            public: &public,
+            pending: Cell::new(2),
+        };
+        let mut pauses = Vec::new();
+        let report = publication_wait::run_using(
+            root.path(),
+            &mut ledger(&mut git),
+            &mut state,
+            PublicationWaitBudget::new(3, 15).unwrap(),
+            &transport,
+            &mut |delay| {
+                pauses.push(delay);
+                let pending = read(
+                    &root
+                        .path()
+                        .join("reconciliation/qa-receipt/publication-readback.json"),
+                )
+                .unwrap();
+                assert_eq!(pending["outcome"], "pending");
+                assert_eq!(pending["attempts"], pauses.len());
+            },
+        )
+        .unwrap();
+        require_publication_readback(&report).unwrap();
+        assert_eq!(report["attempts"], 3);
+        assert_eq!(report["outcome"], "published");
+        assert_eq!(report["published_commit"], original["published_commit"]);
+        assert_eq!(report["checked_template_commit"], EXECUTED);
+        assert_eq!(state["phase"], "published");
+        assert_eq!(
+            state["pages_receipt"]["head_sha"],
+            original["published_commit"]
+        );
+        assert_eq!(pauses, vec![std::time::Duration::from_secs(15); 2]);
+        assert_eq!(public.calls.get(), 9);
+        assert_eq!(
+            git.writes, 1,
+            "only the existing successful readback records publication"
+        );
+        assert_eq!(git.job["credit"], original["credit"]);
+        assert_eq!(git.job["request"], original["request"]);
+        assert_eq!(git.job["last_error"], original["last_error"]);
+        assert_eq!(git.job["waiting_stage"], original["waiting_stage"]);
+        assert_eq!(git.job["build_receipt"], original["build_receipt"]);
+        assert_eq!(
+            read(
+                &root
+                    .path()
+                    .join("reconciliation/qa-receipt/publication-readback.json")
+            )
+            .unwrap(),
+            report
+        );
+        assert!(packed(&report).len() < 8192);
+    }
+
+    #[test]
+    fn publication_wait_exhaustion_or_actual_error_preserves_the_original_pending_job() {
+        for failure in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let (mut git, mut public, mut state) = fixture("publication_pending");
+            let original = state.clone();
+            if failure {
+                public.responses.remove(&format!("{SITE}/fixture/en/"));
+            }
+            let transport = PagesWait {
+                public: &public,
+                pending: Cell::new(if failure { 0 } else { 40 }),
+            };
+            let mut pauses = 0;
+            let report = publication_wait::run_using(
+                root.path(),
+                &mut ledger(&mut git),
+                &mut state,
+                PublicationWaitBudget::new(3, 15).unwrap(),
+                &transport,
+                &mut |_| pauses += 1,
+            )
+            .unwrap();
+            assert!(require_publication_readback(&report).is_err());
+            assert_eq!(
+                report["outcome"],
+                if failure { "failed" } else { "pending" }
+            );
+            assert_eq!(report["attempts"], if failure { 1 } else { 3 });
+            assert_eq!(pauses, if failure { 0 } else { 2 });
+            assert_eq!(state, original);
+            assert_eq!(git.job, original);
+            assert_eq!(git.writes, 0);
+            assert_eq!(public.calls.get(), 3);
+            assert_eq!(
+                read(
+                    &root
+                        .path()
+                        .join("reconciliation/qa-receipt/publication-readback.json")
+                )
+                .unwrap(),
+                report
+            );
+        }
+    }
+
+    #[test]
+    fn publication_wait_does_not_invent_missing_checked_template_evidence() {
+        let root = tempfile::tempdir().unwrap();
+        let (mut git, public, mut state) = fixture("publication_pending");
+        state["build_receipt"]
+            .as_object_mut()
+            .unwrap()
+            .remove("source_template_adaptation");
+        git.job = state.clone();
+        let mut pauses = 0;
+        let report = publication_wait::run_using(
+            root.path(),
+            &mut ledger(&mut git),
+            &mut state,
+            PublicationWaitBudget::new(3, 15).unwrap(),
+            &public,
+            &mut |_| pauses += 1,
+        )
+        .unwrap();
+        assert!(require_publication_readback(&report).is_err());
+        assert_eq!(report["outcome"], "failed");
+        assert!(report["checked_template_commit"].is_null());
+        assert_eq!(report["attempts"], 1);
+        assert_eq!(pauses, 0);
+        assert!(git.job["build_receipt"]["source_template_adaptation"].is_null());
     }
 
     #[test]
