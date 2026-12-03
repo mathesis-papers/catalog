@@ -63,9 +63,11 @@ upstream source preparation. Activating it requires the source-first CLI and its
 two Core SDK pure APIs to pass the existing native gates and enter the admitted
 `publisher.json` SDK pin. Do not enable scheduling or dispatch real jobs while the
 pin lacks that capability. Original saved plans and requests remain unchanged;
-source preparation does not authorize a new downstream owner PR. The existing
-`whole_paper.new_admissions=false` recovery control and Lean4Human opt-in remain
-in force; this workflow migration changes neither pin nor activation settings.
+source preparation does not authorize a new downstream owner PR. Production
+currently enables `whole_paper.new_admissions=true`; setting it to false retains
+recovery-only behavior. New sources still require a free source slot, exact
+current public-source checks and shared atomic workspace capacity. The separate
+Lean4Human opt-in remains unchanged.
 The CMA-only service probe receives no publisher token. After rendering, fresh
 paper contents/workflows write and Core state-only tokens separately serve material
 publication and failure checkpointing. Host runtime preparation receives read-only

@@ -498,19 +498,21 @@ the next invocation discovers actual owner admission and pinned elaboration;
 the caller consumes its exact feed and public API readback before continuing
 the original parent. It introduces no additional feed writer or proof admission.
 
-`production.json` enables whole-paper recovery with `whole_paper.enabled=true`
-and keeps `whole_paper.new_admissions=false`. The workflow also
+`production.json` enables whole-paper recovery and new source admission with
+`whole_paper.enabled=true` and `whole_paper.new_admissions=true`. The workflow also
 requires its existing non-dry-run/material-automation gates plus explicit
 `MATHESIS_WHOLE_PAPER_AUTOMATION=enabled` for its fresh scoped App/provider
 capabilities and `--apply`. Disabled/dry-run returns an explicit skip before
 credentials, Ledger, source acquisition or provider calls. With the workflow
 opt-in and `--apply`, recovery enumerates the original production jobs, preserves
-their handles and receipts, and observes existing completed work. New sources
-report `skipped_new_admissions_disabled`; delayed new paid stages of retained
-parents are also fenced. Saved paid intents remain on their original recovery
-path. The recovery setting alone neither enables the workflow nor admits a new
-paid source. Validate the ordinary caller's real Ledger/CMA recovery and public
-readback before separately enabling fresh admissions.
+their handles and receipts, and observes existing completed work. Fresh sources
+still require the free source slot, exact current public edition and shared
+atomic workspace capacity. Operators may set `new_admissions=false` for recovery
+only: new sources then report `skipped_new_admissions_disabled`, and delayed new
+paid stages of retained parents are also fenced. Saved paid intents remain on
+their original recovery path. The configuration alone does not establish a new
+paid source operation or its completion. Validate the ordinary caller's real
+Ledger/CMA recovery and public readback separately from activation.
 
 Fresh source selection consumes the unchanged sealed publisher projection,
 eligible work/version, original authors/credit, complete archive inventory and

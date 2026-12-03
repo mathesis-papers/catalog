@@ -24,16 +24,28 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 | produce_video.py | `produce-video` / `serial-content video`; content.rs | missing-film-only source task |
 | promote_content.py | `promote-content`; content.rs | local checked collection/book migration |
 | paper_products.py | `paper-products <repository> <evidence-output>`; products.rs | fixed pinned-container QA |
-| Source-first paper discovery (new) | `paper-pipeline resources --whole-paper`, `plan/run --input`, `resume/status --key`; paper_pipeline/whole.rs + whole_paper.rs | explicit Rust CLI/API callers; existing hourly publisher/material bootstrap do not schedule this entry |
+| Source-first paper discovery | `paper-pipeline resources --whole-paper`, `plan/run --input`, `reconcile --source-first --stage`, `resume/status --key`; paper_pipeline/whole.rs + whole_paper.rs | existing hourly/manual publisher after sealed staging; explicit Rust CLI/API callers |
 
-The source-first entry reuses `paper_pipeline::stage_output`'s local-Codex/CMA
-lifecycle, native registry/source validators, private Ledger, resource admission
-and original operation recovery. It retains full source/plan/raw discovery/audit/
-handoff and serial candidate links; each candidate still needs protected owner
-maintenance, pinned elaboration and existing publication/readback. See
+The ordinary publisher runs `paper-pipeline reconcile --source-first` against its
+sealed stage. Production enables `whole_paper.new_admissions`; actual effects also
+require `MATHESIS_WHOLE_PAPER_AUTOMATION=enabled` and the non-dry-run `--apply`
+gate. Reconciliation recovers original jobs first, retains an existing edition's
+reservation, and selects at most one new source while the source slot is free.
+Every new paid operation still requires the current public edition, archive
+consent and the shared atomic workspace-capacity gate. An unresolved original
+provider intent retains its reservation and can leave a selected source waiting.
+
+This entry reuses the existing local-Codex/CMA lifecycle, native source validators,
+private Ledger and original operation recovery. It retains full source/plan/raw
+discovery/audit/handoff and serial candidate links. Prepared propositions enter
+the ordinary publisher's exact-source feed and public readback; source preparation
+does not establish a verifier-passed proof or earned contribution credit. The
+separate owner-registry path retains protected maintenance, pinned elaboration
+and its existing publication/readback gates. See
 [PAPER_PIPELINE.md](PAPER_PIPELINE.md) for commands, exact wait/repair boundaries
 and caller-owned native/real-provider validation. Material/legacy ownership and
-saved handles remain unchanged. CLI integration is not scheduled production.
+saved handles remain unchanged. Enabled scheduling does not establish that all
+papers have completed preparation or that a fresh provider operation has run.
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
@@ -308,6 +320,59 @@ For catalog#60, host publication reads `checked_run` and source/site hash bindin
 Saved-source template adaptation writes `source-template-adaptation.json` in the run and copies it into the existing job's `source_template_adaptation` and subsequent `build_receipt`. It binds the original key/identity/archive, the actually consumed original or validated archive and prefix, the exact template commit/manifest, and the restored source inventory. It is a migration receipt; it does not replace authoring, verification or publication authority. Existing published jobs retain the SDK's `publication_history` and optimistic publication fence. Jobs for a superseded paper version still require the existing version decision rather than silently switching to a newer manuscript.
 
 ## Caller/gate blast radius
+
+The optional `production.json.saved_host_preflight_recovery` map is keyed by the
+original material job key and is absent by default. An entry is an explicit
+`resume_host_preflight` SDK intent: `id`, `key`, `source_archive_sha256`,
+`toolchain_image`, compact sorted-JSON SHA-256 pins for
+`source_restore_recovery_sha256`, `source_template_adaptation_sha256` and
+`failure_sha256`, the exact `failure_observed_at`, and the last consumed
+`previous_build_recovery_id`. The only supported migration is the saved legacy
+`citation immutable history differs` preflight failure after a consumed source
+restore and later host-build grant. It does not renew either original capability.
+
+The Rust adapter reads the original ledger's `sources/KEY/handoff.json` and
+`sources.tar.gz`, verifies exact bytes/hash/identity and the entire bounded native
+archive inventory, then asks the pure SDK for an authorized candidate. Before any
+ledger change it runs the existing saved-source import, fresh sealed stage,
+consumed-marker native-scope check and complete remote-tree preflight with that
+candidate. A preparation failure drops its disposable attempt and leaves the
+original state, failure and marker untouched. Only then does one ordinary CAS
+save the SDK transition and prepare host QA. A conflict creates no ready marker.
+The SDK appends one `host_preflight_recovery_history` entry and preserves all
+original fields except phase/blocked-stage; any existing new history permanently
+consumes the migration even under a different ID. No provider/model operation,
+source generation, publication or credit is available at this boundary. Existing
+QA, publication and readback remain required. No default control is activated.
+
+For one existing material job, the operator can use the same native recovery
+with a fresh workspace and an exact already checked publisher stage:
+
+```sh
+scripts/catalog-control hosted-materials reconcile --root CONTROLS \
+  --workspace RECOVERY_WORKSPACE --factory-stage SEALED_STAGE \
+  --resume-only --key ORIGINAL_JOB_SHA256
+```
+
+This is a mutating operator command, limited to the existing original job.
+`--key` requires `--resume-only`, a full lowercase SHA-256 key and that exact
+material checkpoint in the private ledger. Unknown, ambiguous or foreign-protocol
+keys fail before observations or writes; a workspace with another job's ready
+marker is refused. Nonselected jobs are read for unchanged global capacity
+accounting but receive no provider calls, checkpoint writes or ready handling.
+The selected job retains its original provider/source/owner permissions and all
+ordinary stage, full-tree, host QA, publication and readback gates. The default
+publisher still reconciles the complete existing queue. No new job or capacity
+waiver is available through this selector.
+
+The existing `Publish Mathesis papers` workflow accepts optional manual
+`material_key`. With that input, ordinary sealed staging, public projection and
+readback still run first; the same native material caller receives the quoted
+key and `--resume-only`. Whole-paper work and its provider credentials are skipped,
+and legacy curation remains disabled. The selected saved source then uses the
+unchanged pinned renderer, QA, publication and receipt collection. Empty input
+retains the normal hourly/manual behavior. A key selects a saved job; its exact
+recovery intent must still be admitted separately in the existing controls.
 
 Changes affect this repository's default-branch hourly/manual publisher and scoped native PR validation, its material rendering invocation, the Mathesis catalog display-monitor repair paths, operator commands/documentation/skill instructions and newly generated collection Pages workflows. Workflow schedules, runner defaults, concurrency, permissions, branch protections, required external checks, upstream workflows, canonical claim/completion, accepted target/proof/environment records and proof/credit authority are unchanged. SDK tests and the native publisher tests run before production staging; all original source/receipt/readback gates remain required. Generated Pages still use the exact artifact/run/source binding and one deployment POST; an uncertain POST is never automatically repeated.
 

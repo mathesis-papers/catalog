@@ -7,6 +7,11 @@ require 'json'
 workflow = YAML.load_file('.github/workflows/publish.yml')
 triggers = workflow['on'] || workflow[true] # YAML 1.1 treats "on" as a boolean.
 raise 'hourly + manual triggers required' unless triggers['schedule'] == [{'cron' => '23 * * * *'}] && triggers.key?('workflow_dispatch')
+raise 'selected material recovery must be an optional manual input' unless
+  triggers.dig('workflow_dispatch', 'inputs', 'material_key') == {
+    'description' => 'Recover only this existing material job after normal publication; skip whole-paper work (empty keeps the ordinary queue)',
+    'type' => 'string', 'default' => ''
+  }
 raise 'excess workflow permissions' unless workflow['permissions'] == {'contents' => 'read'}
 raise 'overlapping runs allowed' unless workflow['concurrency']['cancel-in-progress'] == false
 publisher = workflow.fetch('jobs').fetch('publish')
@@ -151,12 +156,12 @@ whole_index = publisher_steps.index { |step| step['id'] == 'whole_app' }
 whole_mint = publisher_steps.fetch(whole_index)
 whole_core_mint = publisher_steps.fetch(whole_index + 1)
 whole = publisher_steps.fetch(whole_index + 2)
-whole_gate = "${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}"
+whole_gate = "${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.material_key && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}"
 raise 'whole caller must follow ordinary publication and use a fresh scoped token' unless
   whole_index > readback_index && whole['id'] == 'whole_reconcile' &&
   whole_mint['if'] == whole_gate && whole_mint['uses'] == 'actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349' &&
   whole_mint['with'] == token_inputs.merge('permission-contents' => 'write', 'permission-pull-requests' => 'write') &&
-  !whole_mint['continue-on-error'] && whole['if'] == "${{ !cancelled() && steps.stage.outcome == 'success' }}" &&
+  !whole_mint['continue-on-error'] && whole['if'] == "${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.material_key }}" &&
   whole_core_mint['id'] == 'whole_core_app' && whole_core_mint['if'] == whole_gate &&
   whole_core_mint['uses'] == source_mint['uses'] && !whole_core_mint['continue-on-error'] &&
   whole_core_mint['with'] == core_state_mint
@@ -224,6 +229,27 @@ raise 'material reconciliation must freshly mint independent paper and state-onl
   } && reconcile_mint['with'] == token_inputs.merge('permission-contents' => 'write') &&
   reconcile_core_mint['with'] == core_state_mint &&
   materials.dig('env', 'PUBLISHER_TOKEN') == '${{ steps.reconcile_app.outputs.token }}'
+raise 'manual selection must reach only the existing saved material recovery through quoted argv' unless
+  materials.dig('env', 'MATERIAL_RECOVERY_KEY') == "${{ inputs.material_key || '' }}" &&
+  materials['run'].include?('if [ "$PROJECTION_OUTCOME" != success ] || [ -n "$MATERIAL_RECOVERY_KEY" ]; then') &&
+  materials['run'].include?('mode+=(--resume-only)') &&
+  materials['run'].include?('mode+=(--key "$MATERIAL_RECOVERY_KEY")') &&
+  materials['run'].include?('scripts/catalog-control hosted-materials reconcile') &&
+  materials['run'].include?('"${mode[@]}"') &&
+  !materials['run'].include?('${{')
+# Execute the real argument preamble: normal schedule/manual behavior is
+# unchanged, and even hostile input remains one literal argument for Rust.
+material_preamble = materials['run'].split('scripts/catalog-control hosted-materials reconcile', 2).first
+key = 'a' * 64
+[['success', '', []], ['failure', '', ['--resume-only']],
+ ['success', key, ['--resume-only', '--key', key]],
+ ['failure', key, ['--resume-only', '--key', key]],
+ ['success', '$(exit 7) with spaces', ['--resume-only', '--key', '$(exit 7) with spaces']]].each do |outcome, selected, expected|
+  script = material_preamble + "\nfor argument in \"${mode[@]}\"; do printf '%s\\0' \"$argument\"; done\n"
+  output, status = Open3.capture2e({'PROJECTION_OUTCOME' => outcome, 'MATERIAL_RECOVERY_KEY' => selected}, 'bash', '-c', script)
+  raise 'selected material recovery changed default arguments or evaluated input' unless
+    status.success? && output.split("\0") == expected
+end
 material_app_index = publisher_steps.index { |step| step['id'] == 'material_app' }
 material_mint = publisher_steps.fetch(material_app_index)
 material_core_mint = publisher_steps.fetch(material_app_index + 1)

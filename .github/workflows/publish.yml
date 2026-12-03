@@ -13,6 +13,10 @@ on:
         description: Check configured CMA lanes and sandbox isolation without starting an agent or publishing
         type: boolean
         default: false
+      material_key:
+        description: Recover only this existing material job after normal publication; skip whole-paper work (empty keeps the ordinary queue)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -286,9 +290,9 @@ jobs:
       # Source-bound request preparation advances before unrelated media work.
       # It shares the existing durable ledger and author-process capacity.
       # Whole-paper consumer only: no shared checks, runner or upstream change.
-      # Both repository controls and this opt-in remain off until acceptance.
+      # A selected material recovery leaves all whole-paper jobs untouched.
       - name: Mint a fresh App token for whole-paper reconciliation
-        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.material_key && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
         id: whole_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
@@ -298,7 +302,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
       - name: Mint a state-only Core App token for whole-paper reconciliation
-        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.material_key && !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
         id: whole_core_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
         with:
@@ -308,7 +312,7 @@ jobs:
           repositories: mathesis-production-state
           permission-contents: write
       - name: Resume original whole-paper jobs and reconcile eligible source
-        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.material_key }}
         id: whole_reconcile
         env:
           WHOLE_EFFECTS: ${{ !inputs.dry_run && vars.MATHESIS_WHOLE_PAPER_AUTOMATION == 'enabled' }}
@@ -416,6 +420,7 @@ jobs:
         id: materials
         env:
           PROJECTION_OUTCOME: ${{ steps.projection.outcome }}
+          MATERIAL_RECOVERY_KEY: ${{ inputs.material_key || '' }}
           PUBLISHER_TOKEN: ${{ steps.reconcile_app.outputs.token }}
           PUBLISHER_CORE_TOKEN: ${{ steps.reconcile_core_app.outputs.token }}
           PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
@@ -432,8 +437,11 @@ jobs:
           CMA_EXTERNAL_WORKSPACE: ${{ vars.CMA_EXTERNAL_WORKSPACE }}
         run: |
           mode=()
-          if [ "$PROJECTION_OUTCOME" != success ]; then
+          if [ "$PROJECTION_OUTCOME" != success ] || [ -n "$MATERIAL_RECOVERY_KEY" ]; then
             mode+=(--resume-only)
+          fi
+          if [ -n "$MATERIAL_RECOVERY_KEY" ]; then
+            mode+=(--key "$MATERIAL_RECOVERY_KEY")
           fi
           scripts/catalog-control hosted-materials reconcile \
             --workspace "$RUNNER_TEMP/mathesis-materials" \

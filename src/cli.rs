@@ -112,7 +112,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage (disabled by default); resume/status use original saved keys; publish uses per-target keys and existing admission/publication. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
+        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -1260,10 +1260,24 @@ fn curate_cli(a: &Args) -> Result<()> {
     print(&result)
 }
 fn hosted_cli(a: &Args) -> Result<()> {
+    let action = a.action()?;
+    if action == "reconcile" {
+        if let Some(key) = a.optional("key") {
+            hosted::validate_material_key(key)?;
+            ensure(
+                a.optional("resume-only") == Some("true"),
+                "hosted-materials reconcile --key requires --resume-only",
+            )?;
+        }
+    }
     let root = a.root()?;
     let workspace = a.path("workspace")?;
+    if action == "reconcile" {
+        if let Some(key) = a.optional("key") {
+            hosted::validate_material_workspace(&workspace, key)?;
+        }
+    }
     fs::create_dir_all(&workspace)?;
-    let action = a.action()?;
     if action == "prepare-runtime" {
         let run = a.path("run")?;
         let runtime = material_runtime::prepare(&root, &run).inspect_err(|e| {
@@ -1406,20 +1420,33 @@ fn hosted_cli(a: &Args) -> Result<()> {
             "reconcile" => {
                 let mut cma = Cma::environment()?;
                 let stage = a.optional("factory-stage").map(PathBuf::from);
-                let reconcile = if a.optional("resume-only") == Some("true") {
-                    hosted::reconcile_saved
+                let r = if let Some(key) = a.optional("key") {
+                    hosted::reconcile_saved_key(
+                        &root,
+                        &workspace,
+                        &config,
+                        &mut ledger,
+                        &mut cma,
+                        &hosted::workspaces()?,
+                        stage.as_deref(),
+                        key,
+                    )?
                 } else {
-                    hosted::reconcile
+                    let reconcile = if a.optional("resume-only") == Some("true") {
+                        hosted::reconcile_saved
+                    } else {
+                        hosted::reconcile
+                    };
+                    reconcile(
+                        &root,
+                        &workspace,
+                        &config,
+                        &mut ledger,
+                        &mut cma,
+                        &hosted::workspaces()?,
+                        stage.as_deref(),
+                    )?
                 };
-                let r = reconcile(
-                    &root,
-                    &workspace,
-                    &config,
-                    &mut ledger,
-                    &mut cma,
-                    &hosted::workspaces()?,
-                    stage.as_deref(),
-                )?;
                 if r["state"] == "ready_for_host_qa" {
                     append_env(
                         "GITHUB_OUTPUT",
@@ -1444,6 +1471,7 @@ fn hosted_cli(a: &Args) -> Result<()> {
         "admission_mode",
         "lane_capacity",
         "source_restores",
+        "selected_key",
     ]
     .iter()
     .filter_map(|k| result.get(*k).map(|v| ((*k).to_owned(), v.clone())))
@@ -1463,6 +1491,10 @@ fn hosted_cli(a: &Args) -> Result<()> {
     }
     print(&status)
 }
+#[cfg(test)]
+#[path = "cli/hosted_selection_tests.rs"]
+mod hosted_selection_tests;
+
 fn serial_cli(a: &Args) -> Result<()> {
     use fs2::FileExt;
     let workspace = a.path("workspace")?;
