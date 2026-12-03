@@ -114,9 +114,9 @@ stage_source_env = source_env.merge(
   'MATHESIS_PAPER_SOURCE_APP_ID' => "${{ !inputs.dry_run && vars.MATHESIS_APP_ID || '' }}",
   'MATHESIS_PAPER_SOURCE_APP_PRIVATE_KEY' => "${{ !inputs.dry_run && secrets.MATHESIS_APP_PRIVATE_KEY || '' }}"
 )
-raise 'source credentials must be scoped to staging/apply and absent in dry-run' unless
+raise 'source credentials must stay in native source-reading callers and be absent in dry-run' unless
   publisher_steps.fetch(stage_index).fetch('env') == stage_source_env.merge(stage_core_source_env) &&
-  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection lean4human_delivery whole_reconcile]
+  publisher_steps.select { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('MATHESIS_PAPER_SOURCE_') } }.map { |step| step['id'] } == %w[stage projection lean4human_delivery whole_reconcile materials material_publish]
 %w[app app_no_issues].each do |id|
   index = publisher_steps.index { |step| step['id'] == id }
   raise 'write token must remain after successful stage and absent in dry-run' unless index && index > stage_index &&
@@ -255,6 +255,10 @@ material_mint = publisher_steps.fetch(material_app_index)
 material_core_mint = publisher_steps.fetch(material_app_index + 1)
 material_publish = publisher_steps.fetch(material_app_index + 2)
 material_attention = publisher_steps.fetch(material_app_index + 3)
+[materials, material_publish].each do |caller|
+  actual = caller.fetch('env').select { |key, _| key.start_with?('MATHESIS_PAPER_SOURCE_') }
+  raise 'material source reads require the original read-only token and complete renewable identity' unless actual == source_env
+end
 raise 'post-render publication and failure checkpointing require fresh separate paper and state-only Core capabilities' unless
   material_core_mint['id'] == 'material_core_app' && material_publish['id'] == 'material_publish' &&
   material_mint['if'] == "${{ !cancelled() && steps.materials.outputs.ready == 'true' }}" &&
