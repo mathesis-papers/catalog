@@ -386,10 +386,13 @@ fn publish_directory(from: &Path, to: &Path) -> Result<()> {
     return Err(Error::Invalid(
         "transactional owner staging requires the supported Linux or macOS publisher".into(),
     ));
-    if result == -1 {
-        return Err(std::io::Error::last_os_error().into());
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        if result == -1 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 #[cfg(test)]
