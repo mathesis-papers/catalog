@@ -748,9 +748,33 @@ fn create_tree<A: Api + ?Sized>(
     wait: impl Fn(Duration),
 ) -> Result<Value> {
     let path = format!("/repos/{ORG}/{repo}/git/trees");
-    let post_tree = |api: &mut A| -> Result<Value> {
-        api.call("POST", &path, Some(request), false)?
-            .ok_or_else(|| Error::Invalid("GitHub tree receipt missing".into()))
+    let mut gateway_retries = [1, 2, 4].into_iter().enumerate();
+    let mut post_tree = |api: &mut A| -> Result<Value> {
+        loop {
+            let error = match api.call("POST", &path, Some(request), false) {
+                Ok(tree) => {
+                    return tree
+                        .ok_or_else(|| Error::Invalid("GitHub tree receipt missing".into()));
+                }
+                Err(error) => error,
+            };
+            if !matches!(&error, Error::Http { service, method, path, status: 502, .. }
+                if service == "GitHub" && method == "POST" && path.ends_with("/git/trees"))
+            {
+                return Err(error);
+            }
+            // The immutable tree can be recreated from the same body.
+            // Keep the provider's diagnostics for each failed attempt.
+            eprintln!("Git tree creation for {repo}: {error}");
+            let Some((attempt, delay)) = gateway_retries.next() else {
+                return Err(error);
+            };
+            eprintln!(
+                "Git tree gateway retry {} for {repo} in {delay}s",
+                attempt + 1
+            );
+            wait(Duration::from_secs(delay));
+        }
     };
     let mut refusal = match post_tree(api) {
         Ok(tree) => return Ok(tree),

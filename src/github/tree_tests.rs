@@ -1,5 +1,5 @@
 use super::*;
-use std::collections::VecDeque;
+use std::{cell::RefCell, collections::VecDeque};
 
 const REPO: &str = "fixture";
 const PATH: &str = "/repos/mathesis-papers/fixture/git/trees";
@@ -31,6 +31,7 @@ struct Git {
     blobs: VecDeque<Result<Vec<u8>>>,
     reads: usize,
     posts: usize,
+    waits: Vec<Duration>,
 }
 
 impl Git {
@@ -41,18 +42,22 @@ impl Git {
             blobs: blobs.into(),
             reads: 0,
             posts: 0,
+            waits: vec![],
         }
     }
 
     fn create(&mut self) -> Result<Value> {
         let request = self.request.clone();
-        create_tree(
+        let waits = RefCell::new(vec![]);
+        let result = create_tree(
             self,
             REPO,
             &request,
             &BTreeMap::from([(blob_sha(CONTENT), (CONTENT.len(), sha(CONTENT)))]),
-            |_| {},
-        )
+            |delay| waits.borrow_mut().push(delay),
+        );
+        self.waits = waits.into_inner();
+        result
     }
 }
 
@@ -65,7 +70,10 @@ impl Api for Git {
         _: bool,
     ) -> Result<Option<Value>> {
         assert_eq!((method, path), ("POST", PATH));
-        assert_eq!(body, Some(&self.request));
+        assert_eq!(
+            legacy_json(body.unwrap(), false, true),
+            legacy_json(&self.request, false, true)
+        );
         self.posts += 1;
         self.trees.pop_front().unwrap().map(Some)
     }
@@ -109,6 +117,120 @@ fn unavailable_unrelated_or_corrupt_object_cannot_advance_the_tree() {
         assert!(git.create().is_err());
         assert_eq!((git.posts, git.reads), (1, expected_reads));
     }
+}
+
+#[test]
+fn retries_the_exact_tree_body_after_a_github_502_without_reading_blobs() {
+    let tree = json!({"sha":"b".repeat(40)});
+    let mut git = Git::new(vec![Err(http(502, "POST")), Ok(tree.clone())], vec![]);
+    assert_eq!(git.create().unwrap(), tree);
+    assert_eq!((git.posts, git.reads), (2, 0));
+    assert_eq!(git.waits, [Duration::from_secs(1)]);
+}
+
+#[test]
+fn tree_gateway_retries_have_one_budget_across_blob_visibility_recovery() {
+    let mut git = Git::new(
+        vec![
+            Err(http(502, "POST")),
+            Err(unavailable(blob_sha(CONTENT))),
+            Err(http(502, "POST")),
+            Err(http(502, "POST")),
+            Err(http(502, "POST")),
+        ],
+        vec![Ok(CONTENT.to_vec())],
+    );
+    assert!(matches!(git.create(), Err(Error::Http { status: 502, .. })));
+    assert_eq!((git.posts, git.reads), (5, 1));
+    assert_eq!(git.waits, [1, 1, 2, 4].map(Duration::from_secs));
+}
+
+#[test]
+fn tree_gateway_retry_excludes_other_statuses_and_transport_errors() {
+    let errors = [401, 403, 422, 500, 503, 504]
+        .map(|status| http(status, "POST"))
+        .into_iter()
+        .chain([
+            http(502, "GET"),
+            Error::Http {
+                service: "GitHub".into(),
+                method: "POST".into(),
+                path: "/app/installations/1/access_tokens".into(),
+                status: 502,
+                code: None,
+                field: None,
+                diagnostic: String::new(),
+            },
+            Error::Uncertain("GitHub POST transport failed".into()),
+        ]);
+    for error in errors {
+        let expected = error.to_string();
+        let mut git = Git::new(vec![Err(error)], vec![]);
+        assert_eq!(git.create().unwrap_err().to_string(), expected);
+        assert_eq!((git.posts, git.reads), (1, 0));
+        assert!(git.waits.is_empty());
+    }
+}
+
+#[test]
+fn sync_writes_no_commit_or_ref_when_a_tree_retry_is_refused() {
+    struct TreeRefused {
+        calls: usize,
+        tree_body: Option<Value>,
+    }
+    impl Api for TreeRefused {
+        fn call(
+            &mut self,
+            method: &str,
+            path: &str,
+            body: Option<&Value>,
+            _: bool,
+        ) -> Result<Option<Value>> {
+            self.calls += 1;
+            match self.calls {
+                1 => {
+                    assert_eq!(
+                        (method, path),
+                        ("POST", "/repos/mathesis-papers/fixture/git/blobs")
+                    );
+                    Ok(Some(json!({"sha":blob_sha(CONTENT)})))
+                }
+                2 => {
+                    assert_eq!((method, path), ("POST", PATH));
+                    self.tree_body = body.cloned();
+                    Err(http(502, "POST"))
+                }
+                3 => {
+                    assert_eq!((method, path), ("POST", PATH));
+                    assert_eq!(body, self.tree_body.as_ref());
+                    Err(http(403, "POST"))
+                }
+                _ => panic!("unexpected write {method} {path}"),
+            }
+        }
+    }
+    let mut git = TreeRefused {
+        calls: 0,
+        tree_body: None,
+    };
+    let state = State {
+        branch: "main".into(),
+        parent: "a".repeat(40),
+        tree: "b".repeat(40),
+        entries: BTreeMap::new(),
+    };
+    let error = git
+        .sync(
+            REPO,
+            &BTreeMap::from([("paper.json".into(), CONTENT.to_vec())]),
+            &|_| true,
+            "fixture",
+            Some(state),
+            &BTreeMap::new(),
+        )
+        .unwrap_err();
+    assert!(matches!(error, Error::Http { status: 403, .. }));
+    assert_eq!(git.calls, 3);
 }
 
 #[test]
