@@ -90,9 +90,30 @@ pub fn export(
                 .contains_key(crate::source_members::LEGACY_TEX_MEMBER)
         },
     );
-    let package = crate::source_members::parse_saved(&archive, legacy_tex_name)?;
+    let derivative = plan
+        .source_preparation
+        .as_ref()
+        .and_then(|context| context.pdf_reading.as_ref());
+    let package = if let Some(reading) = derivative {
+        let context = plan.source_preparation.as_ref().unwrap();
+        crate::source_reading::validate(context, &plan.sources, &plan.input.base_revision)?;
+        crate::source_reading::verify_git(repo, reading, &plan.sources[0].text)?;
+        crate::source_members::Package {
+            format: if archive.starts_with(b"%PDF-") {
+                "pdf"
+            } else {
+                "opaque"
+            },
+            members: BTreeMap::new(),
+        }
+    } else {
+        crate::source_members::parse_saved(&archive, legacy_tex_name)?
+    };
     let mut members = BTreeMap::new();
     let mut audited = BTreeSet::new();
+    if let Some(reading) = derivative {
+        audited.insert(reading.text_member.path.clone());
+    }
     for (name, bytes) in package.members {
         let relative = crate::source_members::relative(&name, version)?;
         let source = plan.sources.iter().find(|source| {
@@ -196,7 +217,9 @@ pub fn export(
         }
         children.push(json!({"entry_id":link["entry_id"],"original_key":link["key"],"effective_key":link["effective_key"],"history":history}));
     }
-    Ok(
-        json!({"schema":"mathesis.prepared-source-export.v1","state":if run["phase"] == "prepared" || run["phase"] == "candidate_intake_complete" { "prepared" } else { "incomplete" },"package_audit_coverage":if complete {"complete"}else{"partial"},"audited_members":audited.len(),"archive_members":members.len(),"publication_identity_binding":binding,"original_phase":run["phase"],"plan":plan,"published_record_utf8":String::from_utf8(paper).map_err(|_|Error::Invalid("published record not UTF-8".into()))?,"archive":{"sha256":sha(&archive),"bytes":archive.len(),"base64":b64(&archive),"format":package.format,"members":members},"producer":producer,"audit":audit,"handoff":handoff,"children":children,"new_admission":false,"new_proof_credit":false,"provider_calls":0}),
-    )
+    let mut output = json!({"schema":"mathesis.prepared-source-export.v1","state":if run["phase"] == "prepared" || run["phase"] == "candidate_intake_complete" { "prepared" } else { "incomplete" },"package_audit_coverage":if derivative.is_some() {"pdf_text_layer"}else if complete {"complete"}else{"partial"},"audited_members":audited.len(),"archive_members":members.len(),"publication_identity_binding":binding,"original_phase":run["phase"],"plan":plan,"published_record_utf8":String::from_utf8(paper).map_err(|_|Error::Invalid("published record not UTF-8".into()))?,"archive":{"sha256":sha(&archive),"bytes":archive.len(),"base64":b64(&archive),"format":package.format,"members":members},"producer":producer,"audit":audit,"handoff":handoff,"children":children,"new_admission":false,"new_proof_credit":false,"provider_calls":0});
+    if let Some(reading) = derivative {
+        output["derived_reading"] = json!({"binding":reading,"text_utf8":plan.sources[0].text,"basis":"published_pdf_text"});
+    }
+    Ok(output)
 }

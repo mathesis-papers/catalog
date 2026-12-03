@@ -91,6 +91,12 @@ fn register(registry: &[u8], snapshot: &BTreeMap<String, Vec<u8>>) -> Result<Opt
     paths.extend(
         snapshot
             .keys()
+            .filter(|path| crate::source_reading::managed_path(path))
+            .cloned(),
+    );
+    paths.extend(
+        snapshot
+            .keys()
             .filter(|p| p.strip_prefix("site/").is_some_and(publication_path))
             .cloned(),
     );

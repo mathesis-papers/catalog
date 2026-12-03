@@ -292,34 +292,46 @@ fn project_run(
                 == format!("https://github.com/{}", context.current_repository),
         "prepared repository is outside current publication mapping",
     )?;
-    let package = crate::source_members::parse_saved(
-        archive,
-        context
-            .archive_members
-            .contains_key(crate::source_members::LEGACY_TEX_MEMBER),
-    )?;
-    ensure(
-        package.format == context.archive_format
-            && package.members.len() == context.archive_members.len()
-            && plan.sources.len() == package.members.len(),
-        "prepared plan does not cover the complete source archive",
-    )?;
+    let package = if context.pdf_reading.is_some() {
+        None
+    } else {
+        Some(crate::source_members::parse_saved(
+            archive,
+            context
+                .archive_members
+                .contains_key(crate::source_members::LEGACY_TEX_MEMBER),
+        )?)
+    };
     let mut source_members = BTreeMap::new();
-    for (name, bytes) in &package.members {
-        let member = context
-            .archive_members
-            .get(name)
-            .ok_or_else(|| Error::Invalid("archive member absent from prepared plan".into()))?;
-        let pinned = plan
-            .sources
-            .iter()
-            .find(|source| source.member == *member)
-            .ok_or_else(|| Error::Invalid("prepared manuscript member missing".into()))?;
+    if let Some(reading) = &context.pdf_reading {
+        crate::source_reading::validate(context, &plan.sources, &plan.input.base_revision)?;
+        source_members.insert(
+            reading.text_member.path.as_str(),
+            ("published_pdf_text", plan.sources[0].text.as_str()),
+        );
+    } else if let Some(package) = &package {
         ensure(
-            pinned.text.as_bytes() == bytes && member.sha256 == sha(bytes),
-            "prepared manuscript differs from exact current archive bytes",
+            package.format == context.archive_format
+                && package.members.len() == context.archive_members.len()
+                && plan.sources.len() == package.members.len(),
+            "prepared plan does not cover the complete source archive",
         )?;
-        source_members.insert(member.path.as_str(), (name.as_str(), pinned.text.as_str()));
+        for (name, bytes) in &package.members {
+            let member = context
+                .archive_members
+                .get(name)
+                .ok_or_else(|| Error::Invalid("archive member absent from prepared plan".into()))?;
+            let pinned = plan
+                .sources
+                .iter()
+                .find(|source| source.member == *member)
+                .ok_or_else(|| Error::Invalid("prepared manuscript member missing".into()))?;
+            ensure(
+                pinned.text.as_bytes() == bytes && member.sha256 == sha(bytes),
+                "prepared manuscript differs from exact current archive bytes",
+            )?;
+            source_members.insert(member.path.as_str(), (name.as_str(), pinned.text.as_str()));
+        }
     }
     let (handoff, whole_provenance) = whole_outputs(run, &plan, store)?;
     ensure(
@@ -435,6 +447,9 @@ fn project_run(
             context.current_repository, plan.input.base_revision
         ));
         source["bytes"] = json!(source_utf8.len());
+        if let Some(reading) = &context.pdf_reading {
+            source["reading"] = json!({"protocol":crate::source_reading::PROTOCOL,"receipt_sha256":reading.receipt_sha256,"pdf_sha256":reading.receipt["pdf"]["sha256"],"pdf_url":reading.receipt["pdf_url"]});
+        }
         let identity = &ids[entry];
         let mut row = json!({"identity":identity,"status":"prepared","work":work["work"],"version":work["current_version"],"archive_sha256":work["source"]["sha256"],
             "repository":{"id":context.repository_id,"origin":plan.input.repository,"current":context.current_repository,"revision":plan.input.base_revision,"tree":context.tree},
@@ -480,6 +495,16 @@ pub fn project(
         let Some((kind, archive)) = current_archive(work, http)? else {
             continue;
         };
+        let plan = saved_plan(&run)?;
+        if let Some(reading) = plan
+            .source_preparation
+            .as_ref()
+            .and_then(|context| context.pdf_reading.as_ref())
+        {
+            if !crate::source_reading::live_matches(http, work, reading)? {
+                continue;
+            }
+        }
         for (row, path, bytes) in project_run(
             &run,
             work,
