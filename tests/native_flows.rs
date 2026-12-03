@@ -46,6 +46,10 @@ impl Api for Git {
                 Error::Invalid(format!("uncaptured canonical registration page: {p}"))
             });
         }
+        if m == "POST" && p.ends_with("/blobs") {
+            let content = unb64(s(&b.unwrap()["content"]))?;
+            return Ok(Some(json!({"sha":blob_sha(&content)})));
+        }
 
         Ok(Some(json!({"sha":"b".repeat(40)})))
     }
