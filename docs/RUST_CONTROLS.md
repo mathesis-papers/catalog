@@ -24,16 +24,28 @@ Use Rust 1.91 or newer to build the locked crate from the admitted catalog revis
 | produce_video.py | `produce-video` / `serial-content video`; content.rs | missing-film-only source task |
 | promote_content.py | `promote-content`; content.rs | local checked collection/book migration |
 | paper_products.py | `paper-products <repository> <evidence-output>`; products.rs | fixed pinned-container QA |
-| Source-first paper discovery (new) | `paper-pipeline resources --whole-paper`, `plan/run --input`, `resume/status --key`; paper_pipeline/whole.rs + whole_paper.rs | explicit Rust CLI/API callers; existing hourly publisher/material bootstrap do not schedule this entry |
+| Source-first paper discovery | `paper-pipeline resources --whole-paper`, `plan/run --input`, `reconcile --source-first --stage`, `resume/status --key`; paper_pipeline/whole.rs + whole_paper.rs | existing hourly/manual publisher after sealed staging; explicit Rust CLI/API callers |
 
-The source-first entry reuses `paper_pipeline::stage_output`'s local-Codex/CMA
-lifecycle, native registry/source validators, private Ledger, resource admission
-and original operation recovery. It retains full source/plan/raw discovery/audit/
-handoff and serial candidate links; each candidate still needs protected owner
-maintenance, pinned elaboration and existing publication/readback. See
+The ordinary publisher runs `paper-pipeline reconcile --source-first` against its
+sealed stage. Production enables `whole_paper.new_admissions`; actual effects also
+require `MATHESIS_WHOLE_PAPER_AUTOMATION=enabled` and the non-dry-run `--apply`
+gate. Reconciliation recovers original jobs first, retains an existing edition's
+reservation, and selects at most one new source while the source slot is free.
+Every new paid operation still requires the current public edition, archive
+consent and the shared atomic workspace-capacity gate. An unresolved original
+provider intent retains its reservation and can leave a selected source waiting.
+
+This entry reuses the existing local-Codex/CMA lifecycle, native source validators,
+private Ledger and original operation recovery. It retains full source/plan/raw
+discovery/audit/handoff and serial candidate links. Prepared propositions enter
+the ordinary publisher's exact-source feed and public readback; source preparation
+does not establish a verifier-passed proof or earned contribution credit. The
+separate owner-registry path retains protected maintenance, pinned elaboration
+and its existing publication/readback gates. See
 [PAPER_PIPELINE.md](PAPER_PIPELINE.md) for commands, exact wait/repair boundaries
 and caller-owned native/real-provider validation. Material/legacy ownership and
-saved handles remain unchanged. CLI integration is not scheduled production.
+saved handles remain unchanged. Enabled scheduling does not establish that all
+papers have completed preparation or that a fresh provider operation has run.
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
