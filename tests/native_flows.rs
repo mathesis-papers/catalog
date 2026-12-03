@@ -2069,7 +2069,7 @@ fn ordinary_book_alias_adaptation_preserves_registration_and_frozen_credit() {
         for configured_repo in [recorded_repo, "canonical"] {
             for base in ["original", "canonical"] {
                 let paper = packed(
-                    &json!({"work":{"work":"example","repository_name":recorded_repo,"doi":"10.1234/original"}}),
+                    &json!({"work":{"work":"example","repository_name":recorded_repo,"current_version":2,"doi":"10.1234/original","authors":[{"name":"Original author"}]}}),
                 );
                 let prefix = b"Original source, authors, DOI and credit\n";
                 let original = BTreeMap::from([
@@ -2077,6 +2077,8 @@ fn ordinary_book_alias_adaptation_preserves_registration_and_frozen_credit() {
                     (".mathesis/generated.json".into(), packed(&json!({"sha256":{"paper.json":sha(&paper),"README.md":sha(prefix)}}))),
                     ("README.md".into(), [prefix.as_slice(), collection::FRONT.as_bytes(), b"Read https://papers.trureturing.org/original/\n"].concat()),
                     ("site.toml".into(), format!("[site]\nrepo = \"mathesis-papers/{configured_repo}\"\nbase_url = \"https://papers.trureturing.org/{base}/\"\n[books]\norder = [\"original-book\"]\n").into_bytes()),
+                    ("versions/v2/publication/paper.json".into(),paper.clone()),
+                    (".mathesis/collection-history.json".into(),packed(&json!({"source_commit":"a".repeat(40),"sha256":{"versions/v2/publication/paper.json":sha(&paper)}}))),
                 ]);
                 let adapted = collection::relocate_book(
                     &original,
@@ -2085,9 +2087,24 @@ fn ordinary_book_alias_adaptation_preserves_registration_and_frozen_credit() {
                     &format!("mathesis-papers/{configured_repo}"),
                 )
                 .unwrap();
-                for name in ["paper.json", ".mathesis/generated.json"] {
+                for name in [
+                    "versions/v2/publication/paper.json",
+                    ".mathesis/collection-history.json",
+                ] {
                     assert_eq!(adapted[name], original[name]);
                 }
+                let mut current: Value = serde_json::from_slice(&adapted["paper.json"]).unwrap();
+                assert_eq!(current["work"]["repository_name"], "canonical");
+                current["work"]["repository_name"] = json!(recorded_repo);
+                assert_eq!(current, serde_json::from_slice::<Value>(&paper).unwrap());
+                let mut marker: Value =
+                    serde_json::from_slice(&adapted[".mathesis/generated.json"]).unwrap();
+                assert_eq!(marker["sha256"]["paper.json"], sha(&adapted["paper.json"]));
+                marker["sha256"]["paper.json"] = json!(sha(&paper));
+                assert_eq!(
+                    marker,
+                    serde_json::from_slice::<Value>(&original[".mathesis/generated.json"]).unwrap()
+                );
                 assert_eq!(
                     collection::front_prefix(&adapted["README.md"]).unwrap(),
                     prefix

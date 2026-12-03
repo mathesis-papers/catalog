@@ -267,7 +267,14 @@ fn doi_title_aliases_relocate_navigation_and_preserve_scientific_and_proof_bytes
     )
     .unwrap();
     for (path, bytes) in &original {
-        if !["README.md", "site.toml"].contains(&path.as_str()) {
+        if ![
+            "README.md",
+            "site.toml",
+            "paper.json",
+            ".mathesis/generated.json",
+        ]
+        .contains(&path.as_str())
+        {
             assert_eq!(&moved[path], bytes, "{path}");
         }
     }

@@ -98,8 +98,8 @@ pub(crate) fn relocate_book_with_aliases(
     registration_repo: &str,
     verified_aliases: &BTreeSet<&str>,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
-    let paper: Value = serde_json::from_slice(&files["paper.json"])?;
-    let marker: Value = serde_json::from_slice(&files[".mathesis/generated.json"])?;
+    let mut paper: Value = serde_json::from_slice(&files["paper.json"])?;
+    let mut marker: Value = serde_json::from_slice(&files[".mathesis/generated.json"])?;
     ensure(
         marker["sha256"]["paper.json"] == sha(&files["paper.json"]),
         "book metadata edited outside publisher",
@@ -113,6 +113,7 @@ pub(crate) fn relocate_book_with_aliases(
         .map_err(|_| Error::Invalid("invalid site config".into()))?;
     let parsed: toml::Value = toml::from_str(&config).map_err(|e| Error::Invalid(e.to_string()))?;
     let source_repo = format!("{ORG}/{current}");
+    let original_repo = format!("{ORG}/{old}");
     let consumer_repo = format!("{ORG}/{new}");
     let configured_repo = parsed
         .get("site")
@@ -122,6 +123,7 @@ pub(crate) fn relocate_book_with_aliases(
     let local_repo = |name: &str| {
         name == source_repo
             || name == consumer_repo
+            || name == original_repo
             || name
                 .strip_prefix(&format!("{ORG}/"))
                 .is_some_and(|alias| verified_aliases.contains(alias))
@@ -175,6 +177,17 @@ pub(crate) fn relocate_book_with_aliases(
             .into_bytes(),
     );
     out.insert("README.md".into(), [prefix, guide.as_bytes()].concat());
+    if current != new {
+        // Only the mutable root descriptor follows authenticated navigation.
+        // The source registration and every frozen version retain their bytes;
+        // the strict native checker can then bind either historical registration
+        // or the current public route without inventing a publication alias.
+        paper["work"]["repository_name"] = json!(new);
+        let bytes = packed(&paper);
+        marker["sha256"]["paper.json"] = json!(sha(&bytes));
+        out.insert("paper.json".into(), bytes);
+        out.insert(".mathesis/generated.json".into(), packed(&marker));
+    }
     Ok(out)
 }
 pub fn ownership(files: &BTreeMap<String, Vec<u8>>, work: &str, version: &Value) -> Vec<u8> {
