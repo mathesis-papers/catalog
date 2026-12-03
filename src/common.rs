@@ -34,6 +34,12 @@ pub enum Error {
         field: Option<String>,
         diagnostic: String,
     },
+    #[error("GitHub POST {path}: HTTP 422, Git tree blob {sha} is unavailable{diagnostic}")]
+    GitTreeBlobUnavailable {
+        path: String,
+        sha: String,
+        diagnostic: String,
+    },
     #[error("external command failed: {0}")]
     Command(String),
     #[error(transparent)]

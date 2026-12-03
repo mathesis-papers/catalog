@@ -428,6 +428,10 @@ pub fn prepare_with_archives(
             "invalid accepted archive report schema",
         )?;
         write(&stage.join("archive-publications-original.json"), report)?;
+        write(
+            &stage.join("archive-publications-original-summary.json"),
+            &crate::archive::summary(report)?,
+        )?;
     }
     let mut deferred = Vec::new();
     if config["repository_naming"] == "doi-title-v1" {
@@ -613,6 +617,10 @@ pub fn prepare_with_archives(
             }
         }
         write(&stage.join("archive-publications.json"), &current)?;
+        write(
+            &stage.join("archive-publications-summary.json"),
+            &crate::archive::summary(&current)?,
+        )?;
         let path = output.join("catalog/archive-discovery-index.json");
         let current_index = read(&path)?;
         let previous = match http.json(

@@ -203,7 +203,7 @@ pub fn adoption_files(
     let (kind, archive) = current_archive(work, http)?
         .ok_or_else(|| Error::Invalid("prepared edition no longer public and eligible".into()))?;
     ensure(
-        !project_run(&run, work, mapping, kind, &archive, store)?.is_empty(),
+        !project_run(&run, work, mapping, kind, &archive, store, &BTreeMap::new())?.is_empty(),
         "adoption requires an audited prepared target",
     )?;
     repository_source(&plan, http)?;
