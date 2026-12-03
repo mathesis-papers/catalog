@@ -35,8 +35,11 @@ impl Runtime {
     pub(crate) fn binary(&mut self, template: &Path, revision: &str, repo: &str) -> Result<&Path> {
         if self.resolved.is_none() {
             let launcher = template.join("docs/layer-mathesis/mathesis");
-            let identity = execute(
-                Command::new("bash").arg(&launcher).arg("runtime-identity"),
+            let identity = checked_output(
+                Command::new("bash")
+                    .arg(&launcher)
+                    .arg("runtime-identity")
+                    .output()?,
                 repo,
                 "runtime resolution",
             )?;
@@ -59,12 +62,13 @@ impl Runtime {
                     ))
                 })
                 .canonicalize()?;
-            let verified = execute(
+            let verified = checked_output(
                 Command::new("bash")
                     .arg(&launcher)
                     .arg("runtime-identity")
                     .env("MATHESIS_LAYER_BIN", &binary)
-                    .env("MATHESIS_LAYER_NO_BUILD", "1"),
+                    .env("MATHESIS_LAYER_NO_BUILD", "1")
+                    .output()?,
                 repo,
                 "resolved runtime validation",
             )?;
@@ -100,7 +104,15 @@ fn owned(name: &str, cfg: &Value) -> bool {
     })
 }
 fn execute(command: &mut Command, repo: &str, phase: &str) -> Result<Vec<u8>> {
-    let output = command.output()?;
+    let context = format!("{repo}: native Mathesis layer {phase}");
+    checked_output(
+        crate::metadata_process::output(command, &context)?,
+        repo,
+        phase,
+    )
+}
+
+fn checked_output(output: std::process::Output, repo: &str, phase: &str) -> Result<Vec<u8>> {
     if !output.status.success() {
         let detail = format!(
             "{}\n{}",

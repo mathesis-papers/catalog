@@ -49,6 +49,24 @@ papers have completed preparation or that a fresh provider operation has run.
 
 The external boundaries are Git and GitHub/Pages REST, CMA's documented HTTP/file interfaces, the template's native `docs/layer-mathesis/mathesis --root ROOT ...`, `tbook` and its container prepare/film engine, Java EPUBCheck, Poppler, ffmpeg/ffprobe and the existing Node/Playwright browser inspector. The publisher workflow explicitly invokes `/opt/tbook/container/prepare.py`, owned by the supplied external book engine; its `tbook` calls also execute that existing tool's Python implementation. Mathesis orchestration, registration selection, migration policy and publication controls remain Rust. No legacy Mathesis Python module or generated Python bootstrap executes on a new operation.
 
+The ordinary publisher's metadata-only ownership preview, hook recognition,
+template update and `tbook requests --json` inventory run through the private Rust
+`metadata_process` boundary. Each has a conservative 180-second deadline, at most
+8 MiB of captured stdout and 256 KiB of stderr. Both pipes are drained without
+blocking; the deadline also covers descendants retaining a pipe after the parent
+exits. Completion or failure terminates the process group and reaps the direct
+child, allowing at most five seconds for cleanup. Timeout or excess output fails
+the existing per-repository preflight before its metadata, Pages or Git writes;
+the ordinary apply report retains earlier repository receipts. Successful output
+bytes, arguments, working directory and environment retain their existing meaning.
+Runtime resolution and compilation, rendering, video, models and Lean keep their
+own existing execution boundaries and do not use this metadata deadline.
+Exit observation uses `waitid(WNOWAIT)` so the leader retains its PID until the
+group has been signalled; no group signal follows a reap. On Darwin, `EPERM` from
+a zombie-only group is accepted only when an untruncated native group listing
+contains exactly that unreaped, exited leader. Other members or uncertain group
+evidence retain the cleanup failure.
+
 The pinned template's `requirements.txt` supplies `epubcheck==5.3.0`. Its wheel exposes `epubcheck = epubcheck.cli:main`; the image prepends `/opt/tbook/venv/bin` to `PATH` and smoke-tests `epubcheck <EPUB>`. Native validation uses this installed external command when no explicit `EPUBCHECK_JAR` or existing cached JAR is supplied. The package owns locating its bundled `epubcheck/epubcheck.jar` and `lib/` dependencies; Rust owns the configured edition loop and requires each validator process to exit successfully. An invalid override, missing executable, package/Java error or validator rejection fails the build. Neither optional upstream validation nor a missing tool counts as a successful native check.
 
 Material build, checked publication and attention capture the current checkpoint,
