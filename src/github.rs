@@ -187,6 +187,16 @@ fn cma_diagnostic(headers: &HeaderMap, parsed: &Value, status: u16, code: Option
         context["response_schema"] = json!("nyxid_error");
         context["error"] = json!(category);
         context["error_code"] = json!(number);
+        // NyxID dc8a4492: assistant_cma_sandbox_service::missing_creation.
+        // Retain only this exact public refusal category, never arbitrary
+        // messages, parent/account identities or a non-admission assertion.
+        if status == 404
+            && category == "not_found"
+            && number == Some(1003)
+            && parsed["message"] == "Sandbox was not created through NyxID"
+        {
+            context["reported_reason"] = json!("sandbox_not_created_through_nyxid");
+        }
     } else if parsed.get("error").is_none()
         && parsed.get("error_code").is_none()
         && parsed["status"].as_u64() == Some(u64::from(status))
