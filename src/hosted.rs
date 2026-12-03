@@ -11,6 +11,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+mod citation_replay;
 mod material_location;
 mod restore_observation;
 mod stage_adaptation;
@@ -1095,13 +1096,18 @@ pub fn book_publication_tree(
         preserves_values(&frozen_paper, &paper),
         "current publication changed frozen paper metadata",
     )?;
+    // The saved material base can precede the ordinary publisher's first
+    // versioned archive. Replay only its exact sealed three-file addition;
+    // the live snapshot validator and final full-tree fence remain unchanged.
+    let replay = citation_replay::baseline(original, projection)?;
+    let archive_base = replay.as_ref().unwrap_or(original);
     let remote = crate::github::State {
         branch: "main".into(),
         parent: base.into(),
         tree: String::new(),
-        entries: tree_entries(original),
+        entries: tree_entries(archive_base),
     };
-    let mut api = SavedBook(original);
+    let mut api = SavedBook(archive_base);
     let runtime = crate::publisher::book_deployment_plan(
         &mut api,
         repo,

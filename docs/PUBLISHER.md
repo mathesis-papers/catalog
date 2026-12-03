@@ -83,6 +83,14 @@ applied projection. A successful apply retains ordinary new admission. Failed
 staging, dry runs and cancelled jobs cannot enter this recovery path. Material
 progress does not establish that the failed projection recovered.
 
+Saved-book recovery may replay an already sealed first versioned publication
+archive when its saved base predates that archive. It retains every historical
+entry and `source_commit`, adds only the exact validated `paper.json`, `paper.pdf`
+and `source.archive` for that version, and requires the resulting history bytes
+to match the sealed citation hash. Partial archives and any other history change
+remain conflicts. Ordinary publication validation and the complete remote-tree
+fence still apply before recovery can proceed.
+
 The final catalog write refreshes its Git state after publishing the paper
 repositories and site. An intervening default-branch commit is admitted only
 when GitHub confirms that it descends from the original preflight and every

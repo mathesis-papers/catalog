@@ -201,7 +201,7 @@ pub fn prepare_publication_citations(
     Ok(())
 }
 
-pub(super) fn publication_metadata(projection: &Path) -> Result<(Vec<u8>, Option<Value>)> {
+pub(crate) fn publication_metadata(projection: &Path) -> Result<(Vec<u8>, Option<Value>)> {
     let current = fs::read(projection.join("paper.json"))?;
     let path = projection.join(EXPECTATION);
     if !path.is_file() {
