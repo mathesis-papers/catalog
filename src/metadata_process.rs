@@ -4,7 +4,7 @@ use crate::common::{Error, Result};
 use std::{
     io::{self, Read},
     os::{fd::AsRawFd, unix::process::CommandExt},
-    process::{Child, Command, Output, Stdio},
+    process::{Child, Command, ExitStatus, Output, Stdio},
     time::{Duration, Instant},
 };
 use wait_timeout::ChildExt;
@@ -15,30 +15,97 @@ const STDERR_LIMIT: usize = 256 * 1024;
 
 struct Process {
     child: Child,
-    cleaned: bool,
+    group_owned: bool,
+    reaped: Option<ExitStatus>,
 }
 
 impl Process {
-    fn cleanup(&mut self) -> io::Result<()> {
-        if self.cleaned {
-            return Ok(());
+    fn exited(&self) -> io::Result<bool> {
+        // Keep the leader waitable. Reaping it here could free its PID/PGID
+        // before cleanup and let a later killpg target an unrelated process.
+        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                self.child.id() as libc::id_t,
+                &mut info,
+                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+            )
+        };
+        if result == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(info.si_signo != 0)
+    }
+
+    fn zombie_only_group(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            // Darwin can refuse killpg with EPERM when the only member is an
+            // unreaped zombie. Accept that case only after checking the entire
+            // group: two slots distinguish a sole leader from a truncated list.
+            let mut members = [0 as libc::pid_t; 2];
+            let count = unsafe {
+                libc::proc_listpgrppids(
+                    self.child.id() as libc::pid_t,
+                    members.as_mut_ptr().cast(),
+                    std::mem::size_of_val(&members) as i32,
+                )
+            };
+            count == 1
+                && members[0] == self.child.id() as libc::pid_t
+                && self.exited().unwrap_or(false)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+
+    fn cleanup(&mut self) -> io::Result<ExitStatus> {
+        if let Some(status) = self.reaped {
+            return Ok(status);
         }
         // Always kill the group, including after its leader exits. Descendants
         // may otherwise keep a captured pipe open, or survive a failed command.
-        let killed = unsafe { libc::kill(-(self.child.id() as i32), libc::SIGKILL) };
-        let error = (killed == -1).then(io::Error::last_os_error);
+        let group_error = if self.group_owned {
+            let killed = unsafe { libc::kill(-(self.child.id() as i32), libc::SIGKILL) };
+            let error = (killed == -1).then(io::Error::last_os_error);
+            error.filter(|error| {
+                error.raw_os_error() != Some(libc::EPERM) || !self.zombie_only_group()
+            })
+        } else {
+            None
+        };
         // Also stop the direct child if it changed its own process group.
-        self.child.kill()?;
+        let child_error = if self.exited().unwrap_or(false) {
+            None
+        } else {
+            self.child.kill().err()
+        };
+        // No path may signal this PGID after the following reap attempt,
+        // including Drop following a signalling error or wait failure.
+        self.group_owned = false;
         // Reap our direct child on every exit path, including capture failures.
-        // wait() also returns the cached status if try_wait() already reaped it.
         let waited = self.child.wait_timeout(Duration::from_secs(5))?;
-        self.cleaned = waited.is_some();
-        if let Some(error) = error {
+        self.reaped = waited;
+        if let Some(error) = group_error {
             if error.raw_os_error() != Some(libc::ESRCH) {
-                return Err(error);
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("process-group signal failed: {error}"),
+                ));
             }
         }
-        waited.map(|_| ()).ok_or_else(|| {
+        if let Some(error) = child_error {
+            if error.raw_os_error() != Some(libc::ESRCH) {
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("direct-child signal failed: {error}"),
+                ));
+            }
+        }
+        waited.ok_or_else(|| {
             io::Error::new(io::ErrorKind::TimedOut, "child did not exit after SIGKILL")
         })
     }
@@ -46,11 +113,9 @@ impl Process {
 
 impl Drop for Process {
     fn drop(&mut self) {
-        if !self.cleaned {
-            unsafe {
-                libc::kill(-(self.child.id() as i32), libc::SIGKILL);
-            }
-            let _ = self.child.kill();
+        if self.group_owned {
+            let _ = self.cleanup();
+        } else if self.reaped.is_none() {
             let _ = self.child.try_wait();
         }
     }
@@ -136,24 +201,17 @@ fn capture(
         .map_err(|error| Error::Command(format!("{context}: could not start: {error}")))?;
     let mut child = Process {
         child,
-        cleaned: false,
+        group_owned: true,
+        reaped: None,
     };
     let result = (|| {
         let mut stdout = Capture::new(child.child.stdout.take().unwrap(), stdout_limit)?;
         let mut stderr = Capture::new(child.child.stderr.take().unwrap(), stderr_limit)?;
-        let mut status = None;
         loop {
             stdout.drain("stdout", context)?;
             stderr.drain("stderr", context)?;
-            if status.is_none() {
-                status = child.child.try_wait()?;
-            }
-            if let Some(status) = status.filter(|_| stdout.eof && stderr.eof) {
-                return Ok(Output {
-                    status,
-                    stdout: stdout.bytes,
-                    stderr: stderr.bytes,
-                });
+            if stdout.eof && stderr.eof && child.exited()? {
+                return Ok((stdout.bytes, stderr.bytes));
             }
             let Some(remaining) = deadline.checked_sub(started.elapsed()) else {
                 return Err(Error::Command(format!(
@@ -173,10 +231,14 @@ fn capture(
             }
         }
     })();
-    child
+    let status = child
         .cleanup()
         .map_err(|error| Error::Command(format!("{context}: process cleanup failed: {error}")))?;
-    result
+    result.map(|(stdout, stderr)| Output {
+        status,
+        stdout,
+        stderr,
+    })
 }
 
 #[cfg(test)]
@@ -188,6 +250,104 @@ mod tests {
         let mut command = Command::new("sh");
         command.args(["-c", script]);
         command
+    }
+
+    fn assert_stopped(pid: i32, name: &str) {
+        let started = Instant::now();
+        loop {
+            let status = Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid.to_string()])
+                .output()
+                .unwrap();
+            let status = String::from_utf8(status.stdout).unwrap();
+            if status.trim().is_empty() || status.trim().starts_with('Z') {
+                return;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(2),
+                "{name} {pid} remains running: {status}"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn exit_observation_keeps_leader_owned_until_group_cleanup_and_single_reap() {
+        let child = shell("exit 7")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let mut process = Process {
+            child,
+            group_owned: true,
+            reaped: None,
+        };
+        let started = Instant::now();
+        while !process.exited().unwrap() {
+            assert!(started.elapsed() < Duration::from_secs(5));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // A second WNOWAIT observation must still find the leader. Its PID
+        // remains allocated while cleanup owns and signals the process group.
+        assert!(process.exited().unwrap());
+        assert!(process.group_owned);
+        assert!(process.reaped.is_none());
+        assert_eq!(process.cleanup().unwrap().code(), Some(7));
+        assert!(!process.group_owned);
+        assert!(process.reaped.is_some());
+        // Repeated cleanup returns the saved status without another killpg.
+        assert_eq!(process.cleanup().unwrap().code(), Some(7));
+        assert_eq!(
+            unsafe { libc::waitpid(pid as i32, std::ptr::null_mut(), libc::WNOHANG) },
+            -1
+        );
+        assert_eq!(
+            io::Error::last_os_error().raw_os_error(),
+            Some(libc::ECHILD)
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn darwin_zombie_only_exception_refuses_an_exited_leader_with_a_descendant() {
+        for (script, sole_leader) in [
+            ("exit 7", true),
+            ("sleep 30 & echo $! > descendant; exit 7", false),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let child = shell(script)
+                .current_dir(root.path())
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .process_group(0)
+                .spawn()
+                .unwrap();
+            let mut process = Process {
+                child,
+                group_owned: true,
+                reaped: None,
+            };
+            let started = Instant::now();
+            while !process.exited().unwrap() {
+                assert!(started.elapsed() < Duration::from_secs(5));
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert_eq!(process.zombie_only_group(), sole_leader);
+            assert_eq!(process.cleanup().unwrap().code(), Some(7));
+            if !sole_leader {
+                let pid = fs::read_to_string(root.path().join("descendant"))
+                    .unwrap()
+                    .trim()
+                    .parse()
+                    .unwrap();
+                assert_stopped(pid, "exited leader's descendant");
+            }
+        }
     }
 
     #[test]
@@ -244,15 +404,7 @@ mod tests {
                 .trim()
                 .parse()
                 .unwrap();
-            let status = Command::new("ps")
-                .args(["-o", "stat=", "-p", &pid.to_string()])
-                .output()
-                .unwrap();
-            let status = String::from_utf8(status.stdout).unwrap();
-            assert!(
-                status.trim().is_empty() || status.trim().starts_with('Z'),
-                "{name} {pid} remains running: {status}"
-            );
+            assert_stopped(pid, name);
             if name == "parent" {
                 assert_eq!(
                     unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) },
@@ -268,9 +420,10 @@ mod tests {
 
     #[test]
     fn exited_parent_cannot_leave_descendant_holding_capture_open() {
+        let root = tempfile::tempdir().unwrap();
         let started = Instant::now();
         let error = capture(
-            &mut shell("sleep 30 & exit 0"),
+            shell("sleep 30 & echo $! > descendant; exit 0").current_dir(root.path()),
             "fixture: inventory",
             Duration::from_millis(150),
             1024,
@@ -279,6 +432,12 @@ mod tests {
         .unwrap_err();
         assert!(error.to_string().contains("timed out"));
         assert!(started.elapsed() < Duration::from_secs(5));
+        let pid = fs::read_to_string(root.path().join("descendant"))
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        assert_stopped(pid, "pipe holder");
     }
 
     #[test]
