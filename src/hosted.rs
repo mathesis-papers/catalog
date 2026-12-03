@@ -1008,13 +1008,25 @@ fn tree_entries(tree: &content::Tree) -> BTreeMap<String, Value> {
         .collect()
 }
 
-/// The publisher's existing transforms read the saved base, never the moving
-/// remote or code supplied by a book. This adapter cannot perform Git writes.
-struct SavedBook<'a>(&'a content::Tree);
+/// Book blobs come from the saved base. Registration can read canonical issues.
+struct SavedBook<'a>(&'a content::Tree, Option<&'a mut dyn Api>);
 impl Api for SavedBook<'_> {
-    fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        missing: bool,
+    ) -> Result<Option<Value>> {
+        if let Some(registration) = self.1.as_mut().filter(|_| {
+            method == "GET"
+                && body.is_none()
+                && path.starts_with(&format!("/repos/{}/issues/", crate::curation::QUEUE))
+        }) {
+            return registration.call(method, path, body, missing);
+        }
         Err(Error::Invalid(
-            "saved book replay permits only blob reads".into(),
+            "saved book replay permits only saved blobs and canonical registration reads".into(),
         ))
     }
     fn blob(&mut self, _: &str, entry: &Value) -> Result<Vec<u8>> {
@@ -1054,6 +1066,17 @@ pub fn book_publication_tree(
     p: &Value,
     projection: &Path,
     template: &Path,
+) -> Result<content::Tree> {
+    book_publication_tree_with_navigation(original, base, p, projection, template, BTreeMap::new())
+}
+
+fn book_publication_tree_with_navigation(
+    original: &content::Tree,
+    base: &str,
+    p: &Value,
+    projection: &Path,
+    template: &Path,
+    navigation: BTreeMap<String, Vec<u8>>,
 ) -> Result<content::Tree> {
     full_sha(base)?;
     let repo = s(&p["repository"])
@@ -1107,14 +1130,14 @@ pub fn book_publication_tree(
         tree: String::new(),
         entries: tree_entries(archive_base),
     };
-    let mut api = SavedBook(archive_base);
+    let mut api = SavedBook(archive_base, None);
     let runtime = crate::publisher::book_deployment_plan(
         &mut api,
         repo,
         &remote,
         projection,
         template,
-        BTreeMap::new(),
+        navigation,
         &mut crate::book_runtime::Runtime::default(),
     )?;
     let updates = runtime.files;
@@ -1133,6 +1156,113 @@ pub fn book_publication_tree(
         expected.insert(n, (data, mode));
     }
     Ok(expected)
+}
+
+fn replay_saved_book(
+    original: &content::Tree,
+    base: &str,
+    state: &Value,
+    projection: &Path,
+    template: &Path,
+    api: &mut dyn Api,
+) -> Result<content::Tree> {
+    let mut paper = state["identity"]["paper"].clone();
+    let location = &state["material_repository_location"];
+    let destination = material_location::repository(state);
+    let repo = material_location::slug(state)?;
+    let work = s(&paper["id"]);
+    let mut navigation = BTreeMap::new();
+    if location.is_object() {
+        // Both hosted callers have just authenticated this reviewed same-provider
+        // move against the frozen source and exact saved/current repository trees.
+        let old = s(&paper["repository"]);
+        let legacy = old
+            .strip_prefix(&format!("{ORG}/"))
+            .ok_or_else(|| Error::Invalid("invalid original material repository".into()))?;
+        let stage = projection
+            .ancestors()
+            .nth(3)
+            .ok_or_else(|| Error::Invalid("missing checked publisher plan".into()))?;
+        let plan = read(&stage.join("plan.json"))?;
+        let aliases = arr(&plan["config"]["repository_aliases"][work]);
+        ensure(
+            plan["mapping"][work] == repo
+                && aliases.first().is_some_and(|alias| alias == legacy)
+                && location["original_repository"] == old
+                && location["current_repository"] == destination
+                && location["work"] == work
+                && location["version"] == paper["version"],
+            "saved material navigation differs from the checked publisher plan",
+        )?;
+        let revision = s(&plan["config"]["template_commit"]);
+        full_sha(revision)?;
+        ensure(
+            cmd(&["git", "rev-parse", "HEAD"], Some(template))? == revision
+                && cmd(
+                    &["git", "status", "--porcelain", "--untracked-files=no"],
+                    Some(template),
+                )?
+                .is_empty(),
+            "saved material navigation requires the checked publisher template",
+        )?;
+        let info = api
+            .repo(repo, false)?
+            .ok_or_else(|| Error::Retryable("material destination unavailable".into()))?;
+        let provider_id = location["provider_repository_id"]
+            .as_u64()
+            .filter(|id| *id > 0);
+        ensure(
+            provider_id.is_some()
+                && info["id"].as_u64() == provider_id
+                && info["full_name"] == destination
+                && info["private"] == false
+                && info["archived"] == false,
+            "material destination identity differs",
+        )?;
+        let remote = crate::github::State {
+            branch: "main".into(),
+            parent: base.into(),
+            tree: String::new(),
+            entries: tree_entries(original),
+        };
+        let saved = [
+            "paper.json",
+            ".mathesis/generated.json",
+            "site.toml",
+            "README.md",
+        ]
+        .into_iter()
+        .map(|name| {
+            let (bytes, mode) = original
+                .get(name)
+                .ok_or_else(|| Error::Invalid(format!("saved navigation input missing: {name}")))?;
+            ensure(
+                mode == "100644",
+                format!("saved navigation input mode differs: {name}"),
+            )?;
+            Ok((name.into(), bytes.clone()))
+        })
+        .collect::<Result<_>>()?;
+        navigation = crate::registration::relocate(
+            &mut SavedBook(original, Some(api)),
+            repo,
+            &remote,
+            template,
+            &saved,
+            work,
+            crate::registration::AliasNavigation {
+                aliases,
+                provider_id,
+                lookup: &mut |_| {
+                    Err(Error::Conflict(
+                        "additional material repository alias lacks reviewed continuity".into(),
+                    ))
+                },
+            },
+        )?;
+    }
+    paper["repository"] = json!(destination);
+    book_publication_tree_with_navigation(original, base, &paper, projection, template, navigation)
 }
 
 pub fn checked_book_rebase(
@@ -1202,7 +1332,6 @@ fn stage_book_rebase(
         cmd(&["git", "rev-parse", "HEAD"], Some(source))? == base,
         "saved publication base differs from source checkout",
     )?;
-    let p = &state["identity"]["paper"];
     let name = material_location::slug(state)?;
     let remote = api.state(name)?;
     if remote.parent == base && !env["publisher_stage"].is_object() {
@@ -1214,14 +1343,13 @@ fn stage_book_rebase(
     )?;
     let stage = factory_stage
         .ok_or_else(|| Error::Conflict("book rebase needs checked publisher projection".into()))?;
-    let mut navigation_paper = p.clone();
-    navigation_paper["repository"] = json!(material_location::repository(state));
-    let expected = book_publication_tree(
+    let expected = replay_saved_book(
         &original,
         base,
-        &navigation_paper,
+        state,
         &stage.join("output/papers").join(name),
         Path::new(s(&env["template_path"])),
+        api,
     )?;
     let changed = checked_book_rebase(&original, &expected, &remote)?;
     let mut removed = Vec::new();
@@ -1458,10 +1586,8 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
                             == read(&root.join("production.json"))?["template_commit"]),
                 "checked template differs from admitted production pin",
             )?;
-            let mut navigation_paper = p.clone();
-            navigation_paper["repository"] = json!(material_location::repository(&state));
             let expected =
-                book_publication_tree(&original, &base, &navigation_paper, projection, template)?;
+                replay_saved_book(&original, &base, &state, projection, template, ledger.api)?;
             rebased = checked_book_rebase(&original, &expected, &remote)?;
             let checked = content::working_tree(repo)?;
             ensure(

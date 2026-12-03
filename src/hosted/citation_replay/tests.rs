@@ -76,7 +76,7 @@ impl Fixture {
 
     fn snapshot(&self, tree: &content::Tree) -> Result<BTreeMap<String, Vec<u8>>> {
         crate::publisher::publication_snapshot(
-            &mut SavedBook(tree),
+            &mut SavedBook(tree, None),
             self.provenance["repository"]
                 .as_str()
                 .unwrap()
@@ -127,6 +127,128 @@ fn actual_morken_saved_base_replays_only_the_sealed_first_archive() {
         assert_eq!(updates[&path], replay[&path].0);
     }
     assert!(baseline(&replay, &f.projection).unwrap().is_none());
+}
+
+#[test]
+fn saved_book_replays_reviewed_navigation_under_the_complete_tree_fence() {
+    struct Destination {
+        name: String,
+        id: u64,
+    }
+    impl Api for Destination {
+        fn call(&mut self, _: &str, _: &str, _: Option<&Value>, _: bool) -> Result<Option<Value>> {
+            panic!("unbadged links require no issue reads or remote mutation")
+        }
+        fn repo(&mut self, name: &str, _: bool) -> Result<Option<Value>> {
+            assert_eq!(name, self.name);
+            Ok(Some(
+                json!({"id":self.id,"full_name":format!("{ORG}/{name}"),
+                "private":false,"archived":false}),
+            ))
+        }
+    }
+
+    let mut f = Fixture::new();
+    let work = s(&f.provenance["work"]);
+    let full_name = s(&f.provenance["repository"]);
+    let name = full_name.strip_prefix("mathesis-papers/").unwrap();
+    let old = format!("{ORG}/{work}");
+    let id = f.provenance["repository_id"].as_u64().unwrap();
+    let mut api = Destination {
+        name: name.into(),
+        id,
+    };
+    let state = json!({"identity":{"paper":{"id":work,"version":3,"repository":old}},
+        "material_repository_location":{"work":work,"version":3,"original_repository":old,
+            "current_repository":full_name,"provider_repository_id":id}});
+    let front = b"# Saved paper\n";
+    let readme = [
+        front.as_slice(),
+        crate::collection::FRONT.as_bytes(),
+        format!("Read at {SITE}/{work}/\n").as_bytes(),
+    ]
+    .concat();
+    let mut paper: Value = serde_json::from_slice(&f.original["paper.json"].0).unwrap();
+    paper["work"]["repository_name"] = json!(work);
+    let paper = packed(&paper);
+    for (path, bytes) in [
+        ("paper.json", paper.clone()),
+        (
+            ".mathesis/book.json",
+            packed(&json!({"work":work,"version":3,"book":work})),
+        ),
+        (
+            ".mathesis/generated.json",
+            packed(&json!({"sha256":{"paper.json":sha(&paper),"README.md":sha(front)}})),
+        ),
+        ("README.md", readme),
+        (
+            "site.toml",
+            format!("[site]\nrepo = \"{old}\"\nbase_url = \"{SITE}/{work}/\"\n").into_bytes(),
+        ),
+    ] {
+        f.original.insert(path.into(), (bytes, "100644".into()));
+    }
+    let template = f._temp.path().join("checked-template");
+    atomic(&template.join("tbook"), b"printf '[]\\n'\n").unwrap();
+    cmd(&["git", "init", "--quiet"], Some(&template)).unwrap();
+    cmd(&["git", "add", "--", "tbook"], Some(&template)).unwrap();
+    cmd(
+        &[
+            "git",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "--quiet",
+            "-m",
+            "template",
+        ],
+        Some(&template),
+    )
+    .unwrap();
+    let plan_path = f._temp.path().join("plan.json");
+    let mut plan = read(&plan_path).unwrap();
+    plan["config"]["template_commit"] =
+        json!(cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap());
+    write(&plan_path, &plan).unwrap();
+    let base = s(&f.provenance["saved_base"]);
+    let next = replay_saved_book(
+        &f.original,
+        base,
+        &state,
+        &f.projection,
+        &template,
+        &mut api,
+    )
+    .unwrap();
+    let site = format!("[site]\nrepo = \"{old}\"\nbase_url = \"{SITE}/{name}/\"\n");
+    assert_eq!(next["site.toml"].0, site.as_bytes());
+    assert!(std::str::from_utf8(&next["README.md"].0)
+        .unwrap()
+        .ends_with(&format!("{SITE}/{name}/\n")));
+    assert_eq!(next["paper.json"], f.original["paper.json"]);
+
+    let mut remote = f.remote(&next);
+    checked_book_rebase(&f.original, &next, &remote).unwrap();
+    remote.entries.get_mut("site.toml").unwrap()["mode"] = json!("100755");
+    assert!(checked_book_rebase(&f.original, &next, &remote).is_err());
+
+    api.id += 1;
+    assert!(replay_saved_book(
+        &f.original,
+        base,
+        &state,
+        &f.projection,
+        &template,
+        &mut api
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("material destination identity differs"));
 }
 
 #[test]
