@@ -113,15 +113,91 @@ fn verify_version(
     Ok(())
 }
 pub fn discover(repo: &Path, fetch: &dyn Fetch) -> Result<Value> {
+    discover_with_mapping(repo, None, fetch)
+}
+
+pub fn discover_with_mapping(
+    repo: &Path,
+    repository: Option<&str>,
+    fetch: &dyn Fetch,
+) -> Result<Value> {
     let p = read(&repo.join("paper.json"))?;
     let w = &p["work"];
     let mut report = json!({"schema":"mathesis.paper-doi-discovery.v1","work":w["work"],"title":w["title"],"version":w["current_version"],"catalog_doi":w["doi"],"status":"unconfirmed","candidates":[],"publication":"not_performed"});
-    if let Err(e) = resolve(repo, &p, &mut report, fetch) {
+    if let Err(e) = resolve(repo, &p, repository, &mut report, fetch) {
         report["limitation"] = json!(e.to_string());
     }
     Ok(report)
 }
-fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Result<()> {
+
+fn concept_hint<'a>(work: &'a Value, repository: Option<&'a str>) -> Option<&'a str> {
+    if !work["doi"].is_null() {
+        return None;
+    }
+    let declared = s(&work["concept_doi"])
+        .strip_prefix("10.5281/zenodo.")
+        .filter(|id| matches(r"^[1-9][0-9]{0,19}$", id));
+    let mapped = repository
+        .filter(|name| {
+            matches(
+                r"^10\.5281-zenodo\.[1-9][0-9]{0,19}(?:-[a-z0-9][a-z0-9-]*)?$",
+                name,
+            )
+        })
+        .and_then(|name| name.strip_prefix("10.5281-zenodo."))
+        .and_then(|tail| tail.split('-').next());
+    match (declared, mapped) {
+        (Some(declared), Some(mapped)) if declared != mapped => None,
+        (declared, mapped) => declared.or(mapped),
+    }
+}
+
+fn concept_candidates(concept: &str, fetch: &dyn Fetch) -> Result<BTreeSet<String>> {
+    const LIMIT: usize = 10;
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("q", &format!("conceptrecid:{concept}"))
+        .append_pair("all_versions", "true")
+        .append_pair("size", &LIMIT.to_string())
+        .finish();
+    let response: Value = serde_json::from_slice(&fetch.fetch(
+        &format!("https://zenodo.org/api/records?{query}"),
+        2 * 1024 * 1024,
+    )?)?;
+    let hits = response["hits"]["hits"]
+        .as_array()
+        .ok_or_else(|| Error::Invalid("Zenodo concept inventory missing".into()))?;
+    ensure(
+        hits.len() <= LIMIT && response["hits"]["total"] == hits.len(),
+        "Zenodo concept inventory is incomplete or exceeds its bound",
+    )?;
+    let candidates = hits
+        .iter()
+        .map(|hit| {
+            let id = hit["id"]
+                .as_u64()
+                .filter(|id| *id > 0)
+                .ok_or_else(|| Error::Invalid("invalid Zenodo concept candidate".into()))?;
+            ensure(
+                hit["conceptrecid"] == concept,
+                "Zenodo concept candidate differs",
+            )?;
+            Ok(format!("10.5281/zenodo.{id}"))
+        })
+        .collect::<Result<BTreeSet<_>>>()?;
+    ensure(
+        candidates.len() == hits.len(),
+        "Zenodo concept inventory repeats a record",
+    )?;
+    Ok(candidates)
+}
+
+fn resolve(
+    repo: &Path,
+    p: &Value,
+    repository: Option<&str>,
+    report: &mut Value,
+    fetch: &dyn Fetch,
+) -> Result<()> {
     let w = &p["work"];
     let mut expected = json!({});
     for kind in ["pdf", "source"] {
@@ -145,6 +221,16 @@ fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Res
     if let Some(d) = w["doi"].as_str() {
         candidates.push(d.into());
     }
+    let hint = concept_hint(w, repository);
+    let hinted = match hint.map(|concept| concept_candidates(concept, fetch)) {
+        Some(Ok(found)) => found,
+        Some(Err(error)) => {
+            report["concept_search_limitation"] = json!(error.to_string());
+            BTreeSet::new()
+        }
+        None => BTreeSet::new(),
+    };
+    candidates.extend(hinted.iter().cloned());
     let title = s(&w["title"]);
     let search = title_search(title);
     report["search_url"] = json!(search);
@@ -182,13 +268,13 @@ fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Res
     let mut verified = Vec::new();
     let pattern = regex::Regex::new(r"(?i)^10\.5281/zenodo\.([1-9][0-9]*)$").unwrap();
     for doi in candidates {
-        if !seen.insert(doi.clone()) {
+        if !seen.insert(doi.to_ascii_lowercase()) {
             continue;
         }
         let mut row = json!({"doi":doi,"status":"unconfirmed"});
         if let Some(c) = pattern.captures(&doi) {
             let id = c.get(1).unwrap().as_str();
-            let result = (|| {
+            let result: Result<Value> = (|| {
                 let record: Value = serde_json::from_slice(&fetch.fetch(
                     &format!("https://zenodo.org/api/records/{id}"),
                     2 * 1024 * 1024,
@@ -197,7 +283,25 @@ fn resolve(repo: &Path, p: &Value, report: &mut Value, fetch: &dyn Fetch) -> Res
                     record["id"].as_u64().map(|n| n.to_string()).as_deref() == Some(id),
                     "registry record identity differs",
                 )?;
-                verify_record(&record, w, &expected, fetch)
+                let expected_concept = hint.filter(|_| hinted.contains(&doi.to_ascii_lowercase()));
+                if let Some(concept) = expected_concept {
+                    ensure(
+                        record["submitted"] == true
+                            && record["state"] == "done"
+                            && s(&record["doi"]).eq_ignore_ascii_case(&doi)
+                            && record["conceptdoi"] == format!("10.5281/zenodo.{concept}")
+                            && record["conceptrecid"] == concept,
+                        "registry candidate differs from the published concept binding",
+                    )?;
+                }
+                let verified = verify_record(&record, w, &expected, fetch)?;
+                if let Some(concept) = expected_concept {
+                    ensure(
+                        verified["concept_doi"] == format!("10.5281/zenodo.{concept}"),
+                        "verified record belongs to another concept",
+                    )?;
+                }
+                Ok(verified)
             })();
             match result {
                 Ok(v) => {

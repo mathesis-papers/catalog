@@ -119,6 +119,151 @@ fn declared_v1_0_discovery_keeps_numeric_identity_and_frozen_projection() {
     assert_eq!(files(root.path(), &[]).unwrap(), before);
 }
 
+const CONCEPT: &str = "24626945";
+const MAPPING: &str = "10.5281-zenodo.24626945-example-paper";
+const CONCEPT_SEARCH: &str =
+    "https://zenodo.org/api/records?q=conceptrecid%3A24626945&all_versions=true&size=10";
+
+fn published_candidate(mut record: Value, id: u64) -> Value {
+    let doi = format!("10.5281/zenodo.{id}");
+    record["id"] = json!(id);
+    record["doi"] = json!(doi);
+    record["metadata"]["doi"] = json!(doi);
+    record["submitted"] = json!(true);
+    record["state"] = json!("done");
+    record["conceptrecid"] = json!(CONCEPT);
+    record["conceptdoi"] = json!(format!("10.5281/zenodo.{CONCEPT}"));
+    record
+}
+
+fn concept_inventory(fetch: &mut PublicationFetch, ids: &[u64]) {
+    let hits: Vec<_> = ids
+        .iter()
+        .map(|id| json!({"id":id,"conceptrecid":CONCEPT}))
+        .collect();
+    fetch.0.insert(
+        CONCEPT_SEARCH.into(),
+        packed(&json!({"hits":{"total":ids.len(),"hits":hits}})),
+    );
+}
+
+#[test]
+fn mapped_concept_discovers_the_older_exact_frozen_version_without_datacite() {
+    let (root, mut paper, record, mut fetch) = replay();
+    paper["work"]["doi"] = Value::Null;
+    paper["work"]["concept_doi"] = Value::Null;
+    write(&root.path().join("paper.json"), &paper).unwrap();
+    let mut newer = published_candidate(record.clone(), 24626947);
+    newer["metadata"]["version"] = json!("2");
+    fetch.0.insert(
+        "https://zenodo.org/api/records/24626947".into(),
+        packed(&newer),
+    );
+    fetch.0.insert(
+        REGISTRY.into(),
+        packed(&published_candidate(record, 24626946)),
+    );
+    concept_inventory(&mut fetch, &[24626947, 24626946]);
+    let before = files(root.path(), &[]).unwrap();
+    let report = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(report["status"], "verified");
+    assert_eq!(report["version"], 1);
+    assert_eq!(report["version_doi"], "10.5281/zenodo.24626946");
+    assert_eq!(report["concept_doi"], "10.5281/zenodo.24626945");
+    for kind in ["pdf", "source"] {
+        assert_eq!(
+            report["files"][kind]["sha256"],
+            paper["files"][kind]["sha256"]
+        );
+        assert_eq!(
+            report["files"][kind]["bytes"],
+            paper["files"][kind]["bytes"]
+        );
+    }
+    assert_eq!(files(root.path(), &[]).unwrap(), before);
+}
+
+#[test]
+fn mapped_concept_skips_unpublished_old_or_inexact_candidates() {
+    let (root, mut paper, record, mut fetch) = replay();
+    paper["work"]["doi"] = Value::Null;
+    paper["work"]["concept_doi"] = Value::Null;
+    write(&root.path().join("paper.json"), &paper).unwrap();
+    concept_inventory(&mut fetch, &[24626946]);
+    let record = published_candidate(record, 24626946);
+    for (field, value) in [
+        ("/submitted", json!(false)),
+        ("/metadata/version", json!("v0.9")),
+        ("/files/0/size", json!(1)),
+        ("/conceptrecid", json!("82")),
+        (
+            "/metadata/relations/version/0/parent/pid_value",
+            json!("82"),
+        ),
+    ] {
+        let mut changed = record.clone();
+        *changed.pointer_mut(field).unwrap() = value;
+        fetch.0.insert(REGISTRY.into(), packed(&changed));
+        let report = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+        assert_eq!(report["status"], "unconfirmed", "{field}");
+        assert!(report["version_doi"].is_null(), "{field}");
+    }
+    fetch.0.insert(REGISTRY.into(), packed(&record));
+    let source = format!("{REGISTRY}/files/source-v1.zip/content");
+    let bytes = fetch.0.get_mut(&source).unwrap();
+    bytes[0] ^= 1;
+    let report = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(report["status"], "unconfirmed");
+}
+
+#[test]
+fn mapped_concept_skips_ambiguous_truncated_or_unavailable_searches() {
+    let (root, mut paper, record, mut fetch) = replay();
+    paper["work"]["doi"] = Value::Null;
+    paper["work"]["concept_doi"] = Value::Null;
+    paper["work"]["versions"][0]["archive"]["doi"] = Value::Null;
+    write(&root.path().join("paper.json"), &paper).unwrap();
+    fetch.0.insert(
+        REGISTRY.into(),
+        packed(&published_candidate(record.clone(), 24626946)),
+    );
+    let other = "https://zenodo.org/api/records/24626947";
+    fetch
+        .0
+        .insert(other.into(), packed(&published_candidate(record, 24626947)));
+    for key in ["paper.pdf", "source-v1.zip"] {
+        let bytes = fetch.0[&format!("{REGISTRY}/files/{key}/content")].clone();
+        fetch
+            .0
+            .insert(format!("{other}/files/{key}/content"), bytes);
+    }
+    concept_inventory(&mut fetch, &[24626946, 24626947]);
+    let ambiguous = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(ambiguous["status"], "unconfirmed");
+    assert_eq!(
+        ambiguous["limitation"],
+        "Multiple matching public deposits require operator reconciliation"
+    );
+    fetch.0.insert(
+        CONCEPT_SEARCH.into(),
+        packed(&json!({"hits":{"total":11,"hits":[{"id":24626946,"conceptrecid":CONCEPT}]}})),
+    );
+    let bounded = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(bounded["status"], "unconfirmed");
+    assert!(bounded["concept_search_limitation"].is_string());
+    concept_inventory(&mut fetch, &[24626946, 24626946]);
+    let duplicate = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(duplicate["status"], "unconfirmed");
+    assert_eq!(
+        duplicate["concept_search_limitation"],
+        "Zenodo concept inventory repeats a record"
+    );
+    fetch.0.remove(CONCEPT_SEARCH);
+    let transient = doi::discover_with_mapping(root.path(), Some(MAPPING), &fetch).unwrap();
+    assert_eq!(transient["status"], "unconfirmed");
+    assert!(transient["concept_search_limitation"].is_string());
+}
+
 #[test]
 fn absent_empty_or_similar_labels_do_not_infer_registry_versions() {
     let (_, paper, record, fetch) = replay();

@@ -834,7 +834,7 @@ pub fn factory(
             }
         ));
     }
-    md.push_str("\nPublication proceeds independently of exposition and proof work. A pinned Lean source is not statement-level verification. Exact targets, verified bundles and original attribution remain in [formalization](https://github.com/mathesis-papers/formalization). Public Mathesis receipts and leaderboards are authoritative.\n");
+    md.push_str("\nPublication proceeds independently of exposition and proof work. A pinned Lean source is not statement-level verification. Exact targets, verified bundles and original attribution remain in [formalization](https://github.com/the-omega-institute/mathesis-formalization). Public Mathesis receipts and leaderboards are authoritative.\n");
     atomic(&destination.join("FACTORY.md"), md.as_bytes())?;
     Ok(value)
 }
@@ -861,7 +861,7 @@ fn discover_archives(
         if s(&paper["work"]["pdf"]["url"]).split('?').next() != Some(expected.as_str()) {
             continue;
         }
-        let r = doi::discover(&repo, http)?;
+        let r = doi::discover_with_mapping(&repo, mapping[id].as_str(), http)?;
         if r["status"] == "verified"
             && r["work"] == id.as_str()
             && r["version"] == w["current_version"]
