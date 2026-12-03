@@ -228,6 +228,15 @@ jobs:
           MATHESIS_CORE_SOURCE_APP_INSTALLATION_ID: ${{ steps.core_source_app.outputs.installation-id }}
           MATHESIS_CORE_SOURCE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
         run: scripts/catalog-control publish apply --stage "$RUNNER_TEMP/mathesis-publisher"
+      - name: Preserve the original projection failure before independent recovery
+        if: ${{ steps.projection.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: paper-projection-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mathesis-publisher-apply.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Check deployed pages and frozen files
         id: public_readback
         if: ${{ !inputs.dry_run && steps.projection.outcome == 'success' }}
