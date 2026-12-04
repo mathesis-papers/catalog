@@ -769,7 +769,7 @@ uses the DOI address while its frozen catalog prefix is preserved. Chapters, fig
 Lean evidence, source files and PDFs are preserved. Other user edits remain
 protected by the existing ownership checks.
 
-### Current migration boundaries and remaining cutover obligations
+### Migration boundaries, historical baseline and live status
 
 The older adapter establishes navigation and legacy book compatibility. The
 newer identity contracts have separate boundaries:
@@ -780,9 +780,10 @@ newer identity contracts have separate boundaries:
   enrolled locations require the exact current provider ID/revision, installed
   continuity and protected owner admission. Registry/source/proof/receipt identity
   stays original. Current provider URLs are read separately from original evidence.
-- The integrated owning contract is admitted Core revision
-  `d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, including
-  its admitted URL boundary. The publish workflow supplies the scoped source
+- The owning continuity contract was introduced at Core revision
+  `d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, including its admitted URL boundary.
+  The live `publisher.json` Core pin on 2026-12-04 is
+  `7eccaaf39cfc136b7ac516f7017cc637c55c3c5f`. The publish workflow supplies the scoped source
   token and source App renewal inputs to both staging and apply. Single-target
   and whole-paper new intake resolve requested/original navigation before
   authenticating exact installed continuity and normalizing to the immutable
@@ -791,8 +792,8 @@ newer identity contracts have separate boundaries:
   owning-adapter/history opt-ins passed in native CI
   [46725353355](https://github.com/mathesis-papers/catalog/actions/runs/46725353355)
   and [46725240310](https://github.com/mathesis-papers/catalog/actions/runs/46725240310),
-  with both ignored tests selected explicitly. Physical rename, cohort/live cutover and
-  actual post-enrollment elaboration remain caller gates.
+  with both ignored tests selected explicitly. Live caller and post-enrollment
+  elaboration evidence is recorded in [paper targets](PAPER_TARGETS.md#live-continuity-status-on-2026-12-04).
 - `publisher/citation.rs::compatibility` now handles the catalog-owned
   same-version address boundary through the existing sealed expectation at
   `.mathesis/publication-citation.json`. It requires the old name in this
@@ -824,13 +825,13 @@ At the finite implementation base `01aed9f`, all **266** durable mappings have a
 matching work row, distinct names ignoring case, and a factory entry: **203**
 paper-mode entries and **63** authored books. **257** now declare Zenodo concepts
 and **9** do not. These are metadata counts, not fresh deposit verification or
-266 rename approvals. All mappings remain unchanged. The four paper-owned
-targets belong to `mathesis-papers/hanna-a381355` (three ready) and
+266 rename approvals. All mappings were unchanged at that baseline. The four paper-owned
+targets belonged to `mathesis-papers/hanna-a381355` (three ready) and
 `mathesis-papers/mccormack-zelinsky-2023-question-38` (one verified, one original
-proof). Both require a supported identity migration before renaming. The archive
-also explicitly associates `human-in-the-loop-automated-research` with its slug
-repository while its generated mapping uses a DOI name. Inventory both addresses
-before selecting its destination. These observations are local snapshot facts,
+proof). Both required a supported identity migration before renaming. The archive
+also explicitly associated `human-in-the-loop-automated-research` with its slug
+repository while its generated mapping used a DOI name. The baseline required
+both addresses to be inventoried before selecting its destination. These observations are local snapshot facts,
 not a claim about current live remote state.
 
 The earlier `1d2aaf9` snapshot's **12** missing-concept works remain explicitly
@@ -851,22 +852,22 @@ authority to invent one. In particular, the existing captured Hardin–Barker
 citation test already shows why stale catalog absence cannot settle registry
 existence.
 
-The caller's remaining live-cutover obligations are:
+The original cutover checklist at this historical baseline recorded the
+following prerequisites for future migrations.
 
-1. Ordinary publisher `46600081609` succeeded; respect its successor
-   `46618157279`, reported pending/active by the caller. Let that run and any
-   successor reach a verified safe terminal boundary before changing sources,
-   mappings or resources. Check durable active/recoverable provider operations
-   at that boundary and retain
-   their exact identities/receipts. This finite implementation did not inspect,
-   stop or alter either run, and makes no new remote-status claim.
+1. Ordinary publisher `46600081609` succeeded. Its successor `46618157279`
+   was reported pending or active at the baseline. Future migrations require
+   the active publisher to reach a verified safe terminal boundary before
+   changing sources, mappings or resources. Check durable active/recoverable provider operations
+   at that boundary and retain their exact identities/receipts. The original
+   implementation left both runs under caller control.
 2. Obtain current exact artifacts, fresh verified concept identities and the
    complete physical repository/alias inventory, including explicit archive
    associations. Reconcile missing/non-Zenodo identities through the existing
    upstream DOI owner; retain supported mappings until then. Use
    `plan_repositories` for candidate names without deleting the durable mapping
    used by production. Reconcile concept/name/alias collisions before applying.
-3. Use the admitted pinned d349227 Core/harness repository-location contract,
+3. Use the admitted Core/harness repository-location contract,
    then run the catalog consumer's remaining native/remote gates and actual provider checks
    described in [paper targets](PAPER_TARGETS.md). The consumer implementation
    authenticates through `paper-location`; an alias string or serialized packet
@@ -876,9 +877,9 @@ The caller's remaining live-cutover obligations are:
    receipts/provider operations and credit readback. Supply the existing scoped
    fact-reader capability at migrated prewrite. The integrated intake resolver
    authenticates requested/original navigation without rewriting saved plans,
-   the registry or original source packets. Both `hanna-a381355` and
-   `mccormack-zelinsky-2023-question-38` remain
-   on their current physical names until these gates pass. Legacy book helper
+   the registry or original source packets. At the baseline, `hanna-a381355`
+   and `mccormack-zelinsky-2023-question-38` retained their physical names
+   pending these gates. Legacy book helper
    success establishes no paper migration acceptance.
 4. After those gates, review one same-repository mapping/alias change preserving
    all earlier aliases and record provider repository IDs before/after physical
@@ -894,8 +895,20 @@ The caller's remaining live-cutover obligations are:
    repeated reads and failure recovery. The admitted owning-adapter/history
    opt-ins passed in the native CI runs linked above; captured provider execution
    does not replace the actual live cutover and final behavior gates.
-   No physical rename, mapping
-   update, DOI deposit, core/template edit or external mutation was performed.
+   The original implementation ended before the physical renames and mapping
+   update.
+
+On 2026-12-04, live readback confirmed both physical renames and corresponding
+catalog mappings and aliases with the original provider IDs, stable registry
+origins and original McCormack receipt and contributor attribution. The public
+feed and Core exposed six ready Hanna targets and one verified McCormack target
+with genuine post-enrollment elaboration records. Existing landing pages and
+alias PDFs remained accessible. The fresh Hanna Pages build is still held by
+the native template's routing-versus-registry-origin check. See the exact
+[repository and receipt identities](PAPER_TARGETS.md#live-continuity-status-on-2026-12-04)
+and [failed Pages run](https://github.com/mathesis-papers/hanna-a381355/actions/runs/47140950521).
+The existing publisher and source-authority gates continue to govern fresh
+publication, deployment readback and repeated recovery.
 
 # Operational contribution guidance on existing papers
 
