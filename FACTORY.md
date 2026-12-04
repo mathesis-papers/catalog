@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-12-04T00:54:37.109552572Z`.
+Snapshot: `2026-12-04T03:35:17.347021064Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -153,7 +153,7 @@ Snapshot: `2026-12-04T00:54:37.109552572Z`.
 | [Kurkov's binary Stirling row edge and extensions of Ehrenborg–Steingrímsson and Erlbacher](https://github.com/mathesis-papers/10.5281-zenodo.24446051-kurkov-s-binary-stirling-row-edge-and-extensions-of-ehrenborg-steingrimsson) | 2 | [DOI](https://doi.org/10.5281/zenodo.24446052) |  | 0 / 0 / 0 | 12 no target yet |
 | [The Lagarias–Sun size and perimeter conjectures for reciprocal supernorms](https://github.com/mathesis-papers/10.5281-zenodo.24578336-the-lagarias-sun-size-and-perimeter-conjectures-for-reciprocal-supernorms) | 2 | [DOI](https://doi.org/10.5281/zenodo.24578337) |  | 0 / 0 / 0 | 4 no target yet |
 | [Trace-coupled counterexamples to Larotonda's principal-log distance conjecture: beyond the Antezana-Larotonda-Varela theorem](https://github.com/mathesis-papers/10.5281-zenodo.24414710-trace-coupled-counterexamples-to-larotonda-s-principal-log-distance) | 2 | [DOI](https://doi.org/10.5281/zenodo.24414711) |  | 0 / 0 / 0 | 3 no target yet |
-| [A negative answer to Larotonda and Rey's norming-commutation question](https://github.com/mathesis-papers/10.5281-zenodo.24765688-a-negative-answer-to-larotonda-and-rey-s-norming-commutation-question) | 2 | Awaiting DOI |  | 0 / 0 / 0 | 3 no target yet |
+| [A negative answer to Larotonda and Rey's norming-commutation question](https://github.com/mathesis-papers/10.5281-zenodo.24765688-a-negative-answer-to-larotonda-and-rey-s-norming-commutation-question) | 2 | [DOI](https://doi.org/10.5281/zenodo.24765689) |  | 0 / 0 / 0 | 3 no target yet |
 | [A negative answer to Jon Lee's Latin-square-type question for symmetric rank-threshold graphs](https://github.com/mathesis-papers/10.5281-zenodo.24744035-a-negative-answer-to-jon-lee-s-latin-square-type-question-for-symmetric) | 2 | [DOI](https://doi.org/10.5281/zenodo.24744036) |  | 0 / 0 / 0 | 3 no target yet |
 | [A spectral answer to Li and Ganesh's row-bound question for perfectly balanced Latin rectangles](https://github.com/mathesis-papers/10.5281-zenodo.24637832-a-spectral-answer-to-li-and-ganesh-s-row-bound-question-for-perfectly) | 2 | [DOI](https://doi.org/10.5281/zenodo.24637833) |  | 0 / 0 / 0 | 2 no target yet |
 | [Li–Guo Conjecture 2.22 (Filomat 39:13, p. 4564): cycle defects and degree bounds](https://github.com/mathesis-papers/10.5281-zenodo.24687924-li-guo-conjecture-2-22-filomat-39-13-p-4564-cycle-defects-and-degree-bounds) | 3 | [DOI](https://doi.org/10.5281/zenodo.24687925) |  | 0 / 0 / 0 | 10 no target yet |
