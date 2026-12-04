@@ -135,6 +135,15 @@ fn verified_citation(projection: &Path, paper: &Value, fetch: &dyn doi::Fetch) -
     Ok(verified)
 }
 
+/// Reuse the publisher's existing registry, artifact and exact archive-index
+/// checks for same-edition DOI enrichment during saved collection conversion.
+pub(crate) fn verify_collection_citation(projection: &Path, fetch: &dyn doi::Fetch) -> Result<()> {
+    let paper = read(&projection.join("paper.json"))?;
+    verified_citation(projection, &paper, fetch)?;
+    archive_index(projection, &paper)?;
+    Ok(())
+}
+
 /// DOI changes reuse the existing verifier and archive-index route. Authorized
 /// navigation makes no new citation claim. The ordinary stage seal covers both
 /// the fresh SDK projection and this original-byte expectation.
@@ -291,5 +300,29 @@ pub(super) fn verify_published(
     ensure(
         verified["files"] == evidence["files"],
         "published citation registry files differ from sealed evidence",
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn test_collection_citation_alias(
+    projection: &Path,
+    original: &[u8],
+    history: &[u8],
+) -> Result<()> {
+    let current = fs::read(projection.join("paper.json"))?;
+    let (paper, doi_changed, alias) = compatibility(original, &current, projection)?;
+    ensure(
+        !doi_changed && alias.is_object(),
+        "collection archive must use future navigation-only compatibility",
+    )?;
+    let work = &paper["work"];
+    write(
+        &projection.join(EXPECTATION),
+        &json!({"schema":"mathesis.publication-navigation.v1","status":"preserved","files":binaries(projection,&paper)?,"work":work["work"],"version":work["current_version"],"immutable_publication":{"repository":work["repository_name"],"repository_alias":alias,"metadata_base64":b64(original),"metadata_sha256":sha(original),"metadata_git_blob":blob_sha(original),"history_sha256":sha(history),"current_metadata_sha256":sha(&current)}}),
+    )?;
+    let (metadata, binding) = publication_metadata(projection)?;
+    ensure(
+        metadata == original && binding.is_some(),
+        "future ordinary book citation no longer preserves anchor bytes",
     )
 }

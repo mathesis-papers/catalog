@@ -206,8 +206,47 @@ preparation and source import in disposable local storage.
 Collection restore uses the existing validated collection migration and remote
 publication control rebase. When they pass, it records the checked remote Git
 revision and tree and the actual retained-originals digest for the existing
-one-time SDK source-restore admission. Any further collection advance needs
-its own admitted publisher rebase and preservation of current metadata.
+one-time SDK source-restore admission. A renamed collection can additionally
+replay the ordinary checked collection projection against its saved source and
+complete current Git tree. The original scientific record, node identities,
+proof metadata, artifact bytes, version history and Git modes are fenced.
+The reviewed same-provider rename anchor must descend from the saved source,
+precede the current collection, and match the current SDK metadata except the
+admitted repository alias. Legacy schema defaults and absent DOI enrichment
+are checked against that immutable anchor. DOI enrichment uses the existing
+registry and binary verifier. The current SDK's frozen record and native guide
+are installed before host QA, and the existing request parser and canonical
+issue evidence preserve the original registration address.
+
+The ordinary publication-snapshot owner materializes the anchor's exact three
+files under `versions/vN/publication/` when converting the collection to a book.
+This is the first archive at that address, with the anchor revision and file
+hashes recorded in the adaptation receipt. Its original history source commit
+and every earlier version remain intact. The native history interface can then
+resolve the original request registration and current public routing. The
+unchanged SDK consumes the exact original saved handoff and the checked current
+tree. The publication path replays both the collection and archive guards
+against the fresh remote ref and checked authored source. Full native host QA
+and the existing publication/readback fences still apply.
+
+The cumulative publication intent retains its original source revision until the
+exact intended book commit has been observed. It binds the checked write-base
+revision/tree, rebase paths, source tree, manifest and original build receipt.
+On failure before the paper write, retries authenticate the same base and
+reconstruct the same intended source and manifest. Any change holds the intent.
+The catalog book reservation follows the exact paper commit, whose existing
+book/history ownership already fences the ordinary collection publisher.
+A failure during reservation or ledger acknowledgement retains the intent for
+another exact observation. Publication errors preserve the original recovery
+capability and do not require another host-build grant.
+
+Set `MATHESIS_COLLECTION_CUMULATIVE_TEST=1` with the existing real collection
+source-restore opt-in, pinned SDK binary and the renderer's pinned Pandoc to
+exercise both immutable public collection histories, current DOI and citation,
+native complete checks, original SDK source-restore transition and future
+ordinary publication-snapshot/navigation compatibility. The opt-in reconstructs
+the two selected public SDK projections from their published files, and uses
+live public collection detail and artifact verification.
 
 A saved build recovery may additionally require `required_checkpoint` in the
 Catalog control. Its exact compact JSON digests bind the historical paper-check

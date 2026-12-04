@@ -1,6 +1,6 @@
 //! Read same-provider navigation only from reviewed Catalog migration controls.
 use super::*;
-use crate::github::Api;
+use crate::github::{Api, State};
 
 pub(super) fn repository(state: &Value) -> &str {
     state["material_repository_location"]["current_repository"]
@@ -28,7 +28,7 @@ fn commit(api: &mut dyn Api, repo: &str, revision: &str) -> Result<Value> {
     full_sha(s(&value["tree"]["sha"]))?;
     Ok(value)
 }
-fn ancestor(api: &mut dyn Api, repo: &str, base: &str, head: &str) -> Result<()> {
+pub(super) fn ancestor(api: &mut dyn Api, repo: &str, base: &str, head: &str) -> Result<()> {
     full_sha(base)?;
     full_sha(head)?;
     if base == head {
@@ -81,6 +81,61 @@ fn blob(api: &mut dyn Api, repo: &str, tree: &Value, path: &str) -> Result<Vec<u
             .ok_or_else(|| Error::Invalid("invalid material repository".into()))?,
         entries[0],
     )
+}
+
+/// Fetch the reviewed rename anchor for the first authored collection archive.
+/// The original source revision and this anchor are deliberately independent.
+pub(super) fn collection_anchor(
+    state: &Value,
+    remote: &State,
+    api: &mut dyn Api,
+) -> Result<(String, content::Tree)> {
+    let location = &state["material_repository_location"];
+    let name = slug(state)?;
+    let repository = repository(state);
+    let original = s(&location["original_repository"]);
+    let revision = s(&location["original_revision"]);
+    let saved = state["publication_base"]
+        .as_str()
+        .unwrap_or_else(|| s(&state["paper_commit"]));
+    let info = api
+        .repo(name, false)?
+        .ok_or_else(|| Error::Retryable("collection destination unavailable".into()))?;
+    ensure(
+        location["schema"] == "mathesis.material-repository-location.v1"
+            && location["current_repository"] == repository
+            && location["original_repository"] == state["identity"]["paper"]["repository"]
+            && location["provider_repository_id"]
+                .as_u64()
+                .is_some_and(|id| id > 0 && info["id"] == id)
+            && info["full_name"] == repository
+            && info["private"] == false
+            && info["archived"] == false,
+        "collection anchor provider identity differs",
+    )?;
+    ancestor(api, repository, saved, revision)?;
+    ancestor(api, repository, revision, &remote.parent)?;
+    let tree = tree(api, repository, revision)?;
+    ensure(
+        tree["sha"] == location["original_tree"],
+        "collection anchor tree differs",
+    )?;
+    let mut out = content::Tree::new();
+    for path in ["paper.json", "paper.pdf", "source.archive"] {
+        let bytes = blob(api, repository, &tree, path)?;
+        if path == "paper.json" {
+            let metadata: Value = serde_json::from_slice(&bytes)?;
+            ensure(
+                sha(&bytes) == location["original_paper_sha256"]
+                    && metadata["work"]["work"] == state["identity"]["paper"]["id"]
+                    && metadata["work"]["current_version"] == state["identity"]["paper"]["version"]
+                    && original == format!("{ORG}/{}", s(&metadata["work"]["repository_name"])),
+                "collection anchor work/version/routing differs",
+            )?;
+        }
+        out.insert(path.into(), (bytes, "100644".into()));
+    }
+    Ok((revision.into(), out))
 }
 
 pub(super) fn authenticate(root: &Path, state: &Value, api: &mut dyn Api) -> Result<Option<Value>> {
@@ -265,7 +320,6 @@ pub(super) fn authenticate(root: &Path, state: &Value, api: &mut dyn Api) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::github::State;
     use std::collections::BTreeMap;
     struct Remote {
         id: u64,
