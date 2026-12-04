@@ -4,6 +4,25 @@ use super::*;
 const SCHEMA: &str = "mathesis.paper-target-preparation-revision.v1";
 const LINK: &str = "mathesis.paper-target-preparation-revision-link.v1";
 
+// The pinned checker rejects scope wrappers in fixed proposition files. Keep
+// this exact diagnostic list closed instead of interpreting arbitrary SDK errors.
+fn scope_wrapper_rejection(message: &str) -> bool {
+    matches!(message,
+        "SDK preparation-check refused: mathesis-proof-harness: paper targets support the fixed Mathlib proposition language: forbidden construct: namespace\n"
+        | "SDK preparation-check refused: mathesis-proof-harness: paper targets support the fixed Mathlib proposition language: forbidden construct: section\n"
+        | "SDK preparation-check refused: mathesis-proof-harness: paper targets support the fixed Mathlib proposition language: forbidden construct: end\n"
+    )
+}
+
+pub(super) fn post_audit_syntax_rejection(run: &Value) -> bool {
+    independent(run)
+        && run["phase"] == "needs_repair"
+        && run["last_error"]["uncertain"] == false
+        && scope_wrapper_rejection(s(&run["last_error"]["message"]))
+        && run["proposal"].is_object()
+        && run["audit"]["disposition"] == "supported"
+}
+
 pub(super) fn can_correct(run: &Value) -> bool {
     match s(&run["phase"]) {
         "needs_repair" => run.get("revision").is_none(),
@@ -90,7 +109,8 @@ fn original_evidence(
         "original execution pins missing",
     )?;
     let (op, raw) = completed_operation(parent, "proposal", backend, workspace, store)?;
-    let (rejection, audit_context) = if parent["phase"] == "needs_repair" {
+    let post_audit = post_audit_syntax_rejection(parent);
+    let (rejection, audit_context) = if parent["phase"] == "needs_repair" && !post_audit {
         ensure(
             parent["last_error"]["uncertain"] == false
                 && ["proposal", "audit", "validation", "candidate_registry"]
@@ -112,7 +132,7 @@ fn original_evidence(
         )?;
         (rejection.to_string(), Value::Null)
     } else {
-        // A complete independent source audit explicitly rejected the statement.
+        // Reconstruct both original provider packets before replaying the native gate.
         let proposal = finalize_proposal(parent, raw.as_bytes())?;
         ensure(
             parent["proposal"] == proposal
@@ -127,22 +147,70 @@ fn original_evidence(
         let (audit_op, audit_raw) =
             completed_operation(parent, "audit", backend, workspace, store)?;
         let audit: Value = serde_json::from_str(&audit_raw)?;
+        let disposition = if post_audit { "supported" } else { "revise" };
         ensure(
             audit["reviewer_operation"] == audit_op["key"]
-                && audit["disposition"] == "revise"
+                && audit["disposition"] == disposition
                 && parent["audit"] == audit
                 && parent["audit_sha256"] == sha(audit_raw.as_bytes()),
-            "independent audit is missing, changed or did not request revision",
+            "original independent audit is missing, changed or has a different disposition",
         )?;
-        let validated = validate_preparation(parent)?;
-        ensure(
-            parent["validation"] == validated["validation"]
-                && parent["candidate_registry"] == validated["registry"]
-                && validated["validation"]["state"] == "requires_source_revision",
-            "original audit rejection validation differs",
-        )?;
+        let rejection = if post_audit {
+            // Syntax is checked before the SDK's full source audit validation.
+            // Check the saved audit's binding and completeness as correction
+            // context. The revised proposal still requires fresh native validation.
+            whole::original_source_child(parent, store)?;
+            let proposal_clauses = arr(&proposal["clauses"]);
+            let audit_clauses = arr(&audit["clauses"]);
+            ensure(
+                parent["validation"].is_null()
+                    && parent["candidate_registry"].is_null()
+                    && parent["owner_handoff"].is_null()
+                    && parent["owner_publication"].is_null()
+                    && parent["proof_credit"] == false
+                    && audit["schema"] == "mathesis.paper-target-audit.v1"
+                    && audit["repository"] == proposal["repository"]
+                    && audit["target_id"] == proposal["target_id"]
+                    && audit["source_digest"] == proposal["source_digest"]
+                    && audit["proposal_digest"] == parent["proposal_sha256"]
+                    && audit["omitted_source_clauses"] == json!([])
+                    && s(&audit["source_completeness_argument"]).len() >= 100
+                    && !proposal_clauses.is_empty()
+                    && proposal_clauses.len() == audit_clauses.len()
+                    && proposal_clauses.iter().all(|clause| {
+                        !s(&clause["id"]).is_empty()
+                            && audit_clauses
+                                .iter()
+                                .filter(|row| {
+                                    row["clause"] == clause["id"] && row["verdict"] == "matches"
+                                })
+                                .count()
+                                == 1
+                    }),
+                "original supported audit binding or preflight state differs",
+            )?;
+            let error = validate_preparation(parent).err().ok_or_else(|| {
+                Error::Invalid("original target now passes native preflight".into())
+            })?;
+            ensure(
+                matches!(error, Error::Invalid(_))
+                    && scope_wrapper_rejection(&error.to_string())
+                    && parent["last_error"]["message"] == error.to_string(),
+                "original deterministic SDK syntax rejection differs",
+            )?;
+            error.to_string()
+        } else {
+            let validated = validate_preparation(parent)?;
+            ensure(
+                parent["validation"] == validated["validation"]
+                    && parent["candidate_registry"] == validated["registry"]
+                    && validated["validation"]["state"] == "requires_source_revision",
+                "original audit rejection validation differs",
+            )?;
+            "independent source audit requires revision".into()
+        };
         (
-            "independent source audit requires revision".into(),
+            rejection,
             json!({"operation":audit_op["key"],"raw":audit_raw,"sha256":audit_op["output_sha256"],"operation_sha256":sha(&packed(&audit_op))}),
         )
     };

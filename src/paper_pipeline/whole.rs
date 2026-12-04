@@ -62,6 +62,77 @@ fn child_context(
     Ok(context)
 }
 
+/// Reconstruct the original source-first candidate from its durable parent and
+/// independently audited handoff. Used only for post-audit target correction.
+pub(super) fn original_source_child(child: &Value, store: &mut dyn Checkpoints) -> Result<()> {
+    let key = s(&child["identity"]["source_preparation"]["plan_key"]);
+    let parent = store.get(key)?.ok_or_else(|| {
+        Error::Dependency("source-first target's whole-paper checkpoint missing".into())
+    })?;
+    let plan = saved_plan(&parent)?;
+    revision::gate(&parent, store)?;
+    let plan_bytes = packed(&serde_json::to_value(&plan)?);
+    ensure(
+        plan.key == key
+            && plan.source_preparation.is_some()
+            && store.bytes(&evidence_path(key, "plan"))?.as_deref() == Some(plan_bytes.as_slice())
+            && (child["preparation_revision"].is_object()
+                || parent["active_child"] == child["key"]),
+        "source-first target lacks its original active whole-paper plan",
+    )?;
+    let (handoff, _) = publication::whole_outputs(&parent, &plan, store)?;
+    let entry = s(&child["whole_paper"]["candidate"]["entry_id"]);
+    let candidate = handoff
+        .candidates
+        .iter()
+        .find(|c| entry == c.entry_id)
+        .ok_or_else(|| {
+            Error::Invalid("source-first correction has no original audited candidate".into())
+        })?;
+    let links: Vec<_> = arr(&parent["children"])
+        .iter()
+        .filter(|link| link["entry_id"] == entry)
+        .collect();
+    ensure(
+        links.len() == 1
+            && links[0]["key"] == child["key"]
+            && links[0]["intake"] == child["identity"]["intake"],
+        "source-first target's original child link differs",
+    )?;
+    let context = child_context(
+        &plan,
+        &handoff,
+        candidate,
+        s(&parent["handoff_path"]),
+        &parent["handoff_sha256"],
+    )?;
+    let mut intake: Intake = serde_json::from_value(candidate.intake.clone())?;
+    intake.base_revision = plan.input.base_revision.clone();
+    let original = plan
+        .sources
+        .iter()
+        .find(|source| source.member.path == intake.source.path)
+        .ok_or_else(|| {
+            Error::Invalid("source-first target lost its original manuscript member".into())
+        })?;
+    let expected = super::independent_plan(&intake, original.text.clone(), &plan, context)?;
+    ensure(
+        [
+            "key",
+            "identity",
+            "whole_paper",
+            "registry",
+            "preparation_profile",
+            "source_bytes",
+            "resources",
+            "resources_sha256",
+        ]
+        .iter()
+        .all(|field| child[*field] == expected[*field]),
+        "source-first target differs from its original whole-paper handoff",
+    )
+}
+
 /// Keep a V2 child's selected source conclusion attached to its generated
 /// proposition. File identity alone cannot distinguish two results in one
 /// paper. This checks byte coverage only; the independent source auditor must

@@ -52,7 +52,7 @@ fn original_output(store: &mut dyn Checkpoints, expected: &Value, stage: &str) -
     Ok(bytes)
 }
 
-fn whole_outputs(
+pub(super) fn whole_outputs(
     run: &Value,
     plan: &Plan,
     store: &mut dyn Checkpoints,

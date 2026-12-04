@@ -375,7 +375,15 @@ proof credit.
 
 A per-target producer whose original output deterministically fails finalization,
 or a prepared target whose completed independent source audit requests revision,
-can receive one explicit correction of the same immutable intake. Supply a
+can receive one explicit correction of the same immutable intake. An independent
+source-first target with a terminal supported audit may also receive one explicit
+correction when replaying the native preflight reproduces the exact saved fixed
+Mathlib language rejection for `namespace`, `section` or `end`. The original
+finalized proposal and both raw operation receipts must match, the saved audit
+must account for the proposal's clauses, and no owner or publication activity
+may have occurred. This last route consumes the single correction budget and
+requires explicit selection and activation. The previous supported verdict is
+correction context, and the corrected target requires a fresh independent audit. Supply a
 bounded UTF-8 correction describing the required source correspondence:
 
 ```sh

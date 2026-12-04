@@ -238,7 +238,10 @@ pub(super) fn correct_target(
     provider: &mut Option<&mut dyn Provider>,
     workspace: &str,
 ) -> Result<bool> {
-    if !independent(run) || !revision::can_correct(run) {
+    if !independent(run)
+        || !revision::can_correct(run)
+        || revision::post_audit_syntax_rejection(run)
+    {
         return Ok(false);
     }
     let Some(whole) = store.get(s(&run["whole_paper"]["plan_key"]))? else {
