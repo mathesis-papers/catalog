@@ -20,6 +20,7 @@ const CAP: usize = 32 * 1024 * 1024;
 
 #[cfg(test)]
 mod auth_tests;
+mod elaboration_retention;
 pub(crate) mod feed;
 #[cfg(test)]
 mod history_tests;
@@ -208,10 +209,8 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
     )?;
     let branch = s(&manifest["branch"]);
     let current = api(&http, repo, &format!("branches/{}", urlpart(branch)))?;
-    ensure(
-        current["commit"]["sha"] == revision,
-        "source repository advanced; refresh catalog evidence",
-    )?;
+    let current_head = s(&current["commit"]["sha"]);
+    full_sha(current_head)?;
     let installed = raw(&http, repo, revision, CONTINUITY_PATH)?;
     let origin = location::authenticate_repository_origin_using(
         &http,
@@ -284,6 +283,24 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
         )?,
         "source member absent from the exact published edition",
     )?;
+    if current_head != revision {
+        // Retained rows stay pinned to the actual checked ancestor. Reuse the
+        // complete discovery path to establish that the current protected head
+        // still admits exactly this ready row, including owner authority,
+        // scientific inputs and the full proof inventory. An ancestry shortcut
+        // would bypass current proof closures or changed source admission.
+        let current_registry = pinned(current_head, REGISTRY)?;
+        revalidate_retained_delivery(
+            &http,
+            requested,
+            &info,
+            work,
+            archive.path(),
+            &config,
+            &current_registry,
+            row,
+        )?;
+    }
     let lean_path = format!("lean/targets/{id}/Target.lean");
     let lean = pinned(revision, &lean_path)?;
     ensure(
@@ -373,6 +390,36 @@ pub(crate) fn delivery_packet(root: &Path, catalog: &Path, identity: &str) -> Re
         ));
     }
     Ok(packet)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn revalidate_retained_delivery(
+    http: &Http,
+    requested: &str,
+    info: &Value,
+    work: &Value,
+    archive: &Path,
+    config: &Value,
+    current_registry: &[u8],
+    row: &Value,
+) -> Result<()> {
+    let mut pending = Vec::new();
+    let refreshed = inspect(
+        http,
+        requested,
+        info,
+        work,
+        archive,
+        config,
+        current_registry,
+        &mut pending,
+    )?;
+    ensure(
+        refreshed
+            .iter()
+            .any(|fresh| fresh == row && fresh["state"] == "ready"),
+        "current paper no longer admits this retained target; refresh catalog evidence",
+    )
 }
 
 fn delivery_navigation(
@@ -1354,6 +1401,7 @@ fn inspect(
     let mut preserved_solutions = BTreeSet::new();
     let mut proof_prs = proof_lineage::ProofLineages::default();
     let mut elaboration = None;
+    let mut ancestor_elaborations = Vec::new();
     let mut inventory_started = false;
     let mut inventory_complete = false;
     let inspect = (|| -> Result<()> {
@@ -1384,6 +1432,10 @@ fn inspect(
                             eprintln!("paper elaboration evidence pending for {repo}: {error}")
                         }
                     }
+                    continue;
+                }
+                if s(&release["tag_name"]).starts_with("paper-elaboration-") {
+                    ancestor_elaborations.push(release.clone());
                     continue;
                 }
                 let Some(number) = proof_release_pr(release) else {
@@ -1426,6 +1478,8 @@ fn inspect(
             }
         }
     }
+    let mut retention_attempted = false;
+    let mut retained = elaboration_retention::Candidates::default();
     for (id, row) in &mut rows {
         if let Some(evidence) = &elaboration {
             row["elaboration"] = evidence.clone();
@@ -1469,15 +1523,42 @@ fn inspect(
         {
             row["admission"]["owner_admission"] = owner;
             if elaboration.is_none() {
-                diagnostics.push(pending(repo, work, Some(id), "preserve successful pinned closed-Prop elaboration for the current registry revision"));
-            } else {
-                row["state"] = json!("ready");
-                row["solution_path"] = json!(format!("lean/proofs/{id}/Solution.lean"));
-                row["contribution_url"] = json!(format!(
-                    "https://github.com/{repo}/tree/{}/lean",
-                    path_url(branch)
-                ));
+                // This branch is reachable only after the current protected
+                // policy, complete release inventory, proof-lineage holds,
+                // preserved-solution guard and current owner admission pass.
+                if !retention_attempted {
+                    retention_attempted = true;
+                    match elaboration_retention::candidates(&checkout, head, &ancestor_elaborations)
+                    {
+                        Ok(result) => retained = result,
+                        Err(error) => {
+                            eprintln!("ancestor paper elaboration pending for {repo}: {error}")
+                        }
+                    }
+                }
+                if !elaboration_retention::project(
+                    &mut retained,
+                    row,
+                    http,
+                    &bin,
+                    &checkout,
+                    &origin,
+                    info,
+                    head,
+                    &manifest,
+                    &checked,
+                    temp.path(),
+                )? {
+                    diagnostics.push(pending(repo, work, Some(id), "preserve successful pinned closed-Prop elaboration for this exact validation input and owner admission"));
+                    continue;
+                }
             }
+            row["state"] = json!("ready");
+            row["solution_path"] = json!(format!("lean/proofs/{id}/Solution.lean"));
+            row["contribution_url"] = json!(format!(
+                "https://github.com/{repo}/tree/{}/lean",
+                path_url(branch)
+            ));
         } else {
             diagnostics.push(pending(repo, work, Some(id), "preserve the independent source proposal/audit and its merged protected owner admission PR"));
         }

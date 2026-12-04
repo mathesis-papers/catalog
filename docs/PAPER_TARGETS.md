@@ -56,9 +56,46 @@ current authenticated provider repository to read the facts; the exposed source
 admission PR link keeps its origin. Existing source/audit/harness checks remain
 necessary. Deserializing a contributor's location object never grants authority.
 
-The active elaboration must be the original successful execution at the exact
-current registry revision, with that same `repository_location.checked_revision`.
-The first active migrated projection therefore needs real post-enrollment
+The active elaboration is the original successful execution at the row's exact
+`registry_revision`, with that same `repository_location.checked_revision` when
+enrolled. A metadata-only or human-guide update at the current protected head H
+may retain an already checked ancestor R. The row then keeps the actual R
+registry revision, registry hash, target URL, original record, run, attempt and
+release assets. It does not describe the old execution as an execution at H.
+The contribution action still starts from the repository's current main branch.
+
+Retention requires R to be an ancestor of H and every actual validation input
+to have identical Git bytes, entry types and modes: the entire registry
+(including mathematical and review pins), all registered `Target.lean` files,
+the complete environment/foundation directory, the original proposal/audit
+paths, cited manuscript paths, the installed continuity file and both native
+workflows. The existing native `paper-targets` command must independently read
+R and H and export identical target files, environment and environment-file
+digests. Collection metadata and human instructions outside those inputs do
+not require another Lean execution. A changed validation input requires its
+own successful elaboration.
+
+Discovery first completes the release inventory and preserves the existing
+original-proof lineage holds and solution guard. Current protected policy,
+current native source checks and current authenticated owner admission remain
+necessary. The retained revision separately passes the existing original
+elaboration and historical owner-admission checks. An enrolled repository also
+authenticates the location at R through the owning `paper-location` interface;
+the H packet is never relabelled. Unauthenticated or pre-enrollment evidence
+cannot become active through retention. Among fully validated candidates the
+consumer chooses the closest ancestor (fewest commits to H), then its exact
+revision, independent of release ordering. Original elaboration/location checks
+are cached once per candidate; each target checks its own original owner
+admission and tries the next candidate if the nearer one is not admitted for
+that target. If none pass, that target remains held without changing the other
+targets or inventing new evidence. Retention awards no proof or credit.
+
+The source-delivery exporter keeps the same true R pins. If main has advanced,
+it reruns this complete discovery path against the current source edition and
+requires the exact ready retained row before exporting. A newly preserved
+solution, unresolved proof release, changed owner/source policy or changed
+validation input therefore closes export as well as public proof intake.
+The first active migrated projection still needs real post-enrollment
 elaboration. An old elaboration at R cannot be relabelled M or made current by
 changing navigation. Its original record and execution links remain original.
 Proof recovery instead reads each original base registry, event repository,

@@ -53,6 +53,7 @@ fn original_release_survives_unmerged_reading_checker_and_environment_maintenanc
     let sources = PathBuf::from(
         std::env::var_os("MATHESIS_PROOF_HARNESS_SOURCE").expect("harness source fixtures"),
     );
+    super::elaboration_retention::tests::native_validation_inputs(&binary, &sources);
     let fixture = sources.join("tests/fixtures/paper");
     let temp = tempfile::tempdir().unwrap();
     let repo = temp.path();
@@ -353,6 +354,9 @@ fn repository_location_history(
         "https://api.github.com/repos/{current}/compare/{enrolled}...{enrolled}"
     ));
     let origin = location::authenticated_fixture(binary, &packet).unwrap();
+    super::elaboration_retention::tests::native_enrolled_retention(
+        binary, checkout, registry, &packet,
+    );
     let preserved = files(checkout, &[".git"]).unwrap();
     let location_files = tempfile::tempdir().unwrap();
     let location_path = location_files.path().join("location.json");
