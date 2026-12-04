@@ -72,7 +72,7 @@ impl Fixture {
         .unwrap();
         write(&root.path().join("publish.json"), &json!(["fixture"])).unwrap();
         write(&root.path().join("works.json"), &json!({"works":[work]})).unwrap();
-        let originals = BTreeMap::from([
+        let originals: BTreeMap<String, Vec<u8>> = BTreeMap::from([
             (
                 "paper.json".into(),
                 packed(&json!({"work":work,"files":{
@@ -456,6 +456,28 @@ fn engineering_unknown_mutations_never_post_a_second_time() {
         assert_eq!(f.api.effects, count, "{endpoint}");
         assert_ne!(f.api.checkpoint()["phase"], "installed");
     }
+}
+
+#[test]
+fn engineering_rejects_an_extra_saved_overlay_before_any_owner_write() {
+    let mut f = Fixture::new();
+    f.run("prepare").unwrap();
+    let mut state = f.api.checkpoint();
+    let unrelated = b"unrelated owner data replacement";
+    state["intent"]["files"]["owner-data.txt"] =
+        json!({"sha256":sha(unrelated),"base64":b64(unrelated)});
+    state["key"] = json!(digest(&state["intent"]));
+    f.api.ledger.insert(LEDGER.into(), packed(&state));
+
+    let error = f.run("propose").unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("original installation overlay differs from the admitted host ownership"));
+    assert!(f.api.effects.is_empty());
+    assert_eq!(
+        f.api.actual_entries()["owner-data.txt"].1,
+        blob_sha(&f.originals["owner-data.txt"])
+    );
 }
 
 #[test]

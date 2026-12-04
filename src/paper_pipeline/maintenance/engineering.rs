@@ -288,7 +288,7 @@ pub(crate) fn run(
     ensure(
         owner_files(ledger.api, name, &original, &config, native.clone(), public)? == files,
         "original installation overlay differs from the admitted host ownership",
-    );
+    )?;
     ensure(
         trusted_host(
             ledger.api,
