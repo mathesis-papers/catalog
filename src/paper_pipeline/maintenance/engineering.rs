@@ -187,7 +187,7 @@ pub(crate) fn run(
             no_collisions(&base, &files)?;
             // New enrollment uses the host's admitted existing owner layout.
             // Existing registered hosts require their own additive registrations.
-            let files = owner_files(root, ledger.api, name, &base, &config, files)?;
+            let files = owner_files(ledger.api, name, &base, &config, files, public)?;
             read_blob(ledger.api, name, &base, HOST)?;
             let actor = ledger.api.publisher_app_actor()?;
             ensure(actor > 0, "missing publisher App identity")?;
@@ -221,6 +221,9 @@ pub(crate) fn run(
     if matches!(action, "prepare" | "status") {
         return Ok(state);
     }
+    if state["phase"] == "installed" {
+        return Ok(state);
+    }
     let repo = s(&intent["repo"]);
     let prefix = format!("/repos/{repo}");
     let base = s(&intent["base"]);
@@ -235,7 +238,7 @@ pub(crate) fn run(
         .map(|(path, entry)| {
             let bytes = unb64(s(&entry["base64"]))?;
             ensure(
-                sha(&bytes) == entry["sha256"],
+                bytes.len() <= 8 * 1024 * 1024 && sha(&bytes) == entry["sha256"],
                 "stored engineering file differs",
             )?;
             Ok((path.clone(), bytes))
@@ -247,6 +250,12 @@ pub(crate) fn run(
             .all(|(path, bytes)| files.get(path) == Some(bytes)),
         "original installer bytes differ",
     )?;
+    let original = state_at(base, &base_tree, &base_entries);
+    no_collisions(&original, &native)?;
+    ensure(
+        owner_files(ledger.api, name, &original, &config, native.clone(), public)? == files,
+        "original installation overlay differs from the admitted host ownership",
+    );
     let reference = ledger.api.state(name)?;
     original_files(ledger.api, name, &reference, work, public)?;
     let branch = format!("mathesis/enroll-{}", &s(&state["key"])[..32]);
@@ -275,6 +284,8 @@ pub(crate) fn run(
         if action == "propose" || pr["state"] != "closed" {
             state["phase"] = json!(if pr["state"] == "open" {
                 "awaiting_owner_merge"
+            } else if pr["merged_at"].is_null() {
+                "closed_unmerged"
             } else {
                 "awaiting_owner_readback"
             });
@@ -301,7 +312,7 @@ pub(crate) fn run(
         reference.parent == base && reference.tree == base_tree,
         "owner base advanced; preserve original enrollment",
     )?;
-    let checked = owner_files(root, ledger.api, name, &reference, &config, native)?;
+    let checked = owner_files(ledger.api, name, &reference, &config, native, public)?;
     ensure(
         checked == files,
         "original installation overlay differs from checked ownership",
@@ -366,16 +377,33 @@ pub(crate) fn run(
     Ok(state)
 }
 
+fn state_at(revision: &str, tree: &str, entries: &Entries) -> State {
+    // Reuse the observed complete Git tree and its verified object IDs.
+    let mut state = State {
+        branch: "main".into(),
+        parent: revision.into(),
+        tree: tree.into(),
+        entries: BTreeMap::new(),
+    };
+    for (path, (mode, sha)) in entries {
+        state.entries.insert(
+            path.clone(),
+            json!({"type":if mode=="160000"{"commit"}else{"blob"},"mode":mode,"sha":sha}),
+        );
+    }
+    state
+}
+
 fn owner_files(
-    _root: &Path,
     api: &mut dyn Api,
     name: &str,
     base: &State,
     config: &Value,
     mut files: BTreeMap<String, Vec<u8>>,
+    public: &dyn Fetch,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     if let Some((path, bytes)) =
-        crate::publisher::filemap::engineering(api, name, base, config, &files)?
+        crate::publisher::filemap::engineering(api, name, base, config, &files, public)?
     {
         files.insert(path, bytes);
     }
@@ -626,14 +654,17 @@ fn complete(
             ledger.api.state(name)?.parent == current.parent,
             "owner advanced before protection",
         )?;
-        call(
-            ledger.api,
-            "POST",
-            prefix,
-            "rulesets",
-            Some(&intent["rules"]),
-            false,
-        )?;
+        repository(ledger.api, name, id)?;
+        if protection::existing(ledger.api, name, &intent["rules"])?.is_none() {
+            call(
+                ledger.api,
+                "POST",
+                prefix,
+                "rulesets",
+                Some(&intent["rules"]),
+                false,
+            )?;
+        }
     }
     protection::readback(ledger.api, name, current, &intent["rules"])?;
     if actions_policy::existing(ledger.api, name)?.is_none() {
@@ -647,21 +678,77 @@ fn complete(
             ledger.api.state(name)?.parent == current.parent,
             "owner advanced before Actions policy",
         )?;
-        call(
-            ledger.api,
-            "POST",
-            prefix,
-            "actions/policies",
-            Some(&intent["actions"]),
-            false,
-        )?;
+        repository(ledger.api, name, id)?;
+        if actions_policy::existing(ledger.api, name)?.is_none() {
+            call(
+                ledger.api,
+                "POST",
+                prefix,
+                "actions/policies",
+                Some(&intent["actions"]),
+                false,
+            )?;
+        }
     }
     let actions = actions_policy::existing(ledger.api, name)?
         .ok_or_else(|| Error::Retryable("owner Actions policy not visible".into()))?;
     let native = ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
     protection::readback(ledger.api, name, current, &intent["rules"])?;
+    repository(ledger.api, name, id)?;
     state["completion"] =
         json!({"native_ci":native,"actions_policy":actions,"revision":current.parent});
     state["phase"] = json!("installed");
     ledger.save_engineering(id, state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enrollment_refuses_case_path_and_existing_lean_collisions() {
+        let files = BTreeMap::from([(NATIVE.to_owned(), b"fixed".to_vec())]);
+        let mut base = State {
+            branch: "main".into(),
+            parent: "a".repeat(40),
+            tree: "b".repeat(40),
+            entries: BTreeMap::new(),
+        };
+        base.entries
+            .insert("paper.json".into(), json!({"mode":"100644"}));
+        assert!(no_collisions(&base, &files).is_ok());
+        for path in [
+            "LEAN/owner.lean",
+            ".github/workflows/PAPER-PROOF.YML",
+            ".github/workflows",
+        ] {
+            base.entries.insert(path.into(), json!({"mode":"100644"}));
+            assert!(no_collisions(&base, &files).is_err());
+            base.entries.remove(path);
+        }
+    }
+
+    #[test]
+    fn observed_installation_requires_original_saved_attempt_and_pr() {
+        let repository = "mathesis-papers/example";
+        let branch = "mathesis/enroll-example";
+        let mut state = json!({"key":"example","head":"a".repeat(40),"pull":7,
+            "pull_attempted":true,"branch_attempted":true});
+        let pr = json!({"number":7,"body":"<!-- mathesis-paper-engineering:example -->",
+            "base":{"repo":{"id":11,"full_name":repository},"ref":"main"},
+            "head":{"repo":{"id":11,"full_name":repository},"ref":branch,"sha":state["head"]}});
+        assert!(check_pr(&state, &pr, branch, repository, 11).is_ok());
+        for (pointer, value) in [
+            ("/number", json!(9)),
+            ("/head/repo/id", json!(12)),
+            ("/head/sha", json!("b".repeat(40))),
+            ("/body", json!("unrelated")),
+        ] {
+            let mut wrong = pr.clone();
+            *wrong.pointer_mut(pointer).unwrap() = value;
+            assert!(check_pr(&state, &wrong, branch, repository, 11).is_err());
+        }
+        state["pull_attempted"] = json!(false);
+        assert!(check_pr(&state, &pr, branch, repository, 11).is_err());
+    }
 }

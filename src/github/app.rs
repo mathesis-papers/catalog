@@ -21,6 +21,27 @@ pub(super) struct Installation {
     repository_ids: Option<Vec<u64>>,
 }
 impl Installation {
+    pub(super) fn engineering_environment(repository_id: u64) -> Result<Self> {
+        let [app, installation, key] = [
+            "PUBLISHER_APP_ID",
+            "PUBLISHER_APP_INSTALLATION_ID",
+            "PUBLISHER_APP_PRIVATE_KEY",
+        ]
+        .map(|name| {
+            std::env::var(name).map_err(|_| {
+                Error::Invalid("missing selected paper engineering App credential".into())
+            })
+        });
+        ensure(repository_id > 0, "invalid engineering provider identity")?;
+        let mut scoped = Self::with_permissions(
+            &app?,
+            &installation?,
+            &key?,
+            json!({"administration":"write","contents":"write","pull_requests":"write","workflows":"write","actions":"read"}),
+        )?;
+        scoped.repository_ids = Some(vec![repository_id]);
+        Ok(scoped)
+    }
     pub(super) fn environment() -> Result<Option<Self>> {
         let names = [
             "PUBLISHER_APP_ID",

@@ -338,7 +338,30 @@ receipt_upload=publisher_steps.find { |step|step['name']=='Keep the checked inve
 archive_receipts=%w[mathesis-accepted-archives.json mathesis-accepted-archives.summary.json mathesis-publisher/archive-publications-original.json mathesis-publisher/archive-publications-original-summary.json mathesis-publisher/archive-publications.json mathesis-publisher/archive-publications-summary.json]
 raise 'original and revalidated archive outcomes must survive failure in the existing receipt artifact' unless
   receipt_upload['if']=='always()' && archive_receipts.all? { |path|receipt_upload.dig('with','path').lines.map(&:strip).include?("${{ runner.temp }}/#{path}") }
-workflows = [workflow, YAML.load_file('.github/workflows/native-controls.yml'), YAML.load_file('controls/collection-pages.yml')]
+engineering = YAML.load_file('.github/workflows/paper-engineering.yml')
+engineering_triggers = engineering['on'] || engineering[true]
+raise 'engineering must be explicitly selected and serialized' unless
+  engineering_triggers.keys == ['workflow_dispatch'] &&
+  engineering_triggers.dig('workflow_dispatch', 'inputs', 'action', 'options') == %w[prepare propose complete status] &&
+  engineering['permissions'] == {'contents' => 'read'} &&
+  engineering['concurrency'] == {'group'=>'mathesis-papers-publisher', 'cancel-in-progress'=>false}
+engineering_job = engineering.fetch('jobs').fetch('engineering')
+raise 'engineering must run on the catalog default branch' unless
+  engineering_job['if'] == "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+engineering_steps = engineering_job.fetch('steps')
+engineering_mints = engineering_steps.select { |step| step.fetch('uses', '').include?('create-github-app-token') }
+raise 'engineering requires selected owner and state-only installation mints' unless
+  engineering_mints.map { |step| step['id'] } == %w[paper_app state_app] &&
+  engineering_mints.first['with'] == token_inputs.merge('repositories'=>'${{ steps.pin.outputs.paper }}',
+    'permission-administration'=>'write', 'permission-actions'=>'read', 'permission-contents'=>'write',
+    'permission-pull-requests'=>'write', 'permission-workflows'=>'write') &&
+  engineering_mints.last['with'] == core_state_mint
+engineering_caller = engineering_steps.last
+raise 'engineering must scope the native command to one work, repository and edition' unless
+  engineering_caller['run'].include?('scripts/catalog-control paper-engineering "$ACTION" --work "$WORK"') &&
+  engineering_caller['run'].include?('--repository-id "$REPOSITORY_ID" --version "$VERSION" --apply') &&
+  engineering_steps.none? { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('CMA_') } }
+workflows = [workflow, engineering, YAML.load_file('.github/workflows/native-controls.yml'), YAML.load_file('controls/collection-pages.yml')]
 steps = workflows.flat_map { |w| w['jobs'].values.flat_map { |job| job.fetch('steps', []) } }
 steps.each do |step|
   if step['uses']

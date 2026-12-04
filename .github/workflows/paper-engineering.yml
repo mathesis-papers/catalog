@@ -1,0 +1,102 @@
+name: Existing paper engineering
+on:
+  workflow_dispatch:
+    inputs:
+      work:
+        description: Existing public work identifier
+        type: string
+        required: true
+      repository_id:
+        description: Immutable numeric GitHub repository ID
+        type: string
+        required: true
+      version:
+        description: Current public edition number
+        type: string
+        required: true
+      action:
+        description: Original enrollment operation
+        type: choice
+        options: [prepare, propose, complete, status]
+        required: true
+
+permissions:
+  contents: read
+concurrency:
+  group: mathesis-papers-publisher
+  cancel-in-progress: false
+jobs:
+  engineering:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Build native controls
+        run: cargo build --release --locked
+      - name: Select existing owner and admitted SDK
+        id: pin
+        env:
+          WORK: ${{ inputs.work }}
+          REPOSITORY_ID: ${{ inputs.repository_id }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$REPOSITORY_ID" =~ ^[1-9][0-9]*$ && "$VERSION" =~ ^[1-9][0-9]*$ ]]
+          name=$(jq -er --arg work "$WORK" '.[$work]' repositories.json)
+          [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$ ]]
+          printf 'paper=%s\n' "$name" >> "$GITHUB_OUTPUT"
+          scripts/catalog-control pins
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: ${{ steps.pin.outputs.commit }}
+          path: .sdk-source
+          persist-credentials: false
+      - name: Build the admitted proof installer
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/sdk
+        run: |
+          cargo build --release --locked --manifest-path .sdk-source/sdk/proof-harness/Cargo.toml
+          printf 'MATHESIS_PROOF_HARNESS_BINARY=%s/release/mathesis-proof-harness\n' "$CARGO_TARGET_DIR" >> "$GITHUB_ENV"
+      - name: Mint selected paper owner capability
+        id: paper_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.MATHESIS_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          owner: mathesis-papers
+          repositories: ${{ steps.pin.outputs.paper }}
+          permission-administration: write
+          permission-actions: read
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Mint state-only Core capability
+        id: state_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
+      - name: Advance the selected engineering operation
+        env:
+          WORK: ${{ inputs.work }}
+          REPOSITORY_ID: ${{ inputs.repository_id }}
+          VERSION: ${{ inputs.version }}
+          ACTION: ${{ inputs.action }}
+          PUBLISHER_TOKEN: ${{ steps.paper_app.outputs.token }}
+          PUBLISHER_APP_ID: ${{ vars.MATHESIS_APP_ID }}
+          PUBLISHER_APP_INSTALLATION_ID: ${{ steps.paper_app.outputs.installation-id }}
+          PUBLISHER_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_TOKEN: ${{ steps.state_app.outputs.token }}
+          PUBLISHER_CORE_PROFILE: state
+        run: |
+          set -euo pipefail
+          scripts/catalog-control paper-engineering "$ACTION" --work "$WORK" \
+            --repository-id "$REPOSITORY_ID" --version "$VERSION" --apply

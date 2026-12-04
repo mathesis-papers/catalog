@@ -130,23 +130,17 @@ pub(crate) fn engineering(
     remote: &State,
     config: &Value,
     files: &BTreeMap<String, Vec<u8>>,
+    public: &dyn crate::doi::Fetch,
 ) -> Result<Option<(String, Vec<u8>)>> {
     let Some(entry) = remote.entries.get(CONFIG) else {
         return Ok(None);
     };
     let revision = s(&config["template_commit"]);
     full_sha(revision)?;
-    let address = format!("/repos/mathesis-papers/paper-template/contents/{CONFIG}?ref={revision}");
-    let admitted = api
-        .call("GET", &address, None, false)?
-        .ok_or_else(|| Error::Invalid("admitted template FILEMAP unavailable".into()))?;
-    let bytes = unb64(s(&admitted["content"]))?;
-    ensure(
-        admitted["type"] == "file"
-            && admitted["encoding"] == "base64"
-            && blob_sha(&bytes) == admitted["sha"],
-        "admitted template FILEMAP config differs",
-    )?;
+    let address = format!(
+        "https://raw.githubusercontent.com/mathesis-papers/paper-template/{revision}/{CONFIG}"
+    );
+    let bytes = public.fetch(&address, MAX_REGISTRY)?;
     let path = registry_path(&bytes)?;
     let current = api.blob(repo, entry)?;
     ensure(

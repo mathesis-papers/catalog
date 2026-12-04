@@ -136,7 +136,7 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
                 version,
                 args.action()?,
                 args.flag("apply"),
-                &mut Github::environment()?,
+                &mut Github::engineering_environment(id)?,
                 &Http::new()?,
             )?)
         }

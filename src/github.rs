@@ -1036,6 +1036,15 @@ impl Github {
         )?;
         Ok(github)
     }
+    pub(crate) fn engineering_environment(repository_id: u64) -> Result<Self> {
+        let mut github = Self::new("unconfigured-transport", "https://api.github.com")?;
+        github.app = Some(app::Installation::engineering_environment(repository_id)?);
+        github.token.clear();
+        github.core_app = app::Installation::core_environment()?;
+        github.core_token = optional_token("PUBLISHER_CORE_TOKEN")?;
+        github.core_routing = true;
+        Ok(github)
+    }
     fn call_at(
         &mut self,
         method: &str,
