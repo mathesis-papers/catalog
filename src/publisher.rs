@@ -1105,7 +1105,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     };
     let prepared_enabled = production["whole_paper"]["prepared_publication"] == true;
     let prepared_projection = if prepared_enabled {
-        let projected = (|| {
+        let projected: Result<BTreeMap<String, Vec<u8>>> = (|| {
             let works = read(&output.join("catalog/works.json"))?;
             let (works, eligible) =
                 select_works(&plan["config"], &plan["allow_list"], &works["works"])?;

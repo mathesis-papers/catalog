@@ -99,3 +99,91 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
         assert_eq!(files[FEED], initial);
     }
 }
+
+/// Select explicitly while the two production candidates are still published
+/// in the active preparation index. All input records are the public bytes;
+/// the production filter's provider reads authenticate Ortega's owner history.
+#[test]
+#[ignore = "reads the actual public pilot packages, checked target feed and GitHub owner history; no writes"]
+fn actual_public_pilots_retire_only_the_prepared_entries() {
+    use crate::paper_pipeline::whole::publication::FEED;
+    let http = Http::new().unwrap().paper_source_reader().unwrap();
+    let site = "https://papers.trureturing.org";
+    let prepared = http
+        .get(&format!("{site}/{FEED}"), feed::MAX_BYTES)
+        .unwrap();
+    let checked_bytes = http
+        .get(&format!("{site}/{}", super::super::FEED), feed::MAX_BYTES)
+        .unwrap();
+    let document: Value = serde_json::from_slice(&prepared).unwrap();
+    let checked_document: Value = serde_json::from_slice(&checked_bytes).unwrap();
+    let checked_feed = feed::Feed::new(&checked_document).unwrap();
+    let mut files = BTreeMap::from([(FEED.to_owned(), prepared)]);
+    let mut pilots = BTreeSet::new();
+    for (work, source_version, changed) in [
+        ("shevelev-2012-conjecture-40", 2, false),
+        ("ortega-pena-ancavil-2026-question-5-2-straight", 3, true),
+    ] {
+        let row = arr(&document["targets"])
+            .iter()
+            .find(|row| row["work"] == work && row["version"] == source_version)
+            .expect("live prepared pilot required");
+        let identity = s(&row["identity"]);
+        let admitted = checked_feed
+            .target(identity)
+            .unwrap()
+            .expect("live admitted pilot required");
+        assert_eq!(admitted["state"], "ready", "{work}");
+        assert!(arr(&admitted["proofs"]).is_empty());
+        assert!(
+            scope_matches(row, &admitted),
+            "{work}: exact source and environment must match"
+        );
+        assert!(
+            admitted_owner(&admitted),
+            "{work}: intact owner and elaboration evidence required"
+        );
+        assert_eq!(
+            row["target"]["sha256"] != admitted["target_sha256"],
+            changed,
+            "{work}: original preparation lineage"
+        );
+        let path = s(&row["package"]["path"]);
+        assert!(matches(
+            r"^prepared-paper-targets/[a-f0-9]{64}\.json$",
+            path
+        ));
+        let package = http
+            .get(&format!("{site}/{path}"), feed::MAX_BYTES)
+            .unwrap();
+        assert_eq!(
+            sha(&package),
+            row["package"]["sha256"],
+            "{work}: original package digest"
+        );
+        files.insert(path.to_owned(), package);
+        pilots.insert(identity.to_owned());
+    }
+    let originals = files.clone();
+    let checked_path = tempfile::NamedTempFile::new().unwrap();
+    fs::write(checked_path.path(), &checked_bytes).unwrap();
+    filter(&mut files, checked_path.path(), &http).unwrap();
+    let filtered: Value = serde_json::from_slice(&files[FEED]).unwrap();
+    for identity in pilots {
+        assert!(
+            arr(&filtered["targets"])
+                .iter()
+                .all(|row| row["identity"] != identity),
+            "live duplicate remains for {identity}"
+        );
+    }
+    assert_eq!(files.len(), originals.len());
+    for (path, bytes) in originals.iter().filter(|(name, _)| name.as_str() != FEED) {
+        assert_eq!(&files[path], bytes, "original package changed: {path}");
+    }
+    assert_eq!(
+        fs::read(checked_path.path()).unwrap(),
+        checked_bytes,
+        "checked proof and credit feed changed"
+    );
+}
