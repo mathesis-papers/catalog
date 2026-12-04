@@ -664,6 +664,17 @@ protected owner merge still precede public readiness. The command issues no proo
 receipt, admission, automatic merge or contribution credit. Manuscript, previous
 targets, proofs, notes and original provider packets retain their identities.
 
+Scheduled source-first reconciliation can open this draft when the public
+owner repository already has the admitted paper registry, proof workflows and
+protected default branch. The whole-paper job and effective child stay
+`prepared`. The child's Ledger checkpoint binds the checked patch to the
+protected base and records the original draft branch, pull request and proposed
+final head. After an interrupted write, reconciliation observes the original
+branch or PR before taking any further action. Missing policy, a moved base
+or conflicting owner work appears as an actionable wait. The checked publisher
+feed and public API establish publication after protected review, merge and
+pinned elaboration.
+
 ```
 scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
   --workspace WORKSPACE --paper-repository IMMUTABLE_GIT_CHECKOUT \

@@ -3,6 +3,8 @@
 //! approval, shared-request registration or credit authority lives here.
 use super::*;
 use crate::paper_targets::location::{self, RepositoryOrigin};
+pub(super) mod source_first;
+
 type Entries = BTreeMap<String, (String, String)>;
 
 fn content(
@@ -139,6 +141,10 @@ fn commit_with_parents(
     let commit=call(api,"POST",prefix,"git/commits",Some(&json!({"message":"Prepare exact paper target and independent source audit","tree":tree["sha"],"parents":parents})),false)?.unwrap();
     full_sha(s(&commit["sha"]))?;
     Ok(s(&commit["sha"]).into())
+}
+
+fn draft_body(key: &str) -> String {
+    format!("Complete immutable source, original preparation and separate substantive audit. Review every source clause and nonvacuity argument. Existing pinned paper maintenance CI must elaborate the exact statement; owner acceptance is this protected PR's merge. This grants no proof receipt or credit. Mark ready for review after inspecting the completed packets.\n\n<!-- mathesis-paper-preparation:{key} -->")
 }
 
 pub(super) fn propose(api: &mut dyn Api, run: &Value, audit: &[u8]) -> Result<Value> {
@@ -302,9 +308,19 @@ fn propose_using(
                 || entries == expected(&active_entries, &initial),
             "existing preparation branch differs; preserve it",
         )?;
-        call(api,"POST",&prefix,"pulls",Some(&json!({"title":format!("Prepare paper target {}",s(&input["target_id"])),
+        call(
+            api,
+            "POST",
+            &prefix,
+            "pulls",
+            Some(
+                &json!({"title":format!("Prepare paper target {}",s(&input["target_id"])),
             "head":branch,"base":input["branch"],"draft":true,
-            "body":format!("Complete immutable source, original preparation and separate substantive audit. Review every source clause and nonvacuity argument. Existing pinned paper maintenance CI must elaborate the exact statement; owner acceptance is this protected PR's merge. This grants no proof receipt or credit. Mark ready for review after inspecting the completed packets.\n\n<!-- mathesis-paper-preparation:{} -->",s(&run["key"]))})),false)?.unwrap()
+            "body":draft_body(s(&run["key"]))}),
+            ),
+            false,
+        )?
+        .unwrap()
     };
     let number = pr["number"]
         .as_u64()
@@ -364,6 +380,9 @@ mod tests {
         pull: Option<Value>,
         writes: usize,
         uncertain_update: bool,
+        uncertain_branch: bool,
+        uncertain_pr: bool,
+        ledger_job: Option<Value>,
         info: Value,
         registry: Value,
         continuity: Option<Vec<u8>>,
@@ -383,6 +402,9 @@ mod tests {
                 pull: None,
                 writes: 0,
                 uncertain_update: false,
+                uncertain_branch: false,
+                uncertain_pr: false,
+                ledger_job: None,
                 info: json!({"id":123,"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
                 registry: json!({"schema":"mathesis.paper-targets.v1","repository":"fixture/paper","branch":"main"}),
                 continuity: None,
@@ -409,6 +431,11 @@ mod tests {
                 return Ok(Some(self.info.clone()));
             }
             let path = path.strip_prefix(&format!("{prefix}/")).unwrap();
+            if method == "GET" && path == "branches/main" {
+                return Ok(Some(
+                    json!({"protected":true,"commit":{"sha":self.revision}}),
+                ));
+            }
             if method == "GET" && path == "git/ref/heads/main" {
                 return Ok(Some(json!({"object":{"sha":self.revision}})));
             }
@@ -484,13 +511,19 @@ mod tests {
             }
             if method == "POST" && path == "git/refs" {
                 self.head = Some(s(&body["sha"]).into());
+                if std::mem::take(&mut self.uncertain_branch) {
+                    return Err(Error::Uncertain("lost original branch response".into()));
+                }
                 return Ok(Some(json!({})));
             }
             if method == "POST" && path == "pulls" {
                 assert_eq!(body["draft"], true);
-                let pull = json!({"number":3,"state":"open","merged":false,"merged_at":null,"html_url":format!("https://github.com/{}/pull/3",s(&self.info["full_name"])),
-                    "head":{"ref":body["head"],"sha":self.head},"base":{"ref":"main","repo":self.info}});
+                let pull = json!({"number":3,"state":"open","merged":false,"merged_at":null,"body":body["body"],"html_url":format!("https://github.com/{}/pull/3",s(&self.info["full_name"])),
+                    "head":{"ref":body["head"],"sha":self.head,"repo":self.info},"base":{"ref":"main","repo":self.info}});
                 self.pull = Some(pull.clone());
+                if std::mem::take(&mut self.uncertain_pr) {
+                    return Err(Error::Uncertain("lost original pull response".into()));
+                }
                 return Ok(Some(pull));
             }
             if method == "PATCH" && path.starts_with("git/refs/heads/") {
@@ -504,6 +537,42 @@ mod tests {
             }
             panic!("unexpected {method} {path}")
         }
+        fn repo(&mut self, name: &str, _: bool) -> Result<Option<Value>> {
+            assert_eq!(name, "production-state");
+            Ok(Some(json!({"private":true})))
+        }
+        fn state(&mut self, name: &str) -> Result<crate::github::State> {
+            assert_eq!(name, "production-state");
+            let job = self.ledger_job.as_ref().unwrap();
+            let path = format!("jobs/{}.json", s(&job["key"]));
+            Ok(crate::github::State {
+                branch: "main".into(),
+                parent: "8".repeat(40),
+                tree: "9".repeat(40),
+                entries: BTreeMap::from([(
+                    path,
+                    json!({"sha":blob_sha(&packed(job)),"mode":"100644"}),
+                )]),
+            })
+        }
+        fn blob(&mut self, name: &str, _: &Value) -> Result<Vec<u8>> {
+            assert_eq!(name, "production-state");
+            Ok(packed(self.ledger_job.as_ref().unwrap()))
+        }
+        fn sync(
+            &mut self,
+            name: &str,
+            files: &BTreeMap<String, Vec<u8>>,
+            _: &dyn Fn(&str) -> bool,
+            _: &str,
+            _: Option<crate::github::State>,
+            _: &BTreeMap<String, String>,
+        ) -> Result<Value> {
+            assert_eq!(name, "production-state");
+            assert_eq!(files.len(), 1);
+            self.ledger_job = Some(serde_json::from_slice(files.values().next().unwrap())?);
+            Ok(json!({}))
+        }
     }
     fn candidate() -> (Value, Vec<u8>) {
         let audit = b"{\"original\":\"synthetic audit transport bytes\"}\n".to_vec();
@@ -515,6 +584,68 @@ mod tests {
             "proposal":proposal,"proposal_sha256":sha(&packed(&proposal)),"candidate_registry":{"targets":{"test":{"state":"ready","review":{}}}}});
         (run, audit)
     }
+    #[test]
+    fn prepared_owner_handoff_recovers_original_branch_pr_and_patch_responses() {
+        let (mut child, audit) = candidate();
+        let files = bundle(&child, None, &audit).unwrap();
+        child["candidate_registry"] = Value::Null;
+        child["phase"] = json!("prepared");
+        child["proof_credit"] = json!(false);
+        child["owner_handoff"] = json!({"intent":{"repository":"fixture/paper","branch":"main","repository_id":123,
+            "target_id":"test","base_revision":"b".repeat(40),"base_tree":"c".repeat(40),"harness_revision":"f".repeat(40),
+            "original_evidence":{"proposal_sha256":child["proposal_sha256"],"audit_sha256":child["audit_sha256"]}}});
+        let key = s(&child["key"]).to_owned();
+        let mut api = PaperApi::new();
+        api.ledger_job = Some(child.clone());
+        let owner = || {
+            Ok(OwnerBase {
+                checkout: PathBuf::new(),
+                provider_id: 123,
+                revision: "b".repeat(40),
+                tree: "c".repeat(40),
+                checker: "f".repeat(40),
+            })
+        };
+        for stage in 0..3 {
+            match stage {
+                0 => api.uncertain_branch = true,
+                1 => api.uncertain_pr = true,
+                _ => api.uncertain_update = true,
+            }
+            let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+            let mut current = ledger.get(&key).unwrap().unwrap();
+            assert!(matches!(
+                source_first::advance(&mut ledger, &mut current, &files, owner),
+                Err(Error::Uncertain(_))
+            ));
+        }
+        let writes = api.writes;
+        let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+        let mut current = ledger.get(&key).unwrap().unwrap();
+        source_first::advance(&mut ledger, &mut current, &files, owner).unwrap();
+        drop(ledger);
+        assert_eq!(api.writes, writes);
+        assert_eq!(current["owner_handoff"]["pull_request"], 3);
+        assert_eq!(
+            current["owner_handoff"]["observation"]["state"],
+            "awaiting_owner_admission"
+        );
+        let mut original = current;
+        original["owner_handoff"] = child["owner_handoff"].clone();
+        assert_eq!(original, child);
+        let head = api.head.clone().unwrap();
+        let tree = &api.trees[&api.commits[&head]];
+        assert_eq!(tree["lean/preparation/test/audit.json"].1, blob_sha(&audit));
+        assert_eq!(tree["owner-data.txt"].1, "d".repeat(40));
+        // A lost/create response with no original visible handle never posts again.
+        api.pull = None;
+        let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+        let mut current = ledger.get(&key).unwrap().unwrap();
+        assert!(source_first::advance(&mut ledger, &mut current, &files, owner).is_err());
+        drop(ledger);
+        assert_eq!(api.writes, writes);
+    }
+
     #[test]
     fn owner_pr_uses_real_returned_number_and_retries_without_duplicate_writes() {
         let (run, audit) = candidate();

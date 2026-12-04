@@ -3,7 +3,7 @@
 //! its original URL and digest.
 use super::*;
 
-fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
+pub(crate) fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
     let source = &prepared["source"];
     let repository_info = &prepared["repository"];
     let origin = s(&repository_info["origin"]);
@@ -60,7 +60,7 @@ fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
         && prepared["target"]["environment"] == admitted["environment"]
 }
 
-fn admitted_owner(admitted: &Value) -> bool {
+pub(crate) fn admitted_owner(admitted: &Value) -> bool {
     let owner = &admitted["admission"]["owner_admission"];
     let evidence = &owner["evidence"];
     owner["kind"] == "protected-owner-maintenance-merge"
@@ -77,7 +77,7 @@ fn admitted_owner(admitted: &Value) -> bool {
         && revision(&admitted["registry_revision"])
 }
 
-fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
+pub(crate) fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
     let proofs = arr(&admitted["proofs"]);
     match s(&admitted["state"]) {
         "ready" => {
@@ -109,7 +109,7 @@ fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
     }
 }
 
-fn provider_matches(prepared: &Value, admitted: &Value, metadata: &Value) -> bool {
+pub(crate) fn provider_matches(prepared: &Value, admitted: &Value, metadata: &Value) -> bool {
     metadata["id"] == prepared["repository"]["id"]
         && metadata["private"] == false
         && metadata["archived"] == false

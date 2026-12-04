@@ -16,6 +16,11 @@ pub trait Sources {
     fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool>;
     fn plan(&mut self, candidate: &Value) -> Result<Value>;
     fn repository(&mut self, original: &Value) -> Result<PathBuf>;
+    fn owner_base(&mut self, _repository: &str) -> Result<OwnerBase> {
+        Err(Error::Dependency(
+            "current protected paper owner checkout unavailable".into(),
+        ))
+    }
 }
 
 pub struct Controls<'a> {
@@ -356,7 +361,11 @@ fn advance_original(
         // Owner/publication observation is independent of the producer adapter
         // and must continue even if its saved cleanup is pending/unavailable.
         if prepared_child {
-            finish_child(run, ledger, controls, fetch)?;
+            if independent(run) && run["phase"] == "prepared" && sources.source_first() {
+                source_owner::advance(run, ledger, sources, controls.feed, fetch)?;
+            } else {
+                finish_child(run, ledger, controls, fetch)?;
+            }
         }
         return cleanup;
     }

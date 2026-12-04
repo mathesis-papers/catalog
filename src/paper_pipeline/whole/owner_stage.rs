@@ -180,13 +180,13 @@ fn candidate_files(
         )?;
         registry["primary"] = json!(id);
     }
-    if let Some(number) = owner_pr {
-        ensure(number > 0, "owner maintenance PR must be positive")?;
-        registry["targets"][id]["review"]["evidence"] = json!({
-            "proposal_sha256":sha(&proposal),"audit_sha256":sha(audit_bytes),"owner_pull_request":number});
-    } else {
-        registry["targets"][id]["state"] = json!("preparing");
-    }
+    bind_candidate(
+        &mut registry,
+        id,
+        owner_pr,
+        &sha(&proposal),
+        &sha(audit_bytes),
+    )?;
     files.insert(REGISTRY.into(), packed(&registry));
     for (path, bytes) in [
         (
@@ -211,6 +211,29 @@ fn candidate_files(
             .is_none_or(|(old, mode)| mode != "100644" || old.as_slice() != bytes.as_slice())
     });
     Ok((files, checked["validation"].clone()))
+}
+
+/// Apply the native candidate's publication-facing prerequisites after the
+/// actual maintenance PR number is available.
+pub(in crate::paper_pipeline) fn bind_candidate(
+    registry: &mut Value,
+    id: &str,
+    owner_pr: Option<u64>,
+    proposal_sha256: &str,
+    audit_sha256: &str,
+) -> Result<()> {
+    let target = registry["targets"]
+        .get_mut(id)
+        .ok_or_else(|| Error::Invalid("owner candidate missing from checked registry".into()))?;
+    if let Some(number) = owner_pr {
+        ensure(number > 0, "owner maintenance PR must be positive")?;
+        target["state"] = json!("ready");
+        target["review"]["evidence"] = json!({
+            "proposal_sha256":proposal_sha256,"audit_sha256":audit_sha256,"owner_pull_request":number});
+    } else {
+        target["state"] = json!("preparing");
+    }
+    Ok(())
 }
 
 /// Stage a transactional patch only. No provider, owner merge, Lean process,
