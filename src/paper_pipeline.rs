@@ -1408,37 +1408,70 @@ fn public_target_readback(row: &Value, http: &dyn crate::doi::Fetch) -> Result<V
     public_target_api_readback(row, http)
 }
 
+const PAPER_POOL_READBACK_LIMIT: usize = 64 * 1024 * 1024;
+
+// The public pool also serves shared-request histories and proof artifacts.
+// Read only the fields that bind the imported paper target to its sealed row.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct PaperPoolReadback {
+    revision: Value,
+    paper_targets: Vec<PaperPoolTarget>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct PaperPoolTarget {
+    identity: Value,
+    source_blob_sha256: Value,
+    source_sha256: Value,
+    target_sha256: Value,
+    registry_revision: Value,
+    registry_sha256: Value,
+    harness_revision: Value,
+    environment: Value,
+    state: Value,
+}
+
 fn public_target_api_readback(row: &Value, http: &dyn crate::doi::Fetch) -> Result<Value> {
-    let snapshot: Value = serde_json::from_slice(&http.fetch(
+    let bytes = http.fetch(
         &format!("{}/api/v1/formalization-requests", crate::github::APP),
-        32 * 1024 * 1024,
-    )?)?;
-    let rows: Vec<_> = arr(&snapshot["paper_targets"])
-        .iter()
-        .filter(|r| r["identity"] == row["identity"])
-        .collect();
+        PAPER_POOL_READBACK_LIMIT,
+    )?;
     ensure(
-        rows.len() == 1,
+        bytes.len() <= PAPER_POOL_READBACK_LIMIT,
+        "public API paper pool exceeds readback limit",
+    )?;
+    let snapshot: PaperPoolReadback = serde_json::from_slice(&bytes)?;
+    let mut rows = snapshot
+        .paper_targets
+        .iter()
+        .filter(|r| r.identity == row["identity"]);
+    let absent = || {
+        Error::Invalid("public API target absent/duplicated; await existing feed importer".into())
+    };
+    let live = rows.next().ok_or_else(absent)?;
+    ensure(
+        rows.next().is_none(),
         "public API target absent/duplicated; await existing feed importer",
     )?;
-    let live = rows[0];
-    for field in [
-        "source_blob_sha256",
-        "source_sha256",
-        "target_sha256",
-        "registry_revision",
-        "registry_sha256",
-        "harness_revision",
-        "environment",
-        "state",
+    for (field, value) in [
+        ("source_blob_sha256", &live.source_blob_sha256),
+        ("source_sha256", &live.source_sha256),
+        ("target_sha256", &live.target_sha256),
+        ("registry_revision", &live.registry_revision),
+        ("registry_sha256", &live.registry_sha256),
+        ("harness_revision", &live.harness_revision),
+        ("environment", &live.environment),
+        ("state", &live.state),
     ] {
         ensure(
-            live[field] == row[field],
+            *value == row[field],
             format!("public API {field} differs from validated publication"),
         )?;
     }
     Ok(
-        json!({"observed_at":now(),"snapshot_revision":snapshot["revision"],"identity":row["identity"],"registry_revision":row["registry_revision"]}),
+        json!({"observed_at":now(),"snapshot_revision":snapshot.revision,"identity":row["identity"],"registry_revision":row["registry_revision"]}),
     )
 }
 
