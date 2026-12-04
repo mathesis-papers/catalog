@@ -138,7 +138,7 @@ pub(crate) fn engineering(
     let revision = s(&config["template_commit"]);
     full_sha(revision)?;
     let address = format!(
-        "https://raw.githubusercontent.com/mathesis-papers/paper-template/{revision}/{CONFIG}"
+        "https://raw.githubusercontent.com/the-omega-institute/mathesis-paper-template/{revision}/{CONFIG}"
     );
     let bytes = public.fetch(&address, MAX_REGISTRY)?;
     let path = registry_path(&bytes)?;
@@ -299,6 +299,79 @@ mod tests {
         fn blob(&mut self, _: &str, entry: &Value) -> Result<Vec<u8>> {
             Ok(self.0[s(&entry["sha"])].clone())
         }
+    }
+
+    #[test]
+    fn engineering_reads_registered_host_config_from_public_template_pin() {
+        struct Public;
+        impl crate::doi::Fetch for Public {
+            fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+                assert_eq!(url, format!(
+                    "https://raw.githubusercontent.com/the-omega-institute/mathesis-paper-template/{}/{CONFIG}",
+                    "a".repeat(40)
+                ));
+                Ok(config())
+            }
+        }
+        let original = original();
+        let files = BTreeMap::from([
+            (CONFIG.to_owned(), config()),
+            (REGISTRY.to_owned(), packed(&original)),
+        ]);
+        let remote = State {
+            branch: "main".into(),
+            parent: "b".repeat(40),
+            tree: "c".repeat(40),
+            entries: files
+                .iter()
+                .map(|(path, bytes)| {
+                    (
+                        path.clone(),
+                        json!({"type":"blob","mode":"100644","sha":blob_sha(bytes)}),
+                    )
+                })
+                .collect(),
+        };
+        let mut api = ReadOnly(
+            files
+                .values()
+                .map(|bytes| (blob_sha(bytes), bytes.clone()))
+                .collect(),
+        );
+        let native = BTreeMap::from([
+            ("lean/targets.json".into(), b"exact registry".to_vec()),
+            (
+                ".github/workflows/paper-proof.yml".into(),
+                b"exact workflow".to_vec(),
+            ),
+        ]);
+        let (path, bytes) = engineering(
+            &mut api,
+            "paper",
+            &remote,
+            &json!({"template_commit":"a".repeat(40)}),
+            &native,
+            &Public,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(path, REGISTRY);
+        let result: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(result["execution_plans"], original["execution_plans"]);
+        for row in arr(&original["files"]) {
+            assert!(arr(&result["files"]).contains(row));
+        }
+        for path in native.keys() {
+            let added = arr(&result["files"])
+                .iter()
+                .find(|entry| entry["path"] == path.as_str())
+                .unwrap();
+            assert_eq!(added["edges"], original["files"][0]["edges"]);
+        }
+        assert_eq!(
+            arr(&result["files"]).len(),
+            arr(&original["files"]).len() + native.len()
+        );
     }
 
     #[test]

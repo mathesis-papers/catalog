@@ -399,7 +399,6 @@ fn propose_using(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[path = "engineering_transport_tests.rs"]
     mod engineering_transport;
     /// Synthetic GitHub transport, not an owner/Lean/credit attestation.
     struct PaperApi {
