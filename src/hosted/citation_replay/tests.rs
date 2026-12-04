@@ -623,3 +623,6 @@ fn actual_saved_book_replays_the_complete_current_publisher_tree() {
     assert_eq!(api.files, before);
     assert!(!workspace.join("ready.json").exists());
 }
+
+#[path = "copeland.rs"]
+mod copeland;
