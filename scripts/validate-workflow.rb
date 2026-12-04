@@ -301,7 +301,7 @@ core_callers = {
   curation => core_env('curation_app', 'publisher'),
   materials => core_env('reconcile_core_app', 'material'),
   material_publish => core_env('material_core_app', 'material'),
-  material_attention => core_env('material_core_app', 'state')
+  material_attention => core_env('material_core_app', 'state').reject { |name, _| name == 'PUBLISHER_CORE_TOKEN' }
 }
 core_callers.each do |caller, expected|
   actual = caller.fetch('env').select { |key, _| key.start_with?('PUBLISHER_CORE_') }
