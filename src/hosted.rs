@@ -13,6 +13,8 @@ use std::{
 };
 mod build_recovery;
 mod citation_replay;
+#[cfg(test)]
+mod collection_restore_tests;
 mod host_preflight;
 mod material_location;
 mod publication_wait;
@@ -1529,7 +1531,8 @@ fn stage_book_rebase(
     }
     let source = Path::new(s(&env["source_repository_path"]));
     let original = content::tracked_tree(source)?;
-    if !original.contains_key(".mathesis/book.json") {
+    let existing_book = original.contains_key(".mathesis/book.json");
+    if !existing_book && !env["publisher_stage"].is_object() {
         return Ok(());
     }
     let base = state["publication_base"]
@@ -1551,11 +1554,16 @@ fn stage_book_rebase(
     )?;
     let stage = factory_stage
         .ok_or_else(|| Error::Conflict("book rebase needs checked publisher projection".into()))?;
+    let projection = stage.join("output/papers").join(name);
+    if !existing_book {
+        checked_collection_source_restore(&original, repo, base, state, &remote, api, &projection)?;
+        return record_source_restore_tree(repo, run, &env, &remote);
+    }
     let expected = replay_saved_book(
         &original,
         base,
         state,
-        &stage.join("output/papers").join(name),
+        &projection,
         Path::new(s(&env["template_path"])),
         api,
     )?;
@@ -1578,22 +1586,69 @@ fn stage_book_rebase(
         prune_removed_parents(repo, &path)?;
     }
     if env["publisher_stage"].is_object() {
-        stage_adaptation::verify_installed(repo, &env["publisher_stage"])?;
-        let path = run.join("source-template-adaptation.json");
-        let mut adaptation = read(&path)?;
-        ensure(
-            adaptation["publisher_stage"] == env["publisher_stage"],
-            "source adaptation lost the checked publisher stage",
-        )?;
-        adaptation["template_manifest_sha256"] =
-            env["publisher_stage"]["template_manifest_sha256"].clone();
-        adaptation["checked_remote_revision"] = json!(remote.parent);
-        adaptation["checked_remote_tree"] = json!(remote.tree);
-        adaptation["retained_originals_sha256"] =
-            json!(sha(&packed(&adaptation["retained_originals"])));
-        adaptation["source_inventory_sha256"] = json!(digest(&content::source_inventory(repo)?));
-        write(&path, &adaptation)?;
+        record_source_restore_tree(repo, run, &env, &remote)?;
     }
+    Ok(())
+}
+
+// Collections keep their separate migration and publication control fence. The
+// stage receipt must bind the actual remote even though no template-file rebase
+// needs to be copied into the authored book.
+fn checked_collection_source_restore(
+    original: &content::Tree,
+    repo: &Path,
+    base: &str,
+    state: &Value,
+    remote: &crate::github::State,
+    api: &mut dyn Api,
+    projection: &Path,
+) -> Result<()> {
+    let mut paper = state["identity"]["paper"].clone();
+    paper["repository"] = json!(material_location::repository(state));
+    let authored = content::working_tree(repo)?;
+    content::migration_tree(
+        original,
+        &authored,
+        s(&paper["id"]),
+        &paper["version"],
+        base,
+    )?;
+    if remote.parent == base {
+        checked_book_rebase(original, original, remote)?;
+    } else {
+        let changed = checked_control_rebase(original, remote, &paper, api, Some(projection))?;
+        ensure(
+            !changed.contains("formalization/nodes.json") && !changed.contains(".mathesis/generated.json"),
+            "collection metadata advanced; prepare current metadata in the authored book before source restoration",
+        )?;
+    }
+    Ok(())
+}
+
+fn record_source_restore_tree(
+    repo: &Path,
+    run: &Path,
+    env: &Value,
+    remote: &crate::github::State,
+) -> Result<()> {
+    stage_adaptation::verify_installed(repo, &env["publisher_stage"])?;
+    full_sha(&remote.parent)?;
+    full_sha(&remote.tree)?;
+    let path = run.join("source-template-adaptation.json");
+    let mut adaptation = read(&path)?;
+    ensure(
+        adaptation["publisher_stage"] == env["publisher_stage"]
+            && adaptation["retained_originals"].is_object(),
+        "source adaptation lost the checked publisher stage",
+    )?;
+    adaptation["template_manifest_sha256"] =
+        env["publisher_stage"]["template_manifest_sha256"].clone();
+    adaptation["checked_remote_revision"] = json!(remote.parent);
+    adaptation["checked_remote_tree"] = json!(remote.tree);
+    adaptation["retained_originals_sha256"] =
+        json!(sha(&packed(&adaptation["retained_originals"])));
+    adaptation["source_inventory_sha256"] = json!(digest(&content::source_inventory(repo)?));
+    write(&path, &adaptation)?;
     Ok(())
 }
 /// Admit a rebase only when every changed path is exact current publisher
