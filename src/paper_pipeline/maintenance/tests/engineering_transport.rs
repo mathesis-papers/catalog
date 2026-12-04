@@ -7,6 +7,7 @@ const REPO: &str = "mathesis-papers/fixture";
 const PREFIX: &str = "/repos/mathesis-papers/fixture/";
 const HOST: &str = ".github/workflows/layer-mathesis-check.yml";
 const NATIVE: &str = ".github/workflows/paper-proof.yml";
+const PAGES: &str = ".github/workflows/pages.yml";
 const CHECKER: &str = "7eccaaf39cfc136b7ac516f7017cc637c55c3c5f";
 const LEDGER: &str = "engineering/123.json";
 
@@ -48,6 +49,9 @@ struct Git {
     protection: Option<Value>,
     actions: Option<Value>,
     native_passed: bool,
+    native_run_override: Option<Value>,
+    native_jobs_override: Option<Value>,
+    historical_native: Option<Value>,
     host_passed: bool,
     host_pr_association: bool,
     post_merge_host: Option<Value>,
@@ -126,12 +130,43 @@ impl Fixture {
                 protection: None,
                 actions: None,
                 native_passed: false,
+                native_run_override: None,
+                native_jobs_override: None,
+                historical_native: None,
                 host_passed: true,
                 host_pr_association: true,
                 post_merge_host: None,
                 post_merge_attempt_branch: None,
             },
         }
+    }
+    fn collection() -> Self {
+        let mut fixture = Self::new();
+        fixture.originals.remove(HOST);
+        fixture
+            .originals
+            .insert(PAGES.into(), b"name: Existing collection Pages\n".to_vec());
+        let marker = crate::collection::ownership(&fixture.originals, "fixture", &json!(1));
+        fixture
+            .originals
+            .insert(crate::collection::MARKER.into(), marker);
+        let tree = fixture.api.git.commits[&fixture.api.git.revision].clone();
+        fixture.api.git.trees.insert(
+            tree,
+            fixture
+                .originals
+                .iter()
+                .map(|(path, bytes)| (path.clone(), ("100644".into(), blob_sha(bytes))))
+                .collect(),
+        );
+        fixture.api.bytes.extend(
+            fixture
+                .originals
+                .values()
+                .map(|bytes| (blob_sha(bytes), bytes.clone())),
+        );
+        fixture.api.host_passed = false;
+        fixture
     }
     fn run(&mut self, action: &str) -> Result<Value> {
         engineering::run(
@@ -153,6 +188,194 @@ impl Fixture {
         );
         assert_eq!(self.api.count(endpoint), 1);
     }
+}
+
+#[test]
+fn collection_engineering_requires_real_native_ci_and_recovers_original_effects() {
+    let mut f = Fixture::collection();
+    let original_job = f.api.ledger["jobs/original-provider.json"].clone();
+    let prepared = f.run("prepare").unwrap();
+    assert_eq!(prepared["schema"], "mathesis.paper-engineering.v3");
+    assert_eq!(prepared["intent"]["host_kind"], "collection");
+    assert!(prepared["intent"]["host_sha256"].is_null());
+    assert_eq!(object(&prepared["intent"]["files"]).unwrap().len(), 10);
+    f.lost("propose", "git/refs", true);
+    f.lost("propose", "pulls", true);
+    f.run("propose").unwrap();
+    f.api.merge();
+    let before = f.api.effects.clone();
+    let waiting = f.run("complete").unwrap();
+    assert_eq!(waiting["phase"], "awaiting_native_ci");
+    assert!(waiting["admission"].is_null());
+    assert_eq!(f.api.effects, before);
+    assert_eq!(f.run("complete").unwrap(), waiting);
+    f.api.native_passed = true;
+    f.lost("complete", "rulesets", true);
+    f.lost("complete", "actions/policies", true);
+    let installed = f.run("complete").unwrap();
+    assert_eq!(installed["phase"], "installed");
+    assert_eq!(installed["proof_credit"], false);
+    assert_eq!(installed["admission"]["host_kind"], "collection");
+    assert!(installed["admission"]["host_ci"].is_null());
+    assert_eq!(
+        installed["admission"]["native_ci"]["revision"],
+        f.api.git.revision
+    );
+    assert_eq!(installed["admission"]["native_ci"]["run_id"], 21);
+    assert_eq!(installed["intent"], prepared["intent"]);
+    assert_eq!(f.api.ledger["jobs/original-provider.json"], original_job);
+    for (path, bytes) in &f.originals {
+        assert_eq!(f.api.actual_entries()[path].1, blob_sha(bytes));
+    }
+    for path in ["git/refs", "pulls", "rulesets", "actions/policies"] {
+        assert_eq!(f.api.count(path), 1);
+    }
+    let before = f.api.effects.clone();
+    assert_eq!(f.run("complete").unwrap(), installed);
+    assert_eq!(f.run("status").unwrap(), installed);
+    assert_eq!(f.api.effects, before);
+}
+
+#[test]
+fn collection_engineering_refuses_partial_hosts_and_false_collection_markers() {
+    for path in [
+        ".CHRONO-HARNESS/config.json",
+        "Books/partial/chapter.md",
+        "docs/layer-mathesis/tool",
+        "site.toml",
+        ".mathesis/book.json",
+        ".mathesis/paper-harness-bootstrap.json",
+        ".mathesis/paper-harness-protection.json",
+        ".mathesis/paper-harness-actions-policy.json",
+        ".github/workflows/LAYER-MATHESIS-CHECK.yml",
+    ] {
+        let mut f = Fixture::collection();
+        let tree = f.api.git.commits[&f.api.git.revision].clone();
+        let changed = b"changed existing workflow".to_vec();
+        let hash = blob_sha(&changed);
+        f.api.bytes.insert(hash.clone(), changed);
+        f.api
+            .git
+            .trees
+            .get_mut(&tree)
+            .unwrap()
+            .insert(path.into(), ("100644".into(), hash));
+        assert!(f.run("prepare").is_err(), "{path}");
+        assert!(f.api.effects.is_empty());
+        assert!(!f.api.ledger.contains_key(LEDGER));
+    }
+    for field in ["schema", "work", "version", "git_blobs", "sha256"] {
+        let mut f = Fixture::collection();
+        let mut marker: Value =
+            serde_json::from_slice(&f.originals[crate::collection::MARKER]).unwrap();
+        marker[field] = json!("wrong");
+        let bytes = packed(&marker);
+        let hash = blob_sha(&bytes);
+        let tree = f.api.git.commits[&f.api.git.revision].clone();
+        f.api.git.trees.get_mut(&tree).unwrap().insert(
+            crate::collection::MARKER.into(),
+            ("100644".into(), hash.clone()),
+        );
+        f.api.bytes.insert(hash, bytes);
+        assert!(f.run("prepare").is_err(), "{field}");
+        assert!(f.api.effects.is_empty());
+        assert!(!f.api.ledger.contains_key(LEDGER));
+    }
+}
+
+#[test]
+fn collection_engineering_preserves_pages_and_rejects_host_insertion_after_merge() {
+    for path in [PAGES, HOST] {
+        let mut f = Fixture::collection();
+        f.run("prepare").unwrap();
+        f.run("propose").unwrap();
+        f.api.merge();
+        f.api.native_passed = true;
+        let tree = f.api.git.commits[&f.api.git.revision].clone();
+        let changed = b"changed existing workflow".to_vec();
+        let hash = blob_sha(&changed);
+        f.api.bytes.insert(hash.clone(), changed);
+        f.api
+            .git
+            .trees
+            .get_mut(&tree)
+            .unwrap()
+            .insert(path.into(), ("100644".into(), hash));
+        let before = f.api.effects.clone();
+        assert!(f.run("complete").is_err(), "{path}");
+        assert_eq!(f.api.effects, before);
+        assert_ne!(f.api.checkpoint()["phase"], "installed");
+    }
+}
+
+#[test]
+fn collection_engineering_refuses_success_without_exact_native_evidence() {
+    for (field, wrong) in [
+        ("head_sha", json!("d".repeat(40))),
+        ("event", json!("pull_request")),
+        ("head_branch", json!("unrelated")),
+        ("path", json!(HOST)),
+        ("repository", json!({"id":999})),
+    ] {
+        let mut f = Fixture::collection();
+        f.run("prepare").unwrap();
+        f.run("propose").unwrap();
+        f.api.merge();
+        f.api.native_passed = true;
+        let mut wrong_run = f.api.ci_run(true);
+        wrong_run[field] = wrong;
+        f.api.native_run_override = Some(wrong_run);
+        let before = f.api.effects.clone();
+        let waiting = f.run("complete").unwrap();
+        assert_eq!(waiting["phase"], "awaiting_native_ci", "{field}");
+        assert!(waiting["admission"].is_null());
+        assert_eq!(f.api.effects, before);
+    }
+    let mut f = Fixture::collection();
+    f.run("prepare").unwrap();
+    f.run("propose").unwrap();
+    f.api.merge();
+    f.api.native_passed = true;
+    let mut jobs = f.api.jobs(true);
+    jobs["jobs"][0]["steps"][0]["conclusion"] = json!("skipped");
+    f.api.native_jobs_override = Some(jobs);
+    let before = f.api.effects.clone();
+    assert!(f.run("complete").is_err());
+    assert_eq!(f.api.effects, before);
+    assert!(f.api.checkpoint()["admission"].is_null());
+}
+
+#[test]
+fn collection_engineering_requires_current_native_ci_before_proof_policies() {
+    let mut f = Fixture::collection();
+    f.run("prepare").unwrap();
+    f.run("propose").unwrap();
+    f.api.merge();
+    let merge = f.api.git.revision.clone();
+    let mut run = f.api.ci_run(true);
+    run["id"] = json!(22);
+    f.api.historical_native = Some(run);
+    let current = "d".repeat(40);
+    f.api
+        .git
+        .commits
+        .insert(current.clone(), f.api.git.commits[&merge].clone());
+    f.api.git.revision = current.clone();
+    let before = f.api.effects.clone();
+    let waiting = f.run("complete").unwrap();
+    assert_eq!(waiting["phase"], "awaiting_native_ci");
+    assert_eq!(waiting["native_verification"]["revision"], current);
+    assert!(waiting["admission"].is_null());
+    assert_eq!(f.api.effects, before);
+    f.api.native_passed = true;
+    let installed = f.run("complete").unwrap();
+    assert_eq!(installed["phase"], "installed");
+    assert_eq!(installed["admission"]["native_ci"]["revision"], merge);
+    assert_eq!(
+        installed["admission"]["current_native_ci"]["revision"],
+        current
+    );
+    assert_eq!(installed["completion"]["native_ci"]["revision"], current);
 }
 
 impl Git {
@@ -268,9 +491,12 @@ impl Api for Git {
             ("GET", "collaborators/owner/permission") => {
                 Some(json!({"user":{"id":456},"permission":"admin"}))
             }
-            ("GET", path) if path.starts_with("compare/") => Some(
-                json!({"status":"identical","behind_by":0,"merge_base_commit":{"sha":self.git.revision}}),
-            ),
+            ("GET", path) if path.starts_with("compare/") => {
+                let merge = &self.git.pull.as_ref().unwrap()["merge_commit_sha"];
+                Some(
+                    json!({"status":if merge==&self.git.revision {"identical"} else {"ahead"},"behind_by":0,"merge_base_commit":{"sha":merge}}),
+                )
+            }
             ("GET", "actions/workflows/layer-mathesis-check.yml") => {
                 Some(json!({"id":10,"state":"active","path":HOST}))
             }
@@ -288,11 +514,19 @@ impl Api for Git {
                 Some(json!({"total_count":rows.len(),"workflow_runs":rows}))
             }
             ("GET", path) if path.starts_with("actions/workflows/20/runs?") => {
-                Some(if self.native_passed {
-                    json!({"total_count":1,"workflow_runs":[self.ci_run(true)]})
-                } else {
-                    json!({"total_count":0,"workflow_runs":[]})
-                })
+                let rows = [
+                    self.historical_native.clone(),
+                    self.native_passed.then(|| {
+                        self.native_run_override
+                            .clone()
+                            .unwrap_or_else(|| self.ci_run(true))
+                    }),
+                ]
+                .into_iter()
+                .flatten()
+                .filter(|row| path.contains(&format!("head_sha={}", s(&row["head_sha"]))))
+                .collect::<Vec<_>>();
+                Some(json!({"total_count":rows.len(),"workflow_runs":rows}))
             }
             ("GET", "actions/runs/11/attempts/1") => Some(self.ci_run(false)),
             ("GET", "actions/runs/12/attempts/1") => self.post_merge_host.clone().map(|mut run| {
@@ -301,10 +535,20 @@ impl Api for Git {
                 }
                 run
             }),
-            ("GET", "actions/runs/21/attempts/1") => Some(self.ci_run(true)),
+            ("GET", "actions/runs/21/attempts/1") => Some(
+                self.native_run_override
+                    .clone()
+                    .unwrap_or_else(|| self.ci_run(true)),
+            ),
+            ("GET", "actions/runs/22/attempts/1") => self.historical_native.clone(),
             ("GET", "actions/runs/11/attempts/1/jobs?per_page=100") => Some(self.jobs(false)),
             ("GET", "actions/runs/12/attempts/1/jobs?per_page=100") => Some(self.jobs(false)),
-            ("GET", "actions/runs/21/attempts/1/jobs?per_page=100") => Some(self.jobs(true)),
+            ("GET", "actions/runs/21/attempts/1/jobs?per_page=100") => Some(
+                self.native_jobs_override
+                    .clone()
+                    .unwrap_or_else(|| self.jobs(true)),
+            ),
+            ("GET", "actions/runs/22/attempts/1/jobs?per_page=100") => Some(self.jobs(true)),
             ("POST", "git/blobs") => {
                 let bytes = unb64(s(&body.unwrap()["content"]))?;
                 self.bytes.insert(blob_sha(&bytes), bytes);

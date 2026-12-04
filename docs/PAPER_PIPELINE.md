@@ -29,7 +29,8 @@ edition. The workflow and native command expose four actions.
   binding under `engineering/<repository-id>.json` in the private Ledger.
 - `propose` creates or recovers one content-addressed owner installation PR
   with the ten native installer files and any admitted host FILEMAP additions.
-  The existing host consistency workflow must check that exact PR head.
+  A book repository retains its existing host consistency check. A pure
+  collection keeps its original Pages workflow and manuscript unchanged.
 - `complete` checks the actual human owner merge and the full original merged
   tree. It records the intent before creating each missing repository-local
   protection or Actions policy. It checks effective default-branch protection
@@ -53,6 +54,21 @@ preparation may continue independently while installation waits. Owner target
 handoff requires installed engineering completion when an enrollment exists.
 The owner installation and original mathematical preparation preserve their own
 identities.
+
+Pure collection repositories use a new V3 enrollment record. The complete
+original Git tree must have the collection ownership marker for the exact work
+and edition; its source, PDF, paper metadata and Pages workflow must match that
+marker. An existing or partial book host, Chrono Harness layout, proof environment
+or bootstrap is refused. The original marker and Pages bytes remain bound through
+proposal, owner merge, current-branch checking and final verification. Only the
+same ten pinned installer files are added. Before creating proof policies,
+completion requires the actual native acceptance/rejection self-test and target
+extraction/receipt steps on the authenticated owner merge. Its admission records
+the native CI and says that book-host CI does not apply; it creates no host-CI
+receipt. A later default revision also needs its own successful native run before
+creating proof policies, and all final readback gates remain mandatory.
+Existing V2 book enrollments retain their original intents, host bytes, owner
+merge and host-CI gates. A missing host cannot downgrade an existing enrollment.
 
 For a whole paper, supply `whole_paper::Input` /
 `mathesis.whole-paper-input.v1` from
