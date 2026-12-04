@@ -13,7 +13,7 @@ pub struct Protection {
     pub preserve_harness: bool,
 }
 
-fn desired(actor: u64) -> Value {
+pub(crate) fn desired(actor: u64) -> Value {
     json!({"name":NAME,"target":"branch","enforcement":"active",
         "bypass_actors":[
             {"actor_id":actor,"actor_type":"Integration","bypass_mode":"always"},
@@ -68,7 +68,7 @@ fn check_rule(rule: &Value, payload: &Value) -> Result<()> {
     )
 }
 
-fn existing(api: &mut dyn Api, repo: &str, payload: &Value) -> Result<Option<u64>> {
+pub(crate) fn existing(api: &mut dyn Api, repo: &str, payload: &Value) -> Result<Option<u64>> {
     let prefix = format!("/repos/{ORG}/{repo}");
     ensure(
         api.call(
@@ -122,7 +122,12 @@ fn existing(api: &mut dyn Api, repo: &str, payload: &Value) -> Result<Option<u64
     Ok(Some(id))
 }
 
-fn readback(api: &mut dyn Api, repo: &str, remote: &State, payload: &Value) -> Result<()> {
+pub(crate) fn readback(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    payload: &Value,
+) -> Result<()> {
     ensure(
         existing(api, repo, payload)?.is_some(),
         "initial paper protection is not yet visible; retain its original intent",

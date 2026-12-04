@@ -3,6 +3,7 @@
 //! approval, shared-request registration or credit authority lives here.
 use super::*;
 use crate::paper_targets::location::{self, RepositoryOrigin};
+pub(crate) mod engineering;
 pub(super) mod source_first;
 
 type Entries = BTreeMap<String, (String, String)>;
@@ -110,6 +111,24 @@ fn commit_with_parents(
     base_tree: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<String> {
+    commit_files(
+        api,
+        prefix,
+        parents,
+        base_tree,
+        files,
+        "Prepare exact paper target and independent source audit",
+    )
+}
+
+fn commit_files(
+    api: &mut dyn Api,
+    prefix: &str,
+    parents: &[&str],
+    base_tree: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+    message: &str,
+) -> Result<String> {
     let mut entries = Vec::new();
     for (path, bytes) in files {
         safe_path(path)?;
@@ -138,7 +157,15 @@ fn commit_with_parents(
     )?
     .unwrap();
     full_sha(s(&tree["sha"]))?;
-    let commit=call(api,"POST",prefix,"git/commits",Some(&json!({"message":"Prepare exact paper target and independent source audit","tree":tree["sha"],"parents":parents})),false)?.unwrap();
+    let commit = call(
+        api,
+        "POST",
+        prefix,
+        "git/commits",
+        Some(&json!({"message":message,"tree":tree["sha"],"parents":parents})),
+        false,
+    )?
+    .unwrap();
     full_sha(s(&commit["sha"]))?;
     Ok(s(&commit["sha"]).into())
 }
@@ -372,6 +399,7 @@ fn propose_using(
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod engineering_transport;
     /// Synthetic GitHub transport, not an owner/Lean/credit attestation.
     struct PaperApi {
         commits: BTreeMap<String, String>,
@@ -383,6 +411,7 @@ mod tests {
         uncertain_branch: bool,
         uncertain_pr: bool,
         pull_number: u64,
+        draft: bool,
         ledger_job: Option<Value>,
         info: Value,
         registry: Value,
@@ -406,6 +435,7 @@ mod tests {
                 uncertain_branch: false,
                 uncertain_pr: false,
                 pull_number: 3,
+                draft: true,
                 ledger_job: None,
                 info: json!({"id":123,"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
                 registry: json!({"schema":"mathesis.paper-targets.v1","repository":"fixture/paper","branch":"main"}),
@@ -519,7 +549,7 @@ mod tests {
                 return Ok(Some(json!({})));
             }
             if method == "POST" && path == "pulls" {
-                assert_eq!(body["draft"], true);
+                assert_eq!(body["draft"], self.draft);
                 let number = self.pull_number;
                 let pull = json!({"number":number,"state":"open","merged":false,"merged_at":null,"body":body["body"],"html_url":format!("https://github.com/{}/pull/{number}",s(&self.info["full_name"])),
                     "head":{"ref":body["head"],"sha":self.head,"repo":self.info},"base":{"ref":"main","repo":self.info}});

@@ -20,6 +20,36 @@ workflows. The optional Trureturing profile remains the existing native interfac
 This catalog change does not replace or update that template lane, its upstream
 Chrono Harness adoption, checker revision, required checks or repository naming.
 
+Existing public mapped papers without a native proof environment can be
+enrolled through the **Existing paper engineering** operator workflow.
+Select the exact work, immutable numeric GitHub repository ID and current
+edition. The workflow and native command expose four actions.
+
+- `prepare` saves the original installation plan and exact public archive
+  binding under `engineering/<repository-id>.json` in the private Ledger.
+- `propose` creates or recovers one content-addressed owner installation PR
+  with the ten native installer files and any admitted host FILEMAP additions.
+  The existing host consistency workflow must check that exact PR head.
+- `complete` checks the actual human owner merge and the full original merged
+  tree. It records the intent before creating each missing repository-local
+  protection or Actions policy. It checks effective default-branch protection
+  and a successful native verification run at the installed default revision.
+  If an exact successful run is absent, it records the workflow URL and revision
+  in `awaiting_native_ci` for the owner to dispatch or observe. The publisher App
+  has Actions read permission.
+  An existing conflicting owner policy is a hold.
+- `status` reads the same durable record.
+
+The operator selects each action explicitly on the default Catalog branch.
+The first installation PR has an empty registry so the trusted base contains
+the pinned proof workflow before a subsequent mathematical target PR. Lost
+branch, PR or settings responses retain their original attempted operation.
+The enrollment state occupies no provider authoring slot. Source-first
+preparation may continue independently while installation waits. Owner target
+handoff requires installed engineering completion when an enrollment exists.
+The owner installation and original mathematical preparation preserve their own
+identities.
+
 For a whole paper, supply `whole_paper::Input` /
 `mathesis.whole-paper-input.v1` from
 [`whole-paper-v2.schema.json`](../contracts/whole-paper-v2.schema.json) (the input and target Intake remain v1):

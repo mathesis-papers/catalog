@@ -36,6 +36,36 @@ fn publication_path(path: &str) -> bool {
 }
 
 fn register(registry: &[u8], snapshot: &BTreeMap<String, Vec<u8>>) -> Result<Option<Vec<u8>>> {
+    let history: Value = serde_json::from_slice(
+        snapshot
+            .get(HISTORY)
+            .ok_or_else(|| Error::Invalid("missing checked publication history".into()))?,
+    )?;
+    let mut paths: BTreeSet<_> = object(&history["sha256"])?
+        .keys()
+        .filter(|p| publication_path(p))
+        .cloned()
+        .collect();
+    paths.insert(HISTORY.into());
+    paths.extend(
+        snapshot
+            .keys()
+            .filter(|path| crate::source_reading::managed_path(path))
+            .cloned(),
+    );
+    paths.extend(
+        snapshot
+            .keys()
+            .filter(|p| p.strip_prefix("site/").is_some_and(publication_path))
+            .cloned(),
+    );
+    if snapshot.contains_key(crate::collection::MARKER) {
+        paths.insert(crate::collection::MARKER.into());
+    }
+    register_paths(registry, paths)
+}
+
+fn register_paths(registry: &[u8], paths: BTreeSet<String>) -> Result<Option<Vec<u8>>> {
     ensure(
         registry.len() <= MAX_REGISTRY,
         "publication FILEMAP exceeds size limit",
@@ -74,35 +104,6 @@ fn register(registry: &[u8], snapshot: &BTreeMap<String, Vec<u8>>) -> Result<Opt
         "publication FILEMAP lacks registered checks",
     )?;
 
-    // `publication_snapshot` validates the current and historical files and
-    // their ownership before supplying this inventory. Restrict registration
-    // to its three canonical publication artifacts and bookkeeping records.
-    let history: Value = serde_json::from_slice(
-        snapshot
-            .get(HISTORY)
-            .ok_or_else(|| Error::Invalid("missing checked publication history".into()))?,
-    )?;
-    let mut paths: BTreeSet<_> = object(&history["sha256"])?
-        .keys()
-        .filter(|p| publication_path(p))
-        .cloned()
-        .collect();
-    paths.insert(HISTORY.into());
-    paths.extend(
-        snapshot
-            .keys()
-            .filter(|path| crate::source_reading::managed_path(path))
-            .cloned(),
-    );
-    paths.extend(
-        snapshot
-            .keys()
-            .filter(|p| p.strip_prefix("site/").is_some_and(publication_path))
-            .cloned(),
-    );
-    if snapshot.contains_key(crate::collection::MARKER) {
-        paths.insert(crate::collection::MARKER.into());
-    }
     let before = rows.len();
     for path in paths {
         if existing.insert(path.clone()) {
@@ -119,6 +120,54 @@ fn register(registry: &[u8], snapshot: &BTreeMap<String, Vec<u8>>) -> Result<Opt
         "publication FILEMAP exceeds size limit",
     )?;
     Ok(Some(bytes))
+}
+
+/// Enrollment registers only the already checked native installer paths in a
+/// host's published ownership registry, when that registered host exists.
+pub(crate) fn engineering(
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    config: &Value,
+    files: &BTreeMap<String, Vec<u8>>,
+    public: &dyn crate::doi::Fetch,
+) -> Result<Option<(String, Vec<u8>)>> {
+    let Some(entry) = remote.entries.get(CONFIG) else {
+        return Ok(None);
+    };
+    let revision = s(&config["template_commit"]);
+    full_sha(revision)?;
+    let address = format!(
+        "https://raw.githubusercontent.com/the-omega-institute/mathesis-paper-template/{revision}/{CONFIG}"
+    );
+    let bytes = public.fetch(&address, MAX_REGISTRY)?;
+    let path = registry_path(&bytes)?;
+    let current = api.blob(repo, entry)?;
+    ensure(
+        entry["type"] == "blob"
+            && entry["mode"] == "100644"
+            && blob_sha(&current) == entry["sha"]
+            && registry_path(&current)? == path,
+        "host registration address differs from admitted template",
+    )?;
+    let entry = remote
+        .entries
+        .get(&path)
+        .ok_or_else(|| Error::Invalid("host FILEMAP missing".into()))?;
+    ensure(
+        entry["type"] == "blob" && entry["mode"] == "100644",
+        "invalid host FILEMAP mode",
+    )?;
+    let old = api.blob(repo, entry)?;
+    ensure(blob_sha(&old) == entry["sha"], "host FILEMAP blob differs")?;
+    let value: Value = serde_json::from_slice(&old)?;
+    ensure(
+        arr(&value["files"])
+            .iter()
+            .all(|row| !files.contains_key(s(&row["path"]))),
+        "existing registered Lean paths require explicit owner maintenance",
+    )?;
+    Ok(register_paths(&old, files.keys().cloned().collect())?.map(|bytes| (path, bytes)))
 }
 
 pub(super) fn initial(
@@ -250,6 +299,79 @@ mod tests {
         fn blob(&mut self, _: &str, entry: &Value) -> Result<Vec<u8>> {
             Ok(self.0[s(&entry["sha"])].clone())
         }
+    }
+
+    #[test]
+    fn engineering_reads_registered_host_config_from_public_template_pin() {
+        struct Public;
+        impl crate::doi::Fetch for Public {
+            fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+                assert_eq!(url, format!(
+                    "https://raw.githubusercontent.com/the-omega-institute/mathesis-paper-template/{}/{CONFIG}",
+                    "a".repeat(40)
+                ));
+                Ok(config())
+            }
+        }
+        let original = original();
+        let files = BTreeMap::from([
+            (CONFIG.to_owned(), config()),
+            (REGISTRY.to_owned(), packed(&original)),
+        ]);
+        let remote = State {
+            branch: "main".into(),
+            parent: "b".repeat(40),
+            tree: "c".repeat(40),
+            entries: files
+                .iter()
+                .map(|(path, bytes)| {
+                    (
+                        path.clone(),
+                        json!({"type":"blob","mode":"100644","sha":blob_sha(bytes)}),
+                    )
+                })
+                .collect(),
+        };
+        let mut api = ReadOnly(
+            files
+                .values()
+                .map(|bytes| (blob_sha(bytes), bytes.clone()))
+                .collect(),
+        );
+        let native = BTreeMap::from([
+            ("lean/targets.json".into(), b"exact registry".to_vec()),
+            (
+                ".github/workflows/paper-proof.yml".into(),
+                b"exact workflow".to_vec(),
+            ),
+        ]);
+        let (path, bytes) = engineering(
+            &mut api,
+            "paper",
+            &remote,
+            &json!({"template_commit":"a".repeat(40)}),
+            &native,
+            &Public,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(path, REGISTRY);
+        let result: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(result["execution_plans"], original["execution_plans"]);
+        for row in arr(&original["files"]) {
+            assert!(arr(&result["files"]).contains(row));
+        }
+        for path in native.keys() {
+            let added = arr(&result["files"])
+                .iter()
+                .find(|entry| entry["path"] == path.as_str())
+                .unwrap();
+            assert_eq!(added["edges"], original["files"][0]["edges"]);
+        }
+        assert_eq!(
+            arr(&result["files"]).len(),
+            arr(&original["files"]).len() + native.len()
+        );
     }
 
     #[test]

@@ -9,7 +9,7 @@ const WORKFLOWS: [&str; 2] = [
     ".github/workflows/paper-publish.yml",
 ];
 
-fn desired() -> Value {
+pub(crate) fn desired() -> Value {
     json!({"name":"Mathesis native paper workflow events","enforcement":"active",
         "conditions":{"workflow_path":{"include":WORKFLOWS,"exclude":[]}},
         "rules":[{"type":"restrict_action_events","parameters":{"allowed_events":[
@@ -47,7 +47,7 @@ fn unrelated(policy: &Value) -> bool {
     })
 }
 
-fn existing(api: &mut dyn Api, repo: &str) -> Result<Option<Value>> {
+pub(crate) fn existing(api: &mut dyn Api, repo: &str) -> Result<Option<Value>> {
     let prefix = format!("/repos/{ORG}/{repo}/actions/policies");
     let mut seen = std::collections::BTreeSet::new();
     let mut count = None;

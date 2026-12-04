@@ -20,6 +20,7 @@ use std::{
 use wait_timeout::ChildExt;
 
 mod maintenance;
+pub(crate) use maintenance::engineering;
 mod source_owner;
 pub use source_owner::OwnerBase;
 pub mod reconcile;

@@ -1036,6 +1036,15 @@ impl Github {
         )?;
         Ok(github)
     }
+    pub(crate) fn engineering_environment(repository_id: u64) -> Result<Self> {
+        let mut github = Self::new("unconfigured-transport".into(), "https://api.github.com")?;
+        github.app = Some(app::Installation::engineering_environment(repository_id)?);
+        github.token.clear();
+        github.core_app = app::Installation::core_environment()?;
+        github.core_token = optional_token("PUBLISHER_CORE_TOKEN")?;
+        github.core_routing = true;
+        Ok(github)
+    }
     fn call_at(
         &mut self,
         method: &str,
@@ -1298,6 +1307,26 @@ impl<'a> Ledger<'a> {
             files,
             current,
             "Checkpoint exact-source Lean4Human delivery",
+        )
+    }
+    pub(crate) fn engineering(&mut self, repository_id: u64) -> Result<Option<Value>> {
+        ensure(repository_id > 0, "invalid engineering repository identity")?;
+        self.get_bytes(&format!("engineering/{repository_id}.json"))?
+            .map(|bytes| Ok(serde_json::from_slice(&bytes)?))
+            .transpose()
+    }
+    pub(crate) fn save_engineering(&mut self, repository_id: u64, state: &Value) -> Result<()> {
+        ensure(
+            repository_id > 0 && state["intent"]["repository_id"] == repository_id,
+            "engineering checkpoint repository identity differs",
+        )?;
+        let current = self.api.state("production-state")?;
+        self.put_checkpoint(
+            &format!("engineering/{repository_id}.json"),
+            state,
+            BTreeMap::new(),
+            current,
+            "Checkpoint existing paper engineering",
         )
     }
     fn put_checkpoint(

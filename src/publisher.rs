@@ -927,7 +927,7 @@ fn issue(api: &mut dyn Api, repo: &str, checklist: &str) -> Result<()> {
     }
     Err(Error::Invalid("issue enumeration exceeds bound".into()))
 }
-mod filemap;
+pub(crate) mod filemap;
 
 /// The ordinary book deployment and saved-material recovery replay the same
 /// checked snapshot, admitted runtime and owned operational-guide transition.
