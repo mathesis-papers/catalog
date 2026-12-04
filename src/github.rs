@@ -7,6 +7,8 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
+#[cfg(test)]
+mod actions_policy_tests;
 mod app;
 #[cfg(all(test, feature = "pipeline"))]
 pub(crate) mod ledger_tests;
@@ -32,6 +34,19 @@ fn optional_token(name: &str) -> Result<Option<String>> {
         Err(std::env::VarError::NotPresent) => Ok(None),
         Err(_) => Err(Error::Invalid(format!("invalid {name} credential"))),
     }
+}
+
+// The new repository Actions-policy resource requires this version. Keep it
+// confined to that route; ordinary GitHub/source/provider requests are unchanged.
+fn paper_actions_policy_api(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|url| {
+        let parts: Vec<_> = url.path().trim_start_matches('/').split('/').collect();
+        matches!(parts.as_slice(), ["repos", ORG, repo, "actions", "policies"]
+            if matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",repo))
+            || matches!(parts.as_slice(), ["repos", ORG, repo, "actions", "policies", id]
+                if matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",repo)
+                    && id.parse::<u64>().is_ok_and(|id| id>0))
+    })
 }
 // GitHub messages and custom validation errors can echo submitted private data.
 // Retain fixed vocabulary, numeric rate headers and content digests, never raw
@@ -445,6 +460,9 @@ impl Http {
                         "application/json"
                     },
                 );
+            if service == "GitHub" && paper_actions_policy_api(url) {
+                req = req.header("X-GitHub-Api-Version", "2026-03-10");
+            }
             if let Some(t) = token {
                 req = req.bearer_auth(t)
             }

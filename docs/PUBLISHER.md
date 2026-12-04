@@ -306,6 +306,32 @@ requires owner maintenance. A completed intent can recover a lost final mapping
 checkpoint by readback while retaining owner-added targets, proofs and notes;
 its record is excluded from recurring collection ownership.
 
+The publisher also authenticates the original native bootstrap and its effective
+protected `main` before reconciling a repository-local Actions event policy. This
+applies only to newly bootstrapped papers and already mapped papers carrying the
+same admitted native bootstrap receipt. The policy names exactly
+`.github/workflows/paper-proof.yml` and `.github/workflows/paper-publish.yml` and
+allows `pull_request_target`, `push`, `workflow_dispatch` and `workflow_run`.
+This restores those existing native triggers under GitHub's public-repository
+event restrictions; it changes neither workflow bytes nor proof acceptance.
+
+The complete bounded policy inventory includes inherited policies. An exact
+existing policy is reported as an observed provider readback without claiming
+who created it; unrelated literal-workflow policies are preserved. Inherited,
+overlapping stricter, global or unknown policies require owner review. No policy
+is edited or deleted. An existing mapped paper retains a bounded `owner_hold`
+apply receipt on a cutover failure while other papers and catalog publication
+continue; new-bootstrap completion retains its ordinary hard gate. Event policy
+authentication checks the exact native workflows, environment and effective
+protection independently of later manuscript editions, preserving their original
+bootstrap/protection markers and frozen history. A new policy first records the immutable per-paper
+`.mathesis/paper-harness-actions-policy.json` intent through the existing Git CAS,
+then permits at most one creation request. Uncertain intent or settings responses
+permit GET-only recovery, never another POST. The original bootstrap/protection
+receipts, manuscript, targets and proof files remain byte-for-byte unchanged.
+The existing apply receipt records actual policy identity/body, authenticated
+repository identity and exact native workflow hashes; it grants no proof credit.
+
 It then updates only `profile/README.md` in `.github`; the generated org index,
 DOI redirects, `.nojekyll` and `CNAME` in `mathesis-papers.github.io`; and catalog
 JSON, README, repository mapping and per-work materials in `catalog`. Unrelated

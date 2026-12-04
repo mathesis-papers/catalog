@@ -7,10 +7,12 @@ struct NewRepository {
     created: bool,
     fail_mapping_once: bool,
     rules: Option<Value>,
+    actions_policy: Option<Value>,
     actor_reads: usize,
     settings_posts: usize,
     intent_writes: usize,
     intent_head: Option<String>,
+    actions_posts: usize,
 }
 impl Api for NewRepository {
     fn publisher_app_actor(&mut self) -> Result<u64> {
@@ -36,6 +38,44 @@ impl Api for NewRepository {
         }
         if let Some(suffix) = path.strip_prefix(&format!("/repos/mathesis-papers/{}", self.paper)) {
             let response = match (method, suffix) {
+                ("GET", "/actions/policies?has_parents=true&per_page=100&page=1") => Some(Some(
+                    json!({"total_count":usize::from(self.actions_policy.is_some()),
+                        "policies":self.actions_policy.iter().collect::<Vec<_>>()}),
+                )),
+                ("GET", "/actions/policies/11") => Some(self.actions_policy.clone()),
+                ("POST", "/actions/policies") => {
+                    assert!(
+                        self.inner.git.files.contains_key(&format!(
+                            "{}/.mathesis/paper-harness-actions-policy.json",
+                            self.paper
+                        )),
+                        "event settings follow the durable paper-owned intent"
+                    );
+                    self.actions_posts += 1;
+                    let mut policy = body.unwrap().clone();
+                    assert_eq!(
+                        policy["conditions"]["workflow_path"]["include"],
+                        json!([
+                            ".github/workflows/paper-proof.yml",
+                            ".github/workflows/paper-publish.yml"
+                        ])
+                    );
+                    assert_eq!(
+                        policy["rules"][0]["parameters"]["allowed_events"],
+                        json!([
+                            "pull_request_target",
+                            "push",
+                            "workflow_dispatch",
+                            "workflow_run"
+                        ])
+                    );
+                    policy["id"] = json!(11);
+                    policy["target"] = json!("actions");
+                    policy["source_type"] = json!("Repository");
+                    policy["source"] = json!(format!("mathesis-papers/{}", self.paper));
+                    self.actions_policy = Some(policy.clone());
+                    Some(Some(policy))
+                }
                 ("GET", "/branches/main/protection") => Some(None),
                 ("GET", "/rulesets?includes_parents=true&per_page=100") => Some(Some(
                     self.rules
@@ -78,6 +118,10 @@ impl Api for NewRepository {
         }
         let mut info = self.inner.repo(name, absent)?.unwrap();
         if name == self.paper {
+            info["id"] = json!(4242);
+            info["full_name"] = json!(format!("mathesis-papers/{}", self.paper));
+            info["private"] = json!(false);
+            info["archived"] = json!(false);
             info["template_repository"] =
                 json!({"full_name":"the-omega-institute/mathesis-paper-template"});
         }
@@ -226,10 +270,12 @@ fn recover_lost_mapping(book: bool) {
         created: false,
         fail_mapping_once: true,
         rules: None,
+        actions_policy: None,
         actor_reads: 0,
         settings_posts: 0,
         intent_writes: 0,
         intent_head: None,
+        actions_posts: 0,
     };
     struct NoPublisherApp;
     impl Api for NoPublisherApp {
@@ -268,6 +314,11 @@ fn recover_lost_mapping(book: bool) {
     assert_eq!(registry["auto_merge"], false);
     assert_eq!(api.settings_posts, 1);
     assert_eq!(api.intent_writes, 1);
+    assert_eq!(api.actions_posts, 1);
+    assert_eq!(
+        receipts["paper_actions_policies"][&replay.repo]["state"],
+        "verified"
+    );
     let protection_path = format!("{prefix}{}", paper_harness::PROTECTION_MARKER);
     let protection_intent = api.inner.git.files[&protection_path].clone();
     if !book {
@@ -403,6 +454,10 @@ fn recover_lost_mapping(book: bool) {
     assert_eq!(api.inner.git.files[&registry_path], packed(&owner_registry));
     assert_eq!(api.inner.git.files[&protection_path], protection_intent);
     assert_eq!(
+        api.actions_posts, 1,
+        "event-policy creation is not replayed after a lost mapping checkpoint"
+    );
+    assert_eq!(
         api.settings_posts, 1,
         "completed settings remain read-only during mapping recovery"
     );
@@ -453,11 +508,13 @@ fn recover_lost_mapping(book: bool) {
     let actor_reads = api.actor_reads;
     publisher::apply(&mut api, &replay.source, &replay.stage, &mut json!({})).unwrap();
     assert_eq!(
-        api.actor_reads, actor_reads,
-        "mapped repositories do not ask for new settings authority"
+        api.actor_reads,
+        actor_reads + 1,
+        "mapped native repositories authenticate the App for a read-only event-policy observation"
     );
     assert_eq!(api.settings_posts, 1);
     assert_eq!(api.intent_writes, 1);
+    assert_eq!(api.actions_posts, 1);
     assert_eq!(api.inner.git.files[&protection_path], protection_intent);
     for (path, bytes) in before.iter().filter(|(path, _)| {
         path.starts_with(&format!("{prefix}lean/"))
@@ -476,4 +533,28 @@ fn recover_lost_mapping(book: bool) {
             "versioned source/receipt survives periodic refresh: {path}"
         );
     }
+
+    // An intentional owner event restriction does not stop ordinary paper,
+    // organization-site or catalog publication, and grants no readiness/credit.
+    let original_policy = api.actions_policy.clone();
+    api.actions_policy.as_mut().unwrap()["rules"][0]["parameters"]["allowed_events"] =
+        json!(["push"]);
+    let held_files = api.inner.git.files.clone();
+    let mut receipts = json!({});
+    publisher::apply(&mut api, &replay.source, &replay.stage, &mut receipts).unwrap();
+    assert_eq!(
+        receipts["paper_actions_policies"][&replay.repo]["state"],
+        "owner_hold"
+    );
+    assert_eq!(
+        receipts["paper_actions_policies"][&replay.repo]["proof_credit"],
+        false
+    );
+    assert!(
+        receipts["catalog"].is_object(),
+        "cutover hold did not abort the remaining catalog publication"
+    );
+    assert_eq!(api.actions_posts, 1);
+    assert_eq!(api.inner.git.files, held_files);
+    api.actions_policy = original_policy;
 }

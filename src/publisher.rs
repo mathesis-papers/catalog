@@ -1521,6 +1521,25 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 &modes,
             )?;
         }
+        // Only a native-bootstrap receipt authorizes the narrow workflow-event
+        // policy. This also completes mapped papers created before the cutover.
+        if bootstraps.contains_key(&work)
+            || remote.entries.contains_key(crate::paper_harness::MARKER)
+        {
+            if let Some(policy) = crate::paper_harness::actions_policy::publication_receipt(
+                api,
+                repo,
+                &info,
+                &work,
+                s(&plan["config"]["mathesis_commit"]),
+                bootstraps.contains_key(&work),
+            )? {
+                if !receipts["paper_actions_policies"].is_object() {
+                    receipts["paper_actions_policies"] = json!({});
+                }
+                receipts["paper_actions_policies"][repo] = policy;
+            }
+        }
         if !is_collection && !pending {
             issue(api, repo, &fs::read_to_string(stage.join("checklist.md"))?)?;
         }
