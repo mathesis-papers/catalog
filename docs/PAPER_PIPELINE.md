@@ -721,6 +721,23 @@ reading, priority band, dependency links and provenance digests. The repository
 revision and immutable GitHub source link are retained. Operation requests,
 raw audits, private review and provider logs remain in the private ledger.
 
+The prepared index lists active preparation opportunities. During the same
+publisher pass, the existing sealed paper-target discovery may establish that a
+prepared candidate has become ready through protected owner admission and actual
+elaboration. A proved target with the same authenticated owner admission and
+original proof binding also closes the preparation opportunity. The publisher
+removes that duplicate prepared entry only for the same live provider repository
+ID, immutable target identity, exact public source edition/member, source scope,
+kind and environment. Exact target and preparation/audit digests
+establish the direct handoff. If the owner corrected the candidate, the
+original target, proposal and audit must all occur at one ancestor commit in
+the same authenticated owner PR history, with the final original admission
+packets and target verified at the admitted PR head. Missing or mismatched
+history leaves the prepared entry available. The original source package
+remains published under its existing path and bytes, including when its active
+index entry is removed. Proof and credit projections retain their original
+receipts.
+
 Catalog may publish a reviewed correction to Chinese credit from its checked-in
 `credit-corrections.json`. Each entry cites lines in the immutable manuscript
 and binds the target identity, archive, source member, original proposal and

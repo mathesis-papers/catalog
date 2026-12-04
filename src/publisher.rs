@@ -1105,7 +1105,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
     };
     let prepared_enabled = production["whole_paper"]["prepared_publication"] == true;
     let prepared_projection = if prepared_enabled {
-        let projected = (|| {
+        let projected: Result<BTreeMap<String, Vec<u8>>> = (|| {
             let works = read(&output.join("catalog/works.json"))?;
             let (works, eligible) =
                 select_works(&plan["config"], &plan["allow_list"], &works["works"])?;
@@ -1115,7 +1115,14 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 .filter(|(_, work)| work["source"].is_object())
                 .collect();
             let mut ledger = crate::github::Ledger::new(api, s(&production["state_repository"]))?;
-            prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)
+            let mut files =
+                prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)?;
+            crate::paper_targets::prepared_lifecycle::filter(
+                &mut files,
+                &output.join("catalog").join(crate::paper_targets::FEED),
+                &source_reader,
+            )?;
+            Ok(files)
         })();
         match projected {
             Ok(files) => Some(files),

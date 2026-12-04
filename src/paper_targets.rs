@@ -25,6 +25,7 @@ pub(crate) mod feed;
 #[cfg(test)]
 mod history_tests;
 pub(crate) mod location;
+pub(crate) mod prepared_lifecycle;
 mod proof_lineage;
 mod source_admission;
 pub(crate) mod whole_source;
@@ -1485,6 +1486,22 @@ fn inspect(
             row["elaboration"] = evidence.clone();
         }
         if settle_proofs(row) {
+            // A proved target can close the original preparation opportunity
+            // when the current source also retains its authentic owner admission.
+            if row["state"] == "verified"
+                && targets[id]["state"] == "ready"
+                && inspect.is_ok()
+                && inventory_complete
+                && held_targets
+                    .as_ref()
+                    .is_some_and(|scope| !scope.contains(id))
+            {
+                if let Ok(owner) = source_admission::authenticate(
+                    http, &checkout, &origin, branch, head, &manifest, id,
+                ) {
+                    row["admission"]["owner_admission"] = owner;
+                }
+            }
             continue;
         } else if targets[id]["state"] != "ready" {
             diagnostics.push(pending(
