@@ -134,15 +134,14 @@ to staging and apply. The publisher does not reinstall `lean/` assets;
 if owner template maintenance is needed, the owning `paper-init-at-location`
 interface retains the original registry and exact installed continuity bytes.
 
-The integrated owning contract is admitted Core revision
-`d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`, pinned in `publisher.json`, specifically
+The owning continuity contract was introduced at Core revision
+`d3492278e7e9d5aaf7df49c0dd8953dc833aae5e`. The live `publisher.json`
+pin on 2026-12-04 is `7eccaaf39cfc136b7ac516f7017cc637c55c3c5f`. The contract
+is defined in
 `docs/contract/36-paper-target-contributions.md`,
 `api/crates/layer2-core/src/model/paper_origin.rs` and the harness's
 `publisher.rs`, `paper.rs`, and `paper/install.rs`, including the admitted URL
 boundary. Unsupported installed harnesses fail closed.
-The two enrolled repositories `mathesis-papers/hanna-a381355` and
-`mathesis-papers/mccormack-zelinsky-2023-question-38` have not been renamed or
-cut over by this consumer implementation.
 
 Caller validation uses the existing single native slot/cache: run the catalog
 `paper_targets` tests, then the ignored
@@ -163,16 +162,54 @@ CI [46725353355](https://github.com/mathesis-papers/catalog/actions/runs/4672535
 and [46725240310](https://github.com/mathesis-papers/catalog/actions/runs/46725240310),
 with each ignored test selected explicitly. Those executions use captured
 provider reads and historical assets; they do not establish live cutover.
-Actual current native/remote gates, fresh provider-ID/owner-admission checks,
-post-enrollment elaboration, old/current/old-proof link and receipt/credit readback,
-active publisher reconciliation and repeated recovery remain required before
-cutover. Single-target and whole-paper intake now resolve requested/original
+A live cutover also requires current native and remote gates, fresh provider-ID
+and owner-admission checks, post-enrollment elaboration, old and current link
+readback, original receipt and credit readback, publisher reconciliation and
+repeated recovery. Single-target and whole-paper intake now resolve requested/original
 navigation through the existing scoped reader, authenticate the installed
 continuity at the exact base revision, and normalize only new input to the
 immutable registry origin. Enrollment before physical rename is supported;
 the admitted destination need not exist yet. Saved plans and provider request
-bytes retain their original repository and identity. Physical rename, cohort
-cutover and live post-enrollment elaboration remain pending.
+bytes retain their original repository and identity.
+
+### Live continuity status on 2026-12-04
+
+Both physical renames are complete. The catalog mapping and historical aliases
+use the admitted destinations, and live GitHub reads confirmed the same original
+provider IDs and protected main branches. The immutable registry origins remain
+`mathesis-papers/hanna-a381355` and
+`mathesis-papers/mccormack-zelinsky-2023-question-38`, respectively.
+
+| Original repository slug | Provider ID | Current repository under `mathesis-papers` |
+| --- | ---: | --- |
+| `hanna-a381355` | 1467591223 | `10.5281-zenodo.24406599-prime-index-divisibility-in-hanna-s-oeis-a381355-revision-13-comments-and` |
+| `mccormack-zelinsky-2023-question-38` | 1474307536 | `10.5281-zenodo.24579321-mccormack-and-zelinsky-s-question-38-and-a-carry-graph-for-strongly` |
+
+The public catalog feed generated at 00:54 UTC on 2026-12-04 and Core snapshot
+229 at 03:22 UTC projected six Hanna targets ready at the actual post-enrollment
+revision `d9b3d4ce5556ee7c1dad9ad26fcea9595c8a4b44`, with contribution links to
+the current repository. McCormack retained one verified target with active
+elaboration at `05af27d944f65d3684731dbc55e3a9e945d21337`. Its original successful
+proof PR 4, contributor ID 50111876 and receipt SHA-256
+`67dc9cf76fee54c4afdda4c1ab93d2b329bb12e8a090a292587cf751efe965ab` remain
+bound to the original proof. The old-name receipt download returned those exact
+bytes, and Core preserved the attribution with the internal-account ranking
+exclusion. See the original
+[Hanna elaboration](https://github.com/mathesis-papers/hanna-a381355/releases/tag/paper-elaboration-d9b3d4ce5556ee7c1dad9ad26fcea9595c8a4b44),
+[McCormack elaboration](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38/releases/tag/paper-elaboration-05af27d944f65d3684731dbc55e3a9e945d21337)
+and [McCormack proof release](https://github.com/mathesis-papers/mccormack-zelinsky-2023-question-38/releases/tag/paper-proof-pr-4-4a3fe52383951ffdf2a4710e9c19010ffab547ad).
+
+The old GitHub addresses resolve to their admitted destinations. The public
+root aliases, historical PDFs and Hanna bilingual readings were accessible.
+Fresh Hanna Pages deployment remains held. Its exact-head Pages run failed
+with `Mathesis: paper proof registry does not match the paper site` because the
+admitted native layer at `a794a7c2bb9f4d45163a5a4ec7cde4d24cfafed9` derives the
+new routing repository from the site URL, then requires that name to equal the
+immutable registry origin in `docs/layer-mathesis/native/src/proof.rs`.
+The template owner needs to support this legitimate location binding before a
+fresh Pages build can pass. Registry origin and authenticated navigation retain
+their existing contract. Final deployment and repeated recovery readback remain
+separate acceptance gates. See the [failed Pages run](https://github.com/mathesis-papers/hanna-a381355/actions/runs/47140950521).
 
 ### Frozen-PDF text as an explicit source basis
 
