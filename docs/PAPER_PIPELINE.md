@@ -41,6 +41,10 @@ edition. The workflow and native command expose four actions.
 - `status` reads the same durable record.
 
 The operator selects each action explicitly on the default Catalog branch.
+Actions for the same numeric repository share one engineering queue; the hourly
+publisher has its separate queue. The Ledger revision and exact owner base
+checks retain their conflict fences when the two workflows overlap. An hourly
+publication cannot cancel a queued engineering action.
 The first installation PR has an empty registry so the trusted base contains
 the pinned proof workflow before a subsequent mathematical target PR. Lost
 branch, PR or settings responses retain their original attempted operation.
