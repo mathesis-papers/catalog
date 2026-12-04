@@ -344,7 +344,7 @@ raise 'engineering must be explicitly selected and serialized' unless
   engineering_triggers.keys == ['workflow_dispatch'] &&
   engineering_triggers.dig('workflow_dispatch', 'inputs', 'action', 'options') == %w[prepare propose complete status] &&
   engineering['permissions'] == {'contents' => 'read'} &&
-  engineering['concurrency'] == {'group'=>'mathesis-papers-publisher', 'cancel-in-progress'=>false}
+  engineering['concurrency'] == {'group'=>'mathesis-paper-engineering-${{ inputs.repository_id }}', 'cancel-in-progress'=>false}
 engineering_job = engineering.fetch('jobs').fetch('engineering')
 raise 'engineering must run on the catalog default branch' unless
   engineering_job['if'] == "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
