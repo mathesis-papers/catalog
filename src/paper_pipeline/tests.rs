@@ -583,6 +583,104 @@ fn public_completion_needs_both_exact_feed_and_existing_api_readback() {
 }
 
 #[test]
+fn paper_pool_readback_handles_large_unrelated_payloads_and_enforces_its_own_bound() {
+    struct Pool {
+        row: Value,
+        padding: usize,
+        duplicate: bool,
+    }
+    impl crate::doi::Fetch for Pool {
+        fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+            assert_eq!(
+                url,
+                format!("{}/api/v1/formalization-requests", crate::github::APP)
+            );
+            assert_eq!(cap, 64 * 1024 * 1024);
+            let mut result = br#"{"revision":27,"requests":[{"proof_payload":""#.to_vec();
+            result.resize(result.len() + self.padding, b'x');
+            result.extend_from_slice(br#""}],"paper_targets":["#);
+            result.extend_from_slice(&serde_json::to_vec(&self.row)?);
+            if self.duplicate {
+                result.push(b',');
+                result.extend_from_slice(&serde_json::to_vec(&self.row)?);
+            }
+            result.extend_from_slice(b"]}");
+            Ok(result)
+        }
+    }
+    let row = json!({"identity":"fixture/paper/result","source_blob_sha256":"a".repeat(64),
+        "source_sha256":"b".repeat(64),"target_sha256":"c".repeat(64),
+        "registry_revision":"d".repeat(40),"registry_sha256":"e".repeat(64),
+        "harness_revision":"f".repeat(40),"environment":{"lean_toolchain":"fixture"},"state":"ready"});
+    let mut pool = Pool {
+        row: row.clone(),
+        padding: 33 * 1024 * 1024,
+        duplicate: false,
+    };
+    let receipt = public_target_api_readback(&row, &pool).unwrap();
+    assert_eq!(receipt["identity"], row["identity"]);
+    assert_eq!(receipt["registry_revision"], row["registry_revision"]);
+    assert_eq!(receipt["snapshot_revision"], 27);
+    pool.padding = 0;
+    pool.duplicate = true;
+    let error = public_target_api_readback(&row, &pool).unwrap_err();
+    assert!(
+        matches!(error,Error::Invalid(reason) if reason=="public API target absent/duplicated; await existing feed importer")
+    );
+    pool.duplicate = false;
+    for field in [
+        "source_blob_sha256",
+        "source_sha256",
+        "target_sha256",
+        "registry_revision",
+        "registry_sha256",
+        "harness_revision",
+        "environment",
+        "state",
+    ] {
+        pool.row[field] = json!("different");
+        let error = public_target_api_readback(&row, &pool).unwrap_err();
+        assert!(
+            matches!(error,Error::Invalid(reason) if reason==format!("public API {field} differs from validated publication"))
+        );
+        pool.row[field] = row[field].clone();
+    }
+    pool.row["identity"] = json!("unrelated");
+    assert!(public_target_api_readback(&row, &pool).is_err());
+    pool.row = row.clone();
+    // A mock transport returning more than the requested bound must still fail.
+    pool.padding = 64 * 1024 * 1024;
+    let error = public_target_api_readback(&row, &pool).unwrap_err();
+    assert!(
+        matches!(error,Error::Invalid(reason) if reason=="public API paper pool exceeds readback limit")
+    );
+}
+
+#[test]
+#[ignore = "reads the live public site and formalization pool; no writes"]
+fn paper_pool_readback_current_public_target() {
+    let http = crate::github::Http::new().unwrap();
+    let document: Value = serde_json::from_slice(
+        &http
+            .get(
+                &format!("{}/{}", crate::github::SITE, crate::paper_targets::FEED),
+                crate::paper_targets::feed::MAX_BYTES,
+            )
+            .unwrap(),
+    )
+    .unwrap();
+    let feed = crate::paper_targets::feed::Feed::new(&document).unwrap();
+    let identity="mathesis-papers/10.5281-zenodo.24660920-ortega-and-pena-ancavil-s-hard-square-question-a-bipartite-block-obstruction/paper-4106eb654605fcae841b5485";
+    let row = feed
+        .target(identity)
+        .unwrap()
+        .expect("original public Ortega target");
+    let receipt = public_target_readback(&row, &http).unwrap();
+    assert_eq!(receipt["identity"], identity);
+    assert_eq!(receipt["registry_revision"], row["registry_revision"]);
+}
+
+#[test]
 fn missing_owner_admission_and_closed_maintenance_remain_gates() {
     let mut run = run();
     run["phase"] = json!("awaiting_owner_admission");
