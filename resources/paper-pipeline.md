@@ -12,7 +12,20 @@ The producer prepares mathesis.paper-target-proposal.v1. Use the supplied exact
 repository, target_id, kind, source descriptor, source_digest, environment and
 producer_operation. There is no request number. target.state MUST be preparing.
 target.lean is an entire supported Mathlib Target.lean declaring a closed
-wishpool_target_prop : Prop. Bind every variable inside that proposition. Give
+wishpool_target_prop : Prop. The pinned fixed-target checker requires the first
+line to be exactly `import Mathlib` or `import Mathlib.<module>`, with one
+allowed Mathlib module per import line. Use top-level helper definitions with
+explicit unique names and exactly one literal `def wishpool_target_prop : Prop :=`
+followed by a nonempty proposition. Bind all variables inside the proposition.
+The checker scans the entire file, including comments, for forbidden tokens.
+Do not use namespace, section, end, axiom, constant, opaque, sorry, sorryAx,
+admit, implemented_by, extern, unsafe, macro, macro_rules, notation, syntax,
+elab, elab_rules, initialize, init, builtin_init, builtin_initialize, set_option,
+run_cmd, run_tac, run_elab, run_meta, by_elab, eval_expr, attribute,
+declare_syntax_cat, export or any token containing skipKernelTC. Do not use
+hash commands or any hash character, eval%, quoted identifiers or Unicode
+right-to-left override. Avoid the word import outside actual import lines.
+Do not use scope wrappers even if they are legal Lean. Give
 every definition, domain, quantifier, hypothesis and conclusion; do not reduce a
 universal statement to one example or add an impossible assumption. Include all
 zero, empty, equality and limiting cases. Use only the supplied pinned environment.
@@ -69,7 +82,8 @@ Return mathesis.paper-target-audit.v1 with repository,target_id,source_digest,
 proposal_digest,reviewer_operation:AUDITOR_OPERATION,disposition:supported|revise,
 omitted_source_clauses:[],source_completeness_argument and clauses. Check every
 producer clause, including definitions, domains, quantifiers, hypotheses,
-conclusions, strict/weak and subtraction conventions, boundary/empty/equality
+conclusions, strict/weak and subtraction conventions, the fixed Target.lean
+language constraints above (including all comments and scope wrappers), boundary/empty/equality
 cases, realizable hypotheses, dependencies, prior credit and all omitted source
 clauses. A weaker conclusion or narrower domain is a gap even if compilable.
 Do not repair or silently rewrite the proposal. Reject unsupported interpretations

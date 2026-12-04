@@ -353,3 +353,147 @@ fn source_first_mechanical_then_audit_correction_preserves_every_receipt() {
         assert_eq!(store.get(s(&op["key"])).unwrap().unwrap(), op);
     }
 }
+
+#[test]
+fn only_fixed_scope_wrapper_sdk_rejections_qualify_for_explicit_correction() {
+    for wrapper in ["namespace", "section", "end"] {
+        let message = format!("SDK preparation-check refused: mathesis-proof-harness: paper targets support the fixed Mathlib proposition language: forbidden construct: {wrapper}\n");
+        assert!(scope_wrapper_rejection(&message));
+        assert!(!scope_wrapper_rejection(&format!("{message}other error")));
+    }
+    for message in [
+        "SDK preparation-check refused: mathesis-proof-harness: paper targets support the fixed Mathlib proposition language: forbidden construct: axiom\n",
+        "native preflight unavailable",
+        "forbidden construct: namespace",
+    ] {
+        assert!(!scope_wrapper_rejection(message));
+    }
+}
+
+#[test]
+#[ignore = "requires retained actual post-audit syntax refusal and caller-built pinned native harness; no provider calls"]
+fn retained_post_audit_syntax_refusal_allows_one_explicit_revision() {
+    let path = PathBuf::from(std::env::var_os("MATHESIS_POST_AUDIT_REJECTED_TARGET").unwrap());
+    let original = read(&path).unwrap();
+    let checkpoints = path.parent().unwrap().parent().unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let copied = temp.path().join("checkpoints");
+    crate::collection::copy_tree(checkpoints, &copied).unwrap();
+    let mut store = Rehearsal::open(&copied).unwrap();
+    assert!(post_audit_syntax_rejection(&original));
+    assert_eq!(
+        validate_preparation(&original).unwrap_err().to_string(),
+        original["last_error"]["message"].as_str().unwrap()
+    );
+    let producer = store
+        .get(&operation_key(&original, "proposal"))
+        .unwrap()
+        .unwrap();
+    let auditor = store
+        .get(&operation_key(&original, "audit"))
+        .unwrap()
+        .unwrap();
+    let producer_path = output_path(&producer, "proposal");
+    let audit_path = output_path(&auditor, "audit");
+    let finalized_path = format!(
+        "paper-sources/{}/finalized-proposal.json",
+        s(&producer["key"])
+    );
+    let proposal_raw = store.bytes(&producer_path).unwrap().unwrap();
+    let audit_raw = store.bytes(&audit_path).unwrap().unwrap();
+    for artifact in [producer_path, audit_path, finalized_path] {
+        let file = copied.join(artifact);
+        let bytes = fs::read(&file).unwrap();
+        let mut changed = bytes.clone();
+        changed.push(b' ');
+        fs::write(&file, changed).unwrap();
+        assert!(revise(&original, CORRECTION, &mut store).is_err());
+        fs::write(&file, bytes).unwrap();
+    }
+    for (field, value) in [
+        ("phase", json!("provider_uncertain")),
+        ("phase", json!("published")),
+        ("maintenance", json!({"state":"unknown"})),
+        ("owner_handoff", json!({"state":"unknown"})),
+        ("owner_publication", json!({"state":"published"})),
+        ("publication", json!({"state":"published"})),
+        (
+            "last_error",
+            json!({"message":"unknown SDK error","uncertain":false}),
+        ),
+        (
+            "last_error",
+            json!({"message":original["last_error"]["message"],"uncertain":true}),
+        ),
+    ] {
+        let mut changed = original.clone();
+        changed[field] = value;
+        store.save(&changed).unwrap();
+        assert!(revise(&changed, CORRECTION, &mut store).is_err());
+    }
+    store.save(&original).unwrap();
+    let whole_key = s(&original["whole_paper"]["plan_key"]);
+    let whole = store.get(whole_key).unwrap().unwrap();
+    let mut unlinked = whole.clone();
+    unlinked["children"] = json!([]);
+    store.save(&unlinked).unwrap();
+    assert!(revise(&original, CORRECTION, &mut store).is_err());
+    store.save(&whole).unwrap();
+    let handoff_file = copied.join(s(&whole["handoff_path"]));
+    let handoff = fs::read(&handoff_file).unwrap();
+    let mut changed_handoff = handoff.clone();
+    changed_handoff.push(b' ');
+    fs::write(&handoff_file, changed_handoff).unwrap();
+    assert!(revise(&original, CORRECTION, &mut store).is_err());
+    fs::write(&handoff_file, handoff).unwrap();
+    for operation in [&producer, &auditor] {
+        for (field, value) in [
+            ("cleanup_complete", json!(false)),
+            ("local_receipt", Value::Null),
+            ("phase", json!("authoring")),
+        ] {
+            let mut changed = operation.clone();
+            changed[field] = value;
+            store.save(&changed).unwrap();
+            assert!(revise(&original, CORRECTION, &mut store).is_err());
+        }
+        store.save(operation).unwrap();
+    }
+    let mut child = revise(&original, CORRECTION, &mut store).unwrap();
+    let linked = store.get(s(&original["key"])).unwrap().unwrap();
+    let mut expected = original.clone();
+    expected["preparation_revision"] = linked["preparation_revision"].clone();
+    assert_eq!(linked, expected);
+    assert_eq!(revise(&linked, CORRECTION, &mut store).unwrap(), child);
+    assert!(revise(&linked, "another correction", &mut store).is_err());
+    assert_eq!(child["identity"], original["identity"]);
+    assert_eq!(child["resources"], original["resources"]);
+    assert_eq!(
+        child["revision"]["rejection"],
+        original["last_error"]["message"]
+    );
+    assert_eq!(
+        s(&child["revision"]["original_raw"]).as_bytes(),
+        proposal_raw
+    );
+    assert_eq!(
+        s(&child["revision"]["original_audit"]["raw"]).as_bytes(),
+        audit_raw
+    );
+    assert_eq!(store.get(s(&producer["key"])).unwrap().unwrap(), producer);
+    assert_eq!(store.get(s(&auditor["key"])).unwrap().unwrap(), auditor);
+    assert!(gate(&child, &mut store).is_err());
+    assert_eq!(effective(linked.clone(), &mut store).unwrap(), linked);
+    activate(&mut child, &mut store, "local-codex", "local").unwrap();
+    assert_eq!(effective(linked, &mut store).unwrap(), child);
+    assert!(!can_correct(&child));
+    assert!(store
+        .get(&operation_key(&child, "proposal"))
+        .unwrap()
+        .is_none());
+    assert!(store
+        .get(&operation_key(&child, "audit"))
+        .unwrap()
+        .is_none());
+    assert_eq!(read(&path).unwrap(), original);
+}
