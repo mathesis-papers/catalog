@@ -13,6 +13,10 @@ use std::{
 };
 mod build_recovery;
 mod citation_replay;
+mod collection_intent;
+mod collection_replay;
+#[cfg(test)]
+pub(crate) use collection_replay::test_actual as test_collection_cumulative;
 #[cfg(test)]
 mod collection_restore_tests;
 mod host_preflight;
@@ -391,18 +395,32 @@ pub fn recover_publication(ledger: &mut Ledger<'_>, state: &mut Value) -> Result
         return Ok(false);
     }
     let repository = material_location::slug(state)?;
-    let remote = ledger.api.state(repository)?;
+    let remote = ledger.api.state(repository).map_err(|err| {
+        if collection_intent::pending(state) {
+            collection_intent::retry_read(err)
+        } else {
+            err
+        }
+    })?;
     let actual: Value = remote
         .entries
         .iter()
         .map(|(n, r)| (n.clone(), json!({"sha":r["sha"],"mode":r["mode"]})))
         .collect();
     if actual == state["publication_intent"]["source_tree"] {
+        if collection_intent::pending(state) && state["phase"] == "sources_saved" {
+            collection_intent::recover_exact(ledger, state, &remote)?;
+            return Ok(true);
+        }
         state["phase"] = json!("publication_pending");
         state["published_commit"] = json!(remote.parent);
         state["expected_manifest"] = state["publication_intent"]["manifest"].clone();
         ledger.save(state)?;
         return Ok(true);
+    }
+    if collection_intent::pending(state) {
+        collection_intent::permit_retry(state, &remote)?;
+        return Ok(false);
     }
     let base = state["publication_base"]
         .as_str()
@@ -950,6 +968,10 @@ fn reconcile_selected_with_readback(
                 Ok(true) => continue,
                 Ok(false) => {}
                 Err(e) => {
+                    if collection_intent::pending(state) && matches!(&e, Error::Retryable(_)) {
+                        wait(ledger, state, "publication_reservation", &e)?;
+                        continue;
+                    }
                     state["phase"] = json!("needs_attention");
                     state["blocked_stage"] = json!("publication_fence");
                     wait(ledger, state, "publication_fence", &e)?;
@@ -1150,6 +1172,19 @@ pub fn record_build_failure(
     state: &mut Value,
     run: &Path,
 ) -> Result<()> {
+    // The original checked cumulative publication may retry a failed write
+    // without consuming another source-restore or host-build capability.
+    let cumulative = run.join("source-template-adaptation.json");
+    if state["phase"] == "sources_saved"
+        && read(&cumulative)
+            .ok()
+            .is_some_and(|r| r["collection_conversion_archive"].is_object())
+        && read(&run.join("checkpoint.json"))
+            .ok()
+            .is_some_and(|c| c["last_failure"]["stage"] == "publication")
+    {
+        return retain_build_evidence(root, ledger, state, run, false);
+    }
     state["phase"] = json!("needs_attention");
     state["blocked_stage"] = json!("host_build_or_publication");
     retain_build_evidence(root, ledger, state, run, false)
@@ -1548,15 +1583,43 @@ fn stage_book_rebase(
     if remote.parent == base && !env["publisher_stage"].is_object() {
         return Ok(());
     }
-    ensure(
-        state["publication_intent"].is_null(),
-        "reconcile original uncertain publication before rebasing",
-    )?;
+    if !existing_book && env["publisher_stage"].is_object() && collection_intent::pending(state) {
+        collection_intent::permit_retry(state, &remote)?;
+    } else {
+        ensure(
+            state["publication_intent"].is_null(),
+            "reconcile original uncertain publication before rebasing",
+        )?;
+    }
     let stage = factory_stage
         .ok_or_else(|| Error::Conflict("book rebase needs checked publisher projection".into()))?;
     let projection = stage.join("output/papers").join(name);
     if !existing_book {
-        checked_collection_source_restore(&original, repo, base, state, &remote, api, &projection)?;
+        if remote.parent != base && state["material_repository_location"].is_object() {
+            let archive = collection_replay::stage(
+                state,
+                &original,
+                &remote,
+                repo,
+                stage,
+                Path::new(s(&env["template_path"])),
+                api,
+            )?;
+            let path = run.join("source-template-adaptation.json");
+            let mut adaptation = read(&path)?;
+            adaptation["collection_conversion_archive"] = archive;
+            write(&path, &adaptation)?;
+        } else {
+            checked_collection_source_restore(
+                &original,
+                repo,
+                base,
+                state,
+                &remote,
+                api,
+                &projection,
+            )?;
+        }
         return record_source_restore_tree(repo, run, &env, &remote);
     }
     let expected = replay_saved_book(
@@ -1819,16 +1882,35 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     let remote = ledger.api.state(&repository)?;
     let original = content::tracked_tree(source)?;
     let mut rebased = BTreeSet::new();
+    let mut cumulative_rebase = Value::Null;
+    let cumulative_collection = !original.contains_key(".mathesis/book.json")
+        && env["publisher_stage"].is_object()
+        && state["material_repository_location"].is_object();
     let base = state["publication_base"]
         .as_str()
         .or_else(|| state["paper_commit"].as_str())
         .unwrap_or("")
         .to_owned();
+    if cumulative_collection {
+        let adaptation = read(&run.join("source-template-adaptation.json"))?;
+        if adaptation["collection_conversion_archive"].is_object() {
+            ensure(
+                adaptation["checked_remote_revision"] == remote.parent
+                    && adaptation["checked_remote_tree"] == remote.tree
+                    && remote.parent != base,
+                "checked cumulative collection publication base changed",
+            )?;
+        }
+    }
     if remote.parent != base {
-        ensure(
-            state["publication_intent"].is_null(),
-            "reconcile original uncertain publication before rebasing",
-        )?;
+        if cumulative_collection && collection_intent::pending(&state) {
+            collection_intent::permit_retry(&state, &remote)?;
+        } else {
+            ensure(
+                state["publication_intent"].is_null(),
+                "reconcile original uncertain publication before rebasing",
+            )?;
+        }
         let projection = ready["factory_stage"]
             .as_str()
             .map(|p| Path::new(p).join("output/papers").join(&repository));
@@ -1857,6 +1939,27 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
                 rebased.iter().all(|n| checked.get(n) == expected.get(n)),
                 "checked book lacks publisher advance; rebuild without new authoring",
             )?;
+        } else if env["publisher_stage"].is_object()
+            && state["material_repository_location"].is_object()
+        {
+            ensure(
+                cmd(&["git", "rev-parse", "HEAD"], Some(source))? == base,
+                "saved collection base differs from the source checkout",
+            )?;
+            let stage = ready["factory_stage"].as_str().ok_or_else(|| {
+                Error::Conflict("collection rebase needs checked publisher projection".into())
+            })?;
+            let adaptation = read(&run.join("source-template-adaptation.json"))?;
+            rebased = collection_replay::publication(
+                &state,
+                &original,
+                &remote,
+                repo,
+                Path::new(stage),
+                Path::new(s(&env["template_path"])),
+                &adaptation,
+                ledger.api,
+            )?;
         } else {
             rebased = {
                 let mut navigation_paper = p.clone();
@@ -1870,13 +1973,21 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
                 )?
             };
         }
-        if !state["publication_rebase_history"].is_array() {
-            state["publication_rebase_history"] = json!([])
-        }
         let archive_hash = state["source_archive_sha256"].clone();
-        state["publication_rebase_history"].as_array_mut().unwrap().push(json!({"from_commit":base,"to_commit":remote.parent,"paths":rebased,"source_archive_sha256":archive_hash,"observed_at":now()}));
-        state["publication_base"] = json!(remote.parent);
-        ledger.save(&state)?;
+        let rebase = json!({"from_commit":base,"to_commit":remote.parent,"paths":rebased,"source_archive_sha256":archive_hash,"observed_at":now()});
+        if cumulative_collection {
+            cumulative_rebase = rebase;
+        } else {
+            if !state["publication_rebase_history"].is_array() {
+                state["publication_rebase_history"] = json!([])
+            }
+            state["publication_rebase_history"]
+                .as_array_mut()
+                .unwrap()
+                .push(rebase);
+            state["publication_base"] = json!(remote.parent);
+            ledger.save(&state)?;
+        }
     }
     let works = read(&root.join("works.json"))?;
     let w = arr(&works["works"])
@@ -1903,27 +2014,9 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         ],
     )?;
     let tree = content::tracked_tree(repo)?;
-    let control_state = ledger.api.state("catalog")?;
-    let mut control: Value = serde_json::from_slice(
-        &ledger
-            .api
-            .blob("catalog", &control_state.entries["publisher.json"])?,
-    )?;
-    let mut books: BTreeSet<_> = arr(&control["book_works"])
-        .iter()
-        .map(|v| s(v).to_owned())
-        .collect();
-    books.insert(s(&p["id"]).into());
-    control["book_works"] = json!(books);
-    let controls = BTreeMap::from([("publisher.json".into(), packed(&control))]);
-    ledger.api.sync(
-        "catalog",
-        &controls,
-        &|p| p == "publisher.json",
-        "Reserve checked authored paper from collection refresh",
-        Some(control_state),
-        &BTreeMap::new(),
-    )?;
+    if cumulative_rebase.is_null() {
+        reserve_book(ledger.api, s(&p["id"]))?;
+    }
     let files: BTreeMap<_, _> = tree
         .iter()
         .map(|(n, (d, _))| (n.clone(), d.clone()))
@@ -1932,20 +2025,42 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
         .iter()
         .map(|(n, (_, m))| (n.clone(), m.clone()))
         .collect();
-    state["build_receipt"] = json!({"checkpoint":read(&run.join("checkpoint.json"))?,"source_inventory_sha256":digest(&content::source_inventory(repo)?),"toolchain_image":read(&root.join("production.json"))?["toolchain_image"]});
+    let mut build_receipt = json!({"checkpoint":read(&run.join("checkpoint.json"))?,"source_inventory_sha256":digest(&content::source_inventory(repo)?),"toolchain_image":read(&root.join("production.json"))?["toolchain_image"]});
     if env["publisher_stage"].is_object() {
-        state["build_receipt"]["publisher_stage"] = env["publisher_stage"].clone();
+        build_receipt["publisher_stage"] = env["publisher_stage"].clone();
     }
     if run.join("source-template-adaptation.json").is_file() {
-        state["build_receipt"]["source_template_adaptation"] =
+        build_receipt["source_template_adaptation"] =
             read(&run.join("source-template-adaptation.json"))?;
     }
-    state["publication_intent"] = json!({"source_tree":files.iter().map(|(n,d)|(n.clone(),json!({"sha":blob_sha(d),"mode":modes[n]}))).collect::<serde_json::Map<_,_>>(),"manifest":read(&repo.join("_site/mathesis-materials.json"))?});
+    let source_tree = json!(files
+        .iter()
+        .map(|(n, d)| (n.clone(), json!({"sha":blob_sha(d),"mode":modes[n]})))
+        .collect::<serde_json::Map<_, _>>());
+    let manifest = read(&repo.join("_site/mathesis-materials.json"))?;
+    if cumulative_rebase.is_object() {
+        collection_intent::admit(
+            &mut state,
+            &remote,
+            cumulative_rebase,
+            source_tree,
+            manifest,
+            build_receipt,
+        )?;
+    } else {
+        state["build_receipt"] = build_receipt;
+        state["publication_intent"] = json!({"source_tree":source_tree,"manifest":manifest});
+    }
+    let managed = |p: &str| original.contains_key(p) || tree.contains_key(p) || rebased.contains(p);
+    if collection_intent::pending(&state) {
+        collection_intent::publish(ledger, &mut state, remote, &files, &modes, &managed)?;
+        return Ok(state);
+    }
     ledger.save(&state)?;
     let receipt = ledger.api.sync(
         &repository,
         &files,
-        &|p| original.contains_key(p) || tree.contains_key(p) || rebased.contains(p),
+        &managed,
         "Publish checked bilingual paper materials",
         Some(remote),
         &modes,
@@ -1955,6 +2070,29 @@ pub fn publish_checked(root: &Path, workspace: &Path, ledger: &mut Ledger<'_>) -
     state["expected_manifest"] = state["publication_intent"]["manifest"].clone();
     ledger.save(&state)?;
     Ok(state)
+}
+fn reserve_book(api: &mut dyn Api, work: &str) -> Result<()> {
+    let control_state = api.state("catalog")?;
+    let mut control: Value =
+        serde_json::from_slice(&api.blob("catalog", &control_state.entries["publisher.json"])?)?;
+    let mut books: BTreeSet<_> = arr(&control["book_works"])
+        .iter()
+        .map(|v| s(v).to_owned())
+        .collect();
+    if !books.insert(work.into()) {
+        return Ok(());
+    }
+    control["book_works"] = json!(books);
+    let controls = BTreeMap::from([("publisher.json".into(), packed(&control))]);
+    api.sync(
+        "catalog",
+        &controls,
+        &|p| p == "publisher.json",
+        "Reserve checked authored paper from collection refresh",
+        Some(control_state),
+        &BTreeMap::new(),
+    )?;
+    Ok(())
 }
 fn run_git(repo: &Path, args: &[&str]) -> Result<()> {
     let mut a = vec!["git".into()];

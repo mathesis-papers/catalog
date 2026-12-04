@@ -517,10 +517,9 @@ fn actual_collection_first_publication_saved_site_restore() {
         )))
         .unwrap();
         assert_eq!(state["blocked_stage"], "source_restore");
-        let receipt: Value = serde_json::from_slice(&read_original(&format!(
-            "contents/sources/{key}/handoff.json?ref={ref_id}"
-        )))
-        .unwrap();
+        let original_handoff =
+            read_original(&format!("contents/sources/{key}/handoff.json?ref={ref_id}"));
+        let receipt: Value = serde_json::from_slice(&original_handoff).unwrap();
         let pack = read_original(&format!("git/blobs/{blob}"));
         assert_eq!(
             sha(&pack),
@@ -571,6 +570,10 @@ fn actual_collection_first_publication_saved_site_restore() {
             "{} original collection source import passed",
             state["identity"]["paper"]["id"]
         );
+        if std::env::var("MATHESIS_COLLECTION_CUMULATIVE_TEST").as_deref() == Ok("1") {
+            atomic(&run.join("cma-handoff.json"), &original_handoff).unwrap();
+            crate::hosted::test_collection_cumulative(&state, &repo, &template, workspace);
+        }
     }
 }
 

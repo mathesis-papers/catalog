@@ -15,7 +15,11 @@ mod catalog_state;
 mod citation;
 mod naming;
 pub use citation::prepare_publication_citations;
-pub(crate) use citation::publication_metadata as citation_publication_metadata;
+#[cfg(test)]
+pub(crate) use citation::test_collection_citation_alias;
+pub(crate) use citation::{
+    publication_metadata as citation_publication_metadata, verify_collection_citation,
+};
 pub use naming::split_doi_publications;
 pub fn formalization_managed(p: &str) -> bool {
     [
@@ -1465,26 +1469,15 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 }
             }
             if entries.contains_key("paper.json") {
-                for (p, b) in &mut local {
-                    if p.starts_with("versions/") {
-                        if let Some(e) = entries.get(p) {
-                            if e["sha"] != blob_sha(b) {
-                                *b = api.blob(repo, e)?;
-                            }
-                        }
-                    }
-                }
-                carry_collection_history(api, repo, entries, &previous, &mut local, &mut modes)?;
-                if let Some(bytes) = selected_pages_pin {
-                    local.insert(crate::control_pin::LOCK.into(), bytes);
-                }
-                let version = serde_json::from_slice::<Value>(&local["paper.json"])?["work"]
-                    ["current_version"]
-                    .clone();
-                local.insert(
-                    collection::MARKER.into(),
-                    collection::ownership(&local, &work, &version),
-                );
+                refresh_collection_inventory(
+                    api,
+                    repo,
+                    entries,
+                    &previous,
+                    &mut local,
+                    &mut modes,
+                    selected_pages_pin,
+                )?;
             }
             if !is_collection {
                 let snapshot =
@@ -1920,6 +1913,42 @@ pub fn publication_snapshot(
         api, repo, remote, projection,
     )?);
     Ok(updates)
+}
+
+/// Shared collection refresh inventory. Existing edition members are immutable,
+/// and only the ordinary checked projection may supply current generated files.
+pub(crate) fn refresh_collection_inventory(
+    api: &mut dyn Api,
+    repo: &str,
+    entries: &BTreeMap<String, Value>,
+    previous: &Value,
+    local: &mut BTreeMap<String, Vec<u8>>,
+    modes: &mut BTreeMap<String, String>,
+    selected_pages_pin: Option<Vec<u8>>,
+) -> Result<()> {
+    for (path, bytes) in local.iter_mut() {
+        if path.starts_with("versions/") {
+            if let Some(entry) = entries.get(path) {
+                if entry["sha"] != blob_sha(bytes) {
+                    *bytes = api.blob(repo, entry)?;
+                }
+            }
+        }
+    }
+    carry_collection_history(api, repo, entries, previous, local, modes)?;
+    if let Some(bytes) = selected_pages_pin {
+        local.insert(crate::control_pin::LOCK.into(), bytes);
+    }
+    let paper: Value = serde_json::from_slice(&local["paper.json"])?;
+    local.insert(
+        collection::MARKER.into(),
+        collection::ownership(
+            local,
+            s(&paper["work"]["work"]),
+            &paper["work"]["current_version"],
+        ),
+    );
+    Ok(())
 }
 
 /// Preserve existing publisher-owned version files in both bytes and ownership.
