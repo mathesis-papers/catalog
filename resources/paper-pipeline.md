@@ -36,6 +36,15 @@ reading.en and reading.zh objects each have title, statement, motivation, credit
 contribution. Explain a specific use and the actual proof contribution, with
 original and prior authorship; statement/motivation/credit/contribution each need
 substantive text (at least 20 UTF-8 bytes). A transport rehearsal earns no credit.
+Each locale's statement must itself state the complete mathematical proposition:
+define its objects and notation, quantify its variables, give every hypothesis,
+then its full conclusion and boundary cases. A theorem name, an unexplained
+admissibility predicate, or a reference to a definition elsewhere is insufficient.
+Keep the title concise and put the actual task and its use in the corresponding
+fields. In contribution, distinguish the written mathematical result from the
+remaining formalization work. Identify supplied existing declarations and useful
+dependencies precisely; explain when the task is to connect or specialize them.
+Do not turn missing coverage evidence into a claim that no proof exists.
 
 When the host supplies a whole_paper inventory using
 mathesis.whole-paper-decomposition.v2, preserve the selected candidate's exact
@@ -69,6 +78,12 @@ whole-source argument of at least 100 UTF-8 bytes. Each audit clause has
 clause:<producer clause id>,verdict:matches|gap,quantifiers,definitions,hypotheses,
 conclusion,boundary_cases,nonvacuity,dependencies,scope_and_credit. Each argument
 must be substantive (at least 30 UTF-8 bytes), not a checklist or a copied label.
+Independently read both public statements as mathematical propositions, not only
+the Lean expression. Check that a reader can recover all definitions, assumptions
+and conclusions from each locale, and that motivation and contribution explain
+the task's concrete value and any supplied existing proof or prerequisite. Include
+this reading check in source_completeness_argument. Missing notation, conditions
+or mathematical content in either statement requires revise with a precise repair.
 supported requires every clause matches and no omitted clauses. A model verdict
 and compilation never authenticate source correspondence or owner admission.
 
