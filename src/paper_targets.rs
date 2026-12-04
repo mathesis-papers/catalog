@@ -75,7 +75,7 @@ fn text(value: &Value) -> bool {
         .as_str()
         .is_some_and(|v| !v.trim().is_empty() && v.len() <= 30_000)
 }
-fn path_url(path: &str) -> String {
+pub(crate) fn path_url(path: &str) -> String {
     path.split('/').map(urlpart).collect::<Vec<_>>().join("/")
 }
 

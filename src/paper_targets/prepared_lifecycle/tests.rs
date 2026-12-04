@@ -40,7 +40,7 @@ fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
     let original = files[&package].clone();
     let document = checked(vec![ready]);
     let sealed = packed(&document);
-    filter_with(&mut files, &document, metadata, |_, _, _| {
+    filter_with(&mut files, &document, metadata, |_, _, _, _| {
         panic!("exact matching does not read history")
     })
     .unwrap();
@@ -48,7 +48,7 @@ fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
     assert_eq!(projected["targets"], json!([]));
     assert_eq!(files[&package], original);
     assert_eq!(packed(&document), sealed);
-    filter_with(&mut files, &document, metadata, |_, _, _| unreachable!()).unwrap();
+    filter_with(&mut files, &document, metadata, |_, _, _, _| unreachable!()).unwrap();
     assert_eq!(files[&package], original);
 }
 
@@ -76,13 +76,15 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
         let mut mismatch = ready.clone();
         mismatch[key] = value;
         assert!(
-            !superseded(
+            admitted_predecessor(
                 &prepared,
                 &mismatch,
+                None,
                 |_| panic!("unmatched scope reads no provider identity"),
-                |_, _, _| panic!("unmatched scope reads no owner history")
+                |_, _, _, _| panic!("unmatched scope reads no owner history")
             )
-            .unwrap(),
+            .unwrap()
+            .is_none(),
             "{key}"
         );
     }
@@ -90,22 +92,67 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
     changed["target_sha256"] = json!("2".repeat(64));
     changed["elaboration"]["original_elaboration"]["targets"]["result"] =
         changed["target_sha256"].clone();
-    assert!(!superseded(&prepared, &changed, metadata, |_, _, _| Ok(false)).unwrap());
-    assert!(superseded(&prepared, &changed, metadata, |old, new, _| {
-        assert_eq!(old, &prepared);
-        assert_eq!(new, &changed);
-        Ok(true)
-    })
-    .unwrap());
+    assert!(
+        admitted_predecessor(&prepared, &changed, None, metadata, |_, _, _, _| Ok(None))
+            .unwrap()
+            .is_none()
+    );
+    let original_head = "7".repeat(40);
+    assert_eq!(
+        admitted_predecessor(&prepared, &changed, None, metadata, |old, new, _, head| {
+            assert_eq!(old, &prepared);
+            assert_eq!(new, &changed);
+            assert!(head.is_none());
+            Ok(Some(original_head.clone()))
+        })
+        .unwrap(),
+        Some(original_head)
+    );
     let initial = packed(&json!({"targets":[prepared]}));
     for feed in [checked(vec![]), checked(vec![changed])] {
         let mut files = BTreeMap::from([(FEED.to_owned(), initial.clone())]);
-        filter_with(&mut files, &feed, metadata, |_, _, _| {
+        filter_with(&mut files, &feed, metadata, |_, _, _, _| {
             Err(Error::Dependency("history unavailable".into()))
         })
         .unwrap();
         assert_eq!(files[FEED], initial);
     }
+}
+
+#[test]
+fn exact_preparation_on_a_different_owner_head_requires_the_pinned_predecessor() {
+    let (prepared, ready) = fixture();
+    let predecessor = "2".repeat(40);
+    assert!(admitted_predecessor(
+        &prepared,
+        &ready,
+        Some(&predecessor),
+        metadata,
+        |_, _, _, required| {
+            assert_eq!(required, Some(predecessor.as_str()));
+            Ok(None)
+        }
+    )
+    .unwrap()
+    .is_none());
+    assert!(admitted_predecessor(
+        &prepared,
+        &ready,
+        Some(&predecessor),
+        metadata,
+        |_, _, _, _| Ok(Some("3".repeat(40)))
+    )
+    .unwrap()
+    .is_none());
+    let head = s(&ready["admission"]["owner_admission"]["head"]);
+    assert_eq!(
+        admitted_predecessor(&prepared, &ready, Some(head), metadata, |_, _, _, _| {
+            panic!("exact original head needs no ancestor lookup")
+        })
+        .unwrap()
+        .as_deref(),
+        Some(head)
+    );
 }
 
 #[test]
@@ -121,7 +168,7 @@ fn verified_target_keeps_prepared_entry_retired_with_original_proof_and_credit()
     let index = packed(&json!({"targets":[prepared]}));
     let mut files = BTreeMap::from([(FEED.to_owned(), index.clone())]);
     let document = checked(vec![verified.clone()]);
-    filter_with(&mut files, &document, metadata, |_, _, _| {
+    filter_with(&mut files, &document, metadata, |_, _, _, _| {
         panic!("proof for the exact admitted preparation needs no ancestor packet lookup")
     })
     .unwrap();
@@ -156,7 +203,7 @@ fn verified_target_keeps_prepared_entry_retired_with_original_proof_and_credit()
             &mut files,
             &checked(vec![mismatch]),
             |_| panic!("unbound proof cannot reach provider lookup"),
-            |_, _, _| unreachable!(),
+            |_, _, _, _| unreachable!(),
         )
         .unwrap();
         assert_eq!(files[FEED], index, "{pointer}");
@@ -183,7 +230,7 @@ fn exact_target_retirement_requires_live_immutable_provider_identity() {
                 assert_eq!(repo, "fixture/paper");
                 identity.take().unwrap()
             },
-            |_, _, _| unreachable!(),
+            |_, _, _, _| unreachable!(),
         )
         .unwrap();
         assert!(identity.is_none());

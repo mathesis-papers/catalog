@@ -1021,6 +1021,48 @@ fn snapshot_only_reconcile_is_rejected_before_dispatch() {
         .contains("snapshot-only applies to source-first run"));
 }
 
+#[cfg(test)]
+#[test]
+fn source_first_reconcile_rejects_tampered_stage_before_owner_effects() {
+    let root = tempfile::tempdir().unwrap();
+    let production = root.path().join("production.json");
+    let mut config = json!({"enabled":true,"whole_paper":{"enabled":true}});
+    write(&production, &config).unwrap();
+    let stage = root.path().join("stage");
+    let work = root.path().join("workspace");
+    let feed_path = stage.join("output/site").join(crate::paper_targets::FEED);
+    let seal_path = stage.join("seal.json");
+    let mut feed = json!({"schema":"mathesis.paper-targets-index.v1","targets":[]});
+    write(&feed_path, &feed).unwrap();
+    let seal = publisher::seal_files(&stage).unwrap();
+    write(&seal_path, &seal).unwrap();
+    feed["generated_at"] = json!("changed after sealing");
+    write(&feed_path, &feed).unwrap();
+    crate::paper_targets::feed::Feed::new(&feed).unwrap();
+    assert_eq!(read(&seal_path).unwrap(), seal);
+
+    let mut arguments = vec![
+        "reconcile".into(),
+        "--source-first".into(),
+        "--root".into(),
+        root.path().to_str().unwrap().into(),
+        "--stage".into(),
+        stage.to_str().unwrap().into(),
+        "--workspace".into(),
+        work.to_str().unwrap().into(),
+    ];
+    let dry_run = Args::parse(arguments.clone()).unwrap();
+    assert!(paper_pipeline_cli(&dry_run).is_ok());
+    arguments.push("--apply".into());
+    let apply = Args::parse(arguments).unwrap();
+    let error = paper_pipeline_cli(&apply).unwrap_err();
+    assert!(matches!(error, Error::Invalid(reason)
+        if reason == "whole-paper reconciliation requires the exact sealed publisher stage"));
+    config["whole_paper"]["enabled"] = json!(false);
+    write(&production, &config).unwrap();
+    assert!(paper_pipeline_cli(&apply).is_ok());
+}
+
 fn whole_reconcile_cli(a: &Args) -> Result<()> {
     ensure(
         a.optional("input").is_none()
@@ -1041,6 +1083,10 @@ fn whole_reconcile_cli(a: &Args) -> Result<()> {
     ensure(
         !work.starts_with(&stage),
         "whole caller workspace must be outside the sealed publisher stage",
+    )?;
+    ensure(
+        read(&stage.join("seal.json"))? == publisher::seal_files(&stage)?,
+        "whole-paper reconciliation requires the exact sealed publisher stage",
     )?;
     let http = Http::new()?;
     let mut sources = crate::paper_targets::whole_source::PublishedSources::new(

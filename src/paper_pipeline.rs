@@ -20,6 +20,8 @@ use std::{
 use wait_timeout::ChildExt;
 
 mod maintenance;
+mod source_owner;
+pub use source_owner::OwnerBase;
 pub mod reconcile;
 pub mod revision;
 #[cfg(test)]
@@ -1386,19 +1388,39 @@ pub fn readback(run: &mut Value, http: &dyn crate::doi::Fetch) -> Result<()> {
     {
         return Ok(());
     }
+    run["readback"] = public_target_api_readback(&run["publication"], http)?;
+    phase(run,Phase::Published,"The target is discoverable. Contributors use paper-prepare or their own editor/AI and submit proof-only PRs; existing trusted proof CI, receipt, auto-merge and eligible-credit policy remain authoritative.")
+}
+
+fn public_target_readback(row: &Value, http: &dyn crate::doi::Fetch) -> Result<Value> {
+    let feed: Value = serde_json::from_slice(&http.fetch(
+        &format!("{}/{}", crate::github::SITE, crate::paper_targets::FEED),
+        crate::paper_targets::feed::MAX_BYTES,
+    )?)?;
+    let live = crate::paper_targets::feed::Feed::new(&feed)?
+        .target(s(&row["identity"]))?
+        .ok_or_else(|| Error::Retryable("target awaits ordinary public feed readback".into()))?;
+    ensure(
+        live == *row,
+        "public target feed differs from sealed discovery",
+    )?;
+    public_target_api_readback(row, http)
+}
+
+fn public_target_api_readback(row: &Value, http: &dyn crate::doi::Fetch) -> Result<Value> {
     let snapshot: Value = serde_json::from_slice(&http.fetch(
         &format!("{}/api/v1/formalization-requests", crate::github::APP),
         32 * 1024 * 1024,
     )?)?;
     let rows: Vec<_> = arr(&snapshot["paper_targets"])
         .iter()
-        .filter(|r| r["identity"] == run["publication"]["identity"])
+        .filter(|r| r["identity"] == row["identity"])
         .collect();
     ensure(
         rows.len() == 1,
         "public API target absent/duplicated; await existing feed importer",
     )?;
-    let row = rows[0];
+    let live = rows[0];
     for field in [
         "source_blob_sha256",
         "source_sha256",
@@ -1410,12 +1432,13 @@ pub fn readback(run: &mut Value, http: &dyn crate::doi::Fetch) -> Result<()> {
         "state",
     ] {
         ensure(
-            row[field] == run["publication"][field],
+            live[field] == row[field],
             format!("public API {field} differs from validated publication"),
         )?;
     }
-    run["readback"] = json!({"observed_at":now(),"snapshot_revision":snapshot["revision"],"identity":row["identity"],"registry_revision":row["registry_revision"]});
-    phase(run,Phase::Published,"The target is discoverable. Contributors use paper-prepare or their own editor/AI and submit proof-only PRs; existing trusted proof CI, receipt, auto-merge and eligible-credit policy remain authoritative.")
+    Ok(
+        json!({"observed_at":now(),"snapshot_revision":snapshot["revision"],"identity":row["identity"],"registry_revision":row["registry_revision"]}),
+    )
 }
 
 /// Observe already published evidence through the existing fixed public feed

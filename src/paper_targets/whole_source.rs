@@ -753,6 +753,79 @@ impl Sources for PublishedSources {
     fn source_first(&self) -> bool {
         self.source_first
     }
+    fn owner_preparation_history(
+        &self,
+        prepared: &Value,
+        admitted: &Value,
+        metadata: &Value,
+        required_head: Option<&str>,
+    ) -> Result<Option<String>> {
+        source_admission::preceding_preparation(
+            &self.http,
+            prepared,
+            admitted,
+            metadata,
+            required_head,
+        )
+    }
+
+    fn owner_base(&mut self, requested: &str) -> Result<crate::paper_pipeline::OwnerBase> {
+        // Independent owner-staging uses the current strict owner route. A
+        // renamed or incomplete policy needs the existing owner maintenance.
+        let (origin, registry, revision) = self.installed(requested, true)?;
+        let current = origin.current();
+        ensure(
+            current == requested,
+            "owner handoff requires the current authenticated source repository",
+        )?;
+        let info = location::source_repository(&self.http, current)?;
+        let branch = s(&registry["branch"]);
+        let reference = api(
+            &self.http,
+            current,
+            &format!("branches/{}", urlpart(branch)),
+        )?;
+        let provider_id = info["id"]
+            .as_u64()
+            .filter(|id| *id > 0)
+            .ok_or_else(|| Error::Invalid("owner repository provider ID missing".into()))?;
+        let tree = s(&reference["commit"]["commit"]["tree"]["sha"]);
+        full_sha(tree)?;
+        ensure(
+            info["full_name"] == current
+                && info["private"] == false
+                && info["archived"] == false
+                && reference["protected"] == true
+                && reference["commit"]["sha"] == revision,
+            "owner protected repository changed during validation",
+        )?;
+        let work = tempfile::tempdir()?;
+        let checkout = work.path().join("owner");
+        crate::content::checkout(current, &checkout, Some(&revision))?;
+        run(
+            &[
+                "git".into(),
+                "checkout".into(),
+                "-B".into(),
+                branch.into(),
+                revision.clone(),
+            ],
+            Some(&checkout),
+        )?;
+        let checker = s(&registry["harness_revision"]).to_owned();
+        self.checkouts.insert(
+            format!("owner:{current}@{revision}"),
+            (work, checkout.clone()),
+        );
+        Ok(crate::paper_pipeline::OwnerBase {
+            checkout,
+            provider_id,
+            revision,
+            tree: tree.into(),
+            checker,
+        })
+    }
+
     fn candidates(&mut self) -> Result<Vec<Value>> {
         ensure(
             read(&self.stage.join("seal.json"))? == crate::publisher::seal_files(&self.stage)?,

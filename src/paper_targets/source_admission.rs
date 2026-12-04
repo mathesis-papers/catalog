@@ -157,7 +157,8 @@ pub(super) fn preceding_preparation(
     prepared: &Value,
     admitted: &Value,
     metadata: &Value,
-) -> Result<bool> {
+    required_head: Option<&str>,
+) -> Result<Option<String>> {
     let repo = s(&admitted["repository_url"])
         .strip_prefix("https://github.com/")
         .filter(|repo| repository(repo))
@@ -167,6 +168,7 @@ pub(super) fn preceding_preparation(
         admitted,
         repo,
         metadata,
+        required_head,
         |path| api(http, repo, path),
         |revision, path| raw(http, repo, revision, path),
     )
@@ -202,9 +204,10 @@ fn preceding_preparation_with(
     admitted: &Value,
     repo: &str,
     metadata: &Value,
+    required_head: Option<&str>,
     mut get: impl FnMut(&str) -> Result<Value>,
     mut raw_at: impl FnMut(&str, &str) -> Result<Option<Vec<u8>>>,
-) -> Result<bool> {
+) -> Result<Option<String>> {
     let owner = &admitted["admission"]["owner_admission"];
     let evidence = &owner["evidence"];
     let number = evidence["owner_pull_request"]
@@ -214,6 +217,9 @@ fn preceding_preparation_with(
     let id = s(&admitted["id"]);
     let head = s(&owner["head"]);
     full_sha(head)?;
+    if let Some(required_head) = required_head {
+        full_sha(required_head)?;
+    }
     full_sha(s(&owner["merge_commit"]))?;
     let pr = get(&format!("pulls/{number}"))?;
     let origin = s(&prepared["repository"]["origin"]);
@@ -283,10 +289,10 @@ fn preceding_preparation_with(
         "final owner preparation differs from the sealed admission evidence",
     )?;
     let original_evidence = &prepared["provenance"];
-    for candidate in commits
-        .iter()
-        .filter(|candidate| candidate.as_str() != head)
-    {
+    for candidate in commits.iter().filter(|candidate| {
+        candidate.as_str() != head
+            && required_head.is_none_or(|required| candidate.as_str() == required)
+    }) {
         if !packet_matches(
             id,
             candidate,
@@ -321,10 +327,10 @@ fn preceding_preparation_with(
             && comparison["merge_base_commit"]["sha"] == candidate.as_str()
             && comparison["base_commit"]["sha"] == candidate.as_str()
         {
-            return Ok(true);
+            return Ok(Some(candidate.clone()));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -399,12 +405,14 @@ mod tests {
             }
         }
         let verify = |facts: &BTreeMap<String, Value>,
-                      packets: &BTreeMap<(String, String), Vec<u8>>| {
+                      packets: &BTreeMap<(String, String), Vec<u8>>,
+                      required_head: Option<&str>| {
             preceding_preparation_with(
                 &prepared,
                 &admitted,
                 repo,
                 &facts[""],
+                required_head,
                 |path| {
                     facts
                         .get(path)
@@ -418,25 +426,48 @@ mod tests {
                 },
             )
         };
-        assert!(verify(&facts, &packets).unwrap());
+        assert_eq!(verify(&facts, &packets, None).unwrap(), Some(old.clone()));
+        assert_eq!(
+            verify(&facts, &packets, Some(&old)).unwrap(),
+            Some(old.clone())
+        );
+        let inventory = "pulls/1/commits?per_page=100&page=1";
+        let actual_pr = facts["pulls/1"].clone();
+        let actual_inventory = facts[inventory].clone();
+        let other = "e".repeat(40);
+        facts.get_mut("pulls/1").unwrap()["commits"] = json!(3);
+        facts.insert(
+            inventory.to_owned(),
+            json!([{"sha":other},{"sha":old},{"sha":head}]),
+        );
+        assert!(verify(&facts, &packets, Some(&other)).unwrap().is_none());
+        assert_eq!(verify(&facts, &packets, None).unwrap(), Some(old.clone()));
+        facts.insert(inventory.into(), actual_inventory);
+        for (field, change) in [("/number", json!(2)), ("/base/repo/id", json!(789))] {
+            let mut drift = actual_pr.clone();
+            *drift.pointer_mut(field).unwrap() = change;
+            facts.insert("pulls/1".into(), drift);
+            assert!(verify(&facts, &packets, Some(&old)).is_err());
+        }
+        facts.insert("pulls/1".into(), actual_pr);
         // Matching packet bytes in the PR listing without ancestry cannot
         // inherit final admission. Missing history also retains the original.
         let compare = format!("compare/{old}...{head}");
         let actual = facts[&compare].clone();
         facts.get_mut(&compare).unwrap()["behind_by"] = json!(1);
-        assert!(!verify(&facts, &packets).unwrap());
+        assert!(verify(&facts, &packets, Some(&old)).unwrap().is_none());
         facts.remove(&compare);
-        assert!(verify(&facts, &packets).is_err());
+        assert!(verify(&facts, &packets, Some(&old)).is_err());
         facts.insert(compare, actual);
         let inventory = "pulls/1/commits?per_page=100&page=1";
         let actual = facts[inventory].clone();
         facts.insert(inventory.to_owned(), json!([{"sha":head}]));
-        assert!(verify(&facts, &packets).is_err());
+        assert!(verify(&facts, &packets, Some(&old)).is_err());
         facts.insert(inventory.to_owned(), actual);
         for name in ["proposal.json", "audit.json"] {
             let key = (old.clone(), format!("lean/preparation/{id}/{name}"));
             let original = packets.remove(&key).unwrap();
-            assert!(!verify(&facts, &packets).unwrap());
+            assert!(verify(&facts, &packets, Some(&old)).unwrap().is_none());
             packets.insert(key, original);
         }
         let key = (old.clone(), REGISTRY.to_owned());
@@ -448,11 +479,11 @@ mod tests {
             let mut wrong = registry(old_target, &original_evidence);
             wrong["targets"][id][field] = value;
             packets.insert(key.clone(), packed(&wrong));
-            assert!(!verify(&facts, &packets).unwrap());
+            assert!(verify(&facts, &packets, Some(&old)).unwrap().is_none());
         }
         packets.insert(key, original);
         packets.remove(&(head.clone(), format!("lean/targets/{id}/Target.lean")));
-        assert!(verify(&facts, &packets).is_err());
+        assert!(verify(&facts, &packets, Some(&old)).is_err());
     }
 
     #[test]
