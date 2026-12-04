@@ -156,6 +156,7 @@ pub(super) fn preceding_preparation(
     http: &Http,
     prepared: &Value,
     admitted: &Value,
+    metadata: &Value,
 ) -> Result<bool> {
     let repo = s(&admitted["repository_url"])
         .strip_prefix("https://github.com/")
@@ -165,6 +166,7 @@ pub(super) fn preceding_preparation(
         prepared,
         admitted,
         repo,
+        metadata,
         |path| api(http, repo, path),
         |revision, path| raw(http, repo, revision, path),
     )
@@ -199,6 +201,7 @@ fn preceding_preparation_with(
     prepared: &Value,
     admitted: &Value,
     repo: &str,
+    metadata: &Value,
     mut get: impl FnMut(&str) -> Result<Value>,
     mut raw_at: impl FnMut(&str, &str) -> Result<Option<Vec<u8>>>,
 ) -> Result<bool> {
@@ -213,7 +216,6 @@ fn preceding_preparation_with(
     full_sha(head)?;
     full_sha(s(&owner["merge_commit"]))?;
     let pr = get(&format!("pulls/{number}"))?;
-    let metadata = get("")?;
     let origin = s(&prepared["repository"]["origin"]);
     let repository_id = &prepared["repository"]["id"];
     ensure(
@@ -402,6 +404,7 @@ mod tests {
                 &prepared,
                 &admitted,
                 repo,
+                &facts[""],
                 |path| {
                     facts
                         .get(path)

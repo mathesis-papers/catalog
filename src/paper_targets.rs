@@ -1486,6 +1486,22 @@ fn inspect(
             row["elaboration"] = evidence.clone();
         }
         if settle_proofs(row) {
+            // A proved target can close the original preparation opportunity
+            // when the current source also retains its authentic owner admission.
+            if row["state"] == "verified"
+                && targets[id]["state"] == "ready"
+                && inspect.is_ok()
+                && inventory_complete
+                && held_targets
+                    .as_ref()
+                    .is_some_and(|scope| !scope.contains(id))
+            {
+                if let Ok(owner) = source_admission::authenticate(
+                    http, &checkout, &origin, branch, head, &manifest, id,
+                ) {
+                    row["admission"]["owner_admission"] = owner;
+                }
+            }
             continue;
         } else if targets[id]["state"] != "ready" {
             diagnostics.push(pending(

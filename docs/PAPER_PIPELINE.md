@@ -724,9 +724,11 @@ raw audits, private review and provider logs remain in the private ledger.
 The prepared index lists active preparation opportunities. During the same
 publisher pass, the existing sealed paper-target discovery may establish that a
 prepared candidate has become ready through protected owner admission and actual
-elaboration. The publisher removes that duplicate prepared entry only for the
-same immutable target identity, exact public source edition/member, source
-scope, kind and environment. Exact target and preparation/audit digests
+elaboration. A proved target with the same authenticated owner admission and
+original proof binding also closes the preparation opportunity. The publisher
+removes that duplicate prepared entry only for the same live provider repository
+ID, immutable target identity, exact public source edition/member, source scope,
+kind and environment. Exact target and preparation/audit digests
 establish the direct handoff. If the owner corrected the candidate, the
 original target, proposal and audit must all occur at one ancestor commit in
 the same authenticated owner PR history, with the final original admission

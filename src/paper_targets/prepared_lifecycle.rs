@@ -33,7 +33,6 @@ fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
         _ => return false,
     };
     prepared["status"] == "prepared"
-        && admitted["state"] == "ready"
         && repository(origin)
         && repository(current)
         && repository_info["id"].as_u64().is_some_and(|id| id > 0)
@@ -59,7 +58,6 @@ fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
         && hash(&prepared["target"]["sha256"])
         && hash(&admitted["target_sha256"])
         && prepared["target"]["environment"] == admitted["environment"]
-        && arr(&admitted["proofs"]).is_empty()
 }
 
 fn admitted_owner(admitted: &Value) -> bool {
@@ -76,23 +74,69 @@ fn admitted_owner(admitted: &Value) -> bool {
         && evidence["owner_pull_request"]
             .as_u64()
             .is_some_and(|number| number > 0)
-        && admitted["elaboration"]["record"]["revision"] == admitted["registry_revision"]
         && revision(&admitted["registry_revision"])
-        && admitted["elaboration"]["original_elaboration"]["closed_prop_guard"] == true
-        && admitted["elaboration"]["original_elaboration"]["targets"][s(&admitted["id"])]
-            == admitted["target_sha256"]
+}
+
+fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
+    let proofs = arr(&admitted["proofs"]);
+    match s(&admitted["state"]) {
+        "ready" => {
+            let elaboration = &admitted["elaboration"];
+            proofs.is_empty()
+                && elaboration["record"]["revision"] == admitted["registry_revision"]
+                && elaboration["original_elaboration"]["closed_prop_guard"] == true
+                && elaboration["original_elaboration"]["targets"][s(&admitted["id"])]
+                    == admitted["target_sha256"]
+        }
+        "verified" => proofs.first().is_some_and(|proof| {
+            let receipt = &proof["original_receipt"];
+            let source = &prepared["source"];
+            proof["outcome"] == "proved"
+                && hash(&proof["receipt_sha256"])
+                && revision(&proof["original_registry_revision"])
+                && proof["original_registry_revision"] == receipt["identity"]["base"]
+                && proof["original_environment"] == admitted["environment"]
+                && receipt["schema"] == "mathesis.paper-contribution.v1"
+                && receipt["target"] == admitted["id"]
+                && receipt["kind"] == prepared["target"]["kind"]
+                && ["sha256", "revision", "path", "locator"]
+                    .iter()
+                    .all(|field| receipt["source"][*field] == source[*field])
+                && receipt["receipt"]["verdict"] == "proved"
+                && receipt["receipt"]["target_digest"] == admitted["target_sha256"]
+        }),
+        _ => false,
+    }
+}
+
+fn provider_matches(prepared: &Value, admitted: &Value, metadata: &Value) -> bool {
+    metadata["id"] == prepared["repository"]["id"]
+        && metadata["private"] == false
+        && metadata["archived"] == false
+        && admitted["repository_url"] == format!("https://github.com/{}", s(&metadata["full_name"]))
 }
 
 fn superseded(
     prepared: &Value,
     admitted: &Value,
-    history: impl FnOnce(&Value, &Value) -> Result<bool>,
+    metadata: impl FnOnce(&str) -> Result<Value>,
+    history: impl FnOnce(&Value, &Value, &Value) -> Result<bool>,
 ) -> Result<bool> {
-    if !scope_matches(prepared, admitted) || !admitted_owner(admitted) {
+    if !scope_matches(prepared, admitted)
+        || !admitted_owner(admitted)
+        || !admitted_execution(prepared, admitted)
+    {
         return Ok(false);
     }
     let provenance = &prepared["provenance"];
     if !hash(&provenance["proposal_sha256"]) || !hash(&provenance["audit_sha256"]) {
+        return Ok(false);
+    }
+    let current = s(&admitted["repository_url"])
+        .strip_prefix("https://github.com/")
+        .expect("scope checked the current GitHub repository");
+    let metadata = metadata(current)?;
+    if !provider_matches(prepared, admitted, &metadata) {
         return Ok(false);
     }
     let evidence = &admitted["admission"]["owner_admission"]["evidence"];
@@ -102,7 +146,7 @@ fn superseded(
     {
         return Ok(true);
     }
-    history(prepared, admitted)
+    history(prepared, admitted, &metadata)
 }
 
 /// Both projections come from the same publisher pass. The admitted feed is
@@ -114,15 +158,21 @@ pub(crate) fn filter(
     http: &Http,
 ) -> Result<()> {
     let document = feed::read(checked_feed)?;
-    filter_with(files, &document, |prepared, admitted| {
-        source_admission::preceding_preparation(http, prepared, admitted)
-    })
+    filter_with(
+        files,
+        &document,
+        |repo| api(http, repo, ""),
+        |prepared, admitted, metadata| {
+            source_admission::preceding_preparation(http, prepared, admitted, metadata)
+        },
+    )
 }
 
 fn filter_with(
     files: &mut BTreeMap<String, Vec<u8>>,
     checked_feed: &Value,
-    mut history: impl FnMut(&Value, &Value) -> Result<bool>,
+    mut metadata: impl FnMut(&str) -> Result<Value>,
+    mut history: impl FnMut(&Value, &Value, &Value) -> Result<bool>,
 ) -> Result<()> {
     use crate::paper_pipeline::whole::publication::FEED;
     let bytes = files
@@ -137,11 +187,11 @@ fn filter_with(
     for prepared in rows.iter() {
         let identity = s(&prepared["identity"]);
         let superseded = if let Some(admitted) = feed.target(identity)? {
-            match superseded(prepared, &admitted, &mut history) {
+            match superseded(prepared, &admitted, &mut metadata, &mut history) {
                 Ok(true) => true,
                 Ok(false) => {
-                    if admitted["state"] == "ready" {
-                        eprintln!("prepared participation retained for {identity}: ready source/admission scope or predecessor packet lineage differs");
+                    if matches!(s(&admitted["state"]), "ready" | "verified") {
+                        eprintln!("prepared participation retained for {identity}: provider identity, source/admission scope or predecessor packet lineage differs");
                     }
                     false
                 }

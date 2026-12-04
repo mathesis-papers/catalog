@@ -18,6 +18,11 @@ fn checked(targets: Vec<Value>) -> Value {
     json!({"schema":"mathesis.paper-targets-index.v1","targets":targets})
 }
 
+fn metadata(repo: &str) -> Result<Value> {
+    assert_eq!(repo, "fixture/paper");
+    Ok(json!({"id":123,"full_name":repo,"private":false,"archived":false}))
+}
+
 #[test]
 fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
     use crate::paper_pipeline::whole::publication::FEED;
@@ -35,7 +40,7 @@ fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
     let original = files[&package].clone();
     let document = checked(vec![ready]);
     let sealed = packed(&document);
-    filter_with(&mut files, &document, |_, _| {
+    filter_with(&mut files, &document, metadata, |_, _, _| {
         panic!("exact matching does not read history")
     })
     .unwrap();
@@ -43,7 +48,7 @@ fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
     assert_eq!(projected["targets"], json!([]));
     assert_eq!(files[&package], original);
     assert_eq!(packed(&document), sealed);
-    filter_with(&mut files, &document, |_, _| unreachable!()).unwrap();
+    filter_with(&mut files, &document, metadata, |_, _, _| unreachable!()).unwrap();
     assert_eq!(files[&package], original);
 }
 
@@ -71,9 +76,12 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
         let mut mismatch = ready.clone();
         mismatch[key] = value;
         assert!(
-            !superseded(&prepared, &mismatch, |_, _| panic!(
-                "unmatched scope reads no owner history"
-            ))
+            !superseded(
+                &prepared,
+                &mismatch,
+                |_| panic!("unmatched scope reads no provider identity"),
+                |_, _, _| panic!("unmatched scope reads no owner history")
+            )
             .unwrap(),
             "{key}"
         );
@@ -82,8 +90,8 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
     changed["target_sha256"] = json!("2".repeat(64));
     changed["elaboration"]["original_elaboration"]["targets"]["result"] =
         changed["target_sha256"].clone();
-    assert!(!superseded(&prepared, &changed, |_, _| Ok(false)).unwrap());
-    assert!(superseded(&prepared, &changed, |old, new| {
+    assert!(!superseded(&prepared, &changed, metadata, |_, _, _| Ok(false)).unwrap());
+    assert!(superseded(&prepared, &changed, metadata, |old, new, _| {
         assert_eq!(old, &prepared);
         assert_eq!(new, &changed);
         Ok(true)
@@ -92,11 +100,94 @@ fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation
     let initial = packed(&json!({"targets":[prepared]}));
     for feed in [checked(vec![]), checked(vec![changed])] {
         let mut files = BTreeMap::from([(FEED.to_owned(), initial.clone())]);
-        filter_with(&mut files, &feed, |_, _| {
+        filter_with(&mut files, &feed, metadata, |_, _, _| {
             Err(Error::Dependency("history unavailable".into()))
         })
         .unwrap();
         assert_eq!(files[FEED], initial);
+    }
+}
+
+#[test]
+fn verified_target_keeps_prepared_entry_retired_with_original_proof_and_credit() {
+    use crate::paper_pipeline::whole::publication::FEED;
+    let (prepared, mut verified) = fixture();
+    let base = "7".repeat(40);
+    let receipt = json!({"schema":"mathesis.paper-contribution.v1","target":verified["id"],"kind":prepared["target"]["kind"],"source":prepared["source"],"identity":{"base":base},"receipt":{"verdict":"proved","target_digest":verified["target_sha256"]}});
+    verified["state"] = json!("verified");
+    verified["elaboration"] = Value::Null;
+    verified["proofs"] = json!([{"outcome":"proved","original_registry_revision":base,"original_environment":verified["environment"],"contributor":{"id":42},"ranked":true,"original_receipt":receipt,"receipt_sha256":sha(&packed(&receipt))}]);
+    let proof = packed(&verified["proofs"]);
+    let index = packed(&json!({"targets":[prepared]}));
+    let mut files = BTreeMap::from([(FEED.to_owned(), index.clone())]);
+    let document = checked(vec![verified.clone()]);
+    filter_with(&mut files, &document, metadata, |_, _, _| {
+        panic!("proof for the exact admitted preparation needs no ancestor packet lookup")
+    })
+    .unwrap();
+    let retired: Value = serde_json::from_slice(&files[FEED]).unwrap();
+    assert!(arr(&retired["targets"]).is_empty());
+    assert_eq!(packed(&document["targets"][0]["proofs"]), proof);
+    for (pointer, changed) in [
+        ("/state", json!("disproved")),
+        ("/state", json!("source_conflict")),
+        ("/admission/owner_admission", Value::Null),
+        (
+            "/proofs/0/original_receipt/receipt/target_digest",
+            json!("0".repeat(64)),
+        ),
+        (
+            "/proofs/0/original_receipt/source/sha256",
+            json!("0".repeat(64)),
+        ),
+        (
+            "/proofs/0/original_registry_revision",
+            json!("0".repeat(40)),
+        ),
+        (
+            "/proofs/0/original_environment",
+            json!({"lean_toolchain":"different"}),
+        ),
+    ] {
+        let mut mismatch = verified.clone();
+        *mismatch.pointer_mut(pointer).unwrap() = changed;
+        files.insert(FEED.into(), index.clone());
+        filter_with(
+            &mut files,
+            &checked(vec![mismatch]),
+            |_| panic!("unbound proof cannot reach provider lookup"),
+            |_, _, _| unreachable!(),
+        )
+        .unwrap();
+        assert_eq!(files[FEED], index, "{pointer}");
+    }
+}
+
+#[test]
+fn exact_target_retirement_requires_live_immutable_provider_identity() {
+    use crate::paper_pipeline::whole::publication::FEED;
+    let (prepared, ready) = fixture();
+    let index = packed(&json!({"targets":[prepared]}));
+    let document = checked(vec![ready]);
+    for identity in [
+        Ok(json!({"id":999,"full_name":"fixture/paper","private":false,"archived":false})),
+        Ok(json!({"id":123,"full_name":"fixture/other","private":false,"archived":false})),
+        Err(Error::Dependency("provider unavailable".into())),
+    ] {
+        let mut files = BTreeMap::from([(FEED.to_owned(), index.clone())]);
+        let mut identity = Some(identity);
+        filter_with(
+            &mut files,
+            &document,
+            |repo| {
+                assert_eq!(repo, "fixture/paper");
+                identity.take().unwrap()
+            },
+            |_, _, _| unreachable!(),
+        )
+        .unwrap();
+        assert!(identity.is_none());
+        assert_eq!(files[FEED], index);
     }
 }
 
