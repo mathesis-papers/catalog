@@ -3,6 +3,7 @@
 //! approval, shared-request registration or credit authority lives here.
 use super::*;
 use crate::paper_targets::location::{self, RepositoryOrigin};
+pub(crate) mod engineering;
 pub(super) mod source_first;
 
 type Entries = BTreeMap<String, (String, String)>;
@@ -110,6 +111,24 @@ fn commit_with_parents(
     base_tree: &str,
     files: &BTreeMap<String, Vec<u8>>,
 ) -> Result<String> {
+    commit_files(
+        api,
+        prefix,
+        parents,
+        base_tree,
+        files,
+        "Prepare exact paper target and independent source audit",
+    )
+}
+
+fn commit_files(
+    api: &mut dyn Api,
+    prefix: &str,
+    parents: &[&str],
+    base_tree: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+    message: &str,
+) -> Result<String> {
     let mut entries = Vec::new();
     for (path, bytes) in files {
         safe_path(path)?;
@@ -138,7 +157,15 @@ fn commit_with_parents(
     )?
     .unwrap();
     full_sha(s(&tree["sha"]))?;
-    let commit=call(api,"POST",prefix,"git/commits",Some(&json!({"message":"Prepare exact paper target and independent source audit","tree":tree["sha"],"parents":parents})),false)?.unwrap();
+    let commit = call(
+        api,
+        "POST",
+        prefix,
+        "git/commits",
+        Some(&json!({"message":message,"tree":tree["sha"],"parents":parents})),
+        false,
+    )?
+    .unwrap();
     full_sha(s(&commit["sha"]))?;
     Ok(s(&commit["sha"]).into())
 }

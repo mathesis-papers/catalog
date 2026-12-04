@@ -11,7 +11,7 @@ use std::{collections::BTreeMap, fs, io::Read, path::Path};
 pub const MARKER: &str = ".mathesis/paper-harness-bootstrap.json";
 const SCHEMA: &str = "mathesis.paper-harness-bootstrap.v1";
 pub(crate) mod actions_policy;
-mod protection;
+pub(crate) mod protection;
 pub use protection::MARKER as PROTECTION_MARKER;
 const PATHS: [&str; 10] = [
     ".github/workflows/paper-proof.yml",
@@ -49,7 +49,7 @@ fn file_digest(path: &Path) -> Result<String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
-fn foundation(repository: &str, revision: &str) -> Result<BTreeMap<String, Vec<u8>>> {
+pub(crate) fn foundation(repository: &str, revision: &str) -> Result<BTreeMap<String, Vec<u8>>> {
     full_sha(revision)?;
     ensure(
         repository

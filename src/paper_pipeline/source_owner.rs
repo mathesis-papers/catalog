@@ -81,6 +81,15 @@ pub(super) fn advance(
         let predecessor = check_admission(child, &row, &scope, ledger, sources)?;
         return observe(child, ledger, &row, &predecessor, public);
     }
+    if let Some(enrollment) = ledger.engineering(context.repository_id)? {
+        ensure(
+            enrollment["phase"] == "installed"
+                && enrollment["intent"]["repository_id"] == context.repository_id
+                && enrollment["intent"]["repo"] == repo
+                && enrollment["key"] == digest(&enrollment["intent"]),
+            "existing paper engineering awaits authenticated owner merge, protection and native CI",
+        )?;
+    }
     if child["owner_handoff"].is_null() {
         ensure(
             child["owner_publication"].is_null(),

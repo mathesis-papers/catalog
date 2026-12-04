@@ -120,6 +120,26 @@ pub fn execute(mut raw: Vec<String>) -> Result<()> {
     let command = raw.remove(0);
     let args = Args::parse(raw)?;
     match command.as_str() {
+        "paper-engineering" => {
+            let id = args
+                .get("repository-id")?
+                .parse::<u64>()
+                .map_err(|_| Error::Invalid("invalid paper repository ID".into()))?;
+            let version = args
+                .get("version")?
+                .parse::<u64>()
+                .map_err(|_| Error::Invalid("invalid paper version".into()))?;
+            print(&paper_pipeline::engineering::run(
+                &args.root()?,
+                args.get("work")?,
+                id,
+                version,
+                args.action()?,
+                args.flag("apply"),
+                &mut Github::environment()?,
+                &Http::new()?,
+            )?)
+        }
         "archive-publications" => {
             ensure(
                 args.action()? == "reconcile",

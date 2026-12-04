@@ -1300,6 +1300,26 @@ impl<'a> Ledger<'a> {
             "Checkpoint exact-source Lean4Human delivery",
         )
     }
+    pub(crate) fn engineering(&mut self, repository_id: u64) -> Result<Option<Value>> {
+        ensure(repository_id > 0, "invalid engineering repository identity")?;
+        self.get_bytes(&format!("engineering/{repository_id}.json"))?
+            .map(|bytes| Ok(serde_json::from_slice(&bytes)?))
+            .transpose()
+    }
+    pub(crate) fn save_engineering(&mut self, repository_id: u64, state: &Value) -> Result<()> {
+        ensure(
+            repository_id > 0 && state["intent"]["repository_id"] == repository_id,
+            "engineering checkpoint repository identity differs",
+        )?;
+        let current = self.api.state("production-state")?;
+        self.put_checkpoint(
+            &format!("engineering/{repository_id}.json"),
+            state,
+            BTreeMap::new(),
+            current,
+            "Checkpoint existing paper engineering",
+        )
+    }
     fn put_checkpoint(
         &mut self,
         path: &str,
