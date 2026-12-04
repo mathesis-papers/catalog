@@ -103,12 +103,15 @@ impl Installation {
         let (permissions, ids) = match profile {
             "state" => (json!({"contents":"write"}), vec![1464303124]),
             "material" => (json!({"contents":"write"}), vec![1455219990, 1464303124]),
+            // Upstream request curation: its private ledger and the public
+            // `curation/` inventory only. No pull-request or contribute access.
+            "curation" => (json!({"contents":"write"}), vec![1456642364, 1464303124]),
             "publisher" => (
                 json!({"contents":"write","pull_requests":"read"}),
                 super::routing::CORES.iter().map(|r| r.id).collect(),
             ),
             _ => return Err(Error::Invalid(
-                "core publisher App requires the state, material or publisher permission profile"
+                "core publisher App requires the state, material, curation or publisher permission profile"
                     .into(),
             )),
         };

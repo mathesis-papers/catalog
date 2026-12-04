@@ -1023,6 +1023,7 @@ pub fn reconcile(
     let fresh = ledger.jobs()?;
     let scope = AdmissionScope::new(provider.new_operation_origin(), workspace)?;
     let slots = admission_scoped(&fresh, capacity, &scope)?;
+    let mut admitted = 0usize;
     if slots > 0 {
         let mut pending = Vec::new();
         for state in &own {
@@ -1080,12 +1081,17 @@ pub fn reconcile(
                 state["waiting_stage"] = json!("provider");
                 state["last_error"] = json!({"reason":e.to_string(),"observed_at":now()});
                 ledger.save(&state)?;
+                // A failed or uncertain start authorizes no further spending
+                // in this run; the saved intent is resumed next time.
+                break;
             }
-            break;
+            admitted += 1;
+            // Continue while the atomic shared-capacity check admits work, so
+            // one run fills free slots instead of starting a single operation.
         }
     }
     Ok(
-        json!({"state":"observed","jobs":own.len(),"workspace":workspace,"available_slots":slots,"awaiting_maintenance":own.iter().filter(|s|s["phase"]=="awaiting_maintenance").count()}),
+        json!({"state":"observed","jobs":own.len(),"workspace":workspace,"available_slots":slots,"admitted":admitted,"awaiting_maintenance":own.iter().filter(|s|s["phase"]=="awaiting_maintenance").count()}),
     )
 }
 pub fn publish_inventory(api: &mut dyn Api, output: &Path) -> Result<Value> {

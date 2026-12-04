@@ -1724,3 +1724,140 @@ fn source_first_awaits_current_public_edition_before_fresh_provider_intents() {
     assert!(store.get(&child_key).unwrap().is_some());
     assert_eq!(public.reads.get(), 9);
 }
+
+/// A source-first plan whose audited inventory selects two independent
+/// candidates (`least-extension` and `fixed-join`), with their raw packets.
+fn two_candidate_source_first() -> (Plan, Vec<u8>, Vec<u8>) {
+    let (shared, mut inventory) = source::tests::shared_conclusions(&super::super::resources());
+    let environment = shared.registry["environment"].clone();
+    let file = "fixture profile bytes";
+    let context = source::SourcePreparation {
+        pdf_reading: None,
+        work: json!({"publication":"public","license":"CC-BY-4.0","work":"closure-fixture","current_version":1,"source":{"sha256":"f".repeat(64),"bytes":100}}),
+        repository_id: 123,
+        current_repository: shared.input.repository.clone(),
+        tree: "d".repeat(40),
+        archive_format: "zip".into(),
+        archive_members: shared
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), m.clone()))
+            .collect(),
+        member_kinds: shared
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), source::member_kind(&m.path).into()))
+            .collect(),
+        registry_original_utf8: None,
+        prior_formalization: json!({"coverage":"unknown","published_index":[]}),
+        profile: json!({"schema":"mathesis.paper-preparation-profile.v1","profile":"mathlib","environment":environment,"files":{"lean-toolchain":file},"file_sha256":{"lean-toolchain":sha(file.as_bytes())}}),
+    };
+    let plan = source::source_first_plan(
+        &shared.input,
+        &shared
+            .sources
+            .iter()
+            .map(|s| (s.member.path.clone(), s.text.as_bytes().to_vec()))
+            .collect(),
+        &BTreeMap::new(),
+        context,
+        &super::super::resources(),
+    )
+    .unwrap();
+    inventory.plan_key = plan.key.clone();
+    inventory.producer_operation = source::operation_key(&plan, Stage::Proposal);
+    for entry in &mut inventory.entries {
+        entry.comparisons.clear();
+        if entry.disposition == source::Disposition::ReuseExisting {
+            entry.disposition = source::Disposition::KnownInSource;
+        }
+    }
+    let selected = ["least-extension", "fixed-join"];
+    let selection = selected
+        .iter()
+        .enumerate()
+        .map(|(rank, id)| {
+            let relationships = inventory.entries.iter().filter(|e| e.role != source::Role::Definition && e.id != *id).map(|e| (e.id.clone(), source::EntryRelationship {
+                relation: source::EntryRelation::Distinct,
+                argument: "Fixture inventory reasoning covers the mathematical conclusion and assumptions.".into(),
+                independent_use: "Each selected result has a separate use of canonical closure constraints.".into(),
+            })).collect();
+            (id.to_string(), source::Selection {
+                priority: rank as u32 + 1,
+                reason: "Selected fixture result with an independent use of closure constraints.".into(),
+                relationships,
+            })
+        })
+        .collect();
+    inventory.selection = Some(selection);
+    let proposal = packed(&serde_json::to_value(&inventory).unwrap());
+    let mut audit = source::tests::audit(&plan, &proposal);
+    audit.selection_checks = Some(
+        selected
+            .iter()
+            .map(|id| {
+                (
+                    id.to_string(),
+                    "Separate fixture auditor checks priority and related result assessments."
+                        .into(),
+                )
+            })
+            .collect(),
+    );
+    let audit = packed(&serde_json::to_value(&audit).unwrap());
+    (plan, proposal, audit)
+}
+
+#[test]
+fn independent_candidates_all_advance_in_one_run_and_the_first_unfinished_stays_active() {
+    let (plan, proposal, audit) = two_candidate_source_first();
+    let handoff = source::validate(&plan, &proposal, &audit).unwrap();
+    assert_eq!(
+        candidate_order(&handoff),
+        vec!["least-extension", "fixed-join"]
+    );
+    let mut provider = Replay::new(&plan, proposal, audit);
+    let temp = tempfile::tempdir().unwrap();
+    let mut store = Rehearsal::open(temp.path()).unwrap();
+    let mut run = start(plan.clone()).unwrap();
+    let result = advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("source-first preparation cannot invoke owner registry planning"),
+    )
+    .unwrap();
+    // Neither child's provider work is finished: the run reports the first.
+    assert_eq!(result.state, Phase::AwaitingPreparation);
+    assert_eq!(run["phase"], "awaiting_preparation");
+    let children = run["children"].as_array().unwrap();
+    assert_eq!(children.len(), 2);
+    assert_eq!(children[0]["entry_id"], "least-extension");
+    assert_eq!(children[1]["entry_id"], "fixed-join");
+    assert_eq!(run["active_child"], children[0]["key"]);
+    assert_ne!(children[0]["key"], children[1]["key"]);
+    // Both children were advanced (not only the first blocked one): the two
+    // original full-source operations plus one producer operation per child.
+    assert_eq!(provider.creates.len(), 4);
+    for link in children {
+        assert_eq!(link["outcome"]["state"], "awaiting_preparation");
+        let child = store.get(s(&link["key"])).unwrap().unwrap();
+        let producer = store.get(&operation_key(&child, "proposal")).unwrap();
+        assert!(producer.is_some(), "child operation was admitted");
+    }
+    // A second advance reuses the same children and operations.
+    advance_with_planner(
+        &mut run,
+        &mut store,
+        Some(&mut provider),
+        &execution(temp.path()),
+        |_| panic!("existing children are never replanned"),
+    )
+    .unwrap();
+    assert_eq!(run["children"].as_array().unwrap().len(), 2);
+    assert_eq!(run["active_child"], run["children"][0]["key"]);
+    assert_eq!(provider.creates.len(), 4);
+}

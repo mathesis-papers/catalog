@@ -114,7 +114,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit.");
+        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -1209,6 +1209,7 @@ fn request_cli(a: &Args) -> Result<()> {
 }
 fn curate_cli(a: &Args) -> Result<()> {
     let root = a.root()?;
+    let maintenance = a.flag("maintenance");
     let contribute = a.path("contribute")?;
     let out = a.path("output")?;
     let (issues, observation) = if let Some(path) = a.optional("issues") {
@@ -1346,15 +1347,26 @@ fn curate_cli(a: &Args) -> Result<()> {
             }
         }
         ensure(p["environment_files"] == locks, "dependency lock changed")?;
+        // The same host source/proposal/audit fences apply with or without the
+        // downstream maintenance handoff; only the PR files are optional.
         let proposed = curation::maintenance_files(r, p, &state["output"], &sources, &registry)?;
-        registry = serde_json::from_slice(&proposed["targets.json"])?;
-        files.extend(proposed);
+        if maintenance {
+            registry = serde_json::from_slice(&proposed["targets.json"])?;
+            files.extend(proposed);
+        }
         curation::apply_reading(r, p)?;
         r["basis"] = json!("separately_audited_proposal_pending_admission");
     }
     curation::write_inventory(&records, &out)?;
     result["inventory_publication"] = curation::publish_inventory(ledger.api, &out)?;
-    result["maintenance_pr"] = curation::propose_maintenance(ledger.api, &files)?;
+    // Upstream preparation and inventory publication are Mathesis-owned.
+    // Downstream contribution PRs need separately authorized pull-request
+    // write and are opt-in; the default run never touches mathesis-contribute.
+    result["maintenance_pr"] = if maintenance {
+        curation::propose_maintenance(ledger.api, &files)?
+    } else {
+        json!({"state":"disabled","reason":"upstream-only preparation; downstream maintenance requires --maintenance"})
+    };
     print(&result)
 }
 fn hosted_cli(a: &Args) -> Result<()> {

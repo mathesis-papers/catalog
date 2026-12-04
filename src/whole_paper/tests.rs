@@ -94,9 +94,13 @@ fn execution() -> Value {
         "intake_schema_sha256":sha(schema.as_bytes())})
 }
 pub(crate) fn fixture() -> Plan {
+    fixture_in("fixture-owner/closure-paper")
+}
+/// The same fixture bound to another repository, hence another plan key.
+pub(crate) fn fixture_in(repository: &str) -> Plan {
     let input = Input {
         schema: INPUT_SCHEMA.into(),
-        repository: "fixture-owner/closure-paper".into(),
+        repository: repository.into(),
         branch: "main".into(),
         base_revision: "a".repeat(40),
         members: vec![Member {
@@ -120,6 +124,48 @@ pub(crate) fn fixture() -> Plan {
         &execution(),
     )
     .map(legacy_plan)
+    .unwrap()
+}
+/// A source-first (independent) plan over the same fixture paper, bound to
+/// another repository so distinct works get distinct plan keys.
+pub(crate) fn source_first_fixture_in(repository: &str) -> Plan {
+    let original = fixture_in(repository);
+    let environment = original.registry["environment"].clone();
+    let file = "fixture profile bytes";
+    let context = SourcePreparation {
+        pdf_reading: None,
+        work: json!({"publication":"public","license":"CC-BY-4.0","work":repository.rsplit('/').next().unwrap(),"current_version":1,"source":{"sha256":"f".repeat(64),"bytes":100}}),
+        repository_id: 123,
+        current_repository: original.input.repository.clone(),
+        tree: "d".repeat(40),
+        archive_format: "zip".into(),
+        archive_members: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), m.clone()))
+            .collect(),
+        member_kinds: original
+            .input
+            .members
+            .iter()
+            .map(|m| (m.path.clone(), member_kind(&m.path).into()))
+            .collect(),
+        registry_original_utf8: None,
+        prior_formalization: json!({"coverage":"unknown","published_index":[]}),
+        profile: json!({"schema":"mathesis.paper-preparation-profile.v1","profile":"mathlib","environment":environment,"files":{"lean-toolchain":file},"file_sha256":{"lean-toolchain":sha(file.as_bytes())}}),
+    };
+    source_first_plan(
+        &original.input,
+        &original
+            .sources
+            .iter()
+            .map(|s| (s.member.path.clone(), s.text.as_bytes().to_vec()))
+            .collect(),
+        &BTreeMap::new(),
+        context,
+        &execution(),
+    )
     .unwrap()
 }
 fn paragraph(index: usize) -> String {

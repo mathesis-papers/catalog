@@ -1226,6 +1226,51 @@ fn saved_proposal_readback_retries_without_provider_authoring_or_losing_bytes() 
     assert!(cma.requests.is_empty());
     assert_eq!(ledger.get_bytes(&path).unwrap().unwrap(), bytes);
 }
+#[test]
+fn curation_fills_free_shared_capacity_in_one_run() {
+    let http = struct_fetch::Fail;
+    let records = (1..=4)
+        .map(|n| json!({"request":n,"source_digest":format!("{n:x}").repeat(64).chars().take(64).collect::<String>(),"state":"preparing","request_kind":"formalization","title":format!("Candidate {n}")}))
+        .collect::<Vec<_>>();
+    let mut git = Git::default();
+    let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
+    let mut cma = Cma::default();
+    let result = curation::reconcile(
+        &records,
+        &mut ledger,
+        &mut cma,
+        "original-workspace",
+        2,
+        &"a".repeat(40),
+        None,
+        &http,
+        None,
+    )
+    .unwrap();
+    // Two free slots admit two proposal operations, never more.
+    assert_eq!(result["admitted"], 2);
+    assert_eq!(cma.requests.len(), 2);
+    let jobs = ledger.jobs().unwrap();
+    assert_eq!(
+        jobs.iter().filter(|j| j["kind"] == curation::KIND).count(),
+        2
+    );
+    // A second run with every slot occupied admits nothing new.
+    let again = curation::reconcile(
+        &records,
+        &mut ledger,
+        &mut cma,
+        "original-workspace",
+        2,
+        &"a".repeat(40),
+        None,
+        &http,
+        None,
+    )
+    .unwrap();
+    assert_eq!(again["admitted"], 0);
+    assert_eq!(cma.requests.len(), 2);
+}
 mod struct_fetch {
     use super::*;
     pub struct Fail;

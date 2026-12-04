@@ -621,3 +621,161 @@ fn source_slot_does_not_count_legacy_terminal_or_uncertain_jobs() {
         assert!(!active_source(&run(phase, true)));
     }
 }
+
+/// Source-first facts with several eligible published works, each planned
+/// under its own whole-paper key.
+struct Live;
+impl Fetch for Live {
+    fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+        let id = url
+            .strip_prefix(&format!("{}/api/v1/collected-papers/", crate::github::APP))
+            .expect("only the current collected edition is read");
+        Ok(serde_json::to_vec(
+            &json!({"id":id,"revision":"1","license":"CC-BY-4.0",
+            "source":{"sha256":"f".repeat(64),"bytes":100},"authors":null,"title":null}),
+        )?)
+    }
+}
+struct Multi {
+    works: Vec<Value>,
+}
+impl Multi {
+    fn new(count: usize) -> Self {
+        Self {
+            works: (0..count)
+                .map(|i| {
+                    json!({"work":format!("fixture-work-{i}"),"publication":"public",
+                    "license":"CC-BY-4.0","current_version":1,
+                    "source":{"sha256":"f".repeat(64),"bytes":100}})
+                })
+                .collect(),
+        }
+    }
+}
+impl Sources for Multi {
+    fn source_first(&self) -> bool {
+        true
+    }
+    fn candidates(&mut self) -> Result<Vec<Value>> {
+        Ok(self.works.clone())
+    }
+    fn same_source(&mut self, candidate: &Value, original: &Value) -> Result<bool> {
+        Ok(original["published_source"] == source_identity(candidate)?)
+    }
+    fn plan(&mut self, candidate: &Value) -> Result<Value> {
+        let repository = format!("fixture-owner/{}", s(&candidate["work"]));
+        whole::start(whole_paper::tests::source_first_fixture_in(&repository))
+    }
+    fn repository(&mut self, _: &Value) -> Result<PathBuf> {
+        Ok(PathBuf::from("unused-immutable-source-fixture"))
+    }
+}
+fn multi_config(limit: Option<u64>) -> Value {
+    let mut config = config();
+    config["authoring_concurrency"] = json!(8);
+    if let Some(limit) = limit {
+        config["whole_paper"]["source_concurrency"] = json!(limit);
+    }
+    config
+}
+fn invoke_multi(git: &mut Git, provider: &mut Pending, facts: &mut Multi, config: &Value) -> Value {
+    let temp = tempfile::tempdir().unwrap();
+    let feed = feed();
+    reconcile(
+        git,
+        Some(provider),
+        facts,
+        config,
+        &Controls {
+            apply: true,
+            work: temp.path(),
+            workspace: "collection",
+            feed: &feed,
+        },
+        &Live,
+    )
+    .unwrap()
+}
+fn statuses(report: &Value) -> Vec<&str> {
+    report["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| s(&r["status"]))
+        .collect()
+}
+
+#[test]
+fn source_concurrency_is_bounded_to_one_through_thirty_two_defaulting_to_one() {
+    let with =
+        |value: Value| source_concurrency(&json!({"whole_paper":{"source_concurrency":value}}));
+    assert_eq!(source_concurrency(&json!({})), 1);
+    assert_eq!(source_concurrency(&json!({"whole_paper":{}})), 1);
+    assert_eq!(with(json!(0)), 1);
+    assert_eq!(with(json!(1)), 1);
+    assert_eq!(with(json!(2)), 2);
+    assert_eq!(with(json!(32)), 32);
+    assert_eq!(with(json!(33)), 1);
+    assert_eq!(with(json!(-1)), 1);
+    assert_eq!(with(json!("2")), 1);
+    assert_eq!(with(json!(2.5)), 1);
+}
+
+#[test]
+fn source_concurrency_two_admits_two_new_sources_in_one_run_and_default_admits_one() {
+    let mut git = Git::default();
+    let mut provider = Pending::default();
+    let mut facts = Multi::new(3);
+    let report = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(Some(2)));
+    assert_eq!(report["status"], "reconciled");
+    assert_eq!(
+        statuses(&report),
+        ["selected_new_source", "selected_new_source"]
+    );
+    let runs = records(&mut git)
+        .into_iter()
+        .filter(|r| r["kind"] == whole::KIND)
+        .count();
+    assert_eq!(runs, 2);
+    assert_eq!(provider.creates, 2);
+    // Both slots are now occupied; the third source waits.
+    let again = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(Some(2)));
+    assert_eq!(again["status"], "source_slot_occupied");
+    assert_eq!(again["active_sources"], 2);
+    assert_eq!(again["source_concurrency"], 2);
+    assert_eq!(again["sources"], json!([]));
+    assert_eq!(provider.creates, 2);
+
+    let mut git = Git::default();
+    let mut provider = Pending::default();
+    let mut facts = Multi::new(3);
+    let report = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(None));
+    assert_eq!(statuses(&report), ["selected_new_source"]);
+    assert_eq!(provider.creates, 1);
+    let again = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(None));
+    assert_eq!(again["status"], "source_slot_occupied");
+    assert_eq!(again["active_sources"], 1);
+}
+
+#[test]
+fn source_concurrency_fills_only_the_free_slots_of_partially_occupied_limit() {
+    let mut git = Git::default();
+    let mut provider = Pending::default();
+    let mut facts = Multi::new(4);
+    // One source in flight under the default limit.
+    let first = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(None));
+    assert_eq!(statuses(&first), ["selected_new_source"]);
+    // Raising the limit to three admits exactly the two missing sources.
+    let report = invoke_multi(&mut git, &mut provider, &mut facts, &multi_config(Some(3)));
+    assert_eq!(report["status"], "reconciled");
+    let new = statuses(&report)
+        .into_iter()
+        .filter(|status| *status == "selected_new_source")
+        .count();
+    assert_eq!(new, 2);
+    let runs = records(&mut git)
+        .into_iter()
+        .filter(|r| r["kind"] == whole::KIND && active_source(r))
+        .count();
+    assert_eq!(runs, 3);
+}

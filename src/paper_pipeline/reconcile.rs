@@ -436,6 +436,14 @@ fn advance_original(
     Ok(())
 }
 
+/// Configured number of source-first whole papers prepared at once.
+fn source_concurrency(config: &Value) -> usize {
+    config["whole_paper"]["source_concurrency"]
+        .as_u64()
+        .filter(|n| (1..=32).contains(n))
+        .unwrap_or(1) as usize
+}
+
 fn active_source(run: &Value) -> bool {
     run["kind"] == whole::KIND
         && run["plan"]["source_preparation"].is_object()
@@ -489,7 +497,7 @@ pub fn reconcile(
         }
     }
     // A failed original enumeration/recovery is never a fresh-source trigger.
-    // At most one new whole source per serialized ordinary invocation.
+    // New whole sources fill the free configured source slots, in order.
     let candidates = match sources.candidates() {
         Ok(rows) => rows,
         Err(error) => {
@@ -497,11 +505,22 @@ pub fn reconcile(
             "status":"source_facts_gap","originals":reports,"gap":error.to_string(),"proof_credit":false}))
         }
     };
-    if sources.source_first() && ledger.jobs()?.iter().any(active_source) {
+    // Source-first preparation keeps a bounded number of whole papers in
+    // flight. The default of one preserves the original serial slot; every
+    // paid operation still passes the shared atomic capacity check.
+    let source_limit = source_concurrency(config);
+    let active = ledger.jobs()?.iter().filter(|r| active_source(r)).count();
+    if sources.source_first() && active >= source_limit {
         return Ok(
-            json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":"source_slot_occupied","originals":reports,"sources":[],"proof_credit":false}),
+            json!({"schema":"mathesis.whole-paper-reconciliation.v1","status":"source_slot_occupied","originals":reports,"sources":[],"source_concurrency":source_limit,"active_sources":active,"proof_credit":false}),
         );
     }
+    let available = if sources.source_first() {
+        source_limit - active
+    } else {
+        1
+    };
+    let mut created_sources = 0usize;
     let mut fresh = Vec::new();
     for candidate in candidates {
         let mut created = false;
@@ -541,6 +560,9 @@ pub fn reconcile(
             run["published_source"] = identity.clone();
             run["execution_backend"] = json!("cma");
             run["execution_workspace"] = json!(controls.workspace);
+            // Count other in-flight sources inside the atomic reservation so a
+            // concurrent run cannot exceed the configured source slots.
+            let mut other_active = 0usize;
             if let Some(existing) = ledger.reserve_source(&run, &mut |original| {
                 if !matches!(s(&original["kind"]), KIND | whole::KIND | OPERATION) {
                     return Ok(false);
@@ -549,9 +571,13 @@ pub fn reconcile(
                     && active_source(original)
                     && original["published_source"] != identity
                 {
-                    return Err(Error::Dependency(
-                        "another source-first preparation occupies the serial source slot".into(),
-                    ));
+                    other_active += 1;
+                    if other_active >= source_limit {
+                        return Err(Error::Dependency(
+                            "other source-first preparations occupy every configured source slot"
+                                .into(),
+                        ));
+                    }
                 }
                 sources.same_source(&candidate, original)
             })? {
@@ -584,7 +610,10 @@ pub fn reconcile(
             "status":"source_or_capability_gap","gap":error.to_string()})
         }));
         if created {
-            break;
+            created_sources += 1;
+            if created_sources >= available {
+                break;
+            }
         }
     }
     Ok(

@@ -551,7 +551,10 @@ The existing serialized hourly/manual publisher now invokes one owned Rust
 consumer, `paper-pipeline reconcile --stage STAGE --workspace WORKSPACE`. It
 enumerates production Ledger records first, resumes original children and whole
 parents using saved plan/source/policy/backend/workspace/handles, and then selects
-at most one genuinely new published source. Completed valid child packets use
+genuinely new published sources while fewer than `whole_paper.source_concurrency`
+(1..=32, default 1) source-first parents are active. The reserve step re-counts
+active sources under the Ledger fence, so concurrent callers cannot exceed it.
+Every paid stage still requires the shared atomic workspace capacity. Completed valid child packets use
 the existing bundle/draft owner-PR interfaces. The ordinary sealed publisher on
 the next invocation discovers actual owner admission and pinned elaboration;
 the caller consumes its exact feed and public API readback before continuing
@@ -565,7 +568,7 @@ capabilities and `--apply`. Disabled/dry-run returns an explicit skip before
 credentials, Ledger, source acquisition or provider calls. With the workflow
 opt-in and `--apply`, recovery enumerates the original production jobs, preserves
 their handles and receipts, and observes existing completed work. Fresh sources
-still require the free source slot, exact current public edition and shared
+still require a free source slot, exact current public edition and shared
 atomic workspace capacity. Operators may set `new_admissions=false` for recovery
 only: new sources then report `skipped_new_admissions_disabled`, and delayed new
 paid stages of retained parents are also fenced. Saved paid intents remain on
@@ -774,6 +777,11 @@ claims need the actual supporting passage within their entry.
 
 ## Prepared target publication
 
+Within one source-first parent, every candidate child is advanced on each
+invocation; the first child that is not yet prepared becomes `active_child` and
+determines the parent's phase. Children therefore progress concurrently, subject
+to the shared capacity.
+
 The ordinary publisher projects completed source-first preparations to
 `prepared-paper-targets-index.json` and `prepared-paper-targets/<digest>.json`
 in the Catalog and paper site. It matches the selected public edition against
@@ -786,6 +794,12 @@ archive, member, Lean and package digests. The index includes mathematical
 reading, priority band, dependency links and provenance digests. The repository
 revision and immutable GitHub source link are retained. Operation requests,
 raw audits, private review and provider logs remain in the private ledger.
+
+A parent that is not yet complete publishes each child whose own preparation
+is complete; the complete handoff check still applies once the parent is
+`prepared`. A run whose projection fails validation is withheld with a logged
+reason without suppressing other papers' rows; duplicate identities remain a
+hard failure.
 
 The prepared index lists active preparation opportunities. During the same
 publisher pass, the existing sealed paper-target discovery may establish that a

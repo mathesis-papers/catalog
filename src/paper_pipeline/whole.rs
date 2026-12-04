@@ -404,6 +404,10 @@ fn advance_with_planner(
         run["candidate_order"] = json!(order);
         let mut base = plan.input.base_revision.clone();
         let mut completed = Vec::<Value>::new();
+        // Independent candidates do not read one another's outputs, so every
+        // candidate advances in the same run; the first unfinished one stays
+        // the observed active child. Owner-gated candidates remain serial.
+        let mut blocked: Option<(String, Value, super::Outcome)> = None;
         for entry_id in &order {
             let candidate = handoff
                 .candidates
@@ -546,8 +550,10 @@ fn advance_with_planner(
             }
             if independent {
                 if state.state != Phase::Prepared {
-                    phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume the original whole-paper key to continue preparation.",state.key,state.repair))?;
-                    return Ok(());
+                    if blocked.is_none() {
+                        blocked = Some((entry_id.clone(), child["key"].clone(), state));
+                    }
+                    continue;
                 }
                 completed.push(child);
                 continue;
@@ -566,6 +572,11 @@ fn advance_with_planner(
             base = s(&child["publication"]["registry_revision"]).into();
             full_sha(&base)?;
             completed.push(child);
+        }
+        if let Some((entry_id, key, state)) = blocked {
+            run["active_child"] = key;
+            phase(run,state.state,&format!("Candidate {entry_id}, original key {}: {} Resume the original whole-paper key to continue preparation.",state.key,state.repair))?;
+            return Ok(());
         }
         run["active_child"] = Value::Null;
         if independent {

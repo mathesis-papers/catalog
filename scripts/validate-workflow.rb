@@ -210,14 +210,24 @@ raise 'Lean4Human delivery requires fresh state-only authority and opt-in' unles
 curation_checkout = publisher_steps.find { |step| step['name'] == 'Read protected contribution sources' }
 curation_mint = publisher_steps.find { |step| step['id'] == 'curation_app' }
 curation = publisher_steps.find { |step| step['name'] == 'Prepare the whole canonical queue and resume target operations' }
-raise 'legacy PR-writing curation must be explicitly disabled, retain its original command and never borrow paper authority' unless
-  [curation_checkout, curation_mint, curation].all? { |step| step['if'] == '${{ false }}' } &&
+# Upstream curation is enabled with the material opt-in, a fresh two-repository
+# contents-only Core token and a read-only contribution checkout. Downstream
+# maintenance PRs (--maintenance) are never requested by the production caller.
+core_curation_mint = core_token_inputs.merge(
+  'repositories' => "mathesis-formalization\nmathesis-production-state\n", 'permission-contents' => 'write'
+)
+curation_gate = "${{ !cancelled() && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}"
+raise 'upstream curation must run without downstream PR authority and never borrow paper authority' unless
+  [curation_checkout, curation_mint, curation].all? { |step| step['if'] == curation_gate } &&
+  publisher_steps.index(curation_mint) > readback_index &&
   curation_checkout.dig('with', 'repository') == 'the-omega-institute/mathesis-contribute' &&
   curation_checkout.dig('with', 'ref') == 'main' &&
-  curation_mint['uses'] == source_mint['uses'] && curation_mint['with'] == core_publisher_mint &&
+  curation_checkout.dig('with', 'persist-credentials') == false &&
+  curation_mint['uses'] == source_mint['uses'] && curation_mint['with'] == core_curation_mint &&
   curation['run'].include?('scripts/catalog-control curate-targets --contribute') &&
+  !curation['run'].include?('--maintenance') &&
   !curation.fetch('env').key?('PUBLISHER_TOKEN') &&
-  core_env('curation_app', 'publisher').all? { |key, value| curation.fetch('env')[key] == value }
+  core_env('curation_app', 'curation').all? { |key, value| curation.fetch('env')[key] == value }
 reconcile_index = publisher_steps.index { |step| step['id'] == 'reconcile_app' }
 reconcile_mint = publisher_steps.fetch(reconcile_index)
 reconcile_core_mint = publisher_steps.fetch(reconcile_index + 1)
@@ -298,7 +308,7 @@ core_callers = {
   projection => core_env('core_app', 'publisher'),
   delivery => core_env('lean4human_app', 'state'),
   whole => core_env('whole_core_app', 'state', true),
-  curation => core_env('curation_app', 'publisher'),
+  curation => core_env('curation_app', 'curation'),
   materials => core_env('reconcile_core_app', 'material'),
   material_publish => core_env('material_core_app', 'material'),
   material_attention => core_env('material_core_app', 'state').reject { |name, _| name == 'PUBLISHER_CORE_TOKEN' }

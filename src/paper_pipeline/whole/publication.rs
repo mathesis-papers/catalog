@@ -334,8 +334,16 @@ fn project_run(
         }
     }
     let (handoff, whole_provenance) = whole_outputs(run, &plan, store)?;
+    // A completed run must account for its whole original handoff. A run
+    // still preparing other candidates publishes only its children that have
+    // independently completed proposal and source audit.
+    let complete = run["phase"] == "prepared";
     ensure(
-        arr(&run["children"]).len() == handoff.candidates.len() && run["active_child"].is_null(),
+        if complete {
+            arr(&run["children"]).len() == handoff.candidates.len() && run["active_child"].is_null()
+        } else {
+            arr(&run["children"]).len() <= handoff.candidates.len()
+        },
         "prepared candidate set differs from original handoff",
     )?;
     let selections = handoff
@@ -367,6 +375,9 @@ fn project_run(
             .get(s(&link["key"]))?
             .ok_or_else(|| Error::Dependency("original prepared child missing".into()))?;
         let child = super::super::revision::effective(original.clone(), store)?;
+        if !complete && child["phase"] != "prepared" {
+            continue;
+        }
         let expected_context = child_context(
             &plan,
             &handoff,
@@ -483,37 +494,52 @@ pub fn project(
     let mut files = BTreeMap::new();
     for run in store.jobs()?.into_iter().filter(|run| {
         run["kind"] == KIND
-            && run["phase"] == "prepared"
             && run["plan"]["source_preparation"].is_object()
+            && (run["phase"] == "prepared" || !arr(&run["children"]).is_empty())
     }) {
         let Some(work) = works.get(s(&run["published_source"]["work"])) else {
             continue;
         };
-        if run["published_source"] != crate::paper_pipeline::reconcile::source_identity(work)? {
-            continue;
-        }
-        let Some((kind, archive)) = current_archive(work, http)? else {
-            continue;
-        };
-        let plan = saved_plan(&run)?;
-        if let Some(reading) = plan
-            .source_preparation
-            .as_ref()
-            .and_then(|context| context.pdf_reading.as_ref())
-        {
-            if !crate::source_reading::live_matches(http, work, reading)? {
+        // One paper's unavailable source or inconsistent evidence withholds
+        // only that paper; it never empties the shared prepared feed.
+        let projected = (|| -> Result<Vec<(Value, String, Vec<u8>)>> {
+            if run["published_source"] != crate::paper_pipeline::reconcile::source_identity(work)? {
+                return Ok(Vec::new());
+            }
+            let Some((kind, archive)) = current_archive(work, http)? else {
+                return Ok(Vec::new());
+            };
+            let plan = saved_plan(&run)?;
+            if let Some(reading) = plan
+                .source_preparation
+                .as_ref()
+                .and_then(|context| context.pdf_reading.as_ref())
+            {
+                if !crate::source_reading::live_matches(http, work, reading)? {
+                    return Ok(Vec::new());
+                }
+            }
+            project_run(
+                &run,
+                work,
+                mapping,
+                kind,
+                &archive,
+                store,
+                &credit_corrections,
+            )
+        })();
+        let projected = match projected {
+            Ok(projected) => projected,
+            Err(error) => {
+                eprintln!(
+                    "prepared targets withheld for whole-paper run {}: {error}",
+                    s(&run["key"])
+                );
                 continue;
             }
-        }
-        for (row, path, bytes) in project_run(
-            &run,
-            work,
-            mapping,
-            kind,
-            &archive,
-            store,
-            &credit_corrections,
-        )? {
+        };
+        for (row, path, bytes) in projected {
             ensure(
                 rows.insert(s(&row["identity"]).to_owned(), row).is_none()
                     && files.insert(path, bytes).is_none(),
@@ -611,6 +637,47 @@ mod tests {
             failure.contains("incomplete paper review scope"),
             "{failure}"
         );
+    }
+
+    #[test]
+    fn one_runs_projection_error_withholds_only_that_run_and_never_fails_the_feed() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = Rehearsal::open(temp.path()).unwrap();
+        let run = |key: &str, phase: &str, work: &str, children: Value| {
+            json!({"kind":KIND,"schema":KIND,"key":key.repeat(64),"phase":phase,
+            "plan":{"source_preparation":{}},"children":children,"published_source":{"work":work}})
+        };
+        // Still preparing, but already holding a child: now projected, and its
+        // work facts are ineligible, so the first step of its projection fails.
+        store
+            .save(&run(
+                "a",
+                "awaiting_preparation",
+                "ineligible",
+                json!([{"entry_id":"x"}]),
+            ))
+            .unwrap();
+        // A completed run whose work facts are equally unusable.
+        store
+            .save(&run("b", "prepared", "ineligible", json!([])))
+            .unwrap();
+        // A completed run whose work is absent from the current facts.
+        store
+            .save(&run("c", "prepared", "absent", json!([])))
+            .unwrap();
+        // Still preparing with no child yet: not a projection candidate.
+        store
+            .save(&run("d", "awaiting_preparation", "ineligible", json!([])))
+            .unwrap();
+        let works = BTreeMap::from([(
+            "ineligible".to_owned(),
+            json!({"work":"ineligible","publication":"private"}),
+        )]);
+        let files = project(&mut store, &works, &json!({}), &Http::new().unwrap()).unwrap();
+        assert_eq!(files.keys().collect::<Vec<_>>(), [&FEED.to_owned()]);
+        let feed: Value = serde_json::from_slice(&files[FEED]).unwrap();
+        assert_eq!(feed["schema"], "mathesis.prepared-paper-targets-index.v1");
+        assert_eq!(feed["targets"], json!([]));
     }
 
     #[test]

@@ -103,7 +103,10 @@ The hourly publisher invokes `scripts/catalog-control curate-targets --apply` be
 The same `production-state` ledger and existing collection workspace are reused.
 Target and material operations share the configured author-process capacity;
 there is no additional sandbox or allocation pool. Each run resumes existing
-handles, observes completed work and admits at most one new operation. The exact
+handles, observes completed work and then admits new operations while the shared
+`Ledger::admit` capacity reports a free slot, so a batch fills the configured
+author-process capacity in one pass instead of one operation per hour. A provider
+start failure stops admission for that run after saving state. The exact
 source/request/stage owns its identity across control updates. Changed input
 fences publication; old operations remain inspectable and are never silently
 restarted. Missing provider results do not justify another paid operation.
@@ -126,6 +129,15 @@ Only the independent source reading and protected owner's review establish the
 semantic judgment. Do not manufacture an audit by filling fields, checking
 string lengths, accepting a model boolean, or observing successful elaboration.
 
+Curation and downstream maintenance are separate steps. The scheduled
+`curate-targets --apply` run prepares, audits, validates and publishes the
+upstream inventory only; it never calls `curation::propose_maintenance` and
+reports `maintenance_pr: {"state":"disabled"}`. Its Core App credential uses the
+dedicated `curation` profile (`contents:write` on the formalization projection and
+the production-state ledger, no pull-request permission). Only an explicit
+operator invocation with `--maintenance` builds the protected registry update and
+opens the downstream PR described below.
+
 Supported proposals are handed off through a content-addressed maintenance PR.
 The existing contribution workflow elaborates the exact proposition with the
 pinned toolchain, Mathlib and closed-`Prop` guard. New ready targets require the
@@ -146,9 +158,10 @@ separate projection publication. New proposals stay preparing in the projection
 until protected target admission, even after a supported audit.
 
 Creating a protected contribution PR through `curation::propose_maintenance`
-requires separately authorized `pull_requests:write` authority and must not bypass
-protection. The current upstream-only production run does not invoke this path:
-its Core publisher profile requests `contents:write` and `pull_requests:read`.
+requires separately authorized `pull_requests:write` authority, the explicit
+`--maintenance` flag, and must not bypass protection. The current upstream-only
+production run does not invoke this path: its Core `curation` profile requests
+only `contents:write`.
 Neither an authorization failure nor a missing PR may trigger a permission
 upgrade or fallback to another credential. Future downstream PR automation needs
 an explicit permission decision before activation. Update the catalog's immutable
