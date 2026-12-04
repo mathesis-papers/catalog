@@ -61,6 +61,13 @@ fn ordinary_intake_and_complete_external_discovery_preserve_original_evidence() 
         "proof-new-missing",
         "proof-unknown-missing",
         "proof-pages-missing",
+        "retention-good",
+        "retention-owner-missing",
+        "retention-ancestor-owner-missing",
+        "retention-policy-missing",
+        "retention-solution-preserved",
+        "retention-proof-missing",
+        "retention-pages-missing",
     ] {
         let temp = tempfile::tempdir().unwrap();
         let output = Command::new(std::env::current_exe().unwrap())
@@ -94,6 +101,7 @@ fn isolated_caller_fixture() {
     };
     let root = PathBuf::from(root);
     let scenario = std::env::var("MATHESIS_CALLER_SCENARIO").unwrap();
+    let retention = scenario.starts_with("retention-");
     let multiple_heads = scenario.starts_with("proof-");
     let interrupted = multiple_heads && scenario != "proof-heads";
     let fixture: Value = serde_json::from_str(include_str!(
@@ -106,7 +114,7 @@ fn isolated_caller_fixture() {
     .unwrap();
     let old = s(&packet["continuity"]["origin_repository"]).to_owned();
     let destination = s(&packet["continuity"]["current_repository"]).to_owned();
-    let current = if matches!(scenario.as_str(), "ordinary" | "enrolled") {
+    let current = if retention || matches!(scenario.as_str(), "ordinary" | "enrolled") {
         &old
     } else {
         &destination
@@ -115,10 +123,21 @@ fn isolated_caller_fixture() {
     packet["repository"]["private"] = json!(false);
     packet["repository"]["archived"] = json!(false);
     let revision = s(&packet["checked_revision"]).to_owned();
+    let elaboration_revision = if retention {
+        "9".repeat(40)
+    } else {
+        revision.clone()
+    };
     let base = "b".repeat(40);
     let head = "e".repeat(40);
     let mut registry = fixture["registry"].clone();
     registry["targets"]["example"]["state"] = json!("ready");
+    let proposal = b"captured source proposal\n";
+    let audit = b"captured independent source audit\n";
+    if retention {
+        registry["targets"]["example"]["review"] = json!({"evidence":{
+            "owner_pull_request":17,"proposal_sha256":sha(proposal),"audit_sha256":sha(audit)}});
+    }
     if multiple_heads {
         registry["targets"]["independent"] = registry["targets"]["example"].clone();
     }
@@ -131,7 +150,7 @@ fn isolated_caller_fixture() {
     };
     add(
         format!("/repos/{current}/branches/main"),
-        json!({"protected":true,"commit":{"sha":revision}}),
+        json!({"protected":scenario != "retention-policy-missing","commit":{"sha":revision}}),
     );
     let execution = |id: u64, repo: &str| {
         json!({"workflow_id":9,"run_id":id,"run_attempt":1,"artifact_digest":format!("sha256:{}", "1".repeat(64)),
@@ -150,9 +169,9 @@ fn isolated_caller_fixture() {
     let elaboration = json!({"schema":"mathesis.target-elaboration.v1","closed_prop_guard":true,
         "environment":registry["environment"],"environment_files":files,
         "targets":{"example":registry["targets"]["example"]["target_digest"]},"checked_at":"2026-12-01T00:00:00Z"});
-    let admission = json!({"schema":"mathesis.paper-elaboration-evidence.v1","repository":current,"revision":revision,
+    let admission = json!({"schema":"mathesis.paper-elaboration-evidence.v1","repository":current,"revision":elaboration_revision,
         "harness_revision":checker,"elaboration_sha256":sha(&packed(&elaboration)),"execution":execution(22,current)});
-    let elaboration_tag = format!("paper-elaboration-{revision}");
+    let elaboration_tag = format!("paper-elaboration-{elaboration_revision}");
     let mut releases = Vec::new();
     for (tag, repo, record, assets) in [
         (
@@ -188,6 +207,15 @@ fn isolated_caller_fixture() {
             );
         }
         releases.push(release);
+    }
+    if retention && scenario != "retention-proof-missing" {
+        releases.retain(|release| release["tag_name"] != proof_tag);
+    }
+    if scenario == "retention-proof-missing" {
+        responses.insert(
+            format!("/public/github.com/{old}/releases/download/{proof_tag}/receipt.json"),
+            (503, vec![]),
+        );
     }
     let mut history_cases = Vec::new();
     if multiple_heads {
@@ -252,7 +280,10 @@ fn isolated_caller_fixture() {
             responses.insert(format!("/repos/{current}/pulls/{number}"), (200, packed(&json!({"number":number,"base":{"repo":packet["repository"],"ref":"main"},"user":{"id":user,"login":"renamed-author","type":"User"}}))));
         }
     }
-    if scenario == "proof-pages-missing" {
+    if matches!(
+        scenario.as_str(),
+        "proof-pages-missing" | "retention-pages-missing"
+    ) {
         while releases.len() < 100 {
             releases.push(json!({"tag_name":format!("unrelated-release-{}", releases.len())}));
         }
@@ -281,7 +312,7 @@ fn isolated_caller_fixture() {
             "html_url":format!("https://github.com/{current}/actions/runs/{id}")});
         if id == 22 {
             run["event"] = json!("push");
-            run["head_sha"] = json!(revision);
+            run["head_sha"] = json!(elaboration_revision);
         }
         responses.insert(
             format!("/repos/{current}/actions/runs/{id}/attempts/1"),
@@ -310,6 +341,37 @@ fn isolated_caller_fixture() {
         (200, packed(&json!({"id":9}))),
     );
     responses.insert(format!("/repos/{current}/pulls/7"), (200, packed(&json!({"number":7,"base":{"repo":packet["repository"],"ref":"main"},"user":{"id":42,"login":"renamed-author","type":"User"}}))));
+    if retention {
+        responses.insert(format!("/repos/{current}/pulls/17"), (200, packed(&json!({"number":17,"merged":true,
+            "base":{"repo":packet["repository"],"ref":"main"},"head":{"sha":base},"merge_commit_sha":base,
+            "html_url":format!("https://github.com/{current}/pull/17"),"merged_by":{"id":8,"login":"owner","type":"User"}}))));
+        responses.insert(
+            format!("/repos/{current}/collaborators/owner/permission"),
+            (
+                200,
+                packed(&json!({"permission":"maintain","user":{"id":8,"login":"owner"}})),
+            ),
+        );
+        responses.insert(
+            format!("/repos/{current}/pulls/17/files?per_page=100&page=1"),
+            (
+                200,
+                packed(&json!([
+            {"filename":"lean/preparation/example/proposal.json","status":"added"},
+            {"filename":"lean/preparation/example/audit.json","status":"added"}])),
+            ),
+        );
+        for (path, bytes) in [
+            (REGISTRY, registry_bytes.clone()),
+            ("lean/preparation/example/proposal.json", proposal.to_vec()),
+            ("lean/preparation/example/audit.json", audit.to_vec()),
+        ] {
+            responses.insert(
+                format!("/public/raw.githubusercontent.com/{current}/{base}/{path}"),
+                (200, bytes),
+            );
+        }
+    }
     // The original address has neither raw content nor redirect-enabled REST.
     // Only the scoped navigation command can resolve that address after rename.
     if current != &old {
@@ -321,13 +383,16 @@ fn isolated_caller_fixture() {
             (200, registry_bytes.clone()),
         );
     }
-    if scenario == "proof-old-missing-preserved" {
+    if matches!(
+        scenario.as_str(),
+        "proof-old-missing-preserved" | "retention-solution-preserved"
+    ) {
         responses.insert(
             format!("/public/raw.githubusercontent.com/{current}/{revision}/lean/proofs/example/Solution.lean"),
             (200, b"preserved proof bytes are not a verification receipt\n".to_vec()),
         );
     }
-    if !matches!(scenario.as_str(), "ordinary" | "missing-continuity") {
+    if !retention && !matches!(scenario.as_str(), "ordinary" | "missing-continuity") {
         let bytes = if scenario == "changed-continuity" {
             b"{}".to_vec()
         } else {
@@ -371,6 +436,9 @@ fn isolated_caller_fixture() {
         packet["repository"]["id"] = json!(999);
     }
     let metadata = packed(&packet["repository"]);
+    if retention {
+        responses.insert(format!("/repos/{current}"), (200, metadata.clone()));
+    }
     if scenario == "stale-revision" {
         packet["checked_revision"] = json!("f".repeat(40));
     }
@@ -396,7 +464,7 @@ fn isolated_caller_fixture() {
     executable(&root.join("gh"), &format!("#!/bin/sh\nset -eu\n[ \"$GH_TOKEN\" = fixture-only ]\n[ \"$GH_HOST\" = github.com ]\n[ -z \"${{GITHUB_TOKEN+x}}\" ]\ncase \"$*\" in\n{}) {} ;;\n{}) exit 71 ;;\n*) exit 91 ;;\nesac\n", lookup, gh_body, quote(&destination_lookup)));
     // Command fixtures accept only the exact captured repository/revision and
     // plan/receipt bytes. They never execute repository code or real Git.
-    executable(&root.join("git"), &format!("#!/bin/sh\nset -eu\n[ \"$1\" = -c ]\n[ \"$2\" = credential.helper= ]\n[ \"$3\" = -c ]\n[ \"$4\" = core.hooksPath=/dev/null ]\nshift 4\ncase \"$1\" in\nclone) [ \"$5\" = {} ]; mkdir -p \"$6\" ;;\nshow) [ \"$2\" = {} ]; /bin/cat {} ;;\nmerge-base|cat-file) exit 0 ;;\n*) exit 92 ;;\nesac\n", quote(&format!("https://github.com/{current}.git")), quote(&format!("{base}:{REGISTRY}")), quote(local_path(&root.join("registry.json")).unwrap())));
+    executable(&root.join("git"), &format!("#!/bin/sh\nset -eu\n[ \"$1\" = -c ]\n[ \"$2\" = credential.helper= ]\n[ \"$3\" = -c ]\n[ \"$4\" = core.hooksPath=/dev/null ]\nshift 4\ncase \"$1\" in\nclone) [ \"$5\" = {} ]; mkdir -p \"$6\" ;;\nshow) [ \"$2\" = {} ]; /bin/cat {} ;;\nmerge-base|cat-file) exit 0 ;;\nls-tree) printf '%s' captured-identical-validation-entries ;;\nrev-list) printf '%s' 1 ;;\n*) exit 92 ;;\nesac\n", quote(&format!("https://github.com/{current}.git")), quote(&format!("{base}:{REGISTRY}")), quote(local_path(&root.join("registry.json")).unwrap())));
     let owner = if scenario == "missing-owner" {
         "exit 72"
     } else {
@@ -404,7 +472,15 @@ fn isolated_caller_fixture() {
     };
     let history_steps = history_cases.iter().map(|(name, head)| format!("if /usr/bin/grep -F -q {} \"$3\"; then /bin/cp \"$root/{name}-plan.json\" \"$5\"; exit 0; fi; ", quote(head))).collect::<String>();
     let aggregate_steps = history_cases.iter().map(|(name, _)| format!("if /usr/bin/cmp -s \"$root/{name}-plan.json\" \"$2\"; then /usr/bin/cmp \"$root/{name}-receipt.json\" \"$3\"; exit 0; fi; ")).collect::<String>();
-    executable(&root.join("harness"), &format!("#!/bin/sh\nset -eu\nroot={}\ncase \"$1\" in\npaper-location) [ \"$GH_TOKEN\" = fixture-only ]; [ \"$GH_HOST\" = github.com ]; [ -z \"${{GITHUB_TOKEN+x}}\" ]; [ \"$2\" = {} ]; [ \"$3\" = {} ]; {}; /bin/cp \"$root/location.json\" \"$4\" ;;\npaper-targets) [ \"$3\" = {} ]; mkdir -p \"$4\"; /bin/cp \"$root/environment.json\" \"$root/environment-files.json\" \"$4/\" ;;\npaper-history-plan) {history_steps}/bin/cp \"$root/plan.json\" \"$5\" ;;\npaper-aggregate) {aggregate_steps}/usr/bin/cmp \"$root/plan.json\" \"$2\"; /usr/bin/cmp \"$root/receipt.json\" \"$3\" ;;\n*) exit 93 ;;\nesac\n", quote(local_path(&root).unwrap()), quote(current), quote(&revision), owner, quote(&revision)));
+    let source_owner = if scenario == "retention-owner-missing" {
+        "exit 72".to_owned()
+    } else if scenario == "retention-ancestor-owner-missing" {
+        format!("[ \"$3\" != {} ]", quote(&elaboration_revision))
+    } else {
+        ":".to_owned()
+    };
+    let target_revisions = format!("{}|{}", quote(&revision), quote(&elaboration_revision));
+    executable(&root.join("harness"), &format!("#!/bin/sh\nset -eu\nroot={}\ncase \"$1\" in\npaper-location) [ \"$GH_TOKEN\" = fixture-only ]; [ \"$GH_HOST\" = github.com ]; [ -z \"${{GITHUB_TOKEN+x}}\" ]; [ \"$2\" = {} ]; [ \"$3\" = {} ]; {}; /bin/cp \"$root/location.json\" \"$4\" ;;\npaper-targets) case \"$3\" in {target_revisions}) : ;; *) exit 94 ;; esac; mkdir -p \"$4\"; /bin/cp \"$root/environment.json\" \"$root/environment-files.json\" \"$4/\" ;;\npaper-source-review) {source_owner} ;;\npaper-history-plan) {history_steps}/bin/cp \"$root/plan.json\" \"$5\" ;;\npaper-aggregate) {aggregate_steps}/usr/bin/cmp \"$root/plan.json\" \"$2\"; /usr/bin/cmp \"$root/receipt.json\" \"$3\" ;;\n*) exit 93 ;;\nesac\n", quote(local_path(&root).unwrap()), quote(current), quote(&revision), owner));
     let path = std::env::join_paths(std::iter::once(root.clone()).chain(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
@@ -416,20 +492,22 @@ fn isolated_caller_fixture() {
     if scenario == "missing-credential" {
         std::env::remove_var("MATHESIS_PAPER_SOURCE_TOKEN");
     }
-    let intake_installed = if matches!(scenario.as_str(), "ordinary" | "missing-continuity") {
-        None
-    } else if scenario == "changed-continuity" {
-        Some(b"{}".as_slice())
-    } else {
-        Some(installed.as_slice())
-    };
+    let intake_installed =
+        if retention || matches!(scenario.as_str(), "ordinary" | "missing-continuity") {
+            None
+        } else if scenario == "changed-continuity" {
+            Some(b"{}".as_slice())
+        } else {
+            Some(installed.as_slice())
+        };
     let before_registry = registry_bytes.clone();
     let requested = current;
     let origin = location::intake_origin(requested, &registry, &revision, intake_installed);
     let valid = matches!(
         scenario.as_str(),
         "ordinary" | "enrolled" | "renamed" | "destination-association"
-    ) || multiple_heads;
+    ) || multiple_heads
+        || retention;
     if valid
         || matches!(
             scenario.as_str(),
@@ -440,7 +518,7 @@ fn isolated_caller_fixture() {
         let origin = origin.unwrap();
         assert_eq!(origin.origin(), old);
         assert_eq!(origin.current(), current);
-        if scenario != "ordinary" {
+        if !retention && scenario != "ordinary" {
             assert!(origin.contains(&destination));
         }
     } else {
@@ -574,7 +652,54 @@ fn isolated_caller_fixture() {
             }
         }
         let feed: Value = serde_json::from_slice(&feed_bytes).unwrap();
-        if multiple_heads {
+        if retention {
+            assert_eq!(arr(&feed["targets"]).len(), 1, "{feed}");
+            let row = &feed["targets"][0];
+            let export = revalidate_retained_delivery(
+                &http,
+                current,
+                &packet["repository"],
+                &selected["example"],
+                &output.join("papers/example/source.archive"),
+                &config,
+                &registry_bytes,
+                row,
+            );
+            if scenario == "retention-good" {
+                assert!(arr(&feed["pending"]).is_empty(), "{feed}");
+                assert_eq!(row["state"], "ready", "{feed}");
+                assert_eq!(row["registry_revision"], elaboration_revision);
+                assert_eq!(row["registry_sha256"], sha(&registry_bytes));
+                assert_eq!(row["elaboration"]["record"], admission);
+                assert_ne!(row["registry_revision"], revision);
+                assert_eq!(row["target_url"], format!("https://github.com/{current}/blob/{elaboration_revision}/lean/targets/example/Target.lean"));
+                assert_eq!(
+                    row["contribution_url"],
+                    format!("https://github.com/{current}/tree/main/lean")
+                );
+                assert!(arr(&row["proofs"]).is_empty());
+                export.unwrap();
+                let mut relabelled = row.clone();
+                relabelled["registry_revision"] = json!(revision);
+                assert!(revalidate_retained_delivery(
+                    &http,
+                    current,
+                    &packet["repository"],
+                    &selected["example"],
+                    &output.join("papers/example/source.archive"),
+                    &config,
+                    &registry_bytes,
+                    &relabelled
+                )
+                .is_err());
+            } else {
+                assert_eq!(row["state"], "preparing", "{feed}");
+                assert!(row["contribution_url"].is_null(), "{feed}");
+                assert!(row["solution_path"].is_null(), "{feed}");
+                assert!(row["elaboration"].is_null(), "{feed}");
+                assert!(export.is_err(), "export bypassed current {scenario}");
+            }
+        } else if multiple_heads {
             assert_eq!(arr(&feed["targets"]).len(), 2, "{feed}");
             let affected = interrupted && pass == 0;
             for row in arr(&feed["targets"]) {
@@ -663,6 +788,21 @@ fn isolated_caller_fixture() {
     stop.store(true, Ordering::Relaxed);
     server.join().unwrap();
     PUBLIC_BASE.with(|base| *base.borrow_mut() = None);
+    if retention
+        && !matches!(
+            scenario.as_str(),
+            "retention-good" | "retention-ancestor-owner-missing"
+        )
+    {
+        assert!(
+            !observed
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|path| path == &format!("/repos/{current}/actions/runs/22/attempts/1")),
+            "current guard failure must stop before ancestor admission: {scenario}"
+        );
+    }
     assert_eq!(packed(&registry), before_registry);
     assert_eq!(fs::read(root.join("plan.json")).unwrap(), packed(&plan));
     assert_eq!(
