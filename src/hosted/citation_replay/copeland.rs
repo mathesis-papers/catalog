@@ -253,3 +253,229 @@ fn actual_copeland_host_recovery_policy() {
     assert!(!transition("resume_build", &mut resumed, json!({"recovery":recovery,"toolchain_image":config["toolchain_image"],"observed_at":observation})).unwrap());
     assert!(before == resumed);
 }
+
+struct FourBookDestination<'a> {
+    repo: &'a str,
+    id: u64,
+}
+impl Api for FourBookDestination<'_> {
+    fn call(
+        &mut self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        _: bool,
+    ) -> Result<Option<Value>> {
+        assert_eq!(method, "GET");
+        assert!(body.is_none());
+        assert!(
+            matches(
+                r"^/repos/the-omega-institute/trureturing-requests/issues/[1-9][0-9]*(?:/comments\?per_page=100&page=[0-9]+)?$",
+                path
+            ),
+            "{path}"
+        );
+        let result = Command::new("gh").args(["api", path]).output().unwrap();
+        assert!(
+            result.status.success(),
+            "canonical issue unavailable: {path}"
+        );
+        Ok(Some(serde_json::from_slice(&result.stdout)?))
+    }
+    fn repo(&mut self, name: &str, _: bool) -> Result<Option<Value>> {
+        assert_eq!(name, self.repo);
+        let result = Command::new("gh")
+            .args(["api", &format!("repos/{ORG}/{name}")])
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "provider repository unavailable");
+        let fact: Value = serde_json::from_slice(&result.stdout)?;
+        assert_eq!(fact["id"], self.id);
+        assert_eq!(fact["full_name"], format!("{ORG}/{name}"));
+        assert_eq!(fact["private"], false);
+        assert_eq!(fact["archived"], false);
+        Ok(Some(fact))
+    }
+}
+struct FourBookPublished<'a> {
+    repo: &'a str,
+    current: &'a content::Tree,
+}
+impl crate::doi::Fetch for FourBookPublished<'_> {
+    fn fetch(&self, url: &str, cap: usize) -> Result<Vec<u8>> {
+        let path = url
+            .strip_prefix(&format!(
+                "https://raw.githubusercontent.com/{ORG}/{}/main/",
+                self.repo
+            ))
+            .unwrap();
+        let bytes = self.current[path].0.clone();
+        assert!(bytes.len() <= cap);
+        Ok(bytes)
+    }
+}
+fn assert_exact_git_tree(checkout: &Path, revision: &str, actual: &content::Tree) {
+    let r = Command::new("git")
+        .args(["ls-tree", "-r", "-z", revision])
+        .current_dir(checkout)
+        .output()
+        .unwrap();
+    assert!(r.status.success());
+    let text = std::str::from_utf8(&r.stdout).unwrap();
+    let entries: Vec<_> = text.split_terminator('\0').collect();
+    assert_eq!(entries.len(), actual.len());
+    for entry in entries {
+        let (identity, name) = entry.split_once('\t').unwrap();
+        let fields: Vec<_> = identity.split_whitespace().collect();
+        assert_eq!(fields.len(), 3);
+        assert_eq!(fields[1], "blob");
+        let (bytes, mode) = &actual[name];
+        assert_eq!(fields[0], mode);
+        assert_eq!(fields[2], blob_sha(bytes));
+    }
+}
+
+#[test]
+#[ignore = "requires original saved checkpoints, exact Git objects and matching admitted native runtime"]
+fn actual_four_existing_book_cumulative_restores() {
+    // Use the original private ledger snapshot 1ec5e9f7352eba9751a7678b95c2354bd51bc397.
+    // Each case directory holds state.json, handoff.json, sources.tar.gz,
+    // paper.git with the saved and observed revisions, and head with the latter SHA.
+    // No saved authoring data are included in this repository.
+    let data = PathBuf::from(std::env::var_os("MATHESIS_FOUR_BOOK_REPLAY").unwrap());
+    let template = PathBuf::from(std::env::var_os("MATHESIS_NATIVE_TEMPLATE").unwrap());
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        TEMPLATE
+    );
+    let config = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("publisher.json")).unwrap();
+    let production = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("production.json")).unwrap();
+    for case in ["zhan", "morken", "noe", "ducuara"] {
+        let input = data.join(case);
+        let state = read(&input.join("state.json")).unwrap();
+        let paper = &state["identity"]["paper"];
+        let work = s(&paper["id"]);
+        let version = paper["version"].as_u64().unwrap();
+        let location = &state["material_repository_location"];
+        assert_eq!(location, &config["repository_material_locations"][work]);
+        let repo = s(&location["current_repository"])
+            .strip_prefix(&format!("{ORG}/"))
+            .unwrap();
+        let base = s(&state["publication_base"]);
+        let head = fs::read_to_string(input.join("head")).unwrap();
+        let head = head.trim();
+        let checkout = input.join("paper.git");
+        let original = git_tree(&checkout, base);
+        let current = git_tree(&checkout, head);
+        assert_exact_git_tree(&checkout, base, &original);
+        assert_exact_git_tree(&checkout, head, &current);
+        assert_eq!(
+            state["source_restore_recovery"]["publisher_stage"]["source_revision"],
+            base
+        );
+        let handoff_bytes = fs::read(input.join("handoff.json")).unwrap();
+        let handoff: Value = serde_json::from_slice(&handoff_bytes).unwrap();
+        let pack = fs::read(input.join("sources.tar.gz")).unwrap();
+        assert_eq!(
+            sha(&handoff_bytes),
+            state["source_restore_recovery"]["handoff_sha256"]
+        );
+        assert_eq!(sha(&pack), state["source_archive_sha256"]);
+        assert_eq!(handoff["identity"], state["identity"]);
+        assert_eq!(handoff["archive_sha256"], state["source_archive_sha256"]);
+        let unpacked = provider::unpack(&pack).unwrap();
+        let inventory: Value = unpacked
+            .iter()
+            .map(|(name, (bytes, mode))| (name.clone(), json!({"sha256":sha(bytes),"mode":mode})))
+            .collect();
+        assert_eq!(inventory, handoff["inventory"]);
+        let grant = crate::hosted::build_recovery::select(&production, &state, true, true).unwrap();
+        assert_eq!(
+            grant["id"],
+            format!("2026-12-04-{case}-fresh-host-qa-after-authenticated-alias-repair")
+        );
+        assert_eq!(
+            grant["source_archive_sha256"],
+            state["source_archive_sha256"]
+        );
+        assert!(grant.get("required_checkpoint").is_none());
+        assert!(arr(&state["build_recovery_history"])
+            .iter()
+            .all(|entry| entry["id"] != grant["id"]));
+        let temp = tempfile::tempdir().unwrap();
+        let output = temp.path().join("output");
+        let projection = output.join("papers").join(repo);
+        let mapping = json!({work:repo});
+        write(&temp.path().join("plan.json"), &json!({"mapping":mapping,"config":{"repository_aliases":{work:config["repository_aliases"][work]},"template_commit":TEMPLATE}})).unwrap();
+        let mut metadata: Value = serde_json::from_slice(
+            &current[&format!("versions/v{version}/publication/paper.json")].0,
+        )
+        .unwrap();
+        metadata["work"]["repository_name"] = json!(repo);
+        write(&projection.join("paper.json"), &metadata).unwrap();
+        for name in ["paper.pdf", "source.archive"] {
+            atomic(
+                &projection.join(name),
+                &current[&format!("versions/v{version}/publication/{name}")].0,
+            )
+            .unwrap();
+        }
+        let readme = [
+            b"# Operational guidance reference\n".as_slice(),
+            crate::guidance::SECTION.as_bytes(),
+        ]
+        .concat();
+        atomic(&projection.join("README.md"), &readme).unwrap();
+        atomic(
+            &projection.join("CONTRIBUTING.md"),
+            crate::guidance::CONTRIBUTING,
+        )
+        .unwrap();
+        write(&projection.join(".mathesis/generated.json"), &json!({"generated_paths":["README.md","CONTRIBUTING.md"],"sha256":{"README.md":sha(&readme),"CONTRIBUTING.md":sha(crate::guidance::CONTRIBUTING)}})).unwrap();
+        crate::publisher::prepare_publication_citations(
+            &output,
+            &mapping,
+            &BTreeSet::from([work.to_string()]),
+            &FourBookPublished {
+                repo,
+                current: &current,
+            },
+        )
+        .unwrap();
+        let expected = replay_saved_book(
+            &original,
+            base,
+            &state,
+            &projection,
+            &template,
+            &mut FourBookDestination {
+                repo,
+                id: location["provider_repository_id"].as_u64().unwrap(),
+            },
+        )
+        .unwrap();
+        for path in expected
+            .keys()
+            .chain(current.keys())
+            .collect::<BTreeSet<_>>()
+        {
+            assert!(
+                expected.get(path) == current.get(path),
+                "{case}: unexpected replay difference: {path}"
+            );
+        }
+        let remote = crate::github::State {
+            branch: "main".into(),
+            parent: head.into(),
+            tree: String::new(),
+            entries: tree_entries(&current),
+        };
+        assert_eq!(
+            checked_book_rebase(&original, &expected, &remote)
+                .unwrap()
+                .len(),
+            65
+        );
+        println!("{case}: exact R/H Git bytes/modes, original archive/receipt and H native replay passed ({} objects, 65 changes)",current.len());
+    }
+}
