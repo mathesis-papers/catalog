@@ -757,6 +757,36 @@ pub fn import_sources(
         &files,
     )?;
     let frozen = read(&repo.join(".mathesis/generated.json"))?;
+    // A legacy source pack may predate the native hook in its authenticated
+    // published source. Keep the latter only after the admitted native runtime
+    // proves the entire difference in a disposable preview, before any writes.
+    // site.toml remains book-owned and never becomes a managed template path.
+    let preserved_site_hook = if approved_template
+        && frozen["sha256"]["site.toml"].is_null()
+        && before["site.toml"] != actual["site.toml"]
+    {
+        match (recovery.as_ref(), files.get("site.toml")) {
+            (Some(context), Some(incoming)) => {
+                let original = context.original.get("site.toml").ok_or_else(|| {
+                    Error::Invalid("saved site-hook recovery lacks the published original".into())
+                })?;
+                ensure(
+                    before["site.toml"]["sha256"] == sha(&original.0)
+                        && before["site.toml"]["mode"] == original.1,
+                    "published site configuration changed before saved-source recovery",
+                )?;
+                crate::book_runtime::check_saved_site_hook(
+                    context.native_template,
+                    incoming,
+                    original,
+                )?;
+                true
+            }
+            _ => false,
+        }
+    } else {
+        false
+    };
     // During source recovery the admitted template owns its machinery. An
     // older operator-approved pack can repair content, but cannot put retired
     // controls back or delete native files that did not exist when authored.
@@ -789,7 +819,8 @@ pub fn import_sources(
     }
     let book = s(&state["identity"]["paper"]["id"]);
     let editable = |n: &str| {
-        !template_paths.contains(n)
+        !(recovery.is_some() && n == "site.toml")
+            && !template_paths.contains(n)
             && ((approved_operator
                 && !object(&frozen["sha256"])
                     .map(|m| m.contains_key(n))
@@ -808,7 +839,7 @@ pub fn import_sources(
         .cloned()
         .collect();
     for n in &names {
-        if retained.contains_key(n) {
+        if retained.contains_key(n) || (preserved_site_hook && n == "site.toml") {
             continue;
         }
         if matches!(n.as_str(), "README.md" | "trureturing.lock.json") && before[n] != actual[n] {

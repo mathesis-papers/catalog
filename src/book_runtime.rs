@@ -17,6 +17,9 @@ use std::{
 const CONFIG: &str = "template.d/mathesis.toml";
 const MANIFEST: &str = "template.d/mathesis.manifest.json";
 
+mod source_restore;
+pub(crate) use source_restore::check_saved_site_hook;
+
 #[derive(Default)]
 pub struct Update {
     pub files: BTreeMap<String, Vec<u8>>,

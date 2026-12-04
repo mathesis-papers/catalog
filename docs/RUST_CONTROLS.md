@@ -176,6 +176,22 @@ The catalog uses the existing versioned JSON CLI protocols:
 - `mathesis-catalog snapshot/fetch/render/check` retains its existing arguments. `check` validates formalization output through the SDK's native checker. Staging rejects any generated `.py` file, so the old SDK pin cannot silently keep Python production controls active.
 - `docs/layer-mathesis/mathesis --root ROOT fill/check/front` is the I3 native template interface. `MATHESIS_LAYER_CONTROL` can read legacy layer assets through the admitted native adapter. Saved material sources automatically stage the exact `production.json.template_commit` during ordinary reconcile, including first-publication recovery after the existing SDK `resume_build` gate. The saved provider identity retains its original template pin. Imports retain the admitted template's managed files, apply saved content and independently approved pin repairs, and invoke that template's native `migrate --version 0.8.0` hook migration. Original and operator-validated archives remain immutable. A surviving Python site hook is refused before rendering; no legacy Mathesis Python executes as a fallback.
 
+An original published book may already contain the native hook while its exact
+saved pack still contains an admitted legacy hook. Source recovery retains the
+published `site.toml` only when its bytes and regular-file mode still match the
+authenticated original tree, the site is not frozen, and the template adaptation
+is approved. Before any source writes, the admitted native runtime migrates only
+the saved site in a disposable directory: version 0.3.1 must reproduce the entire
+published file byte for byte, and version 0.8.0 must retain it. The runtime owns
+legacy-hook recognition; no saved hook or launcher executes. Other site fields,
+custom commands, modes and frozen inputs retain their ordinary fences, including
+for operator-approved packs. Repository URL relocation remains a separate exact
+`stage_book_rebase` check. This preview creates no job transition, QA, publication
+or credit receipt. The four public configuration fixtures and opt-in
+`provider::source_recovery_tests::actual_admitted_native_saved_site_restore_preserves_original_and_refuses_other_changes`
+exercise the actual admitted runtime with `MATHESIS_NATIVE_TEMPLATE`, its matching
+`MATHESIS_LAYER_BIN`, and `MATHESIS_LAYER_NO_BUILD=1`; full factory QA still follows.
+
 The current template selections are separate caller contracts:
 
 | Manifest | Selected template | Consumer |
