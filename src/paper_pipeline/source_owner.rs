@@ -78,10 +78,14 @@ pub(super) fn advance(
             context.repository_id,
             &context.current_repository,
         );
-        check_owner_scope(&scope, &row, ledger)?;
-        return observe(child, ledger, &row, &scope, public);
+        let predecessor = check_admission(child, &row, &scope, ledger, sources)?;
+        return observe(child, ledger, &row, &predecessor, public);
     }
     if child["owner_handoff"].is_null() {
+        ensure(
+            child["owner_publication"].is_null(),
+            "previously observed owner target is missing from sealed discovery",
+        )?;
         for link in arr(&parent["children"]) {
             let key = link["effective_key"]
                 .as_str()
@@ -111,8 +115,7 @@ pub(super) fn advance(
                 context.repository_id,
                 &context.current_repository,
             );
-            check_owner_scope(&scope, &row, ledger)?;
-            check_admission(&sibling, &row, &scope)?;
+            check_admission(&sibling, &row, &scope, ledger, sources)?;
             public_target_readback(&row, public)?;
         }
         let owner = sources.owner_base(&repo)?;
@@ -188,27 +191,10 @@ fn prepared_scope(child: &Value, parent: &Value, provider_id: u64, current: &str
         "identity":format!("{origin}/{id}"),"status":"prepared",
         "work":published["work"],"version":published["version"],"archive_sha256":published["source_archive_sha256"],
         "repository":{"origin":origin,"current":current,"id":provider_id},"source":source,
+        "provenance":{"proposal_sha256":child["proposal_sha256"],"audit_sha256":child["audit_sha256"]},
         "target":{"id":id,"kind":input["kind"],"sha256":child["proposal"]["target"]["target_digest"],
             "environment":child["preparation_profile"]["environment"]}
     })
-}
-
-fn check_owner_scope(scope: &Value, row: &Value, ledger: &mut Ledger<'_>) -> Result<()> {
-    ensure(
-        prepared_lifecycle::scope_matches(scope, row),
-        "existing owner target conflicts with the prepared source, target kind or environment",
-    )?;
-    let current = s(&row["repository_url"])
-        .strip_prefix("https://github.com/")
-        .expect("scope checked the current GitHub repository");
-    let metadata = ledger
-        .api
-        .call("GET", &format!("/repos/{current}"), None, false)?
-        .ok_or_else(|| Error::Retryable("existing owner target repository unavailable".into()))?;
-    ensure(
-        prepared_lifecycle::provider_matches(scope, row, &metadata),
-        "existing owner target repository differs from the original provider identity",
-    )
 }
 
 fn checked_files(
@@ -283,45 +269,107 @@ fn observe(
     child: &mut Value,
     ledger: &mut Ledger<'_>,
     row: &Value,
-    scope: &Value,
+    predecessor: &str,
     public: &dyn Fetch,
 ) -> Result<()> {
-    check_admission(child, row, scope)?;
+    let receipt = public_target_readback(row, public)?;
     let handoff = &child["owner_handoff"];
-    if handoff.is_null() {
-        return Ok(());
-    }
-    if handoff["observation"]["state"] == "published"
-        && handoff["observation"]["readback"]["registry_revision"] == row["registry_revision"]
+    let owner = &row["admission"]["owner_admission"];
+    let evidence = &owner["evidence"];
+    let admission = json!({
+        "owner_pull_request":evidence["owner_pull_request"],"owner_head":owner["head"],
+        "original":{"head":predecessor,"target_sha256":child["proposal"]["target"]["target_digest"],
+            "proposal_sha256":child["proposal_sha256"],"audit_sha256":child["audit_sha256"]},
+        "admitted":{"target_sha256":row["target_sha256"],"proposal_sha256":evidence["proposal_sha256"],
+            "audit_sha256":evidence["audit_sha256"]}
+    });
+    let observation = if handoff.is_null() {
+        &mut child["owner_publication"]
+    } else {
+        &mut child["owner_handoff"]["observation"]
+    };
+    if observation["state"] == "published"
+        && observation["readback"]["registry_revision"] == row["registry_revision"]
+        && observation["admission"] == admission
     {
         return Ok(());
     }
-    let receipt = public_target_readback(row, public)?;
-    child["owner_handoff"]["observation"] =
-        json!({"state":"published","readback":receipt,"proof_credit":false});
+    *observation =
+        json!({"state":"published","readback":receipt,"admission":admission,"proof_credit":false});
     ledger.save(child)
 }
 
-fn check_admission(child: &Value, row: &Value, scope: &Value) -> Result<()> {
-    let owner = &row["admission"]["owner_admission"];
-    let evidence = &owner["evidence"];
-    ensure(
-        prepared_lifecycle::admitted_owner(row)
-            && prepared_lifecycle::admitted_execution(scope, row),
-        "existing owner target awaits checked owner admission and exact execution evidence",
-    )?;
-    ensure(
-        row["target_sha256"] == scope["target"]["sha256"]
-            && evidence["proposal_sha256"] == child["proposal_sha256"]
-            && evidence["audit_sha256"] == child["audit_sha256"],
-        "existing owner target uses a different preparation packet; preserve it for publisher lineage validation",
-    )?;
+fn check_admission(
+    child: &Value,
+    row: &Value,
+    scope: &Value,
+    ledger: &mut Ledger<'_>,
+    sources: &dyn reconcile::Sources,
+) -> Result<String> {
     let handoff = &child["owner_handoff"];
-    ensure(
-        handoff.is_null()
-            || (evidence["owner_pull_request"] == handoff["pull_request"]
-                && owner["head"] == handoff["final_head"]
-                && row["target_sha256"] == handoff["intent"]["target_sha256"]),
-        "observed owner admission differs from the original exact draft PR",
-    )
+    let required_head = if handoff.is_null() {
+        None
+    } else {
+        let number = &handoff["pull_request"];
+        ensure(
+            number.as_u64().is_some_and(|number| number > 0)
+                && row["admission"]["owner_admission"]["evidence"]["owner_pull_request"] == *number,
+            "observed owner admission differs from the original draft PR",
+        )?;
+        let head = s(&handoff["final_head"]);
+        full_sha(head)?;
+        Some(head)
+    };
+    let predecessor = prepared_lifecycle::admitted_predecessor(
+        scope,
+        row,
+        required_head,
+        |repo| {
+            ledger
+                .api
+                .call("GET", &format!("/repos/{repo}"), None, false)?
+                .ok_or_else(|| Error::Retryable("owner target repository unavailable".into()))
+        },
+        |prepared, admitted, metadata, head| {
+            sources.owner_preparation_history(prepared, admitted, metadata, head)
+        },
+    )?;
+    predecessor.ok_or_else(|| {
+        Error::Retryable("owner target awaits matching source scope, protected admission and original packet history".into())
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn source_first_owner_readback_requires_core_import_of_the_sealed_target() {
+    struct Public {
+        site: Value,
+        api: Value,
+    }
+    impl Fetch for Public {
+        fn fetch(&self, url: &str, _: usize) -> Result<Vec<u8>> {
+            if url == format!("{}/{}", crate::github::SITE, crate::paper_targets::FEED) {
+                return Ok(packed(&self.site));
+            }
+            assert_eq!(
+                url,
+                format!("{}/api/v1/formalization-requests", crate::github::APP)
+            );
+            Ok(packed(&self.api))
+        }
+    }
+    let row = json!({"identity":"fixture/paper/result","registry_revision":"a".repeat(40),
+        "state":"ready","target_sha256":"b".repeat(64)});
+    let mut public = Public {
+        site: json!({"schema":"mathesis.paper-targets-index.v1","targets":[row]}),
+        api: json!({"revision":1,"paper_targets":[]}),
+    };
+    let error = public_target_readback(&row, &public).unwrap_err();
+    assert!(matches!(error, Error::Invalid(reason)
+        if reason == "public API target absent/duplicated; await existing feed importer"));
+    public.api["paper_targets"] = json!([row]);
+    assert_eq!(
+        public_target_readback(&row, &public).unwrap()["registry_revision"],
+        row["registry_revision"]
+    );
 }

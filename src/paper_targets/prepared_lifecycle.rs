@@ -3,7 +3,7 @@
 //! its original URL and digest.
 use super::*;
 
-pub(crate) fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
+fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
     let source = &prepared["source"];
     let repository_info = &prepared["repository"];
     let origin = s(&repository_info["origin"]);
@@ -60,7 +60,7 @@ pub(crate) fn scope_matches(prepared: &Value, admitted: &Value) -> bool {
         && prepared["target"]["environment"] == admitted["environment"]
 }
 
-pub(crate) fn admitted_owner(admitted: &Value) -> bool {
+fn admitted_owner(admitted: &Value) -> bool {
     let owner = &admitted["admission"]["owner_admission"];
     let evidence = &owner["evidence"];
     owner["kind"] == "protected-owner-maintenance-merge"
@@ -77,7 +77,7 @@ pub(crate) fn admitted_owner(admitted: &Value) -> bool {
         && revision(&admitted["registry_revision"])
 }
 
-pub(crate) fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
+fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
     let proofs = arr(&admitted["proofs"]);
     match s(&admitted["state"]) {
         "ready" => {
@@ -109,44 +109,48 @@ pub(crate) fn admitted_execution(prepared: &Value, admitted: &Value) -> bool {
     }
 }
 
-pub(crate) fn provider_matches(prepared: &Value, admitted: &Value, metadata: &Value) -> bool {
+fn provider_matches(prepared: &Value, admitted: &Value, metadata: &Value) -> bool {
     metadata["id"] == prepared["repository"]["id"]
         && metadata["private"] == false
         && metadata["archived"] == false
         && admitted["repository_url"] == format!("https://github.com/{}", s(&metadata["full_name"]))
 }
 
-fn superseded(
+pub(crate) fn admitted_predecessor(
     prepared: &Value,
     admitted: &Value,
+    required_head: Option<&str>,
     metadata: impl FnOnce(&str) -> Result<Value>,
-    history: impl FnOnce(&Value, &Value, &Value) -> Result<bool>,
-) -> Result<bool> {
+    history: impl FnOnce(&Value, &Value, &Value, Option<&str>) -> Result<Option<String>>,
+) -> Result<Option<String>> {
     if !scope_matches(prepared, admitted)
         || !admitted_owner(admitted)
         || !admitted_execution(prepared, admitted)
     {
-        return Ok(false);
+        return Ok(None);
     }
     let provenance = &prepared["provenance"];
     if !hash(&provenance["proposal_sha256"]) || !hash(&provenance["audit_sha256"]) {
-        return Ok(false);
+        return Ok(None);
     }
     let current = s(&admitted["repository_url"])
         .strip_prefix("https://github.com/")
         .expect("scope checked the current GitHub repository");
     let metadata = metadata(current)?;
     if !provider_matches(prepared, admitted, &metadata) {
-        return Ok(false);
+        return Ok(None);
     }
-    let evidence = &admitted["admission"]["owner_admission"]["evidence"];
-    if prepared["target"]["sha256"] == admitted["target_sha256"]
+    let owner = &admitted["admission"]["owner_admission"];
+    let evidence = &owner["evidence"];
+    if required_head.is_none_or(|head| owner["head"] == head)
+        && prepared["target"]["sha256"] == admitted["target_sha256"]
         && provenance["proposal_sha256"] == evidence["proposal_sha256"]
         && provenance["audit_sha256"] == evidence["audit_sha256"]
     {
-        return Ok(true);
+        return Ok(Some(s(&owner["head"]).into()));
     }
-    history(prepared, admitted, &metadata)
+    Ok(history(prepared, admitted, &metadata, required_head)?
+        .filter(|matched| required_head.is_none_or(|required| matched == required)))
 }
 
 /// Both projections come from the same publisher pass. The admitted feed is
@@ -162,8 +166,8 @@ pub(crate) fn filter(
         files,
         &document,
         |repo| api(http, repo, ""),
-        |prepared, admitted, metadata| {
-            source_admission::preceding_preparation(http, prepared, admitted, metadata)
+        |prepared, admitted, metadata, head| {
+            source_admission::preceding_preparation(http, prepared, admitted, metadata, head)
         },
     )
 }
@@ -172,7 +176,7 @@ fn filter_with(
     files: &mut BTreeMap<String, Vec<u8>>,
     checked_feed: &Value,
     mut metadata: impl FnMut(&str) -> Result<Value>,
-    mut history: impl FnMut(&Value, &Value, &Value) -> Result<bool>,
+    mut history: impl FnMut(&Value, &Value, &Value, Option<&str>) -> Result<Option<String>>,
 ) -> Result<()> {
     use crate::paper_pipeline::whole::publication::FEED;
     let bytes = files
@@ -187,9 +191,9 @@ fn filter_with(
     for prepared in rows.iter() {
         let identity = s(&prepared["identity"]);
         let superseded = if let Some(admitted) = feed.target(identity)? {
-            match superseded(prepared, &admitted, &mut metadata, &mut history) {
-                Ok(true) => true,
-                Ok(false) => {
+            match admitted_predecessor(prepared, &admitted, None, &mut metadata, &mut history) {
+                Ok(Some(_)) => true,
+                Ok(None) => {
                     if matches!(s(&admitted["state"]), "ready" | "verified") {
                         eprintln!("prepared participation retained for {identity}: provider identity, source/admission scope or predecessor packet lineage differs");
                     }

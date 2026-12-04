@@ -753,6 +753,22 @@ impl Sources for PublishedSources {
     fn source_first(&self) -> bool {
         self.source_first
     }
+    fn owner_preparation_history(
+        &self,
+        prepared: &Value,
+        admitted: &Value,
+        metadata: &Value,
+        required_head: Option<&str>,
+    ) -> Result<Option<String>> {
+        source_admission::preceding_preparation(
+            &self.http,
+            prepared,
+            admitted,
+            metadata,
+            required_head,
+        )
+    }
+
     fn owner_base(&mut self, requested: &str) -> Result<crate::paper_pipeline::OwnerBase> {
         // Independent owner-staging uses the current strict owner route. A
         // renamed or incomplete policy needs the existing owner maintenance.

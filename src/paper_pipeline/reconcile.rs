@@ -21,6 +21,17 @@ pub trait Sources {
             "current protected paper owner checkout unavailable".into(),
         ))
     }
+    fn owner_preparation_history(
+        &self,
+        _prepared: &Value,
+        _admitted: &Value,
+        _metadata: &Value,
+        _required_head: Option<&str>,
+    ) -> Result<Option<String>> {
+        Err(Error::Dependency(
+            "protected owner preparation history unavailable".into(),
+        ))
+    }
 }
 
 pub struct Controls<'a> {

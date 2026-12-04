@@ -675,6 +675,10 @@ branch or PR before taking any further action. Missing policy, a moved base
 that would require another write, or conflicting owner work appears as an
 actionable wait. The checked publisher feed and public API establish
 publication after protected review, merge and pinned elaboration.
+An owner correction can satisfy the handoff when that same PR retains the
+original target, proposal and audit on its admitted history. The observation
+binds both packet digests and the owner's admitted revision. A later candidate
+still requires its own source audit and owner checks.
 
 ```
 scripts/catalog-control paper-pipeline export --key ORIGINAL_RUN_KEY \
