@@ -405,7 +405,7 @@ jobs:
           private-key: ${{ secrets.MATHESIS_APP_PRIVATE_KEY }}
           owner: mathesis-papers
           permission-contents: write
-      - name: Mint a state-only Core App token for material reconciliation
+      - name: Mint a Core App token for material recovery and catalog reservation
         if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
         id: reconcile_core_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
@@ -413,7 +413,9 @@ jobs:
           app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
           private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
           owner: the-omega-institute
-          repositories: mathesis-production-state
+          repositories: |
+            mathesis-catalog
+            mathesis-production-state
           permission-contents: write
       - name: Reconcile one exact-version material job
         if: ${{ !cancelled() && steps.stage.outcome == 'success' && !inputs.dry_run && vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled' }}
@@ -426,7 +428,7 @@ jobs:
           PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
           PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.reconcile_core_app.outputs.installation-id }}
           PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
-          PUBLISHER_CORE_PROFILE: state
+          PUBLISHER_CORE_PROFILE: material
           # Host location/source reads use the existing read-only installation;
           # Rust renews this scope after long projection or render stages.
           MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
@@ -518,7 +520,7 @@ jobs:
           owner: mathesis-papers
           permission-contents: write
           permission-workflows: write
-      - name: Mint a state-only Core App token after material rendering
+      - name: Mint a Core App token for state and catalog after material rendering
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' }}
         id: material_core_app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
@@ -526,7 +528,9 @@ jobs:
           app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
           private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
           owner: the-omega-institute
-          repositories: mathesis-production-state
+          repositories: |
+            mathesis-catalog
+            mathesis-production-state
           permission-contents: write
       - name: Publish the checked material source commit
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && steps.material_build.outcome == 'success' }}
@@ -538,7 +542,7 @@ jobs:
           PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
           PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.material_core_app.outputs.installation-id }}
           PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
-          PUBLISHER_CORE_PROFILE: state
+          PUBLISHER_CORE_PROFILE: material
           MATHESIS_PAPER_SOURCE_TOKEN: ${{ steps.paper_source_app.outputs.token }}
           MATHESIS_PAPER_SOURCE_APP_ID: ${{ vars.MATHESIS_APP_ID }}
           MATHESIS_PAPER_SOURCE_APP_INSTALLATION_ID: ${{ steps.paper_source_app.outputs.installation-id }}
@@ -558,7 +562,6 @@ jobs:
         if: ${{ !cancelled() && steps.materials.outputs.ready == 'true' && (steps.material_build.outcome == 'failure' || (steps.material_publish.outcome == 'failure' && steps.material_publish.outputs.source_committed != 'true')) }}
         env:
           PUBLISHER_TOKEN: ${{ steps.material_app.outputs.token }}
-          PUBLISHER_CORE_TOKEN: ${{ steps.material_core_app.outputs.token }}
           PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
           PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.material_core_app.outputs.installation-id }}
           PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}

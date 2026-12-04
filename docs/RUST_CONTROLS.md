@@ -240,6 +240,17 @@ A failure during reservation or ledger acknowledgement retains the intent for
 another exact observation. Publication errors preserve the original recovery
 capability and do not require another host-build grant.
 
+Material reconciliation and checked-material publication use the `material`
+Core App profile. Initial issuance and Rust renewal grant `contents: write`
+on `mathesis-catalog` (1455219990) and `mathesis-production-state` (1464303124).
+Archives, whole-paper work and Lean4Human delivery use the state-only renewal
+profile. The material failure callback receives the App signing inputs and
+mints a state-only token without inheriting the material caller's bearer token.
+If the catalog reservation
+response is lost, reconciliation reads the exact intended paper tree and
+current `book_works` membership before deciding whether a reservation write
+is required. It then acknowledges the original publication intent.
+
 Set `MATHESIS_COLLECTION_CUMULATIVE_TEST=1` with the existing real collection
 source-restore opt-in, pinned SDK binary and the renderer's pinned Pandoc to
 exercise both immutable public collection histories, current DOI and citation,

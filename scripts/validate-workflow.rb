@@ -40,6 +40,9 @@ core_token_inputs = {
 core_public_repositories = "mathesis-catalog\nmathesis-contribute\nmathesis-formalization\nmathesis-paper-template\n"
 core_repositories = core_public_repositories + "mathesis-production-state\n"
 core_state_mint = core_token_inputs.merge('repositories' => 'mathesis-production-state', 'permission-contents' => 'write')
+core_material_mint = core_token_inputs.merge(
+  'repositories' => "mathesis-catalog\nmathesis-production-state\n", 'permission-contents' => 'write'
+)
 core_publisher_mint = core_token_inputs.merge('repositories' => core_repositories, 'permission-contents' => 'write', 'permission-pull-requests' => 'read')
 def core_env(id, profile, conditional = false)
   gate = "steps.#{id}.outputs.token"
@@ -219,7 +222,7 @@ reconcile_index = publisher_steps.index { |step| step['id'] == 'reconcile_app' }
 reconcile_mint = publisher_steps.fetch(reconcile_index)
 reconcile_core_mint = publisher_steps.fetch(reconcile_index + 1)
 materials = publisher_steps.fetch(reconcile_index + 2)
-raise 'material reconciliation must freshly mint independent paper and state-only Core capabilities' unless
+raise 'material reconciliation must freshly mint independent paper and two-repository Core capabilities' unless
   reconcile_index > readback_index && materials['id'] == 'materials' &&
   reconcile_core_mint['id'] == 'reconcile_core_app' &&
   [reconcile_mint, reconcile_core_mint].all? { |step|
@@ -227,7 +230,7 @@ raise 'material reconciliation must freshly mint independent paper and state-onl
       step['if'].include?("vars.MATHESIS_MATERIALS_AUTOMATION == 'enabled'") &&
       step['uses'] == source_mint['uses'] && !step['continue-on-error']
   } && reconcile_mint['with'] == token_inputs.merge('permission-contents' => 'write') &&
-  reconcile_core_mint['with'] == core_state_mint &&
+  reconcile_core_mint['with'] == core_material_mint &&
   materials.dig('env', 'PUBLISHER_TOKEN') == '${{ steps.reconcile_app.outputs.token }}'
 raise 'manual selection must reach only the existing saved material recovery through quoted argv' unless
   materials.dig('env', 'MATERIAL_RECOVERY_KEY') == "${{ inputs.material_key || '' }}" &&
@@ -259,13 +262,13 @@ material_attention = publisher_steps.fetch(material_app_index + 3)
   actual = caller.fetch('env').select { |key, _| key.start_with?('MATHESIS_PAPER_SOURCE_') }
   raise 'material source reads require the original read-only token and complete renewable identity' unless actual == source_env
 end
-raise 'post-render publication and failure checkpointing require fresh separate paper and state-only Core capabilities' unless
+raise 'post-render material publication requires fresh separate paper and two-repository Core capabilities' unless
   material_core_mint['id'] == 'material_core_app' && material_publish['id'] == 'material_publish' &&
   material_mint['if'] == "${{ !cancelled() && steps.materials.outputs.ready == 'true' }}" &&
   material_core_mint['if'] == material_mint['if'] &&
   [material_mint, material_core_mint].all? { |step| step['uses'] == source_mint['uses'] && !step['continue-on-error'] } &&
   material_mint['with'] == token_inputs.merge('permission-contents' => 'write', 'permission-workflows' => 'write') &&
-  material_core_mint['with'] == core_state_mint &&
+  material_core_mint['with'] == core_material_mint &&
   material_attention['name'] == 'Preserve a build or publication failure without restarting authoring' &&
   [material_publish, material_attention].all? { |step| step.dig('env', 'PUBLISHER_TOKEN') == '${{ steps.material_app.outputs.token }}' }
 raise 'only explicit selected publication may request the bounded native readback wait' unless
@@ -296,9 +299,9 @@ core_callers = {
   delivery => core_env('lean4human_app', 'state'),
   whole => core_env('whole_core_app', 'state', true),
   curation => core_env('curation_app', 'publisher'),
-  materials => core_env('reconcile_core_app', 'state'),
-  material_publish => core_env('material_core_app', 'state'),
-  material_attention => core_env('material_core_app', 'state')
+  materials => core_env('reconcile_core_app', 'material'),
+  material_publish => core_env('material_core_app', 'material'),
+  material_attention => core_env('material_core_app', 'state').reject { |name, _| name == 'PUBLISHER_CORE_TOKEN' }
 }
 core_callers.each do |caller, expected|
   actual = caller.fetch('env').select { |key, _| key.start_with?('PUBLISHER_CORE_') }

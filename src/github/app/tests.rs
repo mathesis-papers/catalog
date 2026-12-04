@@ -579,3 +579,77 @@ fn core_publisher_mint_keeps_pull_requests_read_only() {
     assert!(Installation::core("123", "456", KEY, "publisher-write-prs").is_err());
     server.join().unwrap();
 }
+
+#[test]
+fn material_scope_renews_catalog_and_state_writes_through_numeric_routes() {
+    let payload = json!({"content":"fixed","encoding":"base64"});
+    let mint = |token: &'static str, expires| Exchange {
+        method: "POST",
+        path: "/app/installations/456/access_tokens",
+        token: "jwt",
+        body: json!({"permissions":{"contents":"write"},"repository_ids":[1455219990,1464303124]}),
+        status: 201,
+        response: json!({"token":token,"expires_at":chrono::DateTime::from_timestamp(expires,0).unwrap().to_rfc3339()}),
+    };
+    let (mut github, server) = fixture(
+        vec![
+            mint("material-first", START + 1000),
+            Exchange {
+                method: "GET",
+                path: "/repositories/1455219990",
+                token: "material-first",
+                body: Value::Null,
+                status: 200,
+                response: json!({"id":1455219990u64,"full_name":"the-omega-institute/mathesis-catalog","private":false,"archived":false}),
+            },
+            Exchange {
+                method: "POST",
+                path: "/repositories/1455219990/git/blobs",
+                token: "material-first",
+                body: payload.clone(),
+                status: 201,
+                response: json!({"sha":"catalog-reservation"}),
+            },
+            mint("material-renewed", START + 2000),
+            Exchange {
+                method: "GET",
+                path: "/repositories/1464303124",
+                token: "material-renewed",
+                body: Value::Null,
+                status: 200,
+                response: json!({"id":1464303124u64,"full_name":"the-omega-institute/mathesis-production-state","private":true,"archived":false}),
+            },
+            Exchange {
+                method: "POST",
+                path: "/repositories/1464303124/git/blobs",
+                token: "material-renewed",
+                body: payload.clone(),
+                status: 201,
+                response: json!({"sha":"original-state"}),
+            },
+        ],
+        false,
+    );
+    github.core_routing = true;
+    github.core_token = Some("must-not-fallback".into());
+    github.core_app = Some(Installation::core("123", "456", KEY, "material").unwrap());
+    for (path, time, expected) in [
+        (
+            "/repos/mathesis-papers/catalog/git/blobs",
+            START,
+            "catalog-reservation",
+        ),
+        (
+            "/repositories/1464303124/git/blobs",
+            START + 800,
+            "original-state",
+        ),
+    ] {
+        let result = github
+            .call_at("POST", path, Some(&payload), false, time)
+            .unwrap()
+            .unwrap();
+        assert_eq!(result["sha"], expected);
+    }
+    server.join().unwrap();
+}

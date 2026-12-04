@@ -194,6 +194,7 @@ mod tests {
         RemoteRead,
         AncestorRead,
         Reservation,
+        UncertainReservation,
         None,
     }
     struct Git {
@@ -339,6 +340,7 @@ mod tests {
                     self.fail(Failure::Reservation)?;
                     self.controls = serde_json::from_slice(&files["publisher.json"])?;
                     self.reservation_writes += 1;
+                    self.fail(Failure::UncertainReservation)?;
                 }
                 _ => panic!("unexpected write"),
             }
@@ -392,6 +394,7 @@ mod tests {
             Failure::RemoteRead,
             Failure::AncestorRead,
             Failure::Reservation,
+            Failure::UncertainReservation,
         ] {
             let mut git = Git::fixture(failure);
             let original = git.held.clone();
@@ -405,7 +408,14 @@ mod tests {
             drop(ledger);
             assert_eq!(git.held["publication_base"], sha40('a'));
             assert!(arr(&git.held["publication_rebase_history"]).is_empty());
-            assert!(arr(&git.controls["book_works"]).is_empty());
+            assert_eq!(
+                git.controls["book_works"],
+                if failure == Failure::UncertainReservation {
+                    json!(["fixture"])
+                } else {
+                    json!([])
+                }
+            );
             let mut ledger = Ledger::new(&mut git, "production-state").unwrap();
             let mut state = ledger.get(key).unwrap().unwrap();
             if !recover_publication(&mut ledger, &mut state).unwrap() {
