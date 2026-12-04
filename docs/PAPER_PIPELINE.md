@@ -127,6 +127,15 @@ the existing adapter for every discovery and candidate operation. Rehearsal
 retains the existing local-only restriction. One invocation advances immediately
 available stages and returns a typed wait/repair state; it is not a polling daemon.
 
+Local Codex starts with an empty child environment and copies only `HOME`,
+`CODEX_HOME`, `PATH`, user/locale/temp settings and the explicit model-client
+credentials `OPENAI_API_KEY`, `CODEX_API_KEY` and `OPENAI_BASE_URL`. Existing values
+are preserved without rewriting either home directory. Publication, GitHub, CMA,
+NyxID, Zenodo, deployment and arbitrary parent environment variables are not
+inherited. This boundary applies equally to whole-paper and per-target proposal
+and audit operations. Original requests, arguments, checkpoints and recovery
+remain unchanged: a saved started operation never authorizes a replacement spawn.
+
 The original private ledger retains `whole-paper/KEY/plan.json`, exact raw
 `paper-sources/OP_KEY/whole-paper-proposal.json` and `whole-paper-audit.json`,
 their original provider handles/requests/receipts, and

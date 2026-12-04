@@ -535,6 +535,33 @@ pub fn operation(
     )
 }
 
+fn local_codex_environment(command: &mut Command) {
+    // The host also owns publication/ledger credentials. The source reader may
+    // inherit only its runtime and model-client identity, never host authority.
+    command.env_clear();
+    for name in [
+        "HOME",
+        "CODEX_HOME",
+        "PATH",
+        "USER",
+        "LOGNAME",
+        "LANG",
+        "LANGUAGE",
+        "LC_ALL",
+        "LC_CTYPE",
+        "TMPDIR",
+        "TMP",
+        "TEMP",
+        "OPENAI_API_KEY",
+        "CODEX_API_KEY",
+        "OPENAI_BASE_URL",
+    ] {
+        if let Some(value) = std::env::var_os(name) {
+            command.env(name, value);
+        }
+    }
+}
+
 /// Blocking one-process adapter. Its started checkpoint precedes spawn. A crash
 /// never justifies another paid producer: completed bytes recover; absence is
 /// an explicit uncertain state. Both adapters consume the same saved request.
@@ -584,6 +611,7 @@ fn local_codex(
     let log = fs::File::create(directory.join("events.jsonl"))?;
     let errors = fs::File::create(directory.join("stderr.log"))?;
     let mut command = Command::new("codex");
+    local_codex_environment(&mut command);
     command
         .args([
             "exec",
