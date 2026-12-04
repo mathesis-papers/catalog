@@ -801,6 +801,44 @@ is complete; the complete handoff check still applies once the parent is
 reason without suppressing other papers' rows; duplicate identities remain a
 hard failure.
 
+### Unified target template and statement check
+
+With `whole_paper.template_projection=true`, each prepared row also carries
+`template` (`mathesis.formalization-target-template.v1`). It is built only from
+the audited handoff, with no model call:
+
+- `role` comes from the inventory entry;
+- `status` is `awaiting_formalization` for a written result and `open` for an
+  open question;
+- `fields` holds the eight audited brief facets (definitions, domains,
+  quantifiers, assumptions, conclusions, boundaries, nonvacuity, why_useful)
+  plus the entry's prerequisites;
+- `coverage` states the actual comparison scope: new relative to the paper
+  repository's own targets, with external libraries `not_checked`;
+- `lean_check` is the saved statement check.
+
+Enable the flag only after the consuming Mathesis deployment accepts
+`template`, because its index parser rejects unknown fields.
+
+`paper-pipeline lean-workspace --output DIR` writes the pinned harness Mathlib
+profile. `paper-pipeline check-prepared --workspace DIR [--limit N] [--parallel N]
+--apply` then reads prepared children from the private ledger and elaborates
+each exact `Target.lean` once with `mathesis-proof-harness elaborate`. That run
+applies the closed-`Prop` guard and checks the receipt's target and workspace
+digests. It saves one record per target digest and environment under
+`prepared-checks/`, outside `jobs/`, so a record never occupies provider
+capacity.
+
+- A statement refused by Lean, by the target format or by its deadline is
+  recorded as `failed`, and its row is withheld from the public index.
+- Infrastructure failures are reported and never recorded, so the next run
+  retries them.
+- A row without a record is published as `pending`.
+
+The opt-in `prepared-lean-check` job (`MATHESIS_PREPARED_LEAN_CHECK=enabled`)
+runs after each publication in the same serialized workflow. A passed statement
+check is not a proof, owner admission, receipt or credit.
+
 The prepared index lists active preparation opportunities. During the same
 publisher pass, the existing sealed paper-target discovery may establish that a
 prepared candidate has become ready through protected owner admission and actual

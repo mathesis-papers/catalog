@@ -1309,6 +1309,30 @@ impl<'a> Ledger<'a> {
             "Checkpoint exact-source Lean4Human delivery",
         )
     }
+    pub(crate) fn prepared_check(&mut self, key: &str) -> Result<Option<Value>> {
+        ensure(
+            matches(r"^[a-f0-9]{64}$", key),
+            "invalid prepared check key",
+        )?;
+        self.get_bytes(&format!("prepared-checks/{key}.json"))?
+            .map(|bytes| Ok(serde_json::from_slice(&bytes)?))
+            .transpose()
+    }
+    /// Create or replace one statement check after reading it in this run.
+    pub(crate) fn save_prepared_check(&mut self, key: &str, state: &Value) -> Result<()> {
+        ensure(
+            matches(r"^[a-f0-9]{64}$", key) && state["key"] == key,
+            "prepared check identity differs",
+        )?;
+        let current = self.api.state("production-state")?;
+        self.put_checkpoint(
+            &format!("prepared-checks/{key}.json"),
+            state,
+            BTreeMap::new(),
+            current,
+            "Checkpoint prepared statement elaboration",
+        )
+    }
     pub(crate) fn engineering(&mut self, repository_id: u64) -> Result<Option<Value>> {
         ensure(repository_id > 0, "invalid engineering repository identity")?;
         self.get_bytes(&format!("engineering/{repository_id}.json"))?

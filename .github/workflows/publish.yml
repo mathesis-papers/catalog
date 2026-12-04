@@ -601,3 +601,70 @@ jobs:
       - name: Report a Lean4Human delivery failure after independent publication work
         if: ${{ !cancelled() && steps.lean4human_delivery.outcome == 'failure' }}
         run: exit 1
+  # Statement-only Lean check of prepared targets: each exact Target.lean is
+  # elaborated once against the pinned harness profile (closed-Prop guard).
+  # It records no proof, admission or credit and writes only the private
+  # ledger's prepared-checks/ records. The next publication projects them.
+  prepared-lean-check:
+    needs: publish
+    if: ${{ !cancelled() && !inputs.probe_only && !inputs.dry_run && !inputs.material_key && vars.MATHESIS_PREPARED_LEAN_CHECK == 'enabled' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: publisher
+        shell: bash
+    steps:
+      - name: Check out publisher controls
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: publisher
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Build native catalog controls
+        run: cargo build --locked --release
+      - name: Read and validate the Mathesis source pin
+        id: pin
+        run: scripts/catalog-control pins
+      - name: Check out pinned Mathesis
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: ${{ steps.pin.outputs.repository }}
+          ref: ${{ steps.pin.outputs.commit }}
+          path: mathesis
+          persist-credentials: false
+      - name: Build the pinned proof harness
+        run: |
+          cargo build --release --locked --manifest-path "$GITHUB_WORKSPACE/mathesis/sdk/proof-harness/Cargo.toml"
+          printf 'MATHESIS_PROOF_HARNESS_BINARY=%s\n' "$GITHUB_WORKSPACE/mathesis/sdk/proof-harness/target/release/mathesis-proof-harness" >> "$GITHUB_ENV"
+      - name: Write the pinned Lean workspace profile
+        run: scripts/catalog-control paper-pipeline lean-workspace --output "$RUNNER_TEMP/lean-workspace"
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl --fail --location --retry 3 https://github.com/leanprover/elan/releases/download/v4.2.1/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat "$RUNNER_TEMP/lean-workspace/lean-toolchain")"
+      - name: Fetch pinned Mathlib and its compiled cache
+        working-directory: ${{ runner.temp }}/lean-workspace
+        run: lake exe cache get
+      - name: Mint a state-only Core App token for prepared statement checks
+        id: check_core_app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.MATHESIS_CORE_APP_ID }}
+          private-key: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          owner: the-omega-institute
+          repositories: mathesis-production-state
+          permission-contents: write
+      - name: Elaborate new prepared statements once
+        env:
+          PUBLISHER_CORE_TOKEN: ${{ steps.check_core_app.outputs.token }}
+          PUBLISHER_CORE_APP_ID: ${{ vars.MATHESIS_CORE_APP_ID }}
+          PUBLISHER_CORE_APP_INSTALLATION_ID: ${{ steps.check_core_app.outputs.installation-id }}
+          PUBLISHER_CORE_APP_PRIVATE_KEY: ${{ secrets.MATHESIS_CORE_APP_PRIVATE_KEY }}
+          PUBLISHER_CORE_PROFILE: state
+        run: |
+          scripts/catalog-control paper-pipeline check-prepared --workspace "$RUNNER_TEMP/lean-workspace" \
+            --limit 40 --parallel 2 --apply | tee "$RUNNER_TEMP/prepared-lean-check.json"

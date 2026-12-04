@@ -5,6 +5,7 @@ use crate::doi::Fetch;
 use crate::github::{Http, APP};
 mod adoption;
 mod credit;
+pub mod lean_check;
 pub use adoption::adoption_files;
 
 pub const FEED: &str = "prepared-paper-targets-index.json";
@@ -265,6 +266,7 @@ fn project_run(
     archive: &[u8],
     store: &mut dyn Checkpoints,
     credit_corrections: &BTreeMap<String, credit::Correction>,
+    with_template: bool,
 ) -> Result<Vec<(Value, String, Vec<u8>)>> {
     let plan = saved_plan(run)?;
     revision::gate(run, store)?;
@@ -466,6 +468,13 @@ fn project_run(
             "repository":{"id":context.repository_id,"origin":plan.input.repository,"current":context.current_repository,"revision":plan.input.base_revision,"tree":context.tree},
             "source":source,"target":{"id":input["target_id"],"kind":input["kind"],"sha256":proposal["target"]["target_digest"],"lean":proposal["target"]["lean"],"environment":environment(&child),"reading":reading},
             "selection":{"priority":priority,"reason":{"en":reading["en"]["motivation"],"zh":reading["zh"]["motivation"]},"dependencies":dependencies},"provenance":provenance});
+        if with_template {
+            let Some(block) = template(&handoff, candidate, input, &row["target"], store)? else {
+                eprintln!("prepared target {identity} withheld: its exact statement failed pinned Lean elaboration");
+                continue;
+            };
+            row["template"] = block;
+        }
         if let Some(correction) = credit_corrections.get(identity) {
             correction.apply(&mut row)?;
         }
@@ -483,11 +492,87 @@ fn project_run(
     Ok(rows)
 }
 
+/// The unified formalization-target template of one prepared row, built only
+/// from the audited handoff and the saved statement check: no model call.
+/// `None` withholds a row whose exact statement failed pinned elaboration.
+fn template(
+    handoff: &Handoff,
+    candidate: &source::Candidate,
+    input: &Value,
+    target: &Value,
+    store: &mut dyn Checkpoints,
+) -> Result<Option<Value>> {
+    let entry = handoff
+        .inventory
+        .entries
+        .iter()
+        .find(|entry| entry.id == candidate.entry_id)
+        .ok_or_else(|| Error::Invalid("prepared template entry absent from inventory".into()))?;
+    let role = serde_json::to_value(entry.role)?;
+    let status = match (s(&input["kind"]), s(&role)) {
+        ("open-question", "open_question") => "open",
+        ("written-result", "main_result" | "key_lemma" | "other_result") => {
+            "awaiting_formalization"
+        }
+        _ => {
+            return Err(Error::Invalid(
+                "prepared template role differs from target kind".into(),
+            ))
+        }
+    };
+    ensure(
+        entry.disposition == source::Disposition::Candidate,
+        "only new candidates enter the prepared template",
+    )?;
+    let mut fields = serde_json::Map::new();
+    for name in [
+        "definitions",
+        "domains",
+        "quantifiers",
+        "assumptions",
+        "conclusions",
+        "boundaries",
+        "nonvacuity",
+        "why_useful",
+    ] {
+        fields.insert(name.into(), input["brief"][name].clone());
+    }
+    fields.insert("prerequisites".into(), json!(candidate.prerequisites.text));
+    ensure(
+        fields
+            .values()
+            .all(|value| value.as_str().is_some_and(|text| public_text(text, 20_000))),
+        "prepared template field exceeds public projection bounds",
+    )?;
+    let digest = s(&target["sha256"]);
+    let saved = store.prepared_check(&lean_check::key(digest, &target["environment"]))?;
+    let Some(check) = lean_check::projection(saved.as_ref(), digest) else {
+        return Ok(None);
+    };
+    Ok(Some(
+        json!({"schema":"mathesis.formalization-target-template.v1","role":role,"status":status,
+        "fields":fields,"coverage":{"state":"new","checked":["paper_repository_targets"],"external":"not_checked"},
+        "lean_check":check}),
+    ))
+}
+
 pub fn project(
     store: &mut dyn Checkpoints,
     works: &BTreeMap<String, Value>,
     mapping: &Value,
     http: &Http,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    project_with(store, works, mapping, http, false)
+}
+
+/// `with_template` adds the unified template block; enable it only after the
+/// consuming Mathesis deployment accepts it (its index parser is strict).
+pub fn project_with(
+    store: &mut dyn Checkpoints,
+    works: &BTreeMap<String, Value>,
+    mapping: &Value,
+    http: &Http,
+    with_template: bool,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     let credit_corrections = credit::load()?;
     let mut rows = BTreeMap::new();
@@ -527,6 +612,7 @@ pub fn project(
                 &archive,
                 store,
                 &credit_corrections,
+                with_template,
             )
         })();
         let projected = match projected {
@@ -732,5 +818,114 @@ mod ledger_tests {
             .adopt_prepared(&run, &files)
             .is_err());
         assert_eq!(state.lock().unwrap().files(), other_files);
+    }
+}
+
+#[cfg(test)]
+mod template_tests {
+    use super::*;
+
+    /// Only the saved statement check is consulted by the template builder.
+    struct Checks(Option<Value>);
+    impl Checkpoints for Checks {
+        fn get(&mut self, _: &str) -> Result<Option<Value>> {
+            unreachable!()
+        }
+        fn jobs(&mut self) -> Result<Vec<Value>> {
+            unreachable!()
+        }
+        fn create(&mut self, _: &Value) -> Result<()> {
+            unreachable!()
+        }
+        fn save(&mut self, _: &Value) -> Result<()> {
+            unreachable!()
+        }
+        fn bytes(&mut self, _: &str) -> Result<Option<Vec<u8>>> {
+            unreachable!()
+        }
+        fn preserve(&mut self, _: &Value, _: &str, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn prepared_check(&mut self, _: &str) -> Result<Option<Value>> {
+            Ok(self.0.clone())
+        }
+    }
+
+    fn handoff() -> Handoff {
+        use crate::whole_paper::tests::{audit, fixture, proposal};
+        let plan = fixture();
+        let output = serde_json::to_vec(&proposal(&plan)).unwrap();
+        let review = serde_json::to_vec(&audit(&plan, &output)).unwrap();
+        source::validate(&plan, &output, &review).unwrap()
+    }
+
+    #[test]
+    fn template_carries_the_audited_fields_role_status_and_statement_check() {
+        let handoff = handoff();
+        let candidate = &handoff.candidates[0];
+        let environment =
+            json!({"lean_toolchain":"leanprover/lean4:v4.35.0","mathlib_revision":"5".repeat(40)});
+        let digest = "d".repeat(64);
+        let target = json!({"sha256":digest,"environment":environment});
+
+        let pending = template(
+            &handoff,
+            candidate,
+            &candidate.intake,
+            &target,
+            &mut Checks(None),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            pending["schema"],
+            "mathesis.formalization-target-template.v1"
+        );
+        assert_eq!(pending["role"], "main_result");
+        assert_eq!(pending["status"], "awaiting_formalization");
+        assert_eq!(pending["lean_check"], json!({"state":"pending"}));
+        assert_eq!(pending["coverage"]["external"], "not_checked");
+        let fields = pending["fields"].as_object().unwrap();
+        assert_eq!(fields.len(), 9);
+        for name in [
+            "definitions",
+            "quantifiers",
+            "assumptions",
+            "conclusions",
+            "boundaries",
+            "why_useful",
+        ] {
+            assert_eq!(fields[name], candidate.intake["brief"][name]);
+        }
+        assert_eq!(fields["prerequisites"], json!(candidate.prerequisites.text));
+
+        let passed = json!({"schema":lean_check::SCHEMA,"state":"passed","checker":lean_check::CHECKER,
+            "closed_prop_guard":true,"target_sha256":digest,"checked_at":"2026-12-04T00:00:00Z"});
+        let checked = template(
+            &handoff,
+            candidate,
+            &candidate.intake,
+            &target,
+            &mut Checks(Some(passed)),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(checked["lean_check"]["state"], "passed");
+        assert_eq!(checked["lean_check"]["target_sha256"], digest);
+
+        let failed = json!({"schema":lean_check::SCHEMA,"state":"failed","target_sha256":digest});
+        assert!(template(
+            &handoff,
+            candidate,
+            &candidate.intake,
+            &target,
+            &mut Checks(Some(failed))
+        )
+        .unwrap()
+        .is_none());
+
+        let mut open = candidate.intake.clone();
+        open["kind"] = json!("open-question");
+        assert!(template(&handoff, candidate, &open, &target, &mut Checks(None)).is_err());
     }
 }

@@ -348,6 +348,18 @@ receipt_upload=publisher_steps.find { |step|step['name']=='Keep the checked inve
 archive_receipts=%w[mathesis-accepted-archives.json mathesis-accepted-archives.summary.json mathesis-publisher/archive-publications-original.json mathesis-publisher/archive-publications-original-summary.json mathesis-publisher/archive-publications.json mathesis-publisher/archive-publications-summary.json]
 raise 'original and revalidated archive outcomes must survive failure in the existing receipt artifact' unless
   receipt_upload['if']=='always()' && archive_receipts.all? { |path|receipt_upload.dig('with','path').lines.map(&:strip).include?("${{ runner.temp }}/#{path}") }
+check_job = workflow.fetch('jobs').fetch('prepared-lean-check')
+check_steps = check_job.fetch('steps')
+check_mints = check_steps.select { |step| step.fetch('uses', '').include?('create-github-app-token') }
+check_caller = check_steps.last
+raise 'prepared Lean check must follow publication, stay opt-in and use one state-only token' unless
+  check_job['needs'] == 'publish' &&
+  check_job['if'] == "${{ !cancelled() && !inputs.probe_only && !inputs.dry_run && !inputs.material_key && vars.MATHESIS_PREPARED_LEAN_CHECK == 'enabled' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}" &&
+  check_mints.map { |step| step['id'] } == ['check_core_app'] && check_mints.first['with'] == core_state_mint &&
+  check_steps.select { |step| step['uses'].to_s.start_with?('actions/checkout') }.all? { |step| step.dig('with', 'persist-credentials') == false } &&
+  check_caller.fetch('env') == core_env('check_core_app', 'state') &&
+  check_caller['run'].include?('scripts/catalog-control paper-pipeline check-prepared --workspace "$RUNNER_TEMP/lean-workspace"') &&
+  check_steps.none? { |step| step.fetch('env', {}).keys.any? { |key| key.start_with?('CMA_', 'PUBLISHER_TOKEN', 'MATHESIS_PAPER_SOURCE_') } }
 engineering = YAML.load_file('.github/workflows/paper-engineering.yml')
 engineering_triggers = engineering['on'] || engineering[true]
 raise 'engineering must be explicitly selected and serialized' unless

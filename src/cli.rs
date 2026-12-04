@@ -114,7 +114,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR.");
+        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR. paper-pipeline check-prepared --workspace LEAN_WORKSPACE [--limit N] [--parallel N] [--apply] elaborates saved prepared statements once with the pinned harness (statement check only; no proof or credit).");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -501,6 +501,55 @@ fn paper_pipeline_cli_with_readback(
     )?;
     if action == "reconcile" {
         return whole_reconcile_cli(a);
+    }
+    if action == "lean-workspace" {
+        // The pinned harness profile is the one environment prepared targets
+        // name; Mathlib's build cache is fetched separately by `lake`.
+        let profile =
+            crate::common::preparation("paper-preparation-profile", json!({"profile":"mathlib"}))?;
+        let output = a.path("output")?;
+        ensure(!output.exists(), "use a new Lean workspace directory")?;
+        fs::create_dir_all(&output)?;
+        let files = profile["files"]
+            .as_object()
+            .ok_or_else(|| Error::Invalid("harness profile lacks files".into()))?;
+        for name in ["lean-toolchain", "lakefile.toml", "lake-manifest.json"] {
+            let text = files
+                .get(name)
+                .and_then(Value::as_str)
+                .ok_or_else(|| Error::Invalid(format!("harness profile lacks {name}")))?;
+            ensure(
+                profile["file_sha256"][name] == sha(text.as_bytes()),
+                "harness profile file digest differs",
+            )?;
+            fs::write(output.join(name), text)?;
+        }
+        return print(&json!({"workspace":output,"environment":profile["environment"]}));
+    }
+    if action == "check-prepared" {
+        // Statement-only pinned elaboration of saved prepared targets. Reads
+        // the private ledger; writes only prepared-checks/ records with --apply.
+        let number = |name: &str, default: &str| -> Result<usize> {
+            a.optional(name)
+                .unwrap_or(default)
+                .parse()
+                .map_err(|_| Error::Invalid(format!("invalid --{name}")))
+        };
+        let config = read(&a.root()?.join("production.json"))?;
+        let harness = crate::paper_targets::harness()?;
+        let workspace = a.path("workspace")?;
+        let mut api = Github::environment()?;
+        let mut ledger = Ledger::new(&mut api, s(&config["state_repository"]))?;
+        return print(&whole::publication::lean_check::run(
+            &mut ledger,
+            &whole::publication::lean_check::Lane {
+                workspace: &workspace,
+                harness: &harness,
+                limit: number("limit", "40")?,
+                parallel: number("parallel", "2")?,
+                apply: a.flag("apply"),
+            },
+        )?);
     }
     let whole_requested = a.flag("whole-paper") || a.optional("input").is_some();
     ensure(
