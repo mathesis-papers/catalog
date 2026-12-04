@@ -81,15 +81,15 @@ impl Installation {
     fn core(app_id: &str, installation_id: &str, pem: &str, profile: &str) -> Result<Self> {
         let (permissions, ids) = match profile {
             "state" => (json!({"contents":"write"}), vec![1464303124]),
+            "material" => (json!({"contents":"write"}), vec![1455219990, 1464303124]),
             "publisher" => (
                 json!({"contents":"write","pull_requests":"read"}),
                 super::routing::CORES.iter().map(|r| r.id).collect(),
             ),
-            _ => {
-                return Err(Error::Invalid(
-                    "core publisher App requires the state or publisher permission profile".into(),
-                ))
-            }
+            _ => return Err(Error::Invalid(
+                "core publisher App requires the state, material or publisher permission profile"
+                    .into(),
+            )),
         };
         let mut installation = Self::with_permissions(app_id, installation_id, pem, permissions)?;
         installation.repository_ids = Some(ids);
