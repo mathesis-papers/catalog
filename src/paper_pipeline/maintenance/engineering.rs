@@ -575,6 +575,7 @@ fn ci(
                 "run_attempt",
                 "workflow_id",
                 "head_sha",
+                "head_branch",
                 "event",
                 "path",
                 "status",
@@ -597,7 +598,7 @@ fn ci(
                 && jobs["total_count"] == arr(&jobs["jobs"]).len(),
             "incomplete owner CI jobs",
         )?;
-        if pr.is_some() {
+        if workflow_path == HOST {
             ensure(
                 arr(&jobs["jobs"]).iter().any(|job| {
                     job["conclusion"] == "success"
@@ -639,7 +640,9 @@ fn ci(
         return Ok((
             workflow,
             Some(
-                json!({"run_id":id,"run_attempt":attempt,"revision":revision,"workflow":workflow_path,"jobs":jobs}),
+                json!({"run_id":id,"run_attempt":attempt,"revision":revision,"workflow":workflow_path,"jobs":jobs,
+                    "event":exact["event"],"scope":if pr.is_some() {"installation_pr"} else if workflow_path==HOST {"post_merge_default_branch"} else {"native_default_branch"},
+                    "head_branch":exact["head_branch"]}),
             ),
             pending,
         ));
@@ -689,9 +692,16 @@ fn complete(
         "merger lacks owner authority",
     )?;
     let merge = s(&pr["merge_commit_sha"]);
+    let (merge_tree, merge_entries) = tree(ledger.api, prefix, merge)?;
     ensure(
-        tree(ledger.api, prefix, merge)?.1 == expected(base_entries, files),
+        merge_entries == expected(base_entries, files),
         "merged owner installation differs from original overlay",
+    )?;
+    let merged = state_at(merge, &merge_tree, &merge_entries);
+    ensure(
+        sha(&read_blob(ledger.api, name, &merged, HOST)?) == intent["host_sha256"]
+            && sha(&read_blob(ledger.api, name, current, HOST)?) == intent["host_sha256"],
+        "merged or current host workflow differs from original admitted workflow",
     )?;
     let compare = required(
         ledger.api,
@@ -718,6 +728,13 @@ fn complete(
         s(&state["head"]),
         Some(number),
     )?;
+    let host = match host {
+        Some(receipt) => Some(receipt),
+        // GitHub may clear a workflow run's PR associations after merge.
+        // The independently authenticated installation merge has the exact
+        // checked overlay tree. Verify the actual host run on that revision.
+        None => ci(ledger.api, prefix, id, HOST, merge, None)?.1,
+    };
     let host = host.ok_or_else(|| Error::Retryable("await exact successful host CI".into()))?;
     let admission = json!({"pull":pr,"owner_permission":permission,"merge":merge,"host_ci":host,"host_sha256":intent["host_sha256"]});
     if state["admission"].is_null() {
