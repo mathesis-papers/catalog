@@ -723,6 +723,22 @@ fn retained_originals(
     Ok(retained)
 }
 
+// Native layer 0.8.1 adds this one generated repository-guide link. Accept
+// the earlier exact output only when the current admitted generator produced
+// precisely that addition, leaving the manuscript front and rest of the guide.
+fn earlier_collection_readme(saved: &[u8], installed: &[u8]) -> Result<bool> {
+    const GUIDE: &str = "[Proof contributions · 证明贡献](docs/layer-mathesis/CONTRIBUTE.md) · [Mathesis task pool · 总任务榜](https://mathesis-omega-research.apps.chrono-ai.fun/formalizations?view=list)\n\n";
+    let front = crate::collection::front_prefix(installed)?;
+    let suffix = std::str::from_utf8(&installed[front.len()..])
+        .map_err(|_| Error::Invalid("invalid generated README suffix".into()))?;
+    if suffix.match_indices(GUIDE).count() != 1 {
+        return Ok(false);
+    }
+    let mut earlier = front.to_vec();
+    earlier.extend_from_slice(suffix.replacen(GUIDE, "", 1).as_bytes());
+    Ok(earlier == saved)
+}
+
 pub fn import_sources(
     handoff: &Value,
     pack: &[u8],
@@ -757,11 +773,20 @@ pub fn import_sources(
         &files,
     )?;
     let frozen = read(&repo.join(".mathesis/generated.json"))?;
+    // An empty recovery tree denotes collection-to-book conversion, whose
+    // separately verified preparation already owns site creation.
+    let published_book = recovery
+        .as_ref()
+        .is_some_and(|context| !context.original.is_empty());
+    let collection_conversion = recovery
+        .as_ref()
+        .is_some_and(|context| context.original.is_empty());
     // A legacy source pack may predate the native hook in its authenticated
     // published source. Keep the latter only after the admitted native runtime
     // proves the entire difference in a disposable preview, before any writes.
     // site.toml remains book-owned and never becomes a managed template path.
-    let preserved_site_hook = if approved_template
+    let preserved_site_hook = if published_book
+        && approved_template
         && frozen["sha256"]["site.toml"].is_null()
         && before["site.toml"] != actual["site.toml"]
     {
@@ -819,7 +844,7 @@ pub fn import_sources(
     }
     let book = s(&state["identity"]["paper"]["id"]);
     let editable = |n: &str| {
-        !(recovery.is_some() && n == "site.toml")
+        !(published_book && n == "site.toml")
             && !template_paths.contains(n)
             && ((approved_operator
                 && !object(&frozen["sha256"])
@@ -942,8 +967,13 @@ pub fn import_sources(
                 Some(repo),
             )?
         }
+        let installed = fs::read(repo.join(&n))?;
         ensure(
-            fs::read(repo.join(&n))? == files[&n].0,
+            installed == files[&n].0
+                || (approved_template
+                    && collection_conversion
+                    && n == "README.md"
+                    && earlier_collection_readme(&files[&n].0, &installed)?),
             "worker index differs from installed generator",
         )?
     }

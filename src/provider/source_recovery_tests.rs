@@ -477,3 +477,126 @@ fn actual_admitted_native_saved_site_restore_preserves_original_and_refuses_othe
         );
     }
 }
+
+#[test]
+#[ignore = "requires the admitted a794 template, matching native runtime and read-only original ledger access"]
+fn actual_collection_first_publication_saved_site_restore() {
+    let template = PathBuf::from(std::env::var("MATHESIS_NATIVE_TEMPLATE").unwrap());
+    assert_eq!(
+        cmd(&["git", "rev-parse", "HEAD"], Some(&template)).unwrap(),
+        s(&recorded_sites()["template_commit"])
+    );
+    assert_eq!(std::env::var("MATHESIS_LAYER_NO_BUILD").unwrap(), "1");
+    fn read_original(path: &str) -> Vec<u8> {
+        let url = format!("repos/the-omega-institute/mathesis-production-state/{path}");
+        let out = std::process::Command::new("gh")
+            .args([
+                "api",
+                "--header",
+                "Accept: application/vnd.github.raw+json",
+                &url,
+            ])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "original artifact unavailable");
+        out.stdout
+    }
+    let ref_id = "e4ccee337fce35a5affb6ff912e02e95675b2c63";
+    for (key, blob) in [
+        (
+            "1547626164d9ea601ce834226aa447c4be5590d7cfe5c7579bc159eb1eba8f8c",
+            "a2c082919a2f496d7beb2c714036196f22156056",
+        ),
+        (
+            "24d6a1400bc6b843251a7513e980e30481dfa3296eada9dfcbbca4fb34bd7ee0",
+            "3b9a64b9ea46d2813d50a98929230696bfbf2c9f",
+        ),
+    ] {
+        let state: Value = serde_json::from_slice(&read_original(&format!(
+            "contents/jobs/{key}.json?ref={ref_id}"
+        )))
+        .unwrap();
+        assert_eq!(state["blocked_stage"], "source_restore");
+        let receipt: Value = serde_json::from_slice(&read_original(&format!(
+            "contents/sources/{key}/handoff.json?ref={ref_id}"
+        )))
+        .unwrap();
+        let pack = read_original(&format!("git/blobs/{blob}"));
+        assert_eq!(
+            sha(&pack),
+            state["source_archive_sha256"],
+            "{key}: original pack hash"
+        );
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path();
+        let projection = workspace.join("frozen-input");
+        restore_projection(&state["input_packet"], &projection).unwrap();
+        let run = workspace.join("run");
+        let repo = crate::content::authored_workspace(
+            workspace,
+            &state["identity"]["paper"],
+            &template,
+            &projection,
+            &run,
+            None,
+        )
+        .unwrap();
+        let before = crate::content::source_inventory(&repo).unwrap();
+        assert_ne!(
+            before["site.toml"], receipt["inventory"]["site.toml"],
+            "literal incident is present"
+        );
+        let originals = crate::content::Tree::new();
+        let retained = import_sources(
+            &receipt,
+            &pack,
+            &state,
+            &repo,
+            &run,
+            true,
+            false,
+            None,
+            Some(SourceRecovery {
+                native_template: &template,
+                original: &originals,
+            }),
+        )
+        .unwrap();
+        assert!(retained.is_empty());
+        assert_eq!(
+            read(&run.join("checkpoint.json")).unwrap()["state"],
+            "sources_prepared"
+        );
+        println!(
+            "{} original collection source import passed",
+            state["identity"]["paper"]["id"]
+        );
+    }
+}
+
+#[test]
+fn legacy_collection_readme_equivalence_is_only_one_native_generated_guide_line() {
+    let prefix = "# Frozen scientific front\n";
+    let before = format!(
+        "{prefix}{}\n## Reading and materials\n\nOriginal reading link.\n",
+        crate::collection::FRONT
+    );
+    let addition = "[Proof contributions · 证明贡献](docs/layer-mathesis/CONTRIBUTE.md) · [Mathesis task pool · 总任务榜](https://mathesis-omega-research.apps.chrono-ai.fun/formalizations?view=list)\n\n";
+    let installed = before.replace(
+        "Original reading link.",
+        &format!("{addition}Original reading link."),
+    );
+    assert!(earlier_collection_readme(before.as_bytes(), installed.as_bytes()).unwrap());
+    for changed in [
+        before.replace("Frozen scientific front", "Changed mathematical front"),
+        before.replace("Original reading link.", "Different reading link."),
+        before.replace(
+            "Original reading link.",
+            &format!("{addition}Unapproved link."),
+        ),
+    ] {
+        assert!(!earlier_collection_readme(changed.as_bytes(), installed.as_bytes()).unwrap());
+    }
+    let doubled = installed.replace(addition, &format!("{addition}{addition}"));
+    assert!(!earlier_collection_readme(before.as_bytes(), doubled.as_bytes()).unwrap());
+}

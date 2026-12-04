@@ -192,6 +192,23 @@ or credit receipt. The four public configuration fixtures and opt-in
 exercise the actual admitted runtime with `MATHESIS_NATIVE_TEMPLATE`, its matching
 `MATHESIS_LAYER_BIN`, and `MATHESIS_LAYER_NO_BUILD=1`; full factory QA still follows.
 
+First-publication collection conversion has no prior published `site.toml`. Its
+separate existing preparation owns the site creation. The published-book hook
+comparison applies only when the recovery context contains original book files.
+For an approved collection template adaptation, the existing native README
+generator may add its exact 0.8.1 proof-contribution guide line to the previous
+saved README. The entire remainder and frozen front must match, and lock
+regeneration retains its exact comparison. The opt-in
+`actual_collection_first_publication_saved_site_restore` reads the original
+Velez and Spin-one saved inputs and archives and runs the admitted native
+preparation and source import in disposable local storage.
+
+Collection restore uses the existing validated collection migration and remote
+publication control rebase. When they pass, it records the checked remote Git
+revision and tree and the actual retained-originals digest for the existing
+one-time SDK source-restore admission. Any further collection advance needs
+its own admitted publisher rebase and preservation of current metadata.
+
 A saved build recovery may additionally require `required_checkpoint` in the
 Catalog control. Its exact compact JSON digests bind the historical paper-check
 failure and previously admitted source restoration, and its production template
