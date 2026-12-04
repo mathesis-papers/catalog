@@ -150,6 +150,29 @@ fn readback(api: &mut dyn Api, repo: &str, remote: &State, payload: &Value) -> R
     )
 }
 
+/// Policy cutover only: authenticate the original protected bootstrap without
+/// changing its intent, rules, targets or contributions.
+pub(super) fn authenticate_installed(
+    bootstrap: &Bootstrap,
+    api: &mut dyn Api,
+    repo: &str,
+    remote: &State,
+    actor: u64,
+) -> Result<()> {
+    let payload = desired(actor);
+    let expected = packed(&json!({"schema":SCHEMA,"state":"create_attempted",
+        "repository":format!("{ORG}/{repo}"),"branch":"main",
+        "bootstrap_sha256":digest(&bootstrap.record),"app_actor":actor,"ruleset":payload}));
+    let entry = remote.entries.get(MARKER).ok_or_else(|| {
+        Error::Invalid("Actions policy requires the original paper protection receipt".into())
+    })?;
+    ensure(
+        entry["type"] == "blob" && entry["mode"] == "100644" && api.blob(repo, entry)? == expected,
+        "Actions policy protection receipt differs; retain owner settings",
+    )?;
+    readback(api, repo, remote, &payload)
+}
+
 impl Bootstrap {
     fn original_protected_bootstrap(
         &self,
