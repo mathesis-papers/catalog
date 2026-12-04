@@ -25,6 +25,7 @@ pub(crate) mod feed;
 #[cfg(test)]
 mod history_tests;
 pub(crate) mod location;
+pub(crate) mod prepared_lifecycle;
 mod proof_lineage;
 mod source_admission;
 pub(crate) mod whole_source;

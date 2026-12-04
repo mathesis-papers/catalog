@@ -1,0 +1,101 @@
+use super::*;
+
+fn fixture() -> (Value, Value) {
+    let origin = "fixture/paper";
+    let revision = "a".repeat(40);
+    let id = "result";
+    let url = format!("https://github.com/{origin}/blob/{revision}/note.tex");
+    let environment = json!({"lean_toolchain":"fixture","mathlib_revision":"b".repeat(40)});
+    let evidence = json!({"owner_pull_request":1,"proposal_sha256":"c".repeat(64),"audit_sha256":"d".repeat(64)});
+    let prepared = json!({"identity":format!("{origin}/{id}"),"status":"prepared","work":"fixture","version":2,"archive_sha256":"e".repeat(64),
+        "repository":{"origin":origin,"current":origin,"id":123},"source":{"sha256":"f".repeat(64),"locator":"Theorem 1","path":"note.tex","revision":revision,"url":url,"authors":["Example"],"prior_credit":"Original work"},
+        "target":{"id":id,"kind":"written-result","sha256":"1".repeat(64),"environment":environment},"provenance":{"proposal_sha256":evidence["proposal_sha256"],"audit_sha256":evidence["audit_sha256"]},"package":{"path":"prepared-paper-targets/fixture.json","sha256":sha(b"original packet")}});
+    let ready = json!({"identity":prepared["identity"],"id":id,"state":"ready","work":"fixture","version":2,"source_sha256":prepared["archive_sha256"],"source_blob_sha256":prepared["source"]["sha256"],"source_location":prepared["source"]["locator"],"source_authors":prepared["source"]["authors"],"prior_credit":prepared["source"]["prior_credit"],"source_url":url,"kind":"written_result","repository_url":format!("https://github.com/{origin}"),"environment":environment,"target_sha256":prepared["target"]["sha256"],"registry_revision":revision,"proofs":[],"admission":{"evidence":evidence,"owner_admission":{"kind":"protected-owner-maintenance-merge","head":"c".repeat(40),"merge_commit":revision,"evidence":evidence}},"elaboration":{"record":{"revision":revision},"original_elaboration":{"closed_prop_guard":true,"targets":{(id):prepared["target"]["sha256"]}}}});
+    (prepared, ready)
+}
+
+fn checked(targets: Vec<Value>) -> Value {
+    json!({"schema":"mathesis.paper-targets-index.v1","targets":targets})
+}
+
+#[test]
+fn exact_ready_replaces_active_entry_only_and_keeps_package_bytes() {
+    use crate::paper_pipeline::whole::publication::FEED;
+    let (prepared, ready) = fixture();
+    let package = s(&prepared["package"]["path"]).to_owned();
+    let mut files = BTreeMap::from([
+        (
+            FEED.to_owned(),
+            packed(
+                &json!({"schema":"mathesis.prepared-paper-targets-index.v1","generated_at":"fixture","targets":[prepared]}),
+            ),
+        ),
+        (package.clone(), b"original packet".to_vec()),
+    ]);
+    let original = files[&package].clone();
+    let document = checked(vec![ready]);
+    let sealed = packed(&document);
+    filter_with(&mut files, &document, |_, _| {
+        panic!("exact matching does not read history")
+    })
+    .unwrap();
+    let projected: Value = serde_json::from_slice(&files[FEED]).unwrap();
+    assert_eq!(projected["targets"], json!([]));
+    assert_eq!(files[&package], original);
+    assert_eq!(packed(&document), sealed);
+    filter_with(&mut files, &document, |_, _| unreachable!()).unwrap();
+    assert_eq!(files[&package], original);
+}
+
+#[test]
+fn holds_mismatch_new_version_or_unavailable_history_retain_original_preparation() {
+    use crate::paper_pipeline::whole::publication::FEED;
+    let (prepared, ready) = fixture();
+    for (key, value) in [
+        ("state", json!("preparing")),
+        ("state", json!("verified")),
+        ("work", json!("other")),
+        ("version", json!(3)),
+        ("kind", json!("open_question")),
+        ("source_sha256", json!("0".repeat(64))),
+        ("source_blob_sha256", json!("0".repeat(64))),
+        ("source_location", json!("Different theorem")),
+        (
+            "source_url",
+            json!("https://github.com/fixture/paper/blob/other/note.tex"),
+        ),
+        ("environment", json!({"lean_toolchain":"other"})),
+        ("admission", Value::Null),
+        ("elaboration", Value::Null),
+    ] {
+        let mut mismatch = ready.clone();
+        mismatch[key] = value;
+        assert!(
+            !superseded(&prepared, &mismatch, |_, _| panic!(
+                "unmatched scope reads no owner history"
+            ))
+            .unwrap(),
+            "{key}"
+        );
+    }
+    let mut changed = ready.clone();
+    changed["target_sha256"] = json!("2".repeat(64));
+    changed["elaboration"]["original_elaboration"]["targets"]["result"] =
+        changed["target_sha256"].clone();
+    assert!(!superseded(&prepared, &changed, |_, _| Ok(false)).unwrap());
+    assert!(superseded(&prepared, &changed, |old, new| {
+        assert_eq!(old, &prepared);
+        assert_eq!(new, &changed);
+        Ok(true)
+    })
+    .unwrap());
+    let initial = packed(&json!({"targets":[prepared]}));
+    for feed in [checked(vec![]), checked(vec![changed])] {
+        let mut files = BTreeMap::from([(FEED.to_owned(), initial.clone())]);
+        filter_with(&mut files, &feed, |_, _| {
+            Err(Error::Dependency("history unavailable".into()))
+        })
+        .unwrap();
+        assert_eq!(files[FEED], initial);
+    }
+}

@@ -1115,7 +1115,14 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 .filter(|(_, work)| work["source"].is_object())
                 .collect();
             let mut ledger = crate::github::Ledger::new(api, s(&production["state_repository"]))?;
-            prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)
+            let mut files =
+                prepared::project(&mut ledger, &public_works, &plan["mapping"], &source_reader)?;
+            crate::paper_targets::prepared_lifecycle::filter(
+                &mut files,
+                &output.join("catalog").join(crate::paper_targets::FEED),
+                &source_reader,
+            )?;
+            Ok(files)
         })();
         match projected {
             Ok(files) => Some(files),
