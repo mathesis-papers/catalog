@@ -90,6 +90,22 @@ fn read_blob(api: &mut dyn Api, name: &str, base: &State, path: &str) -> Result<
     Ok(bytes)
 }
 
+fn trusted_host(
+    api: &mut dyn Api,
+    name: &str,
+    base: &State,
+    template: &str,
+    public: &dyn Fetch,
+) -> Result<String> {
+    full_sha(template)?;
+    let expected = public.fetch(&format!("https://raw.githubusercontent.com/the-omega-institute/mathesis-paper-template/{template}/{HOST}"), 512*1024)?;
+    ensure(
+        !expected.is_empty() && read_blob(api, name, base, HOST)? == expected,
+        "existing host workflow differs from the admitted template pin",
+    )?;
+    Ok(sha(&expected))
+}
+
 fn repository(api: &mut dyn Api, name: &str, id: u64) -> Result<Value> {
     let metadata = api
         .repo(name, false)?
@@ -193,7 +209,13 @@ pub(crate) fn run(
             // New enrollment uses the host's admitted existing owner layout.
             // Existing registered hosts require their own additive registrations.
             let files = owner_files(ledger.api, name, &base, &config, files, public)?;
-            let host_sha256 = sha(&read_blob(ledger.api, name, &base, HOST)?);
+            let host_sha256 = trusted_host(
+                ledger.api,
+                name,
+                &base,
+                s(&config["template_commit"]),
+                public,
+            )?;
             let actor = ledger.api.publisher_app_actor()?;
             ensure(actor > 0, "missing publisher App identity")?;
             let rules = protection::desired(actor);
@@ -268,7 +290,13 @@ pub(crate) fn run(
         "original installation overlay differs from the admitted host ownership",
     );
     ensure(
-        sha(&read_blob(ledger.api, name, &original, HOST)?) == intent["host_sha256"],
+        trusted_host(
+            ledger.api,
+            name,
+            &original,
+            s(&intent["template_commit"]),
+            public,
+        )? == intent["host_sha256"],
         "original host workflow differs",
     )?;
     let actor = intent["app_actor"]
@@ -285,6 +313,10 @@ pub(crate) fn run(
     }
     let reference = ledger.api.state(name)?;
     original_files(ledger.api, name, &reference, work, public)?;
+    ensure(
+        sha(&read_blob(ledger.api, name, &reference, HOST)?) == intent["host_sha256"],
+        "current owner host workflow differs from original admitted workflow",
+    )?;
     let branch = format!("mathesis/enroll-{}", &s(&state["key"])[..32]);
     let pulls_path = format!(
         "pulls?state=all&head={}:{}&per_page=100",
@@ -787,6 +819,12 @@ fn complete(
     };
     protection::readback(ledger.api, name, current, &intent["rules"])?;
     repository(ledger.api, name, id)?;
+    let final_state = ledger.api.state(name)?;
+    ensure(
+        final_state.parent == current.parent
+            && sha(&read_blob(ledger.api, name, &final_state, HOST)?) == intent["host_sha256"],
+        "owner host changed during native verification",
+    )?;
     state["completion"] =
         json!({"native_ci":native,"actions_policy":actions,"revision":current.parent});
     state["phase"] = json!("installed");

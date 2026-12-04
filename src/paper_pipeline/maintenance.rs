@@ -399,6 +399,8 @@ fn propose_using(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[path = "engineering_transport_tests.rs"]
+    mod engineering_transport;
     /// Synthetic GitHub transport, not an owner/Lean/credit attestation.
     struct PaperApi {
         commits: BTreeMap<String, String>,
@@ -410,6 +412,7 @@ mod tests {
         uncertain_branch: bool,
         uncertain_pr: bool,
         pull_number: u64,
+        draft: bool,
         ledger_job: Option<Value>,
         info: Value,
         registry: Value,
@@ -433,6 +436,7 @@ mod tests {
                 uncertain_branch: false,
                 uncertain_pr: false,
                 pull_number: 3,
+                draft: true,
                 ledger_job: None,
                 info: json!({"id":123,"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
                 registry: json!({"schema":"mathesis.paper-targets.v1","repository":"fixture/paper","branch":"main"}),
@@ -546,7 +550,7 @@ mod tests {
                 return Ok(Some(json!({})));
             }
             if method == "POST" && path == "pulls" {
-                assert_eq!(body["draft"], true);
+                assert_eq!(body["draft"], self.draft);
                 let number = self.pull_number;
                 let pull = json!({"number":number,"state":"open","merged":false,"merged_at":null,"body":body["body"],"html_url":format!("https://github.com/{}/pull/{number}",s(&self.info["full_name"])),
                     "head":{"ref":body["head"],"sha":self.head,"repo":self.info},"base":{"ref":"main","repo":self.info}});
