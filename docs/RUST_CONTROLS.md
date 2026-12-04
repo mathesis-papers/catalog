@@ -192,6 +192,23 @@ or credit receipt. The four public configuration fixtures and opt-in
 exercise the actual admitted runtime with `MATHESIS_NATIVE_TEMPLATE`, its matching
 `MATHESIS_LAYER_BIN`, and `MATHESIS_LAYER_NO_BUILD=1`; full factory QA still follows.
 
+A saved build recovery may additionally require `required_checkpoint` in the
+Catalog control. Its exact compact JSON digests bind the historical paper-check
+failure and previously admitted source restoration, and its production template
+pin must match that receipt. Admission requires the current work version and a
+checked factory stage. The consumer verifies the original key, identity,
+archive and toolchain against the receipt before passing the existing three-field
+recovery to the SDK's one-use `resume_build` transition. The original receipt
+and complete build history remain in the aggregate. Source restoration, exact
+Git-tree checks, fresh host QA and public readback still follow. The Copeland
+grant binds the original paper-check failure at `f7e894f` and its source restore;
+the current protected tree at `da8ef44` is reproduced by the existing native
+publication replay with reviewed repository routing. The two opt-in tests
+`actual_copeland_cumulative_restore` and `actual_copeland_host_recovery_policy`
+use the public original/updated Git objects, admitted a794 runtime and read-only
+canonical issue facts, or the original private ledger checkpoint and admitted
+SDK decision, respectively. Neither starts a model or publishes source.
+
 The current template selections are separate caller contracts:
 
 | Manifest | Selected template | Consumer |

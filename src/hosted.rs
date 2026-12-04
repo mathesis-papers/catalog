@@ -11,6 +11,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+mod build_recovery;
 mod citation_replay;
 mod host_preflight;
 mod material_location;
@@ -825,10 +826,18 @@ fn reconcile_selected_with_readback(
                 }
             }
         }
-        let recovery = config["saved_build_recovery"]
-            .get(s(&state["key"]))
-            .cloned()
-            .unwrap_or(Value::Null);
+        let recovery = match build_recovery::select(
+            config,
+            state,
+            current_version,
+            factory_stage.is_some(),
+        ) {
+            Ok(recovery) => recovery,
+            Err(error) => {
+                source_restores.push(json!({"key":state["key"],"state":"deferred","recovery":"saved_build_recovery","reason":error.to_string().chars().take(1000).collect::<String>()}));
+                continue;
+            }
+        };
         match transition(
             "resume_build",
             state,
