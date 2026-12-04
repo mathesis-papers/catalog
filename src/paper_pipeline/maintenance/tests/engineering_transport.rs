@@ -49,6 +49,9 @@ struct Git {
     actions: Option<Value>,
     native_passed: bool,
     host_passed: bool,
+    host_pr_association: bool,
+    post_merge_host: Option<Value>,
+    post_merge_attempt_branch: Option<String>,
 }
 
 impl Fixture {
@@ -124,6 +127,9 @@ impl Fixture {
                 actions: None,
                 native_passed: false,
                 host_passed: true,
+                host_pr_association: true,
+                post_merge_host: None,
+                post_merge_attempt_branch: None,
             },
         }
     }
@@ -179,7 +185,7 @@ impl Git {
             "head_sha":head,"event":if native {"workflow_dispatch"}else{"pull_request"},
             "path":if native {NATIVE}else{HOST},"status":"completed","conclusion":"success",
             "repository":{"id":123},"head_branch":if native {"main"}else{"mathesis/enroll-fixture"},
-            "pull_requests":[{"number":3}]})
+            "pull_requests":if native || self.host_pr_association {json!([{"number":3}])} else {json!([])}})
     }
     fn jobs(&self, native: bool) -> Value {
         let names: Vec<&str> = if native {
@@ -272,7 +278,14 @@ impl Api for Git {
                 Some(json!({"id":20,"state":"active","path":NATIVE}))
             }
             ("GET", path) if path.starts_with("actions/workflows/10/runs?") => {
-                Some(json!({"total_count":1,"workflow_runs":[self.ci_run(false)]}))
+                let rows = [Some(self.ci_run(false)), self.post_merge_host.clone()]
+                    .into_iter()
+                    .flatten()
+                    .filter(|row| {
+                        path.contains(&format!("head_sha={}", row["head_sha"].as_str().unwrap()))
+                    })
+                    .collect::<Vec<_>>();
+                Some(json!({"total_count":rows.len(),"workflow_runs":rows}))
             }
             ("GET", path) if path.starts_with("actions/workflows/20/runs?") => {
                 Some(if self.native_passed {
@@ -282,8 +295,15 @@ impl Api for Git {
                 })
             }
             ("GET", "actions/runs/11/attempts/1") => Some(self.ci_run(false)),
+            ("GET", "actions/runs/12/attempts/1") => self.post_merge_host.clone().map(|mut run| {
+                if let Some(branch) = &self.post_merge_attempt_branch {
+                    run["head_branch"] = json!(branch);
+                }
+                run
+            }),
             ("GET", "actions/runs/21/attempts/1") => Some(self.ci_run(true)),
             ("GET", "actions/runs/11/attempts/1/jobs?per_page=100") => Some(self.jobs(false)),
+            ("GET", "actions/runs/12/attempts/1/jobs?per_page=100") => Some(self.jobs(false)),
             ("GET", "actions/runs/21/attempts/1/jobs?per_page=100") => Some(self.jobs(true)),
             ("POST", "git/blobs") => {
                 let bytes = unb64(s(&body.unwrap()["content"]))?;
@@ -514,4 +534,69 @@ fn engineering_rejects_drift_and_skipped_checks_before_effects() {
     f.api.protection = Some(json!({"name":"Owner's unrelated rules","id":71}));
     assert!(f.run("complete").is_err());
     assert_eq!(f.api.effects, before);
+}
+
+#[test]
+fn engineering_recovers_host_ci_at_exact_merge_when_pr_association_disappears() {
+    let mut f = Fixture::new();
+    let prepared = f.run("prepare").unwrap();
+    f.run("propose").unwrap();
+    f.api.merge();
+    let pr_head = f.api.git.head.clone().unwrap();
+    let merge = "7".repeat(40);
+    let merged_tree = f.api.git.commits[&pr_head].clone();
+    f.api.git.commits.insert(merge.clone(), merged_tree);
+    f.api.git.revision = merge.clone();
+    f.api.git.pull.as_mut().unwrap()["merge_commit_sha"] = json!(merge);
+    f.api.host_pr_association = false;
+    let before = f.api.effects.clone();
+    // A successful PR run that lost its PR association is insufficient.
+    assert!(f.run("complete").is_err());
+    assert_eq!(f.api.effects, before);
+
+    let correct = json!({"id":12,"run_attempt":1,"workflow_id":10,
+        "head_sha":merge,"event":"push","path":HOST,"status":"completed","conclusion":"success",
+        "repository":{"id":123},"head_branch":"main","pull_requests":[]});
+    for (field, wrong) in [
+        ("head_sha", json!(pr_head)),
+        ("event", json!("pull_request")),
+        ("head_branch", json!("unrelated")),
+        ("workflow_id", json!(20)),
+        ("path", json!(NATIVE)),
+    ] {
+        let mut row = correct.clone();
+        row[field] = wrong;
+        f.api.post_merge_host = Some(row);
+        assert!(f.run("complete").is_err(), "{field}");
+        assert_eq!(f.api.effects, before, "{field}");
+    }
+    f.api.post_merge_host = Some(correct);
+    f.api.post_merge_attempt_branch = Some("unrelated".into());
+    assert!(f.run("complete").is_err());
+    assert_eq!(f.api.effects, before);
+    f.api.post_merge_attempt_branch = None;
+    f.api.host_passed = false;
+    assert!(f.run("complete").is_err());
+    assert_eq!(f.api.effects, before);
+    f.api.host_passed = true;
+    let awaiting = f.run("complete").unwrap();
+    assert_eq!(awaiting["phase"], "awaiting_native_ci");
+    let receipt = &awaiting["admission"]["host_ci"];
+    assert_eq!(receipt["scope"], "post_merge_default_branch");
+    assert_eq!(receipt["event"], "push");
+    assert_eq!(receipt["revision"], merge);
+    assert_eq!(receipt["run_id"], 12);
+    assert_eq!(awaiting["admission"]["pull"]["head"]["sha"], pr_head);
+    assert_eq!(awaiting["intent"], prepared["intent"]);
+    f.api.native_passed = true;
+    let installed = f.run("complete").unwrap();
+    assert_eq!(installed["phase"], "installed");
+    assert_eq!(
+        installed["completion"]["native_ci"]["scope"],
+        "native_default_branch"
+    );
+    assert_eq!(installed["completion"]["native_ci"]["revision"], merge);
+    assert_eq!(installed["admission"]["host_ci"], *receipt);
+    assert_eq!(f.api.count("rulesets"), 1);
+    assert_eq!(f.api.count("actions/policies"), 1);
 }
