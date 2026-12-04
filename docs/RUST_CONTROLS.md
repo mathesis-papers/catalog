@@ -75,6 +75,16 @@ raw audit. Original jobs and owner files are read only. A numbered PR creates a
 review candidate, while actual pinned elaboration and owner admission remain the
 existing authority. No provider, proof, credit or upstream change is introduced.
 
+The explicit engineering entry also enrolls existing pure paper collections
+without converting them into books. New V3 records bind the exact collection
+ownership marker, original manuscript/PDF and unchanged Pages workflow. They
+preserve the complete original Git tree, install only the owning SDK's ten-file
+empty proof environment, and require a real owner merge and real native CI on
+that merge before proof policies. Existing V2 book enrollments keep all their
+original host-CI requirements. Partial hosts, proof-file collisions, uncertain
+original writes and conflicting owner settings remain holds. This changes no
+template or shared workflow, starts no model and grants no proof credit.
+
 Published material compares its checked template to the current authenticated
 factory stage, including exact controls, clean template and unchanged renderer
 inputs; a distinct production bootstrap pin alone does not schedule a render.

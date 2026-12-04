@@ -7,8 +7,95 @@ use crate::{
 };
 
 const SCHEMA: &str = "mathesis.paper-engineering.v2";
+const COLLECTION_SCHEMA: &str = "mathesis.paper-engineering.v3";
 const HOST: &str = ".github/workflows/layer-mathesis-check.yml";
 const NATIVE: &str = ".github/workflows/paper-proof.yml";
+const PAGES: &str = ".github/workflows/pages.yml";
+
+/// A collection has no book host to check. Authenticate its existing ownership
+/// and Pages bytes instead; the installed native workflow remains mandatory.
+/// This is never a fallback for an existing host or an earlier enrollment.
+fn collection_host(
+    api: &mut dyn Api,
+    name: &str,
+    base: &State,
+    work: &Value,
+    installed: &BTreeMap<String, Vec<u8>>,
+) -> Result<Value> {
+    ensure(
+        base.entries.keys().all(|path| {
+            let lower = path.to_ascii_lowercase();
+            ![
+                HOST,
+                "site.toml",
+                ".mathesis/book.json",
+                ".mathesis/paper-harness-bootstrap.json",
+                protection::MARKER,
+                actions_policy::MARKER,
+            ]
+            .contains(&lower.as_str())
+                && ![".chrono-harness", "books", "docs/layer-mathesis"]
+                    .iter()
+                    .any(|prefix| lower == *prefix || lower.starts_with(&format!("{prefix}/")))
+                && (!(lower == "lean" || lower.starts_with("lean/"))
+                    || installed.contains_key(path))
+        }),
+        "collection enrollment cannot replace an existing host, book or proof environment",
+    )?;
+    let marker_bytes = read_blob(api, name, base, crate::collection::MARKER)?;
+    let marker: Value = serde_json::from_slice(&marker_bytes)?;
+    ensure(
+        marker["schema"] == crate::collection::SCHEMA
+            && marker["work"] == work["work"]
+            && marker["version"] == work["current_version"],
+        "collection ownership differs from the selected public edition",
+    )?;
+    let paper: Value = serde_json::from_slice(&read_blob(api, name, base, "paper.json")?)?;
+    let mut paths = vec!["paper.json".to_owned(), PAGES.to_owned()];
+    for kind in ["pdf", "source"] {
+        paths.push(
+            paper["files"][kind]["original_path"]
+                .as_str()
+                .or_else(|| paper["files"][kind]["path"].as_str())
+                .ok_or_else(|| Error::Invalid("collection asset path missing".into()))?
+                .to_owned(),
+        );
+    }
+    for path in paths {
+        let bytes = read_blob(api, name, base, &path)?;
+        ensure(
+            marker["git_blobs"][&path] == blob_sha(&bytes)
+                && marker["sha256"][&path] == sha(&bytes),
+            "collection ownership does not bind its original paper and Pages workflow",
+        )?;
+    }
+    Ok(json!({"marker_sha256":sha(&marker_bytes),"pages":base.entries[PAGES]}))
+}
+
+fn check_host(
+    api: &mut dyn Api,
+    name: &str,
+    base: &State,
+    state: &Value,
+    installed: &BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    let intent = &state["intent"];
+    if state["schema"] == COLLECTION_SCHEMA {
+        ensure(
+            intent["host_kind"] == "collection"
+                && intent["host_sha256"].is_null()
+                && collection_host(api, name, base, &intent["work"], installed)?
+                    == intent["collection_host"],
+            "original collection host changed",
+        )
+    } else {
+        ensure(
+            state["schema"] == SCHEMA
+                && sha(&read_blob(api, name, base, HOST)?) == intent["host_sha256"],
+            "current owner host workflow differs from original admitted workflow",
+        )
+    }
+}
 
 fn original_files(
     api: &mut dyn Api,
@@ -209,22 +296,44 @@ pub(crate) fn run(
             // New enrollment uses the host's admitted existing owner layout.
             // Existing registered hosts require their own additive registrations.
             let files = owner_files(ledger.api, name, &base, &config, files, public)?;
-            let host_sha256 = trusted_host(
-                ledger.api,
-                name,
-                &base,
-                s(&config["template_commit"]),
-                public,
-            )?;
+            let collection = if base.entries.contains_key(HOST) {
+                None
+            } else {
+                Some(collection_host(
+                    ledger.api,
+                    name,
+                    &base,
+                    work,
+                    &BTreeMap::new(),
+                )?)
+            };
+            let host_sha256 = if collection.is_none() {
+                Some(trusted_host(
+                    ledger.api,
+                    name,
+                    &base,
+                    s(&config["template_commit"]),
+                    public,
+                )?)
+            } else {
+                None
+            };
             let actor = ledger.api.publisher_app_actor()?;
             ensure(actor > 0, "missing publisher App identity")?;
             let rules = protection::desired(actor);
             protection::existing(ledger.api, name, &rules)?;
             actions_policy::existing(ledger.api, name)?;
-            let intent = json!({"work":work,"repository_id":repository_id,"repo":repo,"branch":"main",
+            let mut intent = json!({"work":work,"repository_id":repository_id,"repo":repo,"branch":"main",
                 "base":base.parent,"tree":base.tree,"checker":checker,"template_commit":config["template_commit"],"files":packet(&files),"host_sha256":host_sha256,
                 "app_actor":actor,"rules":rules,"actions":actions_policy::desired()});
-            let state = json!({"schema":SCHEMA,"key":digest(&intent),"intent":intent,"phase":"prepared","proof_credit":false});
+            let schema = if let Some(binding) = collection {
+                intent["host_kind"] = json!("collection");
+                intent["collection_host"] = binding;
+                COLLECTION_SCHEMA
+            } else {
+                SCHEMA
+            };
+            let state = json!({"schema":schema,"key":digest(&intent),"intent":intent,"phase":"prepared","proof_credit":false});
             ledger.save_engineering(repository_id, &state)?;
             state
         }
@@ -236,7 +345,7 @@ pub(crate) fn run(
     };
     let intent = state["intent"].clone();
     ensure(
-        state["schema"] == SCHEMA
+        (state["schema"] == SCHEMA || state["schema"] == COLLECTION_SCHEMA)
             && state["key"] == digest(&intent)
             && state["proof_credit"] == false
             && intent["repository_id"] == repository_id
@@ -289,16 +398,19 @@ pub(crate) fn run(
         owner_files(ledger.api, name, &original, &config, native.clone(), public)? == files,
         "original installation overlay differs from the admitted host ownership",
     )?;
-    ensure(
-        trusted_host(
-            ledger.api,
-            name,
-            &original,
-            s(&intent["template_commit"]),
-            public,
-        )? == intent["host_sha256"],
-        "original host workflow differs",
-    )?;
+    if state["schema"] == SCHEMA {
+        ensure(
+            trusted_host(
+                ledger.api,
+                name,
+                &original,
+                s(&intent["template_commit"]),
+                public,
+            )? == intent["host_sha256"],
+            "original host workflow differs",
+        )?;
+    }
+    check_host(ledger.api, name, &original, &state, &BTreeMap::new())?;
     let actor = intent["app_actor"]
         .as_u64()
         .filter(|id| *id > 0)
@@ -313,10 +425,7 @@ pub(crate) fn run(
     }
     let reference = ledger.api.state(name)?;
     original_files(ledger.api, name, &reference, work, public)?;
-    ensure(
-        sha(&read_blob(ledger.api, name, &reference, HOST)?) == intent["host_sha256"],
-        "current owner host workflow differs from original admitted workflow",
-    )?;
+    check_host(ledger.api, name, &reference, &state, &files)?;
     let branch = format!("mathesis/enroll-{}", &s(&state["key"])[..32]);
     let pulls_path = format!(
         "pulls?state=all&head={}:{}&per_page=100",
@@ -426,7 +535,12 @@ pub(crate) fn run(
     )?;
     state["pull_attempted"] = json!(true);
     ledger.save_engineering(repository_id, &state)?;
-    let body = format!("Install the exact pinned empty paper proof environment. The existing host consistency checks and human owner merge admit the engineering files. Owner completion will verify the exact protected default branch and native workflow execution, and establish the repository-local Mathesis proof and Actions policies.\n\n<!-- mathesis-paper-engineering:{} -->", s(&state["key"]));
+    let admission = if state["schema"] == COLLECTION_SCHEMA {
+        "The existing collection, original manuscript and Pages workflow remain unchanged. A human owner must merge this exact additive tree; completion then requires real native proof acceptance/rejection checks on the authenticated merge before establishing proof policies."
+    } else {
+        "The existing host consistency checks and human owner merge admit the engineering files."
+    };
+    let body = format!("Install the exact pinned empty paper proof environment. {admission} Owner completion will verify the exact protected default branch and native workflow execution, and establish the repository-local Mathesis proof and Actions policies.\n\n<!-- mathesis-paper-engineering:{} -->", s(&state["key"]));
     let pr = call(ledger.api,"POST",&prefix,"pulls",Some(&json!({"title":"Install the paper proof contribution harness","head":branch,"base":"main","draft":false,"body":body})),false)?
         .ok_or_else(||Error::Uncertain("owner installation PR response unavailable".into()))?;
     check_pr(&state, &pr, &branch, repo, repository_id)?;
@@ -698,11 +812,8 @@ fn complete(
         "merged owner installation differs from original overlay",
     )?;
     let merged = state_at(merge, &merge_tree, &merge_entries);
-    ensure(
-        sha(&read_blob(ledger.api, name, &merged, HOST)?) == intent["host_sha256"]
-            && sha(&read_blob(ledger.api, name, current, HOST)?) == intent["host_sha256"],
-        "merged or current host workflow differs from original admitted workflow",
-    )?;
+    check_host(ledger.api, name, &merged, state, files)?;
+    check_host(ledger.api, name, current, state, files)?;
     let compare = required(
         ledger.api,
         prefix,
@@ -720,23 +831,45 @@ fn complete(
             "installed owner overlay changed",
         )?;
     }
-    let (_, host, _) = ci(
-        ledger.api,
-        prefix,
-        id,
-        HOST,
-        s(&state["head"]),
-        Some(number),
-    )?;
-    let host = match host {
-        Some(receipt) => Some(receipt),
-        // GitHub may clear a workflow run's PR associations after merge.
-        // The independently authenticated installation merge has the exact
-        // checked overlay tree. Verify the actual host run on that revision.
-        None => ci(ledger.api, prefix, id, HOST, merge, None)?.1,
+    let admission = if state["schema"] == COLLECTION_SCHEMA {
+        let (workflow, native, pending) = ci(ledger.api, prefix, id, NATIVE, merge, None)?;
+        let Some(native) = native else {
+            await_native(ledger, state, id, repo, &workflow, merge, pending)?;
+            return Ok(());
+        };
+        let current_native = if current.parent == merge {
+            native.clone()
+        } else {
+            let (workflow, receipt, pending) =
+                ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
+            let Some(receipt) = receipt else {
+                await_native(ledger, state, id, repo, &workflow, &current.parent, pending)?;
+                return Ok(());
+            };
+            receipt
+        };
+        json!({"pull":pr,"owner_permission":permission,"merge":merge,
+            "host_kind":"collection","collection_host":intent["collection_host"],
+            "host_ci":null,"native_ci":native,"current_native_ci":current_native})
+    } else {
+        let (_, host, _) = ci(
+            ledger.api,
+            prefix,
+            id,
+            HOST,
+            s(&state["head"]),
+            Some(number),
+        )?;
+        let host = match host {
+            Some(receipt) => Some(receipt),
+            // GitHub may clear a workflow run's PR associations after merge.
+            // The independently authenticated installation merge has the exact
+            // checked overlay tree. Verify the actual host run on that revision.
+            None => ci(ledger.api, prefix, id, HOST, merge, None)?.1,
+        };
+        let host = host.ok_or_else(|| Error::Retryable("await exact successful host CI".into()))?;
+        json!({"pull":pr,"owner_permission":permission,"merge":merge,"host_ci":host,"host_sha256":intent["host_sha256"]})
     };
-    let host = host.ok_or_else(|| Error::Retryable("await exact successful host CI".into()))?;
-    let admission = json!({"pull":pr,"owner_permission":permission,"merge":merge,"host_ci":host,"host_sha256":intent["host_sha256"]});
     if state["admission"].is_null() {
         state["admission"] = admission;
         ledger.save_engineering(id, state)?;
@@ -811,27 +944,40 @@ fn complete(
         .ok_or_else(|| Error::Retryable("owner Actions policy not visible".into()))?;
     let (workflow, native, pending) = ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
     let Some(native) = native else {
-        let observation = json!({"workflow_id":workflow["id"],"revision":current.parent,"branch":"main",
-            "url":format!("https://github.com/{repo}/actions/workflows/paper-proof.yml"),"run_pending":pending});
-        if state["native_verification"] != observation || state["phase"] != "awaiting_native_ci" {
-            state["native_verification"] = observation;
-            state["phase"] = json!("awaiting_native_ci");
-            ledger.save_engineering(id, state)?;
-        }
+        await_native(ledger, state, id, repo, &workflow, &current.parent, pending)?;
         return Ok(());
     };
     protection::readback(ledger.api, name, current, &intent["rules"])?;
     repository(ledger.api, name, id)?;
     let final_state = ledger.api.state(name)?;
     ensure(
-        final_state.parent == current.parent
-            && sha(&read_blob(ledger.api, name, &final_state, HOST)?) == intent["host_sha256"],
-        "owner host changed during native verification",
+        final_state.parent == current.parent,
+        "owner advanced during native verification",
     )?;
+    check_host(ledger.api, name, &final_state, state, files)?;
     state["completion"] =
         json!({"native_ci":native,"actions_policy":actions,"revision":current.parent});
     state["phase"] = json!("installed");
     ledger.save_engineering(id, state)
+}
+
+fn await_native(
+    ledger: &mut Ledger<'_>,
+    state: &mut Value,
+    id: u64,
+    repo: &str,
+    workflow: &Value,
+    revision: &str,
+    pending: bool,
+) -> Result<()> {
+    let observation = json!({"workflow_id":workflow["id"],"revision":revision,"branch":"main",
+        "url":format!("https://github.com/{repo}/actions/workflows/paper-proof.yml"),"run_pending":pending});
+    if state["native_verification"] != observation || state["phase"] != "awaiting_native_ci" {
+        state["native_verification"] = observation;
+        state["phase"] = json!("awaiting_native_ci");
+        ledger.save_engineering(id, state)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
