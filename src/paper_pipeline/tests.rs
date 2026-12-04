@@ -114,6 +114,10 @@ mod admission_tests;
 mod intent_tests;
 
 #[cfg(unix)]
+#[path = "local_environment_tests.rs"]
+mod local_environment_tests;
+
+#[cfg(unix)]
 #[path = "lock_tests.rs"]
 mod lock_tests;
 
