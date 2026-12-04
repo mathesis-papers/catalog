@@ -382,6 +382,7 @@ mod tests {
         uncertain_update: bool,
         uncertain_branch: bool,
         uncertain_pr: bool,
+        pull_number: u64,
         ledger_job: Option<Value>,
         info: Value,
         registry: Value,
@@ -404,6 +405,7 @@ mod tests {
                 uncertain_update: false,
                 uncertain_branch: false,
                 uncertain_pr: false,
+                pull_number: 3,
                 ledger_job: None,
                 info: json!({"id":123,"full_name":"fixture/paper","default_branch":"main","private":false,"archived":false}),
                 registry: json!({"schema":"mathesis.paper-targets.v1","repository":"fixture/paper","branch":"main"}),
@@ -518,7 +520,8 @@ mod tests {
             }
             if method == "POST" && path == "pulls" {
                 assert_eq!(body["draft"], true);
-                let pull = json!({"number":3,"state":"open","merged":false,"merged_at":null,"body":body["body"],"html_url":format!("https://github.com/{}/pull/3",s(&self.info["full_name"])),
+                let number = self.pull_number;
+                let pull = json!({"number":number,"state":"open","merged":false,"merged_at":null,"body":body["body"],"html_url":format!("https://github.com/{}/pull/{number}",s(&self.info["full_name"])),
                     "head":{"ref":body["head"],"sha":self.head,"repo":self.info},"base":{"ref":"main","repo":self.info}});
                 self.pull = Some(pull.clone());
                 if std::mem::take(&mut self.uncertain_pr) {
@@ -620,9 +623,15 @@ mod tests {
             ));
         }
         let writes = api.writes;
+        // Recovery observes its completed final write even after metadata
+        // advances the default branch. The write capability must stay unused.
+        api.revision = "e".repeat(40);
         let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
         let mut current = ledger.get(&key).unwrap().unwrap();
-        source_first::advance(&mut ledger, &mut current, &files, owner).unwrap();
+        source_first::advance(&mut ledger, &mut current, &files, || {
+            panic!("owner write policy unnecessary for exact recovery")
+        })
+        .unwrap();
         drop(ledger);
         assert_eq!(api.writes, writes);
         assert_eq!(current["owner_handoff"]["pull_request"], 3);
@@ -644,6 +653,160 @@ mod tests {
         assert!(source_first::advance(&mut ledger, &mut current, &files, owner).is_err());
         drop(ledger);
         assert_eq!(api.writes, writes);
+    }
+
+    #[test]
+    #[ignore = "requires the pinned native harness and a local copy of the public Shevelev owner Git objects"]
+    fn source_first_owner_replays_the_published_shevelev_preparation() {
+        const CATALOG: &str = "7962ebec67ffe88b59c40ca0ab2fdcf51f60cca3";
+        const BASE: &str = "ed13c5e3a94c3a646c221322068bd0e9bed4c955";
+        const ID: &str = "paper-ea4b9f099f21bebace4abe77";
+        let catalog = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let paper =
+            PathBuf::from(std::env::var_os("MATHESIS_TEST_SOURCE_FIRST_OWNER_CHECKOUT").unwrap());
+        let published =
+            |path: &str| crate::whole_paper::blob(catalog, CATALOG, path, 8 * 1024 * 1024).unwrap();
+        let index: Value =
+            serde_json::from_slice(&published("prepared-paper-targets-index.json")).unwrap();
+        let prepared = arr(&index["targets"])
+            .iter()
+            .find(|row| row["target"]["id"] == ID)
+            .unwrap();
+        let document: Value =
+            serde_json::from_slice(&published(crate::paper_targets::FEED)).unwrap();
+        let row = crate::paper_targets::feed::Feed::new(&document)
+            .unwrap()
+            .target(s(&prepared["identity"]))
+            .unwrap()
+            .unwrap();
+        let admission = &row["admission"]["owner_admission"];
+        let evidence = &admission["evidence"];
+        let number = evidence["owner_pull_request"].as_u64().unwrap();
+        let head = s(&admission["head"]);
+        let raw = |revision: &str, path: &str| {
+            crate::whole_paper::blob(&paper, revision, path, 512 * 1024).unwrap()
+        };
+        let registry_path = crate::paper_targets::REGISTRY;
+        let proposal_path = format!("lean/preparation/{ID}/proposal.json");
+        let audit_path = format!("lean/preparation/{ID}/audit.json");
+        let lean_path = format!("lean/targets/{ID}/Target.lean");
+        let proposal = raw(head, &proposal_path);
+        let audit = raw(head, &audit_path);
+        let lean = raw(head, &lean_path);
+        let source = raw(
+            s(&prepared["source"]["revision"]),
+            s(&prepared["source"]["path"]),
+        );
+        let package = published(s(&prepared["package"]["path"]));
+        assert_eq!(sha(&package), prepared["package"]["sha256"]);
+        assert_eq!(sha(&proposal), prepared["provenance"]["proposal_sha256"]);
+        assert_eq!(sha(&audit), prepared["provenance"]["audit_sha256"]);
+        assert_eq!(sha(&lean), prepared["target"]["sha256"]);
+        assert_eq!(sha(&source), prepared["source"]["sha256"]);
+        let package: Value = serde_json::from_slice(&package).unwrap();
+        assert_eq!(
+            package["source_utf8"],
+            std::str::from_utf8(&source).unwrap()
+        );
+        let registry: Value = serde_json::from_slice(&raw(BASE, registry_path)).unwrap();
+        let proposal_value: Value = serde_json::from_slice(&proposal).unwrap();
+        let audit_value: Value = serde_json::from_slice(&audit).unwrap();
+        let validated = preparation(
+            "paper-validate",
+            json!({
+                "registry":registry,"target_id":ID,"proposal":proposal_value,
+                "audit":audit_value,"source":package["source_utf8"]
+            }),
+        )
+        .unwrap();
+        assert_eq!(validated["admitted"], false);
+        assert_eq!(validated["proof_credit"], false);
+        assert_eq!(
+            validated["registry"]["targets"][ID]["source"],
+            proposal_value["source"]
+        );
+        let mut initial_registry = validated["registry"].clone();
+        whole::owner_stage::bind_candidate(
+            &mut initial_registry,
+            ID,
+            None,
+            &sha(&proposal),
+            &sha(&audit),
+        )
+        .unwrap();
+        let files = BTreeMap::from([
+            (registry_path.into(), packed(&initial_registry)),
+            (proposal_path, proposal),
+            (audit_path, audit),
+            (lean_path, lean),
+        ]);
+        let git_tree = |rev: &str| {
+            let output = cmd(&["git", "ls-tree", "-r", rev], Some(&paper)).unwrap();
+            output
+                .lines()
+                .map(|line| {
+                    let (object, path) = line.split_once('\t').unwrap();
+                    let mut fields = object.split_whitespace();
+                    let mode = fields.next().unwrap();
+                    assert_eq!(fields.next(), Some("blob"));
+                    (path.into(), (mode.into(), fields.next().unwrap().into()))
+                })
+                .collect::<Entries>()
+        };
+        let base_tree = cmd(
+            &["git", "rev-parse", &format!("{BASE}^{{tree}}")],
+            Some(&paper),
+        )
+        .unwrap();
+        let repository = s(&prepared["repository"]["origin"]);
+        let provider_id = prepared["repository"]["id"].as_u64().unwrap();
+        let checker = s(&registry["harness_revision"]);
+        let key = s(&prepared["provenance"]["child_key"]);
+        let mut child = json!({"key":key,"phase":"prepared","proof_credit":false,
+            "owner_handoff":{"intent":{"repository":repository,"branch":"main","repository_id":provider_id,
+                "target_id":ID,"base_revision":BASE,"base_tree":base_tree,"harness_revision":checker,
+                "original_evidence":evidence}}});
+        let mut api = PaperApi::new();
+        api.info["id"] = json!(provider_id);
+        api.info["full_name"] = json!(repository);
+        api.revision = BASE.into();
+        api.pull_number = number;
+        api.commits.insert(BASE.into(), base_tree.clone());
+        api.trees.insert(base_tree.clone(), git_tree(BASE));
+        api.ledger_job = Some(child.clone());
+        let mut ledger = Ledger::new(&mut api, "production-state").unwrap();
+        child = ledger.get(key).unwrap().unwrap();
+        source_first::advance(&mut ledger, &mut child, &files, || {
+            Ok(OwnerBase {
+                checkout: paper.clone(),
+                provider_id,
+                revision: BASE.into(),
+                tree: base_tree.clone(),
+                checker: checker.into(),
+            })
+        })
+        .unwrap();
+        drop(ledger);
+        assert_eq!(child["phase"], "prepared");
+        assert_eq!(child["proof_credit"], false);
+        assert_eq!(child["owner_handoff"]["pull_request"], number);
+        let landed = &api.trees[&api.commits[api.head.as_ref().unwrap()]];
+        let actual = git_tree(head);
+        // The native harness serializes the real registry using its field order.
+        // Check its complete JSON and every other file's exact Git blob.
+        let actual_registry: Value = serde_json::from_slice(&raw(head, registry_path)).unwrap();
+        whole::owner_stage::bind_candidate(
+            &mut initial_registry,
+            ID,
+            Some(number),
+            s(&evidence["proposal_sha256"]),
+            s(&evidence["audit_sha256"]),
+        )
+        .unwrap();
+        assert_eq!(initial_registry, actual_registry);
+        let mut expected = actual;
+        expected.get_mut(registry_path).unwrap().1 = blob_sha(&packed(&initial_registry));
+        assert_eq!(*landed, expected);
     }
 
     #[test]

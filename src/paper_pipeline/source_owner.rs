@@ -97,6 +97,14 @@ pub(super) fn advance(
             let sibling = ledger.get(key)?.ok_or_else(|| {
                 Error::Retryable("preceding source-first candidate checkpoint unavailable".into())
             })?;
+            if !sibling["owner_handoff"].is_null() {
+                checked_files(
+                    &sibling,
+                    &sibling["owner_handoff"],
+                    &parent,
+                    context.repository_id,
+                )?;
+            }
             let scope = prepared_scope(
                 &sibling,
                 &parent,
@@ -104,11 +112,8 @@ pub(super) fn advance(
                 &context.current_repository,
             );
             check_owner_scope(&scope, &row, ledger)?;
-            ensure(
-                prepared_lifecycle::admitted_owner(&row)
-                    && prepared_lifecycle::admitted_execution(&scope, &row),
-                "preceding source-first candidate awaits checked owner admission and elaboration",
-            )?;
+            check_admission(&sibling, &row, &scope)?;
+            public_target_readback(&row, public)?;
         }
         let owner = sources.owner_base(&repo)?;
         ensure(
@@ -144,6 +149,7 @@ pub(super) fn advance(
             "whole_key":parent["key"],"child_key":child["key"],"target_id":id,"target_sha256":manifest["target_sha256"],
             "published_source":parent["published_source"],"environment":manifest["environment"],
             "harness_revision":manifest["harness_revision"],"original_evidence":manifest["original_evidence"],
+            "selection":manifest["selection"],
             "files":initial.iter().map(|(path,bytes)|(path.clone(),json!({"sha256":sha(bytes),"base64":b64(bytes)}))).collect::<BTreeMap<_,_>>()});
         let candidate = json!({"intent_sha256":digest(&intent),"intent":intent});
         checked_files(child, &candidate, &parent, context.repository_id)?;
@@ -228,6 +234,7 @@ fn checked_files(
             && intent["target_id"] == id
             && intent["target_sha256"] == child["proposal"]["target"]["target_digest"]
             && intent["environment"] == child["preparation_profile"]["environment"]
+            && intent["selection"] == whole::owner_stage::selection(&parent["handoff"], id)?
             && evidence["proposal_sha256"] == child["proposal_sha256"]
             && evidence["audit_sha256"] == child["audit_sha256"],
         "owner handoff differs from original prepared proposition, source or evidence",
@@ -279,9 +286,25 @@ fn observe(
     scope: &Value,
     public: &dyn Fetch,
 ) -> Result<()> {
+    check_admission(child, row, scope)?;
     let handoff = &child["owner_handoff"];
-    let intent = &handoff["intent"];
-    let evidence = &row["admission"]["owner_admission"]["evidence"];
+    if handoff.is_null() {
+        return Ok(());
+    }
+    if handoff["observation"]["state"] == "published"
+        && handoff["observation"]["readback"]["registry_revision"] == row["registry_revision"]
+    {
+        return Ok(());
+    }
+    let receipt = public_target_readback(row, public)?;
+    child["owner_handoff"]["observation"] =
+        json!({"state":"published","readback":receipt,"proof_credit":false});
+    ledger.save(child)
+}
+
+fn check_admission(child: &Value, row: &Value, scope: &Value) -> Result<()> {
+    let owner = &row["admission"]["owner_admission"];
+    let evidence = &owner["evidence"];
     ensure(
         prepared_lifecycle::admitted_owner(row)
             && prepared_lifecycle::admitted_execution(scope, row),
@@ -293,22 +316,12 @@ fn observe(
             && evidence["audit_sha256"] == child["audit_sha256"],
         "existing owner target uses a different preparation packet; preserve it for publisher lineage validation",
     )?;
-    if handoff.is_null() {
-        return Ok(());
-    }
+    let handoff = &child["owner_handoff"];
     ensure(
-        evidence["owner_pull_request"] == handoff["pull_request"]
-            && row["admission"]["owner_admission"]["head"] == handoff["final_head"]
-            && row["target_sha256"] == intent["target_sha256"],
+        handoff.is_null()
+            || (evidence["owner_pull_request"] == handoff["pull_request"]
+                && owner["head"] == handoff["final_head"]
+                && row["target_sha256"] == handoff["intent"]["target_sha256"]),
         "observed owner admission differs from the original exact draft PR",
-    )?;
-    if handoff["observation"]["state"] == "published"
-        && handoff["observation"]["readback"]["registry_revision"] == row["registry_revision"]
-    {
-        return Ok(());
-    }
-    let receipt = public_target_readback(row, public)?;
-    child["owner_handoff"]["observation"] =
-        json!({"state":"published","readback":receipt,"proof_credit":false});
-    ledger.save(child)
+    )
 }

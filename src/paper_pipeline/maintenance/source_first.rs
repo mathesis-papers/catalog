@@ -91,6 +91,36 @@ pub(in crate::paper_pipeline) fn advance(
             "original owner PR creation is uncertain; recover the same PR without another POST",
         )?;
     }
+    let (base_tree, base_entries) = tree(ledger.api, &prefix, base)?;
+    ensure(
+        base_tree == s(&intent["base_tree"]),
+        "original owner base tree differs",
+    )?;
+    let ref_path = format!("git/ref/heads/{name}");
+    let observed_ref = call(ledger.api, "GET", &prefix, &ref_path, None, true)?;
+    // A completed final PATCH needs only exact readback. The protected base
+    // may have advanced since the original write and must not be rebased here.
+    if let (Some(pr), Some(number), Some(final_head)) = (
+        observed,
+        prior,
+        child["owner_handoff"]["final_head"].as_str(),
+    ) {
+        if pr["head"]["sha"] == final_head {
+            ensure(
+                observed_ref
+                    .as_ref()
+                    .is_some_and(|reference| reference["object"]["sha"] == final_head),
+                "original owner PR final head differs from its branch",
+            )?;
+            let (_, entries) = tree(ledger.api, &prefix, final_head)?;
+            let files = bound_files(initial, &intent, number)?;
+            ensure(
+                entries == expected(&base_entries, &files),
+                "original owner PR final tree differs from the complete checked patch",
+            )?;
+            return record_open(ledger, child, repo, number);
+        }
+    }
     let checked = owner_base()?;
     ensure(
         checked.provider_id == repository_id.as_u64().unwrap_or_default()
@@ -112,13 +142,6 @@ pub(in crate::paper_pipeline) fn advance(
         head_ref["protected"] == true && head_ref["commit"]["sha"] == base,
         "protected owner branch advanced since staging; retain original draft intent",
     )?;
-    let (base_tree, base_entries) = tree(ledger.api, &prefix, base)?;
-    ensure(
-        base_tree == s(&intent["base_tree"]),
-        "original owner base tree differs",
-    )?;
-    let ref_path = format!("git/ref/heads/{name}");
-    let observed_ref = call(ledger.api, "GET", &prefix, &ref_path, None, true)?;
     let head = match observed_ref {
         Some(reference) => {
             let head = s(&reference["object"]["sha"]);
@@ -165,7 +188,7 @@ pub(in crate::paper_pipeline) fn advance(
             "pulls",
             Some(&json!({
                 "title":format!("Prepare paper target {id}"),"head":name,"base":branch,"draft":true,
-                "body":draft_body(s(&child["key"]))
+                "body":owner_body(s(&child["key"]), &intent["selection"])
             })),
             false,
         )?
@@ -186,18 +209,7 @@ pub(in crate::paper_pipeline) fn advance(
         child["owner_handoff"]["pull_request"] = json!(number);
         ledger.save(child)?;
     }
-    let mut files = initial.clone();
-    let registry_path = crate::paper_targets::REGISTRY;
-    let mut registry: Value = serde_json::from_slice(&files[registry_path])?;
-    let evidence = &intent["original_evidence"];
-    whole::owner_stage::bind_candidate(
-        &mut registry,
-        id,
-        Some(number),
-        s(&evidence["proposal_sha256"]),
-        s(&evidence["audit_sha256"]),
-    )?;
-    files.insert(registry_path.into(), packed(&registry));
+    let files = bound_files(initial, &intent, number)?;
     if entries != expected(&base_entries, &files) {
         ensure(
             is_initial && child["owner_handoff"]["initial_head"] == head,
@@ -234,6 +246,30 @@ pub(in crate::paper_pipeline) fn advance(
             "original owner branch differs from its checked final revision",
         )?;
     }
+    record_open(ledger, child, repo, number)
+}
+
+fn bound_files(
+    initial: &BTreeMap<String, Vec<u8>>,
+    intent: &Value,
+    number: u64,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    let mut files = initial.clone();
+    let registry_path = crate::paper_targets::REGISTRY;
+    let mut registry: Value = serde_json::from_slice(&files[registry_path])?;
+    let evidence = &intent["original_evidence"];
+    whole::owner_stage::bind_candidate(
+        &mut registry,
+        s(&intent["target_id"]),
+        Some(number),
+        s(&evidence["proposal_sha256"]),
+        s(&evidence["audit_sha256"]),
+    )?;
+    files.insert(registry_path.into(), packed(&registry));
+    Ok(files)
+}
+
+fn record_open(ledger: &mut Ledger<'_>, child: &mut Value, repo: &str, number: u64) -> Result<()> {
     let observation = json!({"state":"awaiting_owner_admission",
         "url":format!("https://github.com/{repo}/pull/{number}"),"proof_credit":false});
     if child["owner_handoff"]["observation"] == observation {
@@ -241,4 +277,27 @@ pub(in crate::paper_pipeline) fn advance(
     }
     child["owner_handoff"]["observation"] = observation;
     ledger.save(child)
+}
+
+fn owner_body(key: &str, selection: &Value) -> String {
+    let reason = s(&selection["reason"]);
+    let dependencies = arr(&selection["dependencies"])
+        .iter()
+        .map(s)
+        .collect::<Vec<_>>()
+        .join(", ");
+    // Code indentation keeps source-derived text from becoming Markdown
+    // links, mentions, or closing keywords on the owner repository.
+    let mut details = format!(
+        "\n\n### Audited candidate selection\n\n    Priority {}\n",
+        selection["priority"]
+    );
+    if !dependencies.is_empty() {
+        details.push_str(&format!("    Dependencies {dependencies}\n"));
+    }
+    for line in reason.lines() {
+        let line: String = line.chars().filter(|c| !c.is_control()).collect();
+        details.push_str(&format!("    {line}\n"));
+    }
+    format!("{}{}", draft_body(key), details)
 }

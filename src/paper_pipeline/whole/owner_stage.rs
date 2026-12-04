@@ -47,6 +47,25 @@ fn selected<'a>(export: &'a Value, target: &str) -> Result<&'a Value> {
     Ok(selected[0])
 }
 
+pub(in crate::paper_pipeline) fn selection(handoff: &Value, target: &str) -> Result<Value> {
+    let candidate = arr(&handoff["candidates"])
+        .iter()
+        .find(|candidate| candidate["intake"]["target_id"] == target)
+        .ok_or_else(|| Error::Invalid("owner target absent from the original handoff".into()))?;
+    let entry = s(&candidate["entry_id"]);
+    let selection = &handoff["inventory"]["selection"][entry];
+    ensure(
+        selection["priority"].as_u64().is_some_and(|rank| rank > 0)
+            && !s(&selection["reason"]).is_empty()
+            && candidate["dependency_entries"].is_array(),
+        "owner target lacks its original audited selection",
+    )?;
+    Ok(
+        json!({"priority":selection["priority"],"reason":selection["reason"],
+        "dependencies":candidate["dependency_entries"]}),
+    )
+}
+
 fn install(
     original: &content::Tree,
     repository: &str,
@@ -358,10 +377,12 @@ pub fn stage(
             && content::tracked_tree(&repo)? == original,
         "owner checkout advanced during staging",
     )?;
+    let selection = selection(&exported["handoff"], target)?;
     let manifest = json!({"schema":"mathesis.paper-owner-stage.v1","state":"awaiting_pinned_elaboration_and_owner_review",
         "repository":plan.input.repository,"branch":plan.input.branch,"base_revision":base,"whole_key":run["key"],"child_key":child["key"],
         "target_id":target,"target_sha256":child["proposal"]["target"]["target_digest"],"published_source":run["published_source"],
         "harness_revision":revision,"environment":child["preparation_profile"]["environment"],"owner_pull_request":owner_pr,
+        "selection":selection,
         "original_evidence":{"whole_proposal":exported["producer"]["checkpoint"]["key"],"whole_audit":exported["audit"]["checkpoint"]["key"],
             "producer":selected["producer"]["checkpoint"]["key"],"producer_raw_sha256":selected["producer"]["checkpoint"]["output_sha256"],
             "proposal_sha256":child["proposal_sha256"],"auditor":selected["audit"]["checkpoint"]["key"],"audit_sha256":child["audit_sha256"],

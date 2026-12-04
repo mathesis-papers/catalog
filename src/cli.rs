@@ -1042,6 +1042,10 @@ fn whole_reconcile_cli(a: &Args) -> Result<()> {
         !work.starts_with(&stage),
         "whole caller workspace must be outside the sealed publisher stage",
     )?;
+    ensure(
+        read(&stage.join("seal.json"))? == publisher::seal_files(&stage)?,
+        "whole-paper reconciliation requires the exact sealed publisher stage",
+    )?;
     let http = Http::new()?;
     let mut sources = crate::paper_targets::whole_source::PublishedSources::new(
         &stage,
