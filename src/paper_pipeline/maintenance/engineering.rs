@@ -160,10 +160,16 @@ pub(crate) fn run(
         matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", name),
         "selected work has no existing owner mapping",
     )?;
-    let work = read(&root.join("works.json"))?;
-    let work = arr(&work["works"])
-        .iter()
-        .find(|work| work["work"] == work_id)
+    let config = read(&root.join("publisher.json"))?;
+    let allowed = read(&root.join("publish.json"))?;
+    let works = read(&root.join("works.json"))?;
+    let (works, eligible) = crate::publisher::select_works(&config, &allowed, &works["works"])?;
+    ensure(
+        eligible.iter().any(|id| id == work_id),
+        "work is not in the selected publication scope",
+    )?;
+    let work = works
+        .get(work_id)
         .ok_or_else(|| Error::Invalid("selected public work unavailable".into()))?;
     ensure(
         work["current_version"] == version
@@ -171,7 +177,6 @@ pub(crate) fn run(
             && work["license"] == "CC-BY-4.0",
         "selected edition is no longer eligible",
     )?;
-    let config = read(&root.join("publisher.json"))?;
     let checker = s(&config["mathesis_commit"]);
     full_sha(checker)?;
     let mut ledger = Ledger::new(api, "production-state")?;
@@ -195,7 +200,7 @@ pub(crate) fn run(
             protection::existing(ledger.api, name, &rules)?;
             actions_policy::existing(ledger.api, name)?;
             let intent = json!({"work":work,"repository_id":repository_id,"repo":repo,"branch":"main",
-                "base":base.parent,"tree":base.tree,"checker":checker,"files":packet(&files),"host_sha256":host_sha256,
+                "base":base.parent,"tree":base.tree,"checker":checker,"template_commit":config["template_commit"],"files":packet(&files),"host_sha256":host_sha256,
                 "app_actor":actor,"rules":rules,"actions":actions_policy::desired()});
             let state = json!({"schema":SCHEMA,"key":digest(&intent),"intent":intent,"phase":"prepared","proof_credit":false});
             ledger.save_engineering(repository_id, &state)?;
@@ -226,7 +231,8 @@ pub(crate) fn run(
             .iter()
             .all(|field| intent["work"][*field] == work[*field])
             && intent["repo"] == format!("{}/{name}", crate::github::ORG)
-            && intent["checker"] == checker,
+            && intent["checker"] == checker
+            && intent["template_commit"] == config["template_commit"],
         "original engineering intent differs from the selected work or admitted pin",
     )?;
     let repo = s(&intent["repo"]);
