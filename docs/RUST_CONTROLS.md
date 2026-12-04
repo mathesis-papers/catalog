@@ -65,6 +65,16 @@ are never printed and exact UTF-8/occurrence matching is unchanged. Saved
 mechanical rejections remain immutable: revision selection checks their exact
 current or historical first-error text against the same retained proposal.
 
+`paper-pipeline owner-stage` is the explicit native bridge from an independently
+audited source-first preparation into owner maintenance. It reads the complete
+retained source/operation history and actual terminal receipts, checks the current
+eligible publication and clean Git checkout, and delegates installation and source
+policy to the pinned owning `paper-init` and `paper-validate` interfaces. It stages
+a deterministic no-clobber patch, preserving the original finalized proposal and
+raw audit. Original jobs and owner files are read only. A numbered PR creates a
+review candidate, while actual pinned elaboration and owner admission remain the
+existing authority. No provider, proof, credit or upstream change is introduced.
+
 Published material compares its checked template to the current authenticated
 factory stage, including exact controls, clean template and unchanged renderer
 inputs; a distinct production bootstrap pin alone does not schedule a render.

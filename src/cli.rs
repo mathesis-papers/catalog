@@ -533,10 +533,11 @@ fn paper_pipeline_cli_with_readback(
                 | "observe"
                 | "publish"
                 | "export"
+                | "owner-stage"
                 | "prepared-stage"
                 | "adopt-prepared"
         ),
-        "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish",
+        "paper-pipeline action must be resources/plan/run/resume/status/revise/observe/publish/export/owner-stage/prepared-stage/adopt-prepared",
     )?;
     if matches!(action, "prepared-stage" | "adopt-prepared") {
         if action == "prepared-stage" {
@@ -684,6 +685,35 @@ fn paper_pipeline_cli_with_readback(
         "not a paper pipeline checkpoint",
     )?;
     let whole_run = run["kind"] == whole::KIND;
+    if action == "owner-stage" {
+        ensure(
+            whole_run && !a.flag("apply"),
+            "owner-stage prepares a whole-source maintenance patch without publication or apply",
+        )?;
+        let config = read(&a.root()?.join("publisher.json"))?;
+        let owner_pr = a
+            .optional("owner-pr")
+            .map(|number| {
+                number
+                    .parse::<u64>()
+                    .ok()
+                    .filter(|number| *number > 0)
+                    .ok_or_else(|| Error::Invalid("positive owner maintenance PR required".into()))
+            })
+            .transpose()?;
+        return print(&whole::owner_stage::stage(
+            &run,
+            store.as_mut(),
+            whole::owner_stage::Request {
+                repo: &a.path("paper-repository")?,
+                target: a.get("target")?,
+                revision: s(&config["mathesis_commit"]),
+                output: &a.path("output")?,
+                owner_pr,
+            },
+            &Http::new()?,
+        )?);
+    }
     if a.flag("snapshot-only") {
         let plan: crate::whole_paper::Plan = serde_json::from_value(run["plan"].clone())?;
         let operation = crate::whole_paper::operation(
