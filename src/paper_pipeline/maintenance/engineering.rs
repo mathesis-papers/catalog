@@ -794,28 +794,14 @@ fn complete(
         .ok_or_else(|| Error::Retryable("owner Actions policy not visible".into()))?;
     let (workflow, native, pending) = ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
     let Some(native) = native else {
-        if !pending && state["native_dispatch"].is_null() {
-            state["native_dispatch"] = json!({"workflow_id":workflow["id"],"revision":current.parent,"branch":"main","attempted":true});
+        let observation = json!({"workflow_id":workflow["id"],"revision":current.parent,"branch":"main",
+            "url":format!("https://github.com/{repo}/actions/workflows/paper-proof.yml"),"run_pending":pending});
+        if state["native_verification"] != observation || state["phase"] != "awaiting_native_ci" {
+            state["native_verification"] = observation;
+            state["phase"] = json!("awaiting_native_ci");
             ledger.save_engineering(id, state)?;
-            repository(ledger.api, name, id)?;
-            ensure(
-                ledger.api.state(name)?.parent == current.parent,
-                "owner advanced before native verification dispatch",
-            )?;
-            protection::readback(ledger.api, name, current, &intent["rules"])?;
-            call(
-                ledger.api,
-                "POST",
-                prefix,
-                &format!("actions/workflows/{}/dispatches", workflow["id"]),
-                Some(&json!({"ref":"main"})),
-                false,
-            )?;
         }
-        return Err(Error::Retryable(
-            "await exact native default-branch verification; retain any original dispatch attempt"
-                .into(),
-        ));
+        return Ok(());
     };
     protection::readback(ledger.api, name, current, &intent["rules"])?;
     repository(ledger.api, name, id)?;

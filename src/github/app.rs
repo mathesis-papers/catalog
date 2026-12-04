@@ -37,7 +37,7 @@ impl Installation {
             &app?,
             &installation?,
             &key?,
-            json!({"administration":"write","contents":"write","pull_requests":"write","workflows":"write","actions":"write"}),
+            json!({"administration":"write","contents":"write","pull_requests":"write","workflows":"write","actions":"read"}),
         )?;
         scoped.repository_ids = Some(vec![repository_id]);
         Ok(scoped)

@@ -47,7 +47,6 @@ struct Git {
     uncertain: Option<(&'static str, bool)>,
     protection: Option<Value>,
     actions: Option<Value>,
-    dispatch: bool,
     native_passed: bool,
     host_passed: bool,
 }
@@ -123,7 +122,6 @@ impl Fixture {
                 uncertain: None,
                 protection: None,
                 actions: None,
-                dispatch: false,
                 native_passed: false,
                 host_passed: true,
             },
@@ -287,12 +285,6 @@ impl Api for Git {
             ("GET", "actions/runs/21/attempts/1") => Some(self.ci_run(true)),
             ("GET", "actions/runs/11/attempts/1/jobs?per_page=100") => Some(self.jobs(false)),
             ("GET", "actions/runs/21/attempts/1/jobs?per_page=100") => Some(self.jobs(true)),
-            ("POST", "actions/workflows/20/dispatches") => {
-                assert!(!self.dispatch);
-                assert_eq!(body.unwrap(), &json!({"ref":"main"}));
-                self.dispatch = true;
-                Some(json!({}))
-            }
             ("POST", "git/blobs") => {
                 let bytes = unb64(s(&body.unwrap()["content"]))?;
                 self.bytes.insert(blob_sha(&bytes), bytes);
@@ -405,8 +397,14 @@ fn engineering_recovers_every_committed_lost_response_and_preserves_originals() 
     f.api.merge();
     f.lost("complete", "rulesets", true);
     f.lost("complete", "actions/policies", true);
-    f.lost("complete", "actions/workflows/20/dispatches", true);
-    assert!(f.run("complete").is_err());
+    let awaiting = f.run("complete").unwrap();
+    assert_eq!(awaiting["phase"], "awaiting_native_ci");
+    assert_eq!(
+        awaiting["native_verification"]["revision"],
+        f.api.git.revision
+    );
+    assert_eq!(f.run("complete").unwrap(), awaiting);
+    assert_eq!(f.api.count("actions/workflows/20/dispatches"), 0);
     f.api.native_passed = true;
     let installed = f.run("complete").unwrap();
     assert_eq!(installed["phase"], "installed");
@@ -429,13 +427,7 @@ fn engineering_recovers_every_committed_lost_response_and_preserves_originals() 
         serde_json::from_slice::<Value>(registry).unwrap()["targets"],
         json!({})
     );
-    for path in [
-        "git/refs",
-        "pulls",
-        "rulesets",
-        "actions/policies",
-        "actions/workflows/20/dispatches",
-    ] {
+    for path in ["git/refs", "pulls", "rulesets", "actions/policies"] {
         assert_eq!(f.api.count(path), 1, "{path}");
     }
     let effects = f.api.effects.clone();
@@ -446,13 +438,7 @@ fn engineering_recovers_every_committed_lost_response_and_preserves_originals() 
 
 #[test]
 fn engineering_unknown_mutations_never_post_a_second_time() {
-    for endpoint in [
-        "git/refs",
-        "pulls",
-        "rulesets",
-        "actions/policies",
-        "actions/workflows/20/dispatches",
-    ] {
+    for endpoint in ["git/refs", "pulls", "rulesets", "actions/policies"] {
         let mut f = Fixture::new();
         f.run("prepare").unwrap();
         let action = if matches!(endpoint, "git/refs" | "pulls") {

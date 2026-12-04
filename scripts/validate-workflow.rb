@@ -353,7 +353,7 @@ engineering_mints = engineering_steps.select { |step| step.fetch('uses', '').inc
 raise 'engineering requires selected owner and state-only installation mints' unless
   engineering_mints.map { |step| step['id'] } == %w[paper_app state_app] &&
   engineering_mints.first['with'] == token_inputs.merge('repositories'=>'${{ steps.pin.outputs.paper }}',
-    'permission-administration'=>'write', 'permission-actions'=>'write', 'permission-contents'=>'write',
+    'permission-administration'=>'write', 'permission-actions'=>'read', 'permission-contents'=>'write',
     'permission-pull-requests'=>'write', 'permission-workflows'=>'write') &&
   engineering_mints.last['with'] == core_state_mint
 engineering_caller = engineering_steps.last

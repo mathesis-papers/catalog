@@ -34,6 +34,9 @@ edition. The workflow and native command expose four actions.
   tree. It records the intent before creating each missing repository-local
   protection or Actions policy. It checks effective default-branch protection
   and a successful native verification run at the installed default revision.
+  If an exact successful run is absent, it records the workflow URL and revision
+  in `awaiting_native_ci` for the owner to dispatch or observe. The publisher App
+  has Actions read permission.
   An existing conflicting owner policy is a hold.
 - `status` reads the same durable record.
 
