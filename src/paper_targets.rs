@@ -1479,7 +1479,7 @@ fn inspect(
         }
     }
     let mut retention_attempted = false;
-    let mut retained = None;
+    let mut retained = elaboration_retention::Candidates::default();
     for (id, row) in &mut rows {
         if let Some(evidence) = &elaboration {
             row["elaboration"] = evidence.clone();
@@ -1528,33 +1528,27 @@ fn inspect(
                 // preserved-solution guard and current owner admission pass.
                 if !retention_attempted {
                     retention_attempted = true;
-                    match elaboration_retention::select(
-                        http,
-                        &bin,
-                        &checkout,
-                        &origin,
-                        info,
-                        head,
-                        &manifest,
-                        &checked,
-                        &ancestor_elaborations,
-                        temp.path(),
-                    ) {
+                    match elaboration_retention::candidates(&checkout, head, &ancestor_elaborations)
+                    {
                         Ok(result) => retained = result,
                         Err(error) => {
                             eprintln!("ancestor paper elaboration pending for {repo}: {error}")
                         }
                     }
                 }
-                let owner = retained.as_ref().and_then(|evidence| {
-                    evidence
-                        .authenticate_owner(http, &checkout, &manifest, id)
-                        .ok()
-                });
-                if let (Some(retained), Some(owner)) = (&retained, owner) {
-                    retained.project(row)?;
-                    row["admission"]["owner_admission"] = owner;
-                } else {
+                if !elaboration_retention::project(
+                    &mut retained,
+                    row,
+                    http,
+                    &bin,
+                    &checkout,
+                    &origin,
+                    info,
+                    head,
+                    &manifest,
+                    &checked,
+                    temp.path(),
+                )? {
                     diagnostics.push(pending(repo, work, Some(id), "preserve successful pinned closed-Prop elaboration for this exact validation input and owner admission"));
                     continue;
                 }

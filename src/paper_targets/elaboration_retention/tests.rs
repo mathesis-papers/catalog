@@ -25,15 +25,19 @@ fn commit(repo: &Path) -> String {
 struct Reader {
     assets: BTreeMap<(String, String), Vec<u8>>,
     facts: BTreeMap<String, Value>,
+    asset_reads: usize,
+    api_reads: usize,
 }
 impl ProofReader for Reader {
     fn asset(&mut self, release: &Value, name: &str) -> Result<Vec<u8>> {
+        self.asset_reads += 1;
         self.assets
             .get(&(s(&release["tag_name"]).into(), name.into()))
             .cloned()
             .ok_or_else(|| Error::Invalid("missing synthetic asset".into()))
     }
     fn api(&mut self, path: &str) -> Result<Value> {
+        self.api_reads += 1;
         self.facts
             .get(path)
             .cloned()
@@ -175,6 +179,8 @@ pub(in crate::paper_targets) fn native_validation_inputs(binary: &Path, sources:
     let mut reader = Reader {
         assets: BTreeMap::new(),
         facts: BTreeMap::new(),
+        asset_reads: 0,
+        api_reads: 0,
     };
     let old = release(
         &mut reader,
@@ -198,53 +204,126 @@ pub(in crate::paper_targets) fn native_validation_inputs(binary: &Path, sources:
         vec![near.clone(), old.clone()],
     ] {
         let destination = tempfile::tempdir().unwrap();
-        let retained = select_with(
-            &mut reader,
-            binary,
-            &repo,
-            &RepositoryOrigin::strict("fixture/paper"),
-            &current,
-            &registry,
-            &checked,
-            &releases,
-            destination.path(),
-            |_| Ok(RepositoryOrigin::strict("fixture/paper")),
-        )
-        .unwrap()
-        .unwrap();
-        assert_eq!(retained.revision, intermediate);
+        let mut candidates = candidates(&repo, &current, &releases).unwrap();
+        assert_eq!(candidates.rows.len(), 2);
+        assert_eq!(candidates.rows[0].revision, intermediate);
+        assert_eq!(candidates.rows[1].revision, ancestor);
+        let mut location_reads = Vec::new();
+        let strict = RepositoryOrigin::strict("fixture/paper");
+        macro_rules! project {
+            ($row:expr, $owner:expr) => {
+                project_with(
+                    &mut candidates,
+                    $row,
+                    |revision, release| {
+                        checked_candidate_with(
+                            &mut reader,
+                            binary,
+                            &repo,
+                            &strict,
+                            &current,
+                            &registry,
+                            &checked,
+                            revision,
+                            release,
+                            destination.path(),
+                            |revision| {
+                                location_reads.push(revision.to_owned());
+                                Ok(strict.clone())
+                            },
+                        )
+                    },
+                    $owner,
+                )
+                .unwrap()
+            };
+        }
+        let initial_reads = (reader.asset_reads, reader.api_reads);
         let mut row = json!({"id":"add-zero","identity":"fixture/paper/add-zero","registry_revision":current,
             "registry_sha256":sha(&fs::read(repo.join(REGISTRY)).unwrap()),"proofs":[],"state":"preparing"});
-        retained.project(&mut row).unwrap();
+        let initial = row.clone();
+        assert!(project!(&mut row, |_| Ok(
+            json!({"synthetic_owner":"admitted"})
+        )));
         assert_eq!(row["registry_revision"], intermediate);
         assert_eq!(row["elaboration"]["record"]["revision"], intermediate);
         assert_ne!(row["elaboration"]["record"]["revision"], current);
         assert_eq!(row["target_url"], format!("https://github.com/fixture/paper/blob/{intermediate}/lean/targets/add-zero/Target.lean"));
         assert_eq!(row["proofs"], json!([]));
+        assert_eq!(row["state"], "preparing");
+        assert_eq!(location_reads, vec![intermediate.clone()]);
+        assert_eq!(reader.asset_reads, initial_reads.0 + 2);
+        assert_eq!(reader.api_reads, initial_reads.1 + 4);
+        // A nearer candidate's elaboration may be valid while that target's
+        // original owner admission is unavailable. Check the older candidate.
+        let mut older = initial.clone();
+        let mut attempted = Vec::new();
+        assert!(project!(&mut older, |candidate| {
+            attempted.push(candidate.revision.clone());
+            ensure(
+                candidate.revision == ancestor,
+                "nearest owner admission unavailable",
+            )?;
+            Ok(json!({"synthetic_owner":"older-admission"}))
+        }));
+        assert_eq!(attempted, vec![intermediate.clone(), ancestor.clone()]);
+        assert_eq!(older["registry_revision"], ancestor);
+        assert_eq!(older["elaboration"]["record"]["revision"], ancestor);
         assert_eq!(
-            row["state"], "preparing",
-            "retention itself grants no ready state or credit"
+            older["admission"]["owner_admission"]["synthetic_owner"],
+            "older-admission"
         );
+        assert_eq!(older["proofs"], json!([]));
+        assert_eq!(location_reads, attempted);
+        assert_eq!(reader.asset_reads, initial_reads.0 + 4);
+        assert_eq!(reader.api_reads, initial_reads.1 + 8);
+        let mut held = initial.clone();
+        assert!(!project!(&mut held, |_| Err(Error::Invalid(
+            "all original owner admissions unavailable".into()
+        ))));
+        assert_eq!(
+            held, initial,
+            "all-failed retention must preserve the current held row"
+        );
+        let mut independent = initial;
+        independent["id"] = json!("zero-equals-one");
+        independent["identity"] = json!("fixture/paper/zero-equals-one");
+        assert!(project!(&mut independent, |_| Ok(
+            json!({"synthetic_owner":"independent-target"})
+        )));
+        assert_eq!(independent["registry_revision"], intermediate);
+        assert_eq!(location_reads, attempted);
+        assert_eq!(reader.asset_reads, initial_reads.0 + 4);
+        assert_eq!(reader.api_reads, initial_reads.1 + 8);
     }
     assert_eq!(reader.assets, original_assets);
 
     // A current location packet is never repurposed for an older revision;
     // missing historical enrollment/authentication keeps the candidate held.
     let destination = tempfile::tempdir().unwrap();
-    assert!(select_with(
-        &mut reader,
-        binary,
-        &repo,
-        &RepositoryOrigin::strict("fixture/paper"),
-        &current,
-        &registry,
-        &checked,
-        &[old.clone()],
-        destination.path(),
-        |_| Err(Error::Invalid("original location not admitted".into()))
+    let mut candidates = candidates(&repo, &current, &[old.clone()]).unwrap();
+    let mut row = json!({"id":"add-zero","registry_revision":current});
+    assert!(!project_with(
+        &mut candidates,
+        &mut row,
+        |revision, release| {
+            checked_candidate_with(
+                &mut reader,
+                binary,
+                &repo,
+                &RepositoryOrigin::strict("fixture/paper"),
+                &current,
+                &registry,
+                &checked,
+                revision,
+                release,
+                destination.path(),
+                |_| Err(Error::Invalid("original location not admitted".into())),
+            )
+        },
+        |_| unreachable!()
     )
-    .unwrap()
-    .is_none());
+    .unwrap());
 
     for path in [
         REGISTRY,
@@ -353,6 +432,8 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
     let mut reader = Reader {
         assets: BTreeMap::new(),
         facts: BTreeMap::new(),
+        asset_reads: 0,
+        api_reads: 0,
     };
     let release = release(
         &mut reader,
@@ -365,7 +446,7 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
     reader.facts.get_mut("actions/runs/31/attempts/2").unwrap()["repository"] =
         packet["repository"].clone();
     let original_assets = reader.assets.clone();
-    let retained = select_with(
+    let retained = checked_candidate_with(
         &mut reader,
         binary,
         checkout,
@@ -373,7 +454,8 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
         &current,
         registry,
         &checked,
-        &[release.clone()],
+        enrolled,
+        &release,
         temp.path(),
         |revision| {
             ensure(
@@ -383,7 +465,6 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
             location::authenticated_fixture(binary, packet)
         },
     )
-    .unwrap()
     .unwrap();
     let mut row = json!({"id":"add-zero","identity":format!("{}/add-zero", origin.origin()),
         "registry_revision":current,"proofs":[]});
@@ -397,10 +478,9 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
     );
     assert_eq!(reader.assets, original_assets);
 
-    // Authenticated H facts cannot be relabelled as R, even with identical
-    // mathematical inputs. The original owning adapter must authenticate R.
+    // Historical location is separately authenticated at R.
     let output = tempfile::tempdir().unwrap();
-    assert!(select_with(
+    assert!(checked_candidate_with(
         &mut reader,
         binary,
         checkout,
@@ -408,16 +488,16 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
         &current,
         registry,
         &checked,
-        &[release.clone()],
+        enrolled,
+        &release,
         output.path(),
-        |_| Ok(origin.clone())
+        |_| Ok(origin.clone()),
     )
-    .unwrap()
-    .is_none());
+    .is_err());
     let mut rejected = packet.clone();
     rejected["owner_permission"]["permission"] = json!("write");
     let output = tempfile::tempdir().unwrap();
-    assert!(select_with(
+    assert!(checked_candidate_with(
         &mut reader,
         binary,
         checkout,
@@ -425,12 +505,12 @@ pub(in crate::paper_targets) fn native_enrolled_retention(
         &current,
         registry,
         &checked,
-        &[release],
+        enrolled,
+        &release,
         output.path(),
-        |_| location::authenticated_fixture(binary, &rejected)
+        |_| location::authenticated_fixture(binary, &rejected),
     )
-    .unwrap()
-    .is_none());
+    .is_err());
     git(checkout, &["checkout", "-q", "--detach", enrolled]).unwrap();
     println!("native authenticated ancestor location retained without H/R relabelling: passed");
 }

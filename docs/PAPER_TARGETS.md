@@ -84,7 +84,11 @@ authenticates the location at R through the owning `paper-location` interface;
 the H packet is never relabelled. Unauthenticated or pre-enrollment evidence
 cannot become active through retention. Among fully validated candidates the
 consumer chooses the closest ancestor (fewest commits to H), then its exact
-revision, independent of release ordering. Retention awards no proof or credit.
+revision, independent of release ordering. Original elaboration/location checks
+are cached once per candidate; each target checks its own original owner
+admission and tries the next candidate if the nearer one is not admitted for
+that target. If none pass, that target remains held without changing the other
+targets or inventing new evidence. Retention awards no proof or credit.
 
 The source-delivery exporter keeps the same true R pins. If main has advanced,
 it reruns this complete discovery path against the current source edition and
