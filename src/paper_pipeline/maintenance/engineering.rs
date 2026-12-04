@@ -188,14 +188,14 @@ pub(crate) fn run(
             // New enrollment uses the host's admitted existing owner layout.
             // Existing registered hosts require their own additive registrations.
             let files = owner_files(ledger.api, name, &base, &config, files, public)?;
-            read_blob(ledger.api, name, &base, HOST)?;
+            let host_sha256 = sha(&read_blob(ledger.api, name, &base, HOST)?);
             let actor = ledger.api.publisher_app_actor()?;
             ensure(actor > 0, "missing publisher App identity")?;
             let rules = protection::desired(actor);
             protection::existing(ledger.api, name, &rules)?;
             actions_policy::existing(ledger.api, name)?;
             let intent = json!({"work":work,"repository_id":repository_id,"repo":repo,"branch":"main",
-                "base":base.parent,"tree":base.tree,"checker":checker,"files":packet(&files),
+                "base":base.parent,"tree":base.tree,"checker":checker,"files":packet(&files),"host_sha256":host_sha256,
                 "app_actor":actor,"rules":rules,"actions":actions_policy::desired()});
             let state = json!({"schema":SCHEMA,"key":digest(&intent),"intent":intent,"phase":"prepared","proof_credit":false});
             ledger.save_engineering(repository_id, &state)?;
@@ -213,17 +213,22 @@ pub(crate) fn run(
             && state["key"] == digest(&intent)
             && state["proof_credit"] == false
             && intent["repository_id"] == repository_id
-            && intent["work"] == *work
+            && [
+                "work",
+                "current_version",
+                "publication",
+                "license",
+                "authors",
+                "title",
+                "source",
+                "pdf",
+            ]
+            .iter()
+            .all(|field| intent["work"][*field] == work[*field])
             && intent["repo"] == format!("{}/{name}", crate::github::ORG)
             && intent["checker"] == checker,
         "original engineering intent differs from the selected work or admitted pin",
     )?;
-    if matches!(action, "prepare" | "status") {
-        return Ok(state);
-    }
-    if state["phase"] == "installed" {
-        return Ok(state);
-    }
     let repo = s(&intent["repo"]);
     let prefix = format!("/repos/{repo}");
     let base = s(&intent["base"]);
@@ -256,6 +261,22 @@ pub(crate) fn run(
         owner_files(ledger.api, name, &original, &config, native.clone(), public)? == files,
         "original installation overlay differs from the admitted host ownership",
     );
+    ensure(
+        sha(&read_blob(ledger.api, name, &original, HOST)?) == intent["host_sha256"],
+        "original host workflow differs",
+    )?;
+    let actor = intent["app_actor"]
+        .as_u64()
+        .filter(|id| *id > 0)
+        .ok_or_else(|| Error::Invalid("saved App identity missing".into()))?;
+    ensure(
+        intent["rules"] == protection::desired(actor)
+            && intent["actions"] == actions_policy::desired(),
+        "saved settings intent differs",
+    )?;
+    if matches!(action, "prepare" | "status") || state["phase"] == "installed" {
+        return Ok(state);
+    }
     let reference = ledger.api.state(name)?;
     original_files(ledger.api, name, &reference, work, public)?;
     let branch = format!("mathesis/enroll-{}", &s(&state["key"])[..32]);
@@ -411,10 +432,13 @@ fn owner_files(
 }
 
 fn check_pr(state: &Value, pr: &Value, branch: &str, repo: &str, repository_id: u64) -> Result<()> {
+    full_sha(s(&state["head"]))?;
     ensure(
         state["pull_attempted"] == true
             && state["branch_attempted"] == true
             && pr["number"].as_u64().is_some_and(|n| n > 0)
+            && pr["html_url"] == format!("https://github.com/{repo}/pull/{}", pr["number"])
+            && matches!(s(&pr["state"]), "open" | "closed")
             && (state["pull"].is_null() || state["pull"] == pr["number"])
             && pr["base"]["repo"]["id"] == repository_id
             && pr["head"]["repo"]["id"] == repository_id
@@ -443,7 +467,7 @@ fn ci(
     workflow_path: &str,
     revision: &str,
     pr: Option<u64>,
-) -> Result<Value> {
+) -> Result<(Value, Option<Value>, bool)> {
     let filename = workflow_path.rsplit('/').next().unwrap();
     let workflow = required(api, prefix, &format!("actions/workflows/{filename}"))?;
     ensure(
@@ -465,13 +489,12 @@ fn ci(
             && runs["total_count"] == arr(&runs["workflow_runs"]).len(),
         "incomplete owner workflow run inventory",
     )?;
+    let mut pending = false;
     for run in arr(&runs["workflow_runs"]) {
         if run["workflow_id"] != workflow["id"]
             || run["repository"]["id"] != repo_id
             || run["path"] != workflow_path
             || run["head_sha"] != revision
-            || run["conclusion"] != "success"
-            || run["status"] != "completed"
         {
             continue;
         }
@@ -486,6 +509,13 @@ fn ci(
         } else if !matches!(s(&run["event"]), "push" | "workflow_dispatch")
             || run["head_branch"] != "main"
         {
+            continue;
+        }
+        if run["status"] != "completed" {
+            pending = true;
+            continue;
+        }
+        if run["conclusion"] != "success" {
             continue;
         }
         let id = run["id"]
@@ -522,7 +552,33 @@ fn ci(
             prefix,
             &format!("actions/runs/{id}/attempts/{attempt}/jobs?per_page=100"),
         )?;
-        if pr.is_none() {
+        ensure(
+            jobs["total_count"]
+                .as_u64()
+                .is_some_and(|n| n > 0 && n <= 100)
+                && jobs["total_count"] == arr(&jobs["jobs"]).len(),
+            "incomplete owner CI jobs",
+        )?;
+        if pr.is_some() {
+            ensure(
+                arr(&jobs["jobs"]).iter().any(|job| {
+                    job["conclusion"] == "success"
+                        && arr(&job["steps"]).iter().any(|step| {
+                            step["name"]
+                                == "Check four-zone layout, paper record and bilingual book mapping"
+                                && step["conclusion"] == "success"
+                        })
+                        && arr(&job["steps"]).iter().any(|step| {
+                            matches!(
+                                s(&step["name"]),
+                                "Check and test the native layer"
+                                    | "Build the installed layout checker"
+                            ) && step["conclusion"] == "success"
+                        })
+                }),
+                "host CI skipped existing native/layout checks",
+            )?;
+        } else {
             ensure(
                 arr(&jobs["jobs"]).iter().any(|job| {
                     job["name"] == "Paper contribution checks"
@@ -542,13 +598,15 @@ fn ci(
                 "native owner CI skipped its real verification steps",
             )?;
         }
-        return Ok(
-            json!({"run_id":id,"run_attempt":attempt,"revision":revision,"workflow":workflow_path,"jobs":jobs}),
-        );
+        return Ok((
+            workflow,
+            Some(
+                json!({"run_id":id,"run_attempt":attempt,"revision":revision,"workflow":workflow_path,"jobs":jobs}),
+            ),
+            pending,
+        ));
     }
-    Err(Error::Retryable(format!(
-        "await successful exact owner CI {workflow_path} at {revision}"
-    )))
+    Ok((workflow, None, pending))
 }
 
 fn complete(
@@ -571,7 +629,10 @@ fn complete(
     let branch = format!("mathesis/enroll-{}", &s(&state["key"])[..32]);
     check_pr(state, &pr, &branch, repo, id)?;
     ensure(
-        pr["merged"] == true && pr["merged_at"].is_string() && pr["merged_by"]["type"] == "User",
+        pr["merged"] == true
+            && pr["merged_at"].is_string()
+            && pr["merged_by"]["type"] == "User"
+            && pr["merged_by"]["id"].as_u64().is_some_and(|id| id > 0),
         "await actual human owner merge",
     )?;
     let login = s(&pr["merged_by"]["login"]);
@@ -611,7 +672,7 @@ fn complete(
             "installed owner overlay changed",
         )?;
     }
-    let host = ci(
+    let (_, host, _) = ci(
         ledger.api,
         prefix,
         id,
@@ -619,7 +680,8 @@ fn complete(
         s(&state["head"]),
         Some(number),
     )?;
-    let admission = json!({"pull":pr,"owner_permission":permission,"merge":merge,"host_ci":host});
+    let host = host.ok_or_else(|| Error::Retryable("await exact successful host CI".into()))?;
+    let admission = json!({"pull":pr,"owner_permission":permission,"merge":merge,"host_ci":host,"host_sha256":intent["host_sha256"]});
     if state["admission"].is_null() {
         state["admission"] = admission;
         ledger.save_engineering(id, state)?;
@@ -692,7 +754,31 @@ fn complete(
     }
     let actions = actions_policy::existing(ledger.api, name)?
         .ok_or_else(|| Error::Retryable("owner Actions policy not visible".into()))?;
-    let native = ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
+    let (workflow, native, pending) = ci(ledger.api, prefix, id, NATIVE, &current.parent, None)?;
+    let Some(native) = native else {
+        if !pending && state["native_dispatch"].is_null() {
+            state["native_dispatch"] = json!({"workflow_id":workflow["id"],"revision":current.parent,"branch":"main","attempted":true});
+            ledger.save_engineering(id, state)?;
+            repository(ledger.api, name, id)?;
+            ensure(
+                ledger.api.state(name)?.parent == current.parent,
+                "owner advanced before native verification dispatch",
+            )?;
+            protection::readback(ledger.api, name, current, &intent["rules"])?;
+            call(
+                ledger.api,
+                "POST",
+                prefix,
+                &format!("actions/workflows/{}/dispatches", workflow["id"]),
+                Some(&json!({"ref":"main"})),
+                false,
+            )?;
+        }
+        return Err(Error::Retryable(
+            "await exact native default-branch verification; retain any original dispatch attempt"
+                .into(),
+        ));
+    };
     protection::readback(ledger.api, name, current, &intent["rules"])?;
     repository(ledger.api, name, id)?;
     state["completion"] =
@@ -734,7 +820,7 @@ mod tests {
         let branch = "mathesis/enroll-example";
         let mut state = json!({"key":"example","head":"a".repeat(40),"pull":7,
             "pull_attempted":true,"branch_attempted":true});
-        let pr = json!({"number":7,"body":"<!-- mathesis-paper-engineering:example -->",
+        let pr = json!({"number":7,"state":"open","html_url":"https://github.com/mathesis-papers/example/pull/7","body":"<!-- mathesis-paper-engineering:example -->",
             "base":{"repo":{"id":11,"full_name":repository},"ref":"main"},
             "head":{"repo":{"id":11,"full_name":repository},"ref":branch,"sha":state["head"]}});
         assert!(check_pr(&state, &pr, branch, repository, 11).is_ok());
@@ -750,5 +836,54 @@ mod tests {
         }
         state["pull_attempted"] = json!(false);
         assert!(check_pr(&state, &pr, branch, repository, 11).is_err());
+    }
+
+    #[test]
+    fn host_ci_rejects_skipped_checks() {
+        struct Facts(BTreeMap<String, Value>);
+        impl Api for Facts {
+            fn call(
+                &mut self,
+                method: &str,
+                path: &str,
+                _: Option<&Value>,
+                _: bool,
+            ) -> Result<Option<Value>> {
+                assert_eq!(method, "GET");
+                Ok(self
+                    .0
+                    .get(
+                        path.strip_prefix("/repos/mathesis-papers/example/")
+                            .unwrap(),
+                    )
+                    .cloned())
+            }
+        }
+        let prefix = "/repos/mathesis-papers/example";
+        let revision = "a".repeat(40);
+        let run = json!({"id":1,"run_attempt":1,"workflow_id":2,"head_sha":revision,"event":"pull_request",
+            "path":HOST,"status":"completed","conclusion":"success","repository":{"id":11},"pull_requests":[{"number":7}]});
+        let jobs = json!({"total_count":1,"jobs":[{"name":"check","conclusion":"success","steps":[
+            {"name":"Check and test the native layer","conclusion":"success"},
+            {"name":"Check four-zone layout, paper record and bilingual book mapping","conclusion":"skipped"}]}]});
+        let jobs_path = "actions/runs/1/attempts/1/jobs?per_page=100";
+        let mut facts = Facts(BTreeMap::from([
+            (
+                "actions/workflows/layer-mathesis-check.yml".into(),
+                json!({"id":2,"state":"active","path":HOST}),
+            ),
+            (
+                format!("actions/workflows/2/runs?head_sha={revision}&per_page=100"),
+                json!({"total_count":1,"workflow_runs":[run]}),
+            ),
+            ("actions/runs/1/attempts/1".into(), run),
+            (jobs_path.into(), jobs),
+        ]));
+        assert!(ci(&mut facts, prefix, 11, HOST, &revision, Some(7)).is_err());
+        facts.0.get_mut(jobs_path).unwrap()["jobs"][0]["steps"][1]["conclusion"] = json!("success");
+        assert!(ci(&mut facts, prefix, 11, HOST, &revision, Some(7))
+            .unwrap()
+            .1
+            .is_some());
     }
 }
