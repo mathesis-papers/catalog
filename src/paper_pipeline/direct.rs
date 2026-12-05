@@ -595,9 +595,41 @@ impl Stage {
 
 /// Run the requested stages for one work under its lock. Errors are recorded
 /// in `error.json` and returned; the next run resumes from the saved files.
+/// Prepared state for an older accepted version is kept, never reused: the
+/// work directory moves under `superseded/` and the current version starts
+/// afresh.
+fn supersede_stale(cfg: &Config, w: &Value, dir: &Path) -> Result<()> {
+    let Ok(paper) = read(&dir.join("input/paper.json")) else {
+        return Ok(());
+    };
+    if paper["current_version"] == w["current_version"] {
+        return Ok(());
+    }
+    let dest = cfg.state.join("superseded").join(format!(
+        "{}-v{}-{}",
+        s(&w["work"]),
+        paper["current_version"],
+        now().replace(':', "")
+    ));
+    fs::create_dir_all(cfg.state.join("superseded"))?;
+    fs::rename(dir, &dest)?;
+    log(
+        cfg,
+        s(&w["work"]),
+        &format!(
+            "version changed; previous preparation kept at {}",
+            dest.display()
+        ),
+    );
+    Ok(())
+}
+
 pub fn run_work(cfg: &Config, w: &Value, stages: &[Stage]) -> Result<Value> {
     let work = s(&w["work"]).to_owned();
     let dir = work_dir(cfg, &work)?;
+    if stages.contains(&Stage::Prepare) {
+        supersede_stale(cfg, w, &dir)?;
+    }
     fs::create_dir_all(&dir)?;
     let lock = fs::OpenOptions::new()
         .create(true)

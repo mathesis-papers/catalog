@@ -333,3 +333,39 @@ fn the_edition_archive_is_found_only_where_its_digest_matches() {
     put(&repo.join("versions/v3/source.archive"), &edition);
     assert_eq!(edition_archive(repo, &work), Some(edition));
 }
+
+#[test]
+fn a_new_accepted_version_supersedes_the_old_preparation() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = tmp.path().to_path_buf();
+    let dir = state.join("work/w");
+    save(
+        &dir.join("input/paper.json"),
+        &json!({"work":"w","current_version":2}),
+    )
+    .unwrap();
+    save(&dir.join("result.json"), &json!({"candidates":[]})).unwrap();
+    let cfg = Config {
+        catalog: PathBuf::new(),
+        state: state.clone(),
+        registry: PathBuf::new(),
+        papers_origin: String::new(),
+        workspace: PathBuf::new(),
+        harness: PathBuf::new(),
+        exe: PathBuf::from("/bin/false"),
+        backend: Backend::Claude,
+        agent_binary: PathBuf::new(),
+        producer: String::new(),
+        auditor: String::new(),
+        reader: String::new(),
+        budget: 0.0,
+        repair: false,
+        redo: false,
+    };
+    supersede_stale(&cfg, &json!({"work":"w","current_version":2}), &dir).unwrap();
+    assert!(dir.join("result.json").exists());
+    supersede_stale(&cfg, &json!({"work":"w","current_version":3}), &dir).unwrap();
+    assert!(!dir.exists());
+    let kept: Vec<_> = fs::read_dir(state.join("superseded")).unwrap().collect();
+    assert_eq!(kept.len(), 1);
+}

@@ -845,7 +845,8 @@ only that paper.
 work in its own directory under `--state DIR/work/<work>/`:
 
 - **input**: the public paper repository is cloned (or reused when its archive
-  is the current edition); its manuscript text members, the author-confirmed
+  is the current edition, found at the root, under `versions/vN/` or under
+  `versions/vN/publication/`); its manuscript text members, the author-confirmed
   claims of `formalization/nodes.json` and the work's existing registry targets
   are copied.
 - **produce**: a producer agent writes candidates with the nine template
@@ -867,7 +868,8 @@ checks are exact source quotes, the target shape (`import Mathlib`, a closed
 They run in the agents' tool and again at acceptance. Each stage leaves its own
 file and is skipped when present, so a rerun resumes; a per-work lock keeps
 runs apart and a failure is saved in `error.json` without stopping other
-works. Claude Code (`--agent claude`, default) and Codex (`--agent codex`)
+works. When the accepted version changes, the old work directory moves
+under `DIR/superseded/` and the new version is prepared afresh. Claude Code (`--agent claude`, default) and Codex (`--agent codex`)
 receive identical prompts and tools; nothing an agent reports is accepted
 except through these checks. At most three Lean elaborations run at once per
 state directory, and a canary elaboration first refuses a cold Mathlib cache.
