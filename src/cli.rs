@@ -572,6 +572,9 @@ fn paper_pipeline_cli_with_readback(
                 limit: number("limit", "40")?,
                 parallel: number("parallel", "2")?,
                 apply: a.flag("apply"),
+                extra: whole::publication::bank::statements(&whole::publication::bank::load(
+                    &a.root()?,
+                )?)?,
             },
         )?);
     }

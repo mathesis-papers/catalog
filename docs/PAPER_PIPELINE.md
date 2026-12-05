@@ -820,6 +820,27 @@ the audited handoff, with no model call:
 Enable the flag only after the consuming Mathesis deployment accepts
 `template`, because its index parser rejects unknown fields.
 
+### Directly prepared bank
+
+`prepared-batch/<work>.json` (`mathesis.direct-prepared-batch.v1`) holds
+targets prepared directly from a paper's public repository, outside the
+ledger: a producer with the pinned statement check in its loop, an
+independent auditor, one repair round on blocking issues and a separate
+bilingual reading. Only entries whose local statement check passed, whose
+audit matched and whose reading validated are written; the rest are listed
+under `withheld` with reasons, and author claims not made targets under
+`excluded`.
+
+The publisher projects bank entries into the same prepared rows as ledger
+children. It trusts nothing in the file for the source binding: the work must
+be the current public edition and archive, the repository must be the mapped
+public paper repository, and the source member is fetched at the pinned
+revision and every quoted byte span re-hashed. The statement check is the
+independent `prepared-checks/` record: `check-prepared` elaborates bank
+statements with the ledger's, a failed record withholds the row and a missing
+one publishes it as `pending`. One paper's stale or inconsistent bank withholds
+only that paper.
+
 `paper-pipeline lean-workspace --output DIR` writes the pinned harness Mathlib
 profile. `paper-pipeline check-prepared --workspace DIR [--limit N] [--parallel N]
 --apply` then reads prepared children from the private ledger and elaborates

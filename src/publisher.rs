@@ -1121,6 +1121,7 @@ pub fn apply(api: &mut dyn Api, source: &Path, stage: &Path, receipts: &mut Valu
                 &plan["mapping"],
                 &source_reader,
                 production["whole_paper"]["template_projection"] == true,
+                &prepared::bank::load(&source)?,
             )?;
             crate::paper_targets::prepared_lifecycle::filter(
                 &mut files,

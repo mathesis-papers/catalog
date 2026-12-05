@@ -240,6 +240,8 @@ pub struct Lane<'a> {
     pub limit: usize,
     pub parallel: usize,
     pub apply: bool,
+    /// Statements from outside the ledger (prepared bank files).
+    pub extra: Vec<Statement>,
 }
 
 fn record(statement: &Statement, workspace: &Workspace, checked: &Checked) -> Value {
@@ -292,7 +294,12 @@ pub fn run(store: &mut dyn Checkpoints, lane: &Lane<'_>) -> Result<Value> {
         "prepared Lean check parallelism or limit out of bounds",
     )?;
     let workspace = workspace(lane.workspace)?;
-    let all = statements(store)?;
+    let mut all = statements(store)?;
+    for statement in &lane.extra {
+        if all.iter().all(|known| known.key != statement.key) {
+            all.push(statement.clone());
+        }
+    }
     let mut recorded = 0;
     let mut unsupported = Vec::new();
     let mut deferred = 0;

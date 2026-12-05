@@ -124,7 +124,7 @@ fn api(http: &Http, repo: &str, path: &str) -> Result<Value> {
     };
     http.paper_source_json(&url, CAP)
 }
-fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u8>>> {
+pub(crate) fn raw(http: &Http, repo: &str, commit: &str, path: &str) -> Result<Option<Vec<u8>>> {
     public_get(
         http,
         &format!(

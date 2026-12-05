@@ -4,6 +4,7 @@ use super::*;
 use crate::doi::Fetch;
 use crate::github::{Http, APP};
 mod adoption;
+pub mod bank;
 mod credit;
 pub mod lean_check;
 pub use adoption::adoption_files;
@@ -571,7 +572,7 @@ pub fn project(
     mapping: &Value,
     http: &Http,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
-    project_with(store, works, mapping, http, false)
+    project_with(store, works, mapping, http, false, &[])
 }
 
 /// `with_template` adds the unified template block; enable it only after the
@@ -582,6 +583,7 @@ pub fn project_with(
     mapping: &Value,
     http: &Http,
     with_template: bool,
+    banks: &[Value],
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     let credit_corrections = credit::load()?;
     let mut rows = BTreeMap::new();
@@ -640,6 +642,43 @@ pub fn project_with(
                     && files.insert(path, bytes).is_none(),
                 "duplicate prepared target identity",
             )?;
+        }
+    }
+    // Directly prepared bank entries: one paper's stale or inconsistent bank
+    // withholds only that paper.
+    for bank_file in banks {
+        let Some(work) = works.get(s(&bank_file["work"])) else {
+            continue;
+        };
+        let projected = (|| -> Result<Vec<(Value, String, Vec<u8>)>> {
+            let Some((kind, archive)) = current_archive(work, http)? else {
+                return Ok(Vec::new());
+            };
+            bank::project_bank(
+                bank_file,
+                work,
+                mapping,
+                kind,
+                &archive,
+                http,
+                store,
+                with_template,
+            )
+        })();
+        match projected {
+            Ok(projected) => {
+                for (row, path, bytes) in projected {
+                    ensure(
+                        rows.insert(s(&row["identity"]).to_owned(), row).is_none()
+                            && files.insert(path, bytes).is_none(),
+                        "duplicate prepared target identity",
+                    )?;
+                }
+            }
+            Err(error) => eprintln!(
+                "prepared bank withheld for work {}: {error}",
+                s(&bank_file["work"])
+            ),
         }
     }
     let feed = packed(

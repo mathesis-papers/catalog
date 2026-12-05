@@ -1,0 +1,363 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a288476-replacement-iterate-length",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24486345-proof-of-kimberling-s-replacement-iterate-length-and-position-conjectures",
+  "revision": "b9d59c9bf4083eb7cf45d627d031eb0c246203dd",
+  "tree": "0bc2872557bcd73431e362adc32b1db6d3869a43"
+ },
+ "archive_sha256": "c6e7b059e78199fc50d8066f12f9f1d44c6fc4615806f429804085c9e4c05533",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24486345\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24486346\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13325, \"sha256\": \"c6e7b059e78199fc50d8066f12f9f1d44c6fc4615806f429804085c9e4c05533\", \"url\": \"/api/v1/collected-papers/oeis-a288476-replacement-iterate-length/files/source?version=2\"}, \"work\": \"oeis-a288476-replacement-iterate-length\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-55e7b0ad5f7bf68f1e7c7196",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6e128d904d32c5e5dffa44c28ec1e15fda2344ba8fae6d0d345a4813c4a2638e",
+    "bytes": 19178,
+    "locator": "quote_1: bytes 1621..1881 sha256 4af0f729d6886275d810fc57b654576f774372ed7bcf453d7e0c1cb949539136; quote_2: bytes 2999..3158 sha256 3961be48ed42771204916ab086c291219e25dafdbd2e2e8c442c33628537abf7; quote_3: bytes 3192..4004 sha256 a0241fd9017bf6efcc27202e8137ee6e5c8a6afcfeb32dadb2c997b2c042611b"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- The replacement rule `R` of the source (Section 1): scan a finite binary word\nleft to right, replacing each original `00` by `0101` and each original `1` by\n`011`; an unmatched `0` is retained; output is not rescanned.\nBinary letters are encoded as `Bool` with `false = 0`, `true = 1`. -/\ndef scanR : List Bool → List Bool\n  | false :: false :: v => [false, true, false, true] ++ scanR v\n  | true :: v => [false, true, true] ++ scanR v\n  | false :: v => false :: scanR v\n  | [] => []\n\n/-- `w_0 = 00`, `w_{n+1} = R(w_n)` (source, Section 1). -/\ndef kimW (n : ℕ) : List Bool := scanR^[n] [false, false]\n\n/-- `f k` converges to the infinite word `u` in the prefix sense: every letter\nposition is eventually defined and equal to the corresponding letter of `u`. -/\ndef PrefixLimit (f : ℕ → List Bool) (u : ℕ → Bool) : Prop :=\n  ∀ i : ℕ, ∀ᶠ k in atTop, (f k)[i]? = some (u i)\n\n/-- `z_u(j)`: one-based position of the `j`th zero of `u` (for `j ≥ 1`). -/\nnoncomputable def zeroPos (u : ℕ → Bool) (j : ℕ) : ℕ :=\n  Nat.nth (fun i => u i = false) (j - 1) + 1\n\n/-- `o_u(j)`: one-based position of the `j`th one of `u` (for `j ≥ 1`). -/\nnoncomputable def onePos (u : ℕ → Bool) (j : ℕ) : ℕ :=\n  Nat.nth (fun i => u i = true) (j - 1) + 1\n\ndef wishpool_target_prop : Prop :=\n  -- length recurrence (a_n = |w_n|)\n  ((kimW 0).length = 2 ∧ (kimW 1).length = 4 ∧ (kimW 2).length = 8 ∧\n    ∀ n : ℕ, ((kimW (n + 3)).length : ℤ) =\n      (kimW (n + 2)).length + 4 * (kimW (n + 1)).length - 2 * (kimW n).length) ∧\n  -- generating function: (∑ a_n x^n) * (1 - x - 4x^2 + 2x^3) = 2 + 2x - 4x^2\n  (PowerSeries.mk (fun n => ((kimW n).length : ℤ)) *\n      (1 - PowerSeries.X - 4 * PowerSeries.X ^ 2 + 2 * PowerSeries.X ^ 3) =\n    (2 + 2 * PowerSeries.X - 4 * PowerSeries.X ^ 2 : PowerSeries ℤ)) ∧\n  -- parity limits exist, with position limits and bounds\n  ∃ u0 u1 : ℕ → Bool,\n    PrefixLimit (fun k => kimW (2 * k)) u0 ∧\n    PrefixLimit (fun k => kimW (2 * k + 1)) u1 ∧\n    ∀ lam : ℝ, IsGreatest {x : ℝ | x ^ 3 - x ^ 2 - 4 * x + 2 = 0} lam →\n      (∀ u ∈ ({u0, u1} : Set (ℕ → Bool)),\n        Tendsto (fun j : ℕ => (zeroPos u j : ℝ) / j) atTop (𝓝 lam) ∧\n        Tendsto (fun j : ℕ => (onePos u j : ℝ) / j) atTop (𝓝 (lam / (lam - 1))) ∧\n        ∀ j : ℕ, 1 ≤ j →\n          -1 < lam - (zeroPos u j : ℝ) / j ∧ lam - (zeroPos u j : ℝ) / j < 2) ∧\n      (∀ j : ℕ, 1 ≤ j →\n        -1 < lam / (lam - 1) - (onePos u1 j : ℝ) / j ∧\n        lam / (lam - 1) - (onePos u1 j : ℝ) / j < 1) ∧\n      (∀ j : ℕ, 1 ≤ j →\n        -2 < lam / (lam - 1) - (onePos u0 j : ℝ) / j ∧\n        lam / (lam - 1) - (onePos u0 j : ℝ) / j < 1)\n",
+   "target_sha256": "cf18fd380c54bc624c3c74149c9896fdf532a436804bda8ae8f41bb2cf862088",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf18fd380c54bc624c3c74149c9896fdf532a436804bda8ae8f41bb2cf862088",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:37:52.292695259Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R$ is the nonoverlapping left-to-right scan on finite binary words: each original $00$ becomes $0101$, each original $1$ becomes $011$, an unmatched $0$ (one followed by $1$ or at the end) is kept, and output is never rescanned. $w_0=00$, $w_{n+1}=R(w_n)$, $a_n=|w_n|$. A sequence of finite words converges in the prefix sense to an infinite word $u$ if every letter position is eventually defined and equal to the corresponding letter of $u$. For an infinite binary word $u$, $z_u(j)$ and $o_u(j)$ are the one-based positions of its $j$th zero and $j$th one ($j\\ge1$). $\\lambda$ is the largest real root of $x^3-x^2-4x+2$ and $\\mu=\\lambda/(\\lambda-1)$.",
+     "domains": "$n,k,j\\in\\mathbb N$; words are finite lists over $\\{0,1\\}$; $u^{(0)},u^{(1)}:\\mathbb N\\to\\{0,1\\}$ infinite words; $\\lambda,\\mu\\in\\mathbb R$; the length identity is in $\\mathbb Z$ and the generating function identity is in $\\mathbb Z[[x]]$.",
+     "quantifiers": "Recurrence: for all $n\\ge0$. There exist infinite words $u^{(0)},u^{(1)}$ that are the prefix limits of $w_{2k}$ and $w_{2k+1}$; for each of these $u$: $z_u(j)/j\\to\\lambda$, $o_u(j)/j\\to\\mu$ as $j\\to\\infty$, and for all $j\\ge1$ the zero-position bounds hold; for all $j\\ge1$ the stated one-position bounds hold for $u^{(1)}$ and for $u^{(0)}$ respectively.",
+     "assumptions": "None beyond the definitions (seed $w_0=00$, rule $R$).",
+     "conclusions": "(i) $a_0=2,a_1=4,a_2=8$ and $a_{n+3}=a_{n+2}+4a_{n+1}-2a_n$ for all $n\\ge0$; (ii) $\\sum a_nx^n=(2+2x-4x^2)/(1-x-4x^2+2x^3)$, i.e. $(\\sum a_nx^n)(1-x-4x^2+2x^3)=2+2x-4x^2$; (iii) the prefix limits $u^{(0)}=\\lim w_{2k}$, $u^{(1)}=\\lim w_{2k+1}$ exist; (iv) for both, $z_u(j)/j\\to\\lambda$ and $o_u(j)/j\\to\\mu$; (v) for all $j\\ge1$ and both words $-1<\\lambda-z_u(j)/j<2$; (vi) $-1<\\mu-o_{u^{(1)}}(j)/j<1$ and $-2<\\mu-o_{u^{(0)}}(j)/j<1$ for all $j\\ge1$.",
+     "boundaries": "Iterate indices start at $n=0$ ($w_0=00$); position indices start at $j=1$ and positions are one-based. Bounds are strict. $j=0$ is excluded from the bounds (and irrelevant for limits).",
+     "nonvacuity": "No hypotheses on the objects; $\\lambda$ exists since $p(x)=x^3-x^2-4x+2$ has three real roots, the largest in $(7/3,12/5)$ (source Section 3). $w_1=0101$, $w_2=00110011$ (source) so the words are nontrivial; the source's prefixes of $u^{(0)}$ and $u^{(1)}$ are $0011$ and $0101$.",
+     "why_useful": "Proves Kimberling's length conjecture in A288476 (repeated in A288473 and A288551) and the position-limit and position-bound conjectures in A288474, A288475, A288552, A288553 (source coverage table).",
+     "prerequisites": "Boundary lemma $R(h(c)v)=h(\\sigma(c))R(v)$ (Lemma, candidate c2); state recurrences $A_{n+1}=2B_n$, $B_{n+1}=A_n+2C_n$, $C_{n+1}=B_n+C_n$; Perron-Frobenius/diagonalization of the incidence matrix $M$ with $\\det(xI-M)=x^3-x^2-4x+2$; tiling of the limit words by blocks $h(\\sigma^{2k}(c))$; elementary block bounds $j\\le z_u(j)\\le 3j-2$, $j\\le o_u(j)\\le 2j+1$; $7/3<\\lambda<12/5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Length recurrence, limiting words and zero/one positions for Kimberling's replacement iterates",
+     "statement": "Let $R$ scan a finite binary word left to right, replacing each original $00$ by $0101$ and each original $1$ by $011$; an unmatched $0$ is kept and emitted output is never rescanned. Put $w_0=00$, $w_{n+1}=R(w_n)$, $a_n=|w_n|$. Let $\\lambda$ be the largest real root of $x^3-x^2-4x+2$ and $\\mu=\\lambda/(\\lambda-1)$. Then $a_0=2,a_1=4,a_2=8$ and $a_{n+3}=a_{n+2}+4a_{n+1}-2a_n$ for all $n\\ge0$, equivalently $\\sum a_nx^n=\\frac{2+2x-4x^2}{1-x-4x^2+2x^3}$. The prefix-sense limits $u^{(0)}=\\lim_k w_{2k}$ and $u^{(1)}=\\lim_k w_{2k+1}$ exist (every letter position is eventually constant and equal to the limit's letter). Writing $z_u(j)$, $o_u(j)$ for the one-based positions of the $j$th zero and $j$th one of $u$, for both words $z_u(j)/j\\to\\lambda$ and $o_u(j)/j\\to\\mu$. For all $j\\ge1$ and both words, $-1<\\lambda-z_u(j)/j<2$; for $u^{(1)}$, $-1<\\mu-o_u(j)/j<1$; for $u^{(0)}$, $-2<\\mu-o_u(j)/j<1$.",
+     "motivation": "Kimberling's OEIS entries iterate this simple nonoverlapping rewriting rule from the seed 00 and conjecture a linear recurrence for the lengths and the asymptotic positions of zeros and ones in the limiting words. The rule is not a substitution, so these conjectures resisted direct proof.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statements are conjectures of Clark Kimberling in OEIS A288476 (length recurrence, repeated in A288473 and A288551) and A288474, A288475, A288552, A288553 (position limits and bounds). The method is compared in the paper with Dvořáková, Pelantová and Shallit's block substitution for a different Kimberling rule.",
+     "contribution": "The scan is conjugated to a three-letter substitution $\\sigma$ via an encoding $h$ (the boundary lemma, c2), so $w_n=h(\\sigma^n(D))$. The incidence matrix of $\\sigma$ has characteristic polynomial $x^3-x^2-4x+2$, giving the length recurrence and generating function. Even and odd iterates tile into blocks $h(\\sigma^{2k}(c))$, giving the limiting words, and Perron–Frobenius analysis together with elementary block bounds yields the position limits and the explicit strict bounds."
+    },
+    "zh": {
+     "title": "Kimberling 替换迭代的长度递推、极限词及 0/1 位置",
+     "statement": "设 $R$ 从左到右扫描有限二进制词：每个原始出现的 $00$ 替换为 $0101$，每个原始的 $1$ 替换为 $011$；未匹配的 $0$ 保留，已输出的内容不再被扫描。令 $w_0=00$，$w_{n+1}=R(w_n)$，$a_n=|w_n|$。设 $\\lambda$ 为 $x^3-x^2-4x+2$ 的最大实根，$\\mu=\\lambda/(\\lambda-1)$。则 $a_0=2,a_1=4,a_2=8$，且对所有 $n\\ge0$ 有 $a_{n+3}=a_{n+2}+4a_{n+1}-2a_n$，等价地 $\\sum a_nx^n=\\frac{2+2x-4x^2}{1-x-4x^2+2x^3}$。前缀意义下的极限 $u^{(0)}=\\lim_k w_{2k}$ 与 $u^{(1)}=\\lim_k w_{2k+1}$ 存在（每个字母位置最终稳定且等于极限词的相应字母）。记 $z_u(j)$、$o_u(j)$ 为 $u$ 的第 $j$ 个 0 与第 $j$ 个 1 的位置（从 1 起计），则对两个词都有 $z_u(j)/j\\to\\lambda$，$o_u(j)/j\\to\\mu$。对所有 $j\\ge1$ 及两个词，$-1<\\lambda-z_u(j)/j<2$；对 $u^{(1)}$，$-1<\\mu-o_u(j)/j<1$；对 $u^{(0)}$，$-2<\\mu-o_u(j)/j<1$。",
+     "motivation": "Kimberling 在 OEIS 条目中从种子 00 出发迭代这一简单的非重叠重写规则，并猜想长度满足线性递推，且极限词中 0 与 1 的位置有渐近规律。该规则不是替换（substitution），因此这些猜想难以直接证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些命题是 Clark Kimberling 在 OEIS A288476（长度递推，并重复出现于 A288473 与 A288551）以及 A288474、A288475、A288552、A288553（位置极限与界）中的猜想。论文将其方法与 Dvořáková、Pelantová 和 Shallit 针对另一 Kimberling 规则的分块替换作了比较。",
+     "contribution": "通过编码 $h$ 把扫描规则共轭为三字母替换 $\\sigma$（边界引理，即 c2），从而 $w_n=h(\\sigma^n(D))$。$\\sigma$ 的关联矩阵特征多项式为 $x^3-x^2-4x+2$，由此得到长度递推与生成函数。偶、奇次迭代可分解为块 $h(\\sigma^{2k}(c))$，得到极限词；再结合 Perron–Frobenius 分析与初等的块界，得到位置极限及明确的严格界。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main result and combines the boundary lemma with Perron–Frobenius analysis and delicate position bounds.",
+     "zh": "这是主结果，结合了边界引理、Perron–Frobenius 分析与精细的位置界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d4346f38f768970c6bc61e7f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `scanR` follows the source scan exactly: the pattern order `false :: false :: v` (00 -> 0101), then `true :: v` (1 -> 011), then a lone `false :: v` kept, matches 'replacing each original occurrence of 00 by 0101 and each original 1 by 011 ... an unmatched 0 is retained, and emitted output is not scanned again'. `kimW n = scanR^[n] [false,false]` is w_n with w_0=00. The recurrence is stated in ℤ, so it has no truncated-subtraction problem. The generating function is encoded as (∑ a_n X^n)(1-X-4X^2+2X^3)=2+2X-4X^2 in ℤ[[X]], which is equivalent to the rational identity because the denominator has unit constant term. `PrefixLimit` is pointwise eventual agreement of the i-th letter, which is prefix-sense convergence. Taking u0 and u1 existentially, each with its limit property, matches the source assertion because limits are unique. `zeroPos`/`onePos` = Nat.nth (j-1) + 1 give one-based j-th positions for j ≥ 1. If a symbol occurred only finitely often, the limit clauses would become false, not vacuous. λ is pinned as the greatest real root through IsGreatest, which exists and is unique, and μ is written inline as λ/(λ-1). The bounds are strict and quantified over j ≥ 1. The one-position bounds are assigned correctly: odd limit u1 gets (-1,1) (A288475, positions in the odd word A288473) and even limit u0 gets (-2,1) (A288553). The main_result role is correct."
+   },
+   "provenance": {
+    "whole_key": "fd988aca6b20c5c988a70c810882f9ba72143f5befa6caad0e1749864ef6b6ed",
+    "child_key": "4df4295ff7aacf7fa5cc04c8c2ad8a33e816a3823267f26b29a69c71e1ad78cb",
+    "whole_proposal_sha256": "41d15a4ddbf925d6e9a00b55ce4021dafc67e9a20f4815cd3d0f43cb739d0f34",
+    "whole_audit_sha256": "2b46ece61189afa8bb2c1fdc7f1d7c252b705c4cc1ee137d0a510c6866c1b5b8",
+    "proposal_sha256": "08c8672e2afdd53b15809e3f416c9bdd238401a2babb20f9a05d2a720b05af1b",
+    "audit_sha256": "9c9516fb7caf1b411c225a2fb405c266c1cfae777a6d3083a715427951d27b39"
+   }
+  },
+  {
+   "id": "direct-d4346f38f768970c6bc61e7f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6e128d904d32c5e5dffa44c28ec1e15fda2344ba8fae6d0d345a4813c4a2638e",
+    "bytes": 19178,
+    "locator": "quote_1: bytes 4065..4291 sha256 1f0c148572c54d777969e35fc270ca26b47ba9afa46bfa3edc6ad278aba37fe3; quote_2: bytes 4428..4684 sha256 1b940781002ef3a7f659ace66109013ec2079ad48a555b35deda531c9f0141b9"
+   },
+   "lean": "import Mathlib\n\n/-- The replacement rule `R` of the source (Section 1): scan a finite binary word\nleft to right, replacing each original `00` by `0101` and each original `1` by\n`011`; an unmatched `0` is retained; output is not rescanned.\nBinary letters are `Bool` with `false = 0`, `true = 1`. -/\ndef scanR : List Bool → List Bool\n  | false :: false :: v => [false, true, false, true] ++ scanR v\n  | true :: v => [false, true, true] ++ scanR v\n  | false :: v => false :: scanR v\n  | [] => []\n\n/-- `w_0 = 00`, `w_{n+1} = R(w_n)` (source, Section 1). -/\ndef kimW (n : ℕ) : List Bool := scanR^[n] [false, false]\n\n/-- The ternary alphabet `{D, E, O}` (source, Section 2). -/\ninductive Tern\n  | D | E | O\n  deriving DecidableEq\n\n/-- The encoding `h`: `h(D)=00`, `h(E)=01`, `h(O)=1` (source table, Section 2). -/\ndef hLetter : Tern → List Bool\n  | .D => [false, false]\n  | .E => [false, true]\n  | .O => [true]\n\n/-- The substitution `σ`: `σ(D)=EE`, `σ(E)=DOO`, `σ(O)=EO` (source table, Section 2). -/\ndef sigmaLetter : Tern → List Tern\n  | .D => [.E, .E]\n  | .E => [.D, .O, .O]\n  | .O => [.E, .O]\n\n/-- `h` extended to finite words by concatenation. -/\ndef hWord (t : List Tern) : List Bool := t.flatMap hLetter\n\n/-- `σ` extended to finite words by concatenation. -/\ndef sigmaWord (t : List Tern) : List Tern := t.flatMap sigmaLetter\n\ndef wishpool_target_prop : Prop :=\n  (∀ (c : Tern) (v : List Bool), scanR (hLetter c ++ v) = hWord (sigmaLetter c) ++ scanR v) ∧\n  (∀ t : List Tern, scanR (hWord t) = hWord (sigmaWord t)) ∧\n  (∀ n : ℕ, kimW n = hWord (sigmaWord^[n] [Tern.D]))\n",
+   "target_sha256": "c1963c28443ecd3e5cb5b2e025091e166899e245bfa0bcd80bada3450d755ba0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c1963c28443ecd3e5cb5b2e025091e166899e245bfa0bcd80bada3450d755ba0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:38:00.578047023Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R$, $w_n$ as in c1. Ternary alphabet $\\{D,E,O\\}$; encoding $h(D)=00$, $h(E)=01$, $h(O)=1$; substitution $\\sigma(D)=EE$, $\\sigma(E)=DOO$, $\\sigma(O)=EO$; both extended to finite words by concatenation.",
+     "domains": "$c\\in\\{D,E,O\\}$; $v$ a finite binary word; $t$ a finite word over $\\{D,E,O\\}$; $n\\in\\mathbb N$.",
+     "quantifiers": "For all $c$ and all $v$: $R(h(c)v)=h(\\sigma(c))R(v)$. For all $t$: $R(h(t))=h(\\sigma(t))$. For all $n\\ge0$: $w_n=h(\\sigma^n(D))$.",
+     "assumptions": "None.",
+     "conclusions": "The three displayed word identities.",
+     "boundaries": "$v$ and $t$ may be empty (the source notes the word identity includes the empty word); $n=0$ included ($w_0=00=h(D)$).",
+     "nonvacuity": "Universal statements over all letters/words with no hypotheses; e.g. $c=E$, $v=\\varepsilon$: $R(01)=0011=h(DOO)$.",
+     "why_useful": "Replaces the non-concatenative binary scan by a genuine substitution, from which length recurrences, limits, densities and the arbitrary-seed results all follow.",
+     "prerequisites": "Direct inspection of the scanning rule for each letter."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The scan commutes with a three-letter substitution",
+     "statement": "Let $R$ scan a finite binary word left to right, replacing each original $00$ by $0101$ and each original $1$ by $011$; an unmatched $0$ is kept and emitted output is never rescanned. Put $w_0=00$, $w_{n+1}=R(w_n)$. On the alphabet $\\{D,E,O\\}$ define the encoding $h(D)=00$, $h(E)=01$, $h(O)=1$ and the substitution $\\sigma(D)=EE$, $\\sigma(E)=DOO$, $\\sigma(O)=EO$, both extended to finite words by concatenation. Then for every letter $c$ and every finite binary word $v$, $R(h(c)v)=h(\\sigma(c))R(v)$. Consequently $R(h(t))=h(\\sigma(t))$ for every finite ternary word $t$ (including the empty word), and $w_n=h(\\sigma^n(D))$ for all $n\\ge0$.",
+     "motivation": "The binary scan is not a concatenative map, which blocks standard tools. Recoding turns it into a genuine substitution, to which linear algebra and Perron–Frobenius theory apply.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It is a new tool in the paper, not an answer to a prior question; the paper compares it with the block substitution of Dvořáková, Pelantová and Shallit for a different Kimberling rule.",
+     "contribution": "The proof is a direct case check of the scanning rule on each of the three code words $00$, $01$, $1$ followed by an arbitrary suffix, e.g. $R(01v)=0011\\,R(v)=h(DOO)R(v)$. The word-level identity follows by induction on $t$, and the iterate formula by induction on $n$ from $w_0=h(D)$."
+    },
+    "zh": {
+     "title": "扫描规则与三字母替换可交换",
+     "statement": "设 $R$ 从左到右扫描有限二进制词：每个原始出现的 $00$ 替换为 $0101$，每个原始的 $1$ 替换为 $011$；未匹配的 $0$ 保留，已输出的内容不再被扫描。令 $w_0=00$，$w_{n+1}=R(w_n)$。在字母表 $\\{D,E,O\\}$ 上定义编码 $h(D)=00$，$h(E)=01$，$h(O)=1$ 与替换 $\\sigma(D)=EE$，$\\sigma(E)=DOO$，$\\sigma(O)=EO$，二者均按连接延拓到有限词。则对每个字母 $c$ 和每个有限二进制词 $v$，$R(h(c)v)=h(\\sigma(c))R(v)$。因此对每个有限三元词 $t$（含空词）有 $R(h(t))=h(\\sigma(t))$，且对所有 $n\\ge0$ 有 $w_n=h(\\sigma^n(D))$。",
+     "motivation": "二进制扫描不是保持连接的映射，使标准工具无法使用。重新编码后它成为真正的替换，从而可用线性代数与 Perron–Frobenius 理论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这是论文中的新工具，并非回答先前问题；论文将其与 Dvořáková、Pelantová 和 Shallit 针对另一 Kimberling 规则的分块替换作了比较。",
+     "contribution": "证明是对三个码字 $00$、$01$、$1$ 后接任意后缀的扫描规则逐一直接验证，例如 $R(01v)=0011\\,R(v)=h(DOO)R(v)$。词级恒等式对 $t$ 归纳，迭代公式则由 $w_0=h(D)$ 对 $n$ 归纳得到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and a finite case check plus induction, so it is the natural entry point.",
+     "zh": "它自成一体，只需有限情形验证加归纳，是自然的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Tern`, `hLetter` and `sigmaLetter` reproduce the source table (h: D->00, E->01, O->1; σ: D->EE, E->DOO, O->EO). `hWord` and `sigmaWord` extend these maps by concatenation via flatMap. The three conjuncts are exactly the Lemma's three identities: R(h(c)v)=h(σ(c))R(v) for all letters and all binary v; R(h(t))=h(σ(t)) for all ternary t, including the empty word; and w_n = h(σ^n(D)) for all n ≥ 0. Checking the scan by hand on the E case shows it behaves as the proof says: 01v scans as a kept 0, then 1 -> 011, giving 0011·R(v). The key_lemma role is appropriate."
+   },
+   "provenance": {
+    "whole_key": "fd988aca6b20c5c988a70c810882f9ba72143f5befa6caad0e1749864ef6b6ed",
+    "child_key": "1dd99148e399061e87a348bb5d3309a4d7d31497af2fa1c1ce064af801a9d67a",
+    "whole_proposal_sha256": "41d15a4ddbf925d6e9a00b55ce4021dafc67e9a20f4815cd3d0f43cb739d0f34",
+    "whole_audit_sha256": "2b46ece61189afa8bb2c1fdc7f1d7c252b705c4cc1ee137d0a510c6866c1b5b8",
+    "proposal_sha256": "dfa5f8b3055949f562a94e06a3ed550124d426007a7a75eee9cb1aea2f4658f8",
+    "audit_sha256": "b5168adcc6cad319136a4a42fc131b4d8d6e5e2a749fc9d2e20ce013f2188f60"
+   }
+  },
+  {
+   "id": "direct-8a9b02359d1fc8076bab798c",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6e128d904d32c5e5dffa44c28ec1e15fda2344ba8fae6d0d345a4813c4a2638e",
+    "bytes": 19178,
+    "locator": "quote_1: bytes 9110..9456 sha256 158eb63918e39c13882d552164cba35ddb00fcdaf29127a03bccda121a11e46d"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- The replacement rule `R` of the source (Section 1): scan a finite binary word\nleft to right, replacing each original `00` by `0101` and each original `1` by\n`011`; an unmatched `0` is retained; output is not rescanned.\nBinary letters are `Bool` with `false = 0`, `true = 1`. -/\ndef scanR : List Bool → List Bool\n  | false :: false :: v => [false, true, false, true] ++ scanR v\n  | true :: v => [false, true, true] ++ scanR v\n  | false :: v => false :: scanR v\n  | [] => []\n\n/-- `w_0 = 00`, `w_{n+1} = R(w_n)` (source, Section 1). -/\ndef kimW (n : ℕ) : List Bool := scanR^[n] [false, false]\n\n/-- `a_n = |w_n|`. -/\ndef aLen (n : ℕ) : ℤ := ((kimW n).length : ℤ)\n\n/-- `Z_n`: number of zeros in `w_n`. -/\ndef zCount (n : ℕ) : ℤ := ((kimW n).count false : ℤ)\n\n/-- `I_n`: number of ones in `w_n`. -/\ndef iCount (n : ℕ) : ℤ := ((kimW n).count true : ℤ)\n\ndef wishpool_target_prop : Prop :=\n  (zCount 0 = 2 ∧ zCount 1 = 2 ∧ zCount 2 = 4 ∧\n    ∀ n : ℕ, zCount (n + 3) = zCount (n + 2) + 4 * zCount (n + 1) - 2 * zCount n) ∧\n  (iCount 0 = 0 ∧ iCount 1 = 2 ∧ iCount 2 = 4 ∧\n    ∀ n : ℕ, iCount (n + 3) = iCount (n + 2) + 4 * iCount (n + 1) - 2 * iCount n) ∧\n  ∀ lam : ℝ, IsGreatest {x : ℝ | x ^ 3 - x ^ 2 - 4 * x + 2 = 0} lam →\n    Tendsto (fun n : ℕ => (zCount n : ℝ) / (aLen n : ℝ)) atTop (𝓝 (1 / lam)) ∧\n    Tendsto (fun n : ℕ => (iCount n : ℝ) / (aLen n : ℝ)) atTop (𝓝 ((lam - 1) / lam)) ∧\n    Tendsto (fun n : ℕ => (aLen (n + 1) : ℝ) / (aLen n : ℝ)) atTop (𝓝 lam)\n",
+   "target_sha256": "a5426a6badaba818a4c8ebfed5b5b42e1f52f1086706fc5faf9bfa51d622e41a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a5426a6badaba818a4c8ebfed5b5b42e1f52f1086706fc5faf9bfa51d622e41a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:38:09.929670767Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$w_n$, $a_n=|w_n|$ as in c1; $Z_n$ = number of zeros in $w_n$, $I_n$ = number of ones in $w_n$; $\\lambda$ the largest real root of $x^3-x^2-4x+2$.",
+     "domains": "$n\\in\\mathbb N$; counts as integers; ratios and limits in $\\mathbb R$.",
+     "quantifiers": "For all $n\\ge0$ the recurrences hold; limits as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "$Z_0,Z_1,Z_2=2,2,4$ and $Z_{n+3}=Z_{n+2}+4Z_{n+1}-2Z_n$; $I_0,I_1,I_2=0,2,4$ and $I_{n+3}=I_{n+2}+4I_{n+1}-2I_n$; $Z_n/a_n\\to1/\\lambda$, $I_n/a_n\\to(\\lambda-1)/\\lambda$, $a_{n+1}/a_n\\to\\lambda$.",
+     "boundaries": "$n=0$ included; $a_n\\ge2>0$ so ratios are well defined.",
+     "nonvacuity": "No hypotheses; $\\lambda$ exists (root in $(7/3,12/5)$, source Section 3). $w_2=00110011$ gives $Z_2=I_2=4$.",
+     "why_useful": "Gives the symbol frequencies and exponential growth rate of the iterates (source: 'Symbol counts, length growth').",
+     "prerequisites": "Lemma (c2), the incidence matrix $M$, its characteristic identity $M^3-M^2-4M+2I=0$, and the Perron projection limit $\\lambda^{-m}M^m\\to r\\ell^T/(\\ell^Tr)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Zero and one counts, densities and growth ratio of the iterates",
+     "statement": "Let $R$ scan a finite binary word left to right, replacing each original $00$ by $0101$ and each original $1$ by $011$; an unmatched $0$ is kept and emitted output is never rescanned. Put $w_0=00$, $w_{n+1}=R(w_n)$, $a_n=|w_n|$. Let $Z_n$ and $I_n$ be the numbers of zeros and ones in $w_n$, and $\\lambda$ the largest real root of $x^3-x^2-4x+2$. Then $(Z_0,Z_1,Z_2)=(2,2,4)$, $(I_0,I_1,I_2)=(0,2,4)$, and both sequences satisfy $X_{n+3}=X_{n+2}+4X_{n+1}-2X_n$ for all $n\\ge0$. Moreover $Z_n/a_n\\to1/\\lambda$, $I_n/a_n\\to(\\lambda-1)/\\lambda$ and $a_{n+1}/a_n\\to\\lambda$.",
+     "motivation": "These give the symbol frequencies and exponential growth rate of the iterates, the natural companions of the length recurrence and the density of zeros behind the position limits.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The paper marks this as not posed in the OEIS entries (\"Not posed; proved\").",
+     "contribution": "Via the boundary lemma, symbol counts follow the incidence matrix $M$ of $\\sigma$, which satisfies $M^3-M^2-4M+2I=0$, giving the same cubic recurrence for each count. The Perron projection limit $\\lambda^{-m}M^m\\to r\\ell^T/(\\ell^Tr)$ then yields the limits of the ratios."
+    },
+    "zh": {
+     "title": "迭代中 0 与 1 的个数、密度及增长比",
+     "statement": "设 $R$ 从左到右扫描有限二进制词：每个原始出现的 $00$ 替换为 $0101$，每个原始的 $1$ 替换为 $011$；未匹配的 $0$ 保留，已输出的内容不再被扫描。令 $w_0=00$，$w_{n+1}=R(w_n)$，$a_n=|w_n|$。设 $Z_n$、$I_n$ 分别为 $w_n$ 中 0 与 1 的个数，$\\lambda$ 为 $x^3-x^2-4x+2$ 的最大实根。则 $(Z_0,Z_1,Z_2)=(2,2,4)$，$(I_0,I_1,I_2)=(0,2,4)$，且二者均对所有 $n\\ge0$ 满足 $X_{n+3}=X_{n+2}+4X_{n+1}-2X_n$。此外 $Z_n/a_n\\to1/\\lambda$，$I_n/a_n\\to(\\lambda-1)/\\lambda$，$a_{n+1}/a_n\\to\\lambda$。",
+     "motivation": "这些结果给出迭代中符号的频率与指数增长率，是长度递推的自然补充，也是位置极限背后的 0 的密度。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。论文指出这在 OEIS 条目中并未被提出（“Not posed; proved”）。",
+     "contribution": "借助边界引理，符号计数遵循 $\\sigma$ 的关联矩阵 $M$，而 $M^3-M^2-4M+2I=0$，故每个计数满足同一三阶递推。再由 Perron 投影极限 $\\lambda^{-m}M^m\\to r\\ell^T/(\\ell^Tr)$ 得到比值的极限。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the boundary lemma and matrix analysis, but is more routine than the position bounds.",
+     "zh": "需要边界引理与矩阵分析，但比位置界更常规。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d4346f38f768970c6bc61e7f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Z_n and I_n are `List.count false/true` of w_n, cast to ℤ. The initial triples (2,2,4) and (0,2,4) and the shared cubic recurrence are stated in ℤ, so there is no truncated subtraction. The three limits Z_n/a_n -> 1/λ, I_n/a_n -> (λ-1)/λ and a_{n+1}/a_n -> λ use real division, and a_n ≥ 2 keeps the denominators nonzero. λ is fixed by IsGreatest of the real root set, the same as in c1. The statement matches the Corollary exactly, and other_result is the right role for a result the paper itself marks 'Not posed; proved'."
+   },
+   "provenance": {
+    "whole_key": "fd988aca6b20c5c988a70c810882f9ba72143f5befa6caad0e1749864ef6b6ed",
+    "child_key": "d63a484cda02308bee8a52be97333fb8b99f7ef4a8a7613a6ba6775f7397acf1",
+    "whole_proposal_sha256": "41d15a4ddbf925d6e9a00b55ce4021dafc67e9a20f4815cd3d0f43cb739d0f34",
+    "whole_audit_sha256": "2b46ece61189afa8bb2c1fdc7f1d7c252b705c4cc1ee137d0a510c6866c1b5b8",
+    "proposal_sha256": "6fda58c6df12b8e3b98015f114fe5743c40e55e9d987785eb43b268370322afd",
+    "audit_sha256": "511329f22e9f12418dfc3b336b8dd2016dbd07c1ad2895acbb7e9b675edace58"
+   }
+  },
+  {
+   "id": "direct-00e7ea608a348cabb8342b8c",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6e128d904d32c5e5dffa44c28ec1e15fda2344ba8fae6d0d345a4813c4a2638e",
+    "bytes": 19178,
+    "locator": "quote_1: bytes 11682..12344 sha256 3cd73a0f0105da90addaace402273509417c3cff72d85261259d031e727864d3"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n/-- The replacement rule `R` of the source (Section 1): scan a finite binary word\nleft to right, replacing each original `00` by `0101` and each original `1` by\n`011`; an unmatched `0` is retained; output is not rescanned.\nBinary letters are `Bool` with `false = 0`, `true = 1`. -/\ndef scanR : List Bool → List Bool\n  | false :: false :: v => [false, true, false, true] ++ scanR v\n  | true :: v => [false, true, true] ++ scanR v\n  | false :: v => false :: scanR v\n  | [] => []\n\n/-- `w_0 = 00`, `w_{n+1} = R(w_n)` (source, Section 1). -/\ndef kimW (n : ℕ) : List Bool := scanR^[n] [false, false]\n\n/-- The ternary alphabet `{D, E, O}` (source, Section 2). -/\ninductive Tern\n  | D | E | O\n  deriving DecidableEq\n\n/-- The encoding `h`: `h(D)=00`, `h(E)=01`, `h(O)=1` (source table, Section 2). -/\ndef hLetter : Tern → List Bool\n  | .D => [false, false]\n  | .E => [false, true]\n  | .O => [true]\n\n/-- The substitution `σ`: `σ(D)=EE`, `σ(E)=DOO`, `σ(O)=EO` (source table, Section 2). -/\ndef sigmaLetter : Tern → List Tern\n  | .D => [.E, .E]\n  | .E => [.D, .O, .O]\n  | .O => [.E, .O]\n\n/-- `h` extended to finite words by concatenation. -/\ndef hWord (t : List Tern) : List Bool := t.flatMap hLetter\n\n/-- `σ` extended to finite words by concatenation. -/\ndef sigmaWord (t : List Tern) : List Tern := t.flatMap sigmaLetter\n\n/-- Prefix-sense convergence of finite words `f k` to the infinite word `u`. -/\ndef PrefixLimit (f : ℕ → List Bool) (u : ℕ → Bool) : Prop :=\n  ∀ i : ℕ, ∀ᶠ k in atTop, (f k)[i]? = some (u i)\n\ndef wishpool_target_prop : Prop :=\n  -- unique decomposition s = h(t) 0^δ with δ ∈ {0,1}\n  (∀ s : List Bool, ∃! p : List Tern × ℕ,\n      p.2 ≤ 1 ∧ s = hWord p.1 ++ List.replicate p.2 false) ∧\n  -- the parity limits u0 = lim w_{2k}, u1 = lim w_{2k+1} exist and govern all seeds\n  (∃ u0 u1 : ℕ → Bool,\n    PrefixLimit (fun k => kimW (2 * k)) u0 ∧\n    PrefixLimit (fun k => kimW (2 * k + 1)) u1 ∧\n    ∀ (s : List Bool) (t : List Tern) (δ : ℕ),\n      δ ≤ 1 → s = hWord t ++ List.replicate δ false →\n      (∀ n : ℕ, scanR^[n] s = hWord (sigmaWord^[n] t) ++ List.replicate δ false) ∧\n      (∀ n : ℕ, ((scanR^[n + 3] s).length : ℤ) =\n          (scanR^[n + 2] s).length + 4 * (scanR^[n + 1] s).length\n            - 2 * (scanR^[n] s).length - 2 * (δ : ℤ)) ∧\n      (∀ n : ℕ, ((scanR^[n + 4] s).length : ℤ) =\n          2 * (scanR^[n + 3] s).length + 3 * (scanR^[n + 2] s).length\n            - 6 * (scanR^[n + 1] s).length + 2 * (scanR^[n] s).length) ∧\n      (∀ (c : Tern) (t' : List Tern), t = c :: t' →\n        ((c = Tern.D ∨ c = Tern.O) →\n          PrefixLimit (fun k => scanR^[2 * k] s) u0 ∧\n          PrefixLimit (fun k => scanR^[2 * k + 1] s) u1) ∧\n        (c = Tern.E →\n          PrefixLimit (fun k => scanR^[2 * k] s) u1 ∧\n          PrefixLimit (fun k => scanR^[2 * k + 1] s) u0))) ∧\n  -- the two excluded seeds are fixed\n  scanR [] = [] ∧ scanR [false] = [false]\n",
+   "target_sha256": "6346d3f11282ab5cee25d29730b6135fc42d272e4c5c6992bf76ba475b7b330f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6346d3f11282ab5cee25d29730b6135fc42d272e4c5c6992bf76ba475b7b330f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:38:18.687100835Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R$, $h$, $\\sigma$, $w_n$ as in c1/c2; $u^{(0)}=\\lim w_{2k}$, $u^{(1)}=\\lim w_{2k+1}$ (prefix sense); $0^\\delta$ is the word of $\\delta$ zeros; $L_n=|R^n(s)|$.",
+     "domains": "$s$ a finite binary word; $t$ a finite word over $\\{D,E,O\\}$; $\\delta\\in\\{0,1\\}$; $n,k\\in\\mathbb N$; $L_n\\in\\mathbb Z$.",
+     "quantifiers": "For every $s$ there is exactly one pair $(t,\\delta)$ with $s=h(t)0^\\delta$. For every $s$ with decomposition $(t,\\delta)$ and every $n\\ge0$: the coding identity and both recurrences. If $t$ is nonempty with first letter $c$: parity limits as stated. Finally $R(\\varepsilon)=\\varepsilon$ and $R(0)=0$.",
+     "assumptions": "$s=h(t)0^\\delta$ with $\\delta\\in\\{0,1\\}$; for the limit part, $t$ nonempty.",
+     "conclusions": "Unique decomposition; $R^n(s)=h(\\sigma^n(t))0^\\delta$; $L_{n+3}=L_{n+2}+4L_{n+1}-2L_n-2\\delta$; $L_{n+4}=2L_{n+3}+3L_{n+2}-6L_{n+1}+2L_n$; if first letter of $t$ is $D$ or $O$ then $R^{2k}(s)\\to u^{(0)}$, $R^{2k+1}(s)\\to u^{(1)}$, if it is $E$ then $R^{2k}(s)\\to u^{(1)}$, $R^{2k+1}(s)\\to u^{(0)}$; the empty word and $0$ are fixed by $R$.",
+     "boundaries": "$s$ empty or $s=0$ correspond to $t$ empty ($\\delta=0,1$) and are fixed; $n=0$ included; $\\delta=0$ and $\\delta=1$ both allowed.",
+     "nonvacuity": "Every finite binary word has such a decomposition (e.g. $s=00$: $t=D$, $\\delta=0$, giving the original iterates; $s=010$: $t=E$, $\\delta=1$). The source's verify.py checks all 511 seeds of length at most eight.",
+     "why_useful": "Shows the length behavior and limiting words are universal for this rule: all seeds other than $\\varepsilon$ and $0$ have the same two parity limits, with parity fixed by the first code letter.",
+     "prerequisites": "Lemma c2 (boundary identity), $R(0^\\delta)=0^\\delta$, characteristic identity of $M$ with $p(1)=-2$, the parity limits $v_D,v_E$ of $\\sigma^{2k}$ and $u^{(0)}=h(v_D)$, $u^{(1)}=h(v_E)$ from c1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary finite seeds: coding, length recurrences and common parity limits",
+     "statement": "With $R$, $h$, $\\sigma$ as in c2 and $u^{(0)}=\\lim w_{2k}$, $u^{(1)}=\\lim w_{2k+1}$ (prefix sense, from the seed $00$), every finite binary word $s$ has a unique decomposition $s=h(t)0^\\delta$ with $t$ a word over $\\{D,E,O\\}$ and $\\delta\\in\\{0,1\\}$. Put $L_n=|R^n(s)|$. For all $n\\ge0$: $R^n(s)=h(\\sigma^n(t))0^\\delta$, $L_{n+3}=L_{n+2}+4L_{n+1}-2L_n-2\\delta$, and $L_{n+4}=2L_{n+3}+3L_{n+2}-6L_{n+1}+2L_n$. If $t$ is nonempty and its first letter is $D$ or $O$, then $R^{2k}(s)\\to u^{(0)}$ and $R^{2k+1}(s)\\to u^{(1)}$ in the prefix sense; if the first letter is $E$, the roles are interchanged. The empty word and $0$ (the seeds with $t$ empty) are fixed by $R$.",
+     "motivation": "It shows the behavior seen for the seed $00$ is universal for this rule: the length recurrence and the two limiting words do not depend on the seed beyond a parity swap.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as an extension; it is not posed in the OEIS entries.",
+     "contribution": "The code $\\{00,01,1\\}$ is a prefix code, which gives the unique greedy decomposition. The boundary lemma gives $R^n(s)=h(\\sigma^n(t))0^\\delta$, since $R(0^\\delta)=0^\\delta$. Lengths then obey the cubic recurrence with a correction term from $\\delta$ (using $p(1)=-2$), and eliminating it gives the quartic recurrence. The parity limits come from the limits of $\\sigma^{2k}$ on letters, with $u^{(0)}=h(v_D)$ and $u^{(1)}=h(v_E)$."
+    },
+    "zh": {
+     "title": "任意有限种子：编码、长度递推与共同的奇偶极限",
+     "statement": "沿用 c2 中的 $R,h,\\sigma$，并设 $u^{(0)}=\\lim w_{2k}$，$u^{(1)}=\\lim w_{2k+1}$（前缀意义，种子为 $00$）。每个有限二进制词 $s$ 都有唯一分解 $s=h(t)0^\\delta$，其中 $t$ 是 $\\{D,E,O\\}$ 上的词，$\\delta\\in\\{0,1\\}$。令 $L_n=|R^n(s)|$。对所有 $n\\ge0$：$R^n(s)=h(\\sigma^n(t))0^\\delta$，$L_{n+3}=L_{n+2}+4L_{n+1}-2L_n-2\\delta$，且 $L_{n+4}=2L_{n+3}+3L_{n+2}-6L_{n+1}+2L_n$。若 $t$ 非空且首字母为 $D$ 或 $O$，则在前缀意义下 $R^{2k}(s)\\to u^{(0)}$，$R^{2k+1}(s)\\to u^{(1)}$；若首字母为 $E$，则二者互换。空词与 $0$（即 $t$ 为空的种子）在 $R$ 下不动。",
+     "motivation": "这表明种子 $00$ 的现象对该规则具有普遍性：长度递推与两个极限词除奇偶互换外不依赖于种子。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为推广证明；OEIS 条目中并未提出。",
+     "contribution": "码集 $\\{00,01,1\\}$ 是前缀码，从而有唯一的贪心分解。边界引理给出 $R^n(s)=h(\\sigma^n(t))0^\\delta$（因 $R(0^\\delta)=0^\\delta$）。长度满足带 $\\delta$ 修正项的三阶递推（用到 $p(1)=-2$），消去修正项得到四阶递推。奇偶极限来自 $\\sigma^{2k}$ 在字母上的极限，其中 $u^{(0)}=h(v_D)$，$u^{(1)}=h(v_E)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained extension once the boundary lemma and the limit words of c1 are available.",
+     "zh": "在有边界引理与 c1 的极限词之后，这是一个相对独立的推广。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-55e7b0ad5f7bf68f1e7c7196"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d4346f38f768970c6bc61e7f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean states the unique decomposition s=h(t)0^δ with δ ∈ {0,1}. For every (s,t,δ) satisfying it, the Lean then states: the coding identity R^n(s)=h(σ^n(t))0^δ; the cubic recurrence with constant -2δ in ℤ, which agrees with p(1)=-2 acting on the constant term δ; the quartic recurrence; and the parity limits. The parity limits send u0 to even iterates and u1 to odd iterates when the first letter is D or O, and the reverse for E. This is exactly the source's 'the even and odd iterates of s converge ... to u^(0) and u^(1), respectively, when the first letter of t is D or O, and in the opposite order when it is E'. u0 and u1 are tied to the original iterates by the same PrefixLimit definition as in c1, so the statement cannot be satisfied vacuously by a bad choice of u0 and u1. The final clause `scanR [] = [] ∧ scanR [false] = [false]` is the source's 'the two excluded seeds ... are fixed'. Quantifying over all decompositions instead of the greedy one is harmless because the decomposition is unique."
+   },
+   "provenance": {
+    "whole_key": "fd988aca6b20c5c988a70c810882f9ba72143f5befa6caad0e1749864ef6b6ed",
+    "child_key": "762afa59519be8a17f985851170ee4d2b0face5d91889b00c78dcaa2fdd8557e",
+    "whole_proposal_sha256": "41d15a4ddbf925d6e9a00b55ce4021dafc67e9a20f4815cd3d0f43cb739d0f34",
+    "whole_audit_sha256": "2b46ece61189afa8bb2c1fdc7f1d7c252b705c4cc1ee137d0a510c6866c1b5b8",
+    "proposal_sha256": "add0fd0beb7a671dadfcf84b385682bfff610360008488fab849a391aeaf5839",
+    "audit_sha256": "960bbdcbeba5234258e5d597e6842e5329e6d89f090707a79cdbe6d6aea4fa23"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Zero-position and one-position sequences (A288474/A288475, A288552/A288553) partition the positive integers",
+   "reason": "trivial_specialization_of:c1 — every position of an infinite binary word holds exactly one symbol, and both symbols occur infinitely often by the position limits of c1 (zeroPos/onePos tending to finite positive limits); the source's two-line proof uses only these facts."
+  }
+ ]
+}

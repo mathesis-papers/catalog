@@ -1,0 +1,425 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "zoroa-strong-dominance-counterexample",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24477883-counterexamples-to-zoroa-et-al-s-strong-dominance-conjecture-for-every",
+  "revision": "62d01db0700882819da4e341907a7e729066ee47",
+  "tree": "c25a055a09051aee8d54d9f9443a84063cb5da3d"
+ },
+ "archive_sha256": "5bc586e67249ed8cbf9483f7f3debd4229bb28c70386cd5c065f3d9e3c9bbe40",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24477883\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24477884\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16040, \"sha256\": \"5bc586e67249ed8cbf9483f7f3debd4229bb28c70386cd5c065f3d9e3c9bbe40\", \"url\": \"/api/v1/collected-papers/zoroa-strong-dominance-counterexample/files/source?version=3\"}, \"work\": \"zoroa-strong-dominance-counterexample\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-1e7ad66474aa6922ce146175",
+   "candidate": "c1",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "e8ca7ba98966a7130cd952f583f951d004f7715fd6fed3fc7ae0bef680c272f2",
+    "bytes": 15926,
+    "locator": "quote_1: bytes 6412..6608 sha256 693c156c5fc62cc95449b10cd674bdc66d1d02f87697f5b40912e0aff0c45f01; quote_2: bytes 2595..2715 sha256 0d57f4e6d28221e8caf1fec330277fb562651e08fe156f51aca4dc72b0672e26"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: draw `n` labels independently from `Fin N` with probabilities `r i`;\n-- `Y_n` counts the distinct labels observed and `a_r(k) = P_r(Y_n = k)`.\n-- The probability of a draw word `w : Fin n → Fin N` is `∏ i, r (w i)`.\nnoncomputable def distinctMass {N : ℕ} (r : Fin N → ℝ) (n k : ℕ) : ℝ :=\n  ∑ w ∈ (Finset.univ : Finset (Fin n → Fin N)).filter\n      (fun w => (Finset.univ.image w).card = k), ∏ i, r (w i)\n\n-- Source §1: `p ≺ q` iff both coordinate sums are one and, for `1 ≤ j < N`, the sum of\n-- the `j` largest coordinates of `p` is at most that of `q`.  The sum of the `j` largest\n-- coordinates equals the maximum of `∑_{i ∈ s} r i` over `j`-element sets `s`; this is\n-- encoded as: every `j`-subset sum of `p` is bounded by some `j`-subset sum of `q`.\ndef Majorized {N : ℕ} (p q : Fin N → ℝ) : Prop :=\n  (∑ i, p i = 1) ∧ (∑ i, q i = 1) ∧\n  ∀ j : ℕ, 1 ≤ j → j < N →\n    ∀ s : Finset (Fin N), s.card = j →\n      ∃ s' : Finset (Fin N), s'.card = j ∧ ∑ i ∈ s, p i ≤ ∑ i ∈ s', q i\n\n-- Source eq. (crossing) (Zoroa et al., Definition 8.2): there is a real `c` with\n-- `a_p(k) ≤ a_q(k)` for `k ≤ c` and `a_p(k) ≥ a_q(k)` for `k > c` (all `k ≥ 0`).\ndef SingleCrossing {N : ℕ} (p q : Fin N → ℝ) (n : ℕ) : Prop :=\n  ∃ c : ℝ, ∀ k : ℕ,\n    ((k : ℝ) ≤ c → distinctMass p n k ≤ distinctMass q n k) ∧\n    (c < (k : ℝ) → distinctMass q n k ≤ distinctMass p n k)\n\n-- Corollary (cor:family): for every real `0 < t ≤ 1/100`, with\n-- `p_t = (1/2-2t, 1/2-2t, 2t, 2t)` and `q_t = (1/2, 1/2-4t, 3t, t)`, all coordinates\n-- are positive, `p_t ≺ q_t`, and the single-crossing condition fails after five draws.\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℝ, 0 < t → t ≤ 1 / 100 →\n    let p : Fin 4 → ℝ := ![1/2 - 2*t, 1/2 - 2*t, 2*t, 2*t]\n    let q : Fin 4 → ℝ := ![1/2, 1/2 - 4*t, 3*t, t]\n    (∀ i, 0 < p i) ∧ (∀ i, 0 < q i) ∧ Majorized p q ∧ ¬ SingleCrossing p q 5\n",
+   "target_sha256": "56c083f6f53d104362b60d73a04059661802cdd61681cfd18213a5f684c8dedc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "56c083f6f53d104362b60d73a04059661802cdd61681cfd18213a5f684c8dedc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:46:13.109405537Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a probability vector $r=(r_1,\\dots,r_N)$ draw $n$ labels independently from $\\{1,\\dots,N\\}$ with probabilities $r_i$; $Y_n$ is the number of distinct labels observed and $a_r(k)=\\mathbb P_r(Y_n=k)$, $k\\ge0$. Majorization $p\\prec q$: $\\sum_i p_i=\\sum_i q_i=1$ and, for $1\\le j<N$, the sum of the $j$ largest coordinates of $p$ is at most that of $q$. Single-crossing condition (crossing): there is a real $c$ with $a_p(k)\\le a_q(k)$ for all $k\\le c$ and $a_p(k)\\ge a_q(k)$ for all $k>c$.",
+     "domains": "$t\\in\\mathbb R$; $p_t,q_t\\in\\mathbb R^4$; $n=5$; $k\\in\\mathbb N$; threshold $c\\in\\mathbb R$.",
+     "quantifiers": "For all real $t$ with $0<t\\le1/100$: (all coordinates of $p_t$ and $q_t$ are positive) and $p_t\\prec q_t$ and NOT(there exists $c\\in\\mathbb R$ such that for all $k\\in\\mathbb N$ the crossing inequalities hold for five draws).",
+     "assumptions": "$0<t\\le 1/100$.",
+     "conclusions": "$p_t=(1/2-2t,1/2-2t,2t,2t)$ and $q_t=(1/2,1/2-4t,3t,t)$ have positive coordinates, $p_t\\prec q_t$, and for $n=5$ no real $c$ satisfies (crossing). The proof shows $a_{p_t}(2)-a_{q_t}(2)=t^2(5-360t+1270t^2-2340t^3)>0$ and $a_{p_t}(3)-a_{q_t}(3)=t^2(-10+360t-1670t^2+1560t^3)<0$.",
+     "boundaries": "$t=1/100$ is included and gives Theorem 1's vectors $p=(48,48,2,2)/100$, $q=(50,46,3,1)/100$. $t=0$ is excluded: there $p_0=q_0$ and crossing holds trivially.",
+     "nonvacuity": "The interval $(0,1/100]$ is nonempty; at $t=1/100$ the source gives the explicit mass table (Theorem 1), e.g. $10^{10}(a_p(2)-a_q(2))=1\\,524\\,660>0$ and $10^{10}(a_p(3)-a_q(3))=-6\\,565\\,440<0$.",
+     "why_useful": "This gives an explicit, exactly checkable refutation of the Zoroa et al. strong-dominance conjecture (arXiv:1608.00155v1, §8) for $N=4,n=5$ on a whole real interval rather than at one point. The source's Theorem 1 is the case $t=1/100$.",
+     "prerequisites": "The inclusion–exclusion formula for the probability that the observed set is exactly $A$, which gives $a_r(1)=S_1$, $a_r(2)=S_2-3S_1$, $a_r(3)=S_3-2S_2+3S_1$ with $S_j(r)=\\sum_{|A|=j}(\\sum_{i\\in A}r_i)^5$, followed by polynomial bounds on $(0,1/100]$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A one-parameter family of 4-label, 5-draw counterexamples to strong dominance",
+     "statement": "For a probability vector $r=(r_1,\\dots,r_N)$, draw $n$ labels independently from $\\{1,\\dots,N\\}$ with probabilities $r_i$. Let $Y_n$ be the number of distinct labels observed and $a_r(k)=\\mathbb P_r(Y_n=k)$. Write $p\\prec q$ (majorization) if both vectors sum to 1 and, for each $1\\le j<N$, the sum of the $j$ largest coordinates of $p$ is at most that of $q$. The single-crossing condition says: there is a real $c$ with $a_p(k)\\le a_q(k)$ for all $k\\le c$ and $a_p(k)\\ge a_q(k)$ for all $k>c$. Claim: for every real $t$ with $0<t\\le 1/100$, the vectors $p_t=(1/2-2t,\\,1/2-2t,\\,2t,\\,2t)$ and $q_t=(1/2,\\,1/2-4t,\\,3t,\\,t)$ have all coordinates positive, satisfy $p_t\\prec q_t$, and for $n=5$ draws no real $c$ satisfies the single-crossing condition. (The proof shows $a_{p_t}(2)-a_{q_t}(2)=t^2(5-360t+1270t^2-2340t^3)>0$ and $a_{p_t}(3)-a_{q_t}(3)=t^2(-10+360t-1670t^2+1560t^3)<0$.) At $t=1/100$ this is $p=(48,48,2,2)/100$, $q=(50,46,3,1)/100$.",
+     "motivation": "Zoroa et al. conjectured that if the coupon probabilities $p$ are majorized by $q$, the distinct-count distributions satisfy a single-crossing (strong dominance) condition, which is stronger than the known ordinary stochastic order. An explicit, exactly checkable family gives a clean refutation for $N=4$, $n=5$ on a whole interval of parameters.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the conjecture of Zoroa, Lesigne, Fernández-Sáez, Zoroa and Casas (arXiv:1608.00155v1, §8, Definition 8.2 and Conjecture, p. 30).",
+     "contribution": "The masses $a_r(1),a_r(2),a_r(3)$ are computed by inclusion–exclusion from the power sums $S_j(r)=\\sum_{|A|=j}(\\sum_{i\\in A}r_i)^5$. This gives explicit polynomials in $t$ for the differences at $k=2$ and $k=3$. Elementary polynomial bounds on $(0,1/100]$ show the first is positive and the second negative, which excludes every threshold $c$. Majorization is checked directly from prefix sums."
+    },
+    "zh": {
+     "title": "四个标签、五次抽取下强支配猜想的单参数反例族",
+     "statement": "对概率向量 $r=(r_1,\\dots,r_N)$，从 $\\{1,\\dots,N\\}$ 中按概率 $r_i$ 独立抽取 $n$ 次。设 $Y_n$ 为观察到的不同标签个数，$a_r(k)=\\mathbb P_r(Y_n=k)$。称 $p\\prec q$（优超）当且仅当两向量之和均为 1，且对每个 $1\\le j<N$，$p$ 的最大 $j$ 个坐标之和不超过 $q$ 的相应和。单交叉条件为：存在实数 $c$，使得对所有 $k\\le c$ 有 $a_p(k)\\le a_q(k)$，对所有 $k>c$ 有 $a_p(k)\\ge a_q(k)$。命题：对每个实数 $t$，$0<t\\le 1/100$，向量 $p_t=(1/2-2t,\\,1/2-2t,\\,2t,\\,2t)$ 与 $q_t=(1/2,\\,1/2-4t,\\,3t,\\,t)$ 的所有坐标为正，满足 $p_t\\prec q_t$，并且当 $n=5$ 时不存在满足单交叉条件的实数 $c$。（证明给出 $a_{p_t}(2)-a_{q_t}(2)=t^2(5-360t+1270t^2-2340t^3)>0$，$a_{p_t}(3)-a_{q_t}(3)=t^2(-10+360t-1670t^2+1560t^3)<0$。）当 $t=1/100$ 时即 $p=(48,48,2,2)/100$，$q=(50,46,3,1)/100$。",
+     "motivation": "Zoroa 等人猜想：若抽取概率 $p$ 被 $q$ 优超，则不同标签个数的分布满足单交叉（强支配）条件，这比已知的普通随机序更强。一个显式、可精确验证的参数族，在整个参数区间上对 $N=4$、$n=5$ 给出了清晰的反驳。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Zoroa、Lesigne、Fernández-Sáez、Zoroa 与 Casas 的猜想（arXiv:1608.00155v1，§8，定义 8.2 与猜想，第 30 页）。",
+     "contribution": "利用幂和 $S_j(r)=\\sum_{|A|=j}(\\sum_{i\\in A}r_i)^5$ 通过容斥原理计算 $a_r(1),a_r(2),a_r(3)$，得到 $k=2$ 与 $k=3$ 处差值关于 $t$ 的显式多项式。在 $(0,1/100]$ 上用初等多项式估计证明前者为正、后者为负，从而排除任何阈值 $c$。优超关系则直接由前缀和验证。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is fully explicit and self-contained: a finite polynomial computation with five draws and four labels, ideal for a newcomer.",
+     "zh": "它完全显式且自成一体：只涉及五次抽取、四个标签的有限多项式计算，适合新手入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`distinctMass r n k` sums ∏ r(w i) over words w : Fin n → Fin N whose image has card k, which is exactly P_r(Y_n = k) for i.i.d. draws as defined in §1. `Majorized` asks for both sums equal to 1 and, for 1 ≤ j < N, every j-subset sum of p to be bounded by some j-subset sum of q. Since the sum of the j largest coordinates is the maximum j-subset sum, this is equivalent to the source's decreasing-rearrangement prefix condition. `SingleCrossing` is eq. (crossing) with c : ℝ, quantified over all k : ℕ, which includes the zero masses outside the support as in the source. The vectors `![1/2 - 2*t, 1/2 - 2*t, 2*t, 2*t]` and `![1/2, 1/2 - 4*t, 3*t, t]` are over ℝ, so there is no truncation. The hypothesis 0 < t ≤ 1/100 and the conclusion (positivity, p_t ≺ q_t, ¬ crossing at n = 5) match Corollary 2 exactly. The fields are accurate: p_0 = q_0 = (1/2,1/2,0,0), and the quoted 10^10-scaled differences agree with the Theorem 1 table."
+   },
+   "provenance": {
+    "whole_key": "2b922de00a973dcbe443c3b4e3f825d6cbff4726cf98c8ff29bc24fa8a705358",
+    "child_key": "d10822921c5ab9bffe0e0b292d48227782e69ea74b9a9a8f991e0c1ba99c4c37",
+    "whole_proposal_sha256": "7c0a9b7f82da4ae9a52235248a748142d2a0e25ee896c6bcb7355e5967198fe0",
+    "whole_audit_sha256": "97274e607da6172f6ecaca67a951e90438c586a48751fe627243d216db18a453",
+    "proposal_sha256": "4c77a0d9da69562bc03bb3680deda61a745a799e4a5dfc4b8db07859b1459d5d",
+    "audit_sha256": "2ac9af24300b8286a3e5ef375e2ea11d99e71be1876921808d95255153e4350f"
+   }
+  },
+  {
+   "id": "direct-214fbff900bb55a9a0e26ead",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "e8ca7ba98966a7130cd952f583f951d004f7715fd6fed3fc7ae0bef680c272f2",
+    "bytes": 15926,
+    "locator": "quote_1: bytes 7677..7992 sha256 bd20535d79e46ca7e9f4533c125be02463b7ecb1b167687f1798e4a01e88d9fe; quote_2: bytes 6479..6535 sha256 4abd69e49aa08c69312d7ef3cb2e8c447196fd3b0df3de97db0263212003e142"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: draw `n` labels independently from `Fin N` with probabilities `r i`;\n-- `Y_n` counts the distinct labels observed and `a_r(k) = P_r(Y_n = k)`.\n-- The probability of a draw word `w : Fin n → Fin N` is `∏ i, r (w i)`.\nnoncomputable def distinctMass {N : ℕ} (r : Fin N → ℝ) (n k : ℕ) : ℝ :=\n  ∑ w ∈ (Finset.univ : Finset (Fin n → Fin N)).filter\n      (fun w => (Finset.univ.image w).card = k), ∏ i, r (w i)\n\n-- Source §1: `p ≺ q` iff both coordinate sums are one and, for `1 ≤ j < N`, the sum of\n-- the `j` largest coordinates of `p` is at most that of `q`.  The sum of the `j` largest\n-- coordinates equals the maximum of `∑_{i ∈ s} r i` over `j`-element sets `s`; this is\n-- encoded as: every `j`-subset sum of `p` is bounded by some `j`-subset sum of `q`.\ndef Majorized {N : ℕ} (p q : Fin N → ℝ) : Prop :=\n  (∑ i, p i = 1) ∧ (∑ i, q i = 1) ∧\n  ∀ j : ℕ, 1 ≤ j → j < N →\n    ∀ s : Finset (Fin N), s.card = j →\n      ∃ s' : Finset (Fin N), s'.card = j ∧ ∑ i ∈ s, p i ≤ ∑ i ∈ s', q i\n\n-- Source eq. (crossing) (Zoroa et al., Definition 8.2): there is a real `c` with\n-- `a_p(k) ≤ a_q(k)` for `k ≤ c` and `a_p(k) ≥ a_q(k)` for `k > c` (all `k ≥ 0`).\ndef SingleCrossing {N : ℕ} (p q : Fin N → ℝ) (n : ℕ) : Prop :=\n  ∃ c : ℝ, ∀ k : ℕ,\n    ((k : ℝ) ≤ c → distinctMass p n k ≤ distinctMass q n k) ∧\n    (c < (k : ℝ) → distinctMass q n k ≤ distinctMass p n k)\n\n-- Theorem (thm:alln): for every integer `n ≥ 5` and real `0 < t ≤ (100 n 2^n)⁻¹`,\n-- the vectors `p_t, q_t` are strictly positive, `p_t ≺ q_t`,\n-- `a_{p_t}(2) - a_{q_t}(2) > 0`, `a_{p_t}(3) - a_{q_t}(3) < 0`, and in particular\n-- the single-crossing condition fails after `n` draws.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 5 ≤ n → ∀ t : ℝ, 0 < t → t ≤ 1 / (100 * (n : ℝ) * 2 ^ n) →\n    let p : Fin 4 → ℝ := ![1/2 - 2*t, 1/2 - 2*t, 2*t, 2*t]\n    let q : Fin 4 → ℝ := ![1/2, 1/2 - 4*t, 3*t, t]\n    (∀ i, 0 < p i) ∧ (∀ i, 0 < q i) ∧ Majorized p q ∧\n    distinctMass p n 2 - distinctMass q n 2 > 0 ∧\n    distinctMass p n 3 - distinctMass q n 3 < 0 ∧\n    ¬ SingleCrossing p q n\n",
+   "target_sha256": "76704086d91b8c8661cda844d333691ccdbe70f5f9c0ec3aec507a8501d55650",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "76704086d91b8c8661cda844d333691ccdbe70f5f9c0ec3aec507a8501d55650",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:46:20.912677996Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $a_r(k)=\\mathbb P_r(Y_n=k)$, where $Y_n$ is the number of distinct labels among $n$ i.i.d. draws with law $r$; majorization $\\prec$ through decreasing-rearrangement prefix sums with total sum 1; single-crossing condition (crossing) with a real threshold $c$. $p_t=(1/2-2t,1/2-2t,2t,2t)$, $q_t=(1/2,1/2-4t,3t,t)$.",
+     "domains": "$n\\in\\mathbb N$, $t\\in\\mathbb R$, $k\\in\\mathbb N$, $c\\in\\mathbb R$; vectors in $\\mathbb R^4$.",
+     "quantifiers": "For all integers $n\\ge5$, for all real $t$ with $0<t\\le(100n2^n)^{-1}$: positivity, $p_t\\prec q_t$, $a_{p_t}(2)-a_{q_t}(2)>0$, $a_{p_t}(3)-a_{q_t}(3)<0$, and there is no real $c$ satisfying (crossing) for $n$ draws.",
+     "assumptions": "$n\\ge5$ an integer; $0<t\\le 1/(100\\,n\\,2^n)$.",
+     "conclusions": "$p_t,q_t$ are strictly positive and $p_t\\prec q_t$; after $n$ draws $a_{p_t}(2)>a_{q_t}(2)$ and $a_{p_t}(3)<a_{q_t}(3)$; hence the single-crossing condition fails.",
+     "boundaries": "The endpoint $t=(100n2^n)^{-1}$ is included and $t=0$ is excluded. $n=5$ is included. $n\\le4$ is not covered.",
+     "nonvacuity": "For each $n\\ge5$ the interval $(0,(100n2^n)^{-1}]$ is nonempty. The source's Corollary 4 uses $t=(100n2^n)^{-1}$ explicitly.",
+     "why_useful": "This shows the obstruction is not confined to five draws: the conjecture fails for every $n\\ge5$ with four labels. It is the base of the all-$N$ Corollary 4.",
+     "prerequisites": "Inclusion–exclusion for distinct-label masses with exponent $n$, giving $F_2=G_2-3G_1$ and $F_3=G_3-2G_2+3G_1$. The proof computes the quadratic Taylor coefficients $n(n-1)2^{3-n}$ and $n(n-1)(2^{4-n}-1)$ and bounds the third-order Taylor remainder by $114n(n-1)(n-2)t^3$ and $\\tfrac{560}{3}n(n-1)(n-2)t^3$. Majorization from the prefix sums of c1, valid for $0<t\\le1/14$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strong-dominance counterexamples for every number of draws n ≥ 5 (four labels)",
+     "statement": "Use the definitions of $a_r(k)$, majorization $\\prec$ and the single-crossing condition as in the previous target, with $p_t=(1/2-2t,\\,1/2-2t,\\,2t,\\,2t)$ and $q_t=(1/2,\\,1/2-4t,\\,3t,\\,t)$. Claim: for every integer $n\\ge5$ and every real $t$ with $0<t\\le (100\\,n\\,2^n)^{-1}$, the vectors $p_t,q_t$ are strictly positive, $p_t\\prec q_t$, and after $n$ draws $a_{p_t}(2)-a_{q_t}(2)>0$ and $a_{p_t}(3)-a_{q_t}(3)<0$. In particular no real threshold $c$ satisfies the single-crossing condition after $n$ draws.",
+     "motivation": "The five-draw counterexample could be a small-$n$ accident. This shows the obstruction persists for every number of draws $n\\ge5$ with four labels, and it is the base for the all-$N$ result.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the conjecture of Zoroa et al. (arXiv:1608.00155v1, §8).",
+     "contribution": "By inclusion–exclusion the differences at $k=2$ and $k=3$ are combinations of $n$-th power sums, which are analytic in $t$. The proof computes their quadratic Taylor coefficients, $n(n-1)2^{3-n}$ and $n(n-1)(2^{4-n}-1)$, which are positive and negative respectively for $n\\ge5$. It then bounds the cubic Taylor remainders by $114\\,n(n-1)(n-2)t^3$ and $\\tfrac{560}{3}n(n-1)(n-2)t^3$. For $t\\le(100n2^n)^{-1}$ the remainders are dominated by the quadratic terms."
+    },
+    "zh": {
+     "title": "对每个抽取次数 n ≥ 5（四个标签）的强支配反例",
+     "statement": "沿用上一目标中 $a_r(k)$、优超 $\\prec$ 及单交叉条件的定义，取 $p_t=(1/2-2t,\\,1/2-2t,\\,2t,\\,2t)$，$q_t=(1/2,\\,1/2-4t,\\,3t,\\,t)$。命题：对每个整数 $n\\ge5$ 及每个实数 $t$，$0<t\\le (100\\,n\\,2^n)^{-1}$，向量 $p_t,q_t$ 严格为正，$p_t\\prec q_t$，且 $n$ 次抽取后 $a_{p_t}(2)-a_{q_t}(2)>0$，$a_{p_t}(3)-a_{q_t}(3)<0$。特别地，$n$ 次抽取后不存在满足单交叉条件的实数阈值 $c$。",
+     "motivation": "五次抽取的反例可能只是小 $n$ 的偶然现象。本结果表明，对四个标签，只要 $n\\ge5$ 障碍就依然存在，并且它是推广到所有 $N$ 的结果的基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Zoroa 等人的猜想（arXiv:1608.00155v1，§8）。",
+     "contribution": "由容斥原理，$k=2$ 与 $k=3$ 处的差值是 $n$ 次幂和的组合，关于 $t$ 解析。证明计算其二次 Taylor 系数 $n(n-1)2^{3-n}$ 与 $n(n-1)(2^{4-n}-1)$（当 $n\\ge5$ 时分别为正与负），再将三次 Taylor 余项分别界定为 $114\\,n(n-1)(n-2)t^3$ 与 $\\tfrac{560}{3}n(n-1)(n-2)t^3$。当 $t\\le(100n2^n)^{-1}$ 时，余项被二次项所控制。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It generalizes the explicit five-draw family and requires careful Taylor estimates uniform in $n$.",
+     "zh": "它推广了显式的五次抽取参数族，需要对 $n$ 一致的细致 Taylor 估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over n : ℕ with 5 ≤ n and real t with 0 < t ≤ 1/(100·n·2^n), using real division with a positive denominator. This is exactly the hypothesis of Theorem 3. The conclusion conjoins positivity, `Majorized p q`, `distinctMass p n 2 - distinctMass q n 2 > 0`, `distinctMass p n 3 - distinctMass q n 3 < 0` and `¬ SingleCrossing p q n`, which are the stated inequalities and the 'in particular' consequence. The definitions are the same faithful ones as in c1, and the hypotheses are satisfiable (for example t = (100n2^n)^{-1}), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "2b922de00a973dcbe443c3b4e3f825d6cbff4726cf98c8ff29bc24fa8a705358",
+    "child_key": "cd8cda926358a7654f6beba39fd251a7a7912ec2e93a0e5acaee339c80bd6d40",
+    "whole_proposal_sha256": "7c0a9b7f82da4ae9a52235248a748142d2a0e25ee896c6bcb7355e5967198fe0",
+    "whole_audit_sha256": "97274e607da6172f6ecaca67a951e90438c586a48751fe627243d216db18a453",
+    "proposal_sha256": "24dca611d469ff183f8644923941b75b4d02a03ba31bc7f01248b93579698170",
+    "audit_sha256": "d35b48858921799ab3a471a1d62a933aadb275685afa97ea219173b9a9286360"
+   }
+  },
+  {
+   "id": "direct-f4d2f775fb37f5673850aef1",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "e8ca7ba98966a7130cd952f583f951d004f7715fd6fed3fc7ae0bef680c272f2",
+    "bytes": 15926,
+    "locator": "quote_1: bytes 10126..10320 sha256 e3d632d03e8a6cd9a1f84a8f69fa2efbd8562c14ff0468fcdd6a9983cd3911b6"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: draw `n` labels independently from `Fin N` with probabilities `r i`;\n-- `Y_n` counts the distinct labels observed and `a_r(k) = P_r(Y_n = k)`.\n-- The probability of a draw word `w : Fin n → Fin N` is `∏ i, r (w i)`.\nnoncomputable def distinctMass {N : ℕ} (r : Fin N → ℝ) (n k : ℕ) : ℝ :=\n  ∑ w ∈ (Finset.univ : Finset (Fin n → Fin N)).filter\n      (fun w => (Finset.univ.image w).card = k), ∏ i, r (w i)\n\n-- Source §1: `p ≺ q` iff both coordinate sums are one and, for `1 ≤ j < N`, the sum of\n-- the `j` largest coordinates of `p` is at most that of `q`.  The sum of the `j` largest\n-- coordinates equals the maximum of `∑_{i ∈ s} r i` over `j`-element sets `s`; this is\n-- encoded as: every `j`-subset sum of `p` is bounded by some `j`-subset sum of `q`.\ndef Majorized {N : ℕ} (p q : Fin N → ℝ) : Prop :=\n  (∑ i, p i = 1) ∧ (∑ i, q i = 1) ∧\n  ∀ j : ℕ, 1 ≤ j → j < N →\n    ∀ s : Finset (Fin N), s.card = j →\n      ∃ s' : Finset (Fin N), s'.card = j ∧ ∑ i ∈ s, p i ≤ ∑ i ∈ s', q i\n\n-- Source eq. (crossing) (Zoroa et al., Definition 8.2): there is a real `c` with\n-- `a_p(k) ≤ a_q(k)` for `k ≤ c` and `a_p(k) ≥ a_q(k)` for `k > c` (all `k ≥ 0`).\ndef SingleCrossing {N : ℕ} (p q : Fin N → ℝ) (n : ℕ) : Prop :=\n  ∃ c : ℝ, ∀ k : ℕ,\n    ((k : ℝ) ≤ c → distinctMass p n k ≤ distinctMass q n k) ∧\n    (c < (k : ℝ) → distinctMass q n k ≤ distinctMass p n k)\n\n-- Corollary (cor:allN): for every pair of integers `N ≥ 4`, `n ≥ 5` there are strictly\n-- positive rational probability vectors `p ≺ q` on `N` labels for which the\n-- single-crossing condition fails after `n` draws.\ndef wishpool_target_prop : Prop :=\n  ∀ N n : ℕ, 4 ≤ N → 5 ≤ n →\n    ∃ p q : Fin N → ℚ, (∀ i, 0 < p i) ∧ (∀ i, 0 < q i) ∧\n      Majorized (fun i => (p i : ℝ)) (fun i => (q i : ℝ)) ∧\n      ¬ SingleCrossing (fun i => (p i : ℝ)) (fun i => (q i : ℝ)) n\n",
+   "target_sha256": "cf7f4404eb51536ed226e0bd3143a10a520c6592d0bc2aad720c90e272ec15a0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf7f4404eb51536ed226e0bd3143a10a520c6592d0bc2aad720c90e272ec15a0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:46:28.991736079Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: distinct-label mass $a_r(k)=\\mathbb P_r(Y_n=k)$ for $n$ i.i.d. draws on $N$ labels; majorization $p\\prec q$ (both sum to 1, decreasing-rearrangement prefix sums of $p$ bounded by those of $q$); single-crossing condition (crossing) with real threshold.",
+     "domains": "$N,n\\in\\mathbb N$; $p,q\\in\\mathbb Q^N$, viewed in $\\mathbb R^N$; $k\\in\\mathbb N$; $c\\in\\mathbb R$.",
+     "quantifiers": "For all integers $N\\ge4$ and $n\\ge5$ there exist $p,q\\in\\mathbb Q^N$ with all coordinates $>0$, $p\\prec q$, and no real $c$ satisfying (crossing) for $n$ draws.",
+     "assumptions": "$N\\ge4$, $n\\ge5$.",
+     "conclusions": "There exist strictly positive rational probability vectors $p\\prec q$ on $N$ labels such that the single-crossing condition fails after $n$ draws.",
+     "boundaries": "$N=4$ and $n=5$ are included. Cases $N\\le3$ (where the conjecture holds, c4) and $n\\le4$ are not covered.",
+     "nonvacuity": "This is an existence statement. For $N=4$ the source takes $t=(100n2^n)^{-1}$ in Theorem 3. For $N>4$ it scales by $1-\\delta$ and appends $M=N-4$ coordinates $\\delta/M$, with $\\delta=\\min\\{m/(4n),Mt/4,1/4\\}$ and $m=n(n-1)2^{-n}t^2$.",
+     "why_useful": "This is the headline refutation: the Zoroa et al. strong-dominance conjecture fails in every dimension $N\\ge4$ and for every $n\\ge5$, with strictly positive rational coupon probabilities.",
+     "prerequisites": "Theorem 3 (c2), with its quantitative estimates $F_2(t)\\ge m$ and $F_3(t)\\le -m$. Majorization is preserved under scaling and appending small coordinates. A coupling bound shows that each mass changes by at most $n\\delta$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strictly positive rational counterexamples for every N ≥ 4 and n ≥ 5",
+     "statement": "With $a_r(k)=\\mathbb P_r(Y_n=k)$ the probability of $k$ distinct labels in $n$ i.i.d. draws, majorization $\\prec$ (both vectors sum to 1 and prefix sums of decreasing rearrangements of $p$ are bounded by those of $q$), and the single-crossing condition (a real $c$ with $a_p(k)\\le a_q(k)$ for $k\\le c$ and $a_p(k)\\ge a_q(k)$ for $k>c$), the claim is: for all integers $N\\ge4$ and $n\\ge5$ there exist rational probability vectors $p,q$ on $N$ labels with all coordinates strictly positive, $p\\prec q$, such that the single-crossing condition fails after $n$ draws.",
+     "motivation": "The conjecture of Zoroa et al. was posed for general numbers of labels and draws. This shows it fails in every dimension $N\\ge4$ and for every $n\\ge5$, even restricted to strictly positive rational coupon probabilities.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the conjecture of Zoroa et al. (arXiv:1608.00155v1, §8).",
+     "contribution": "For $N=4$ take the vectors of the previous target with $t=(100n2^n)^{-1}$, which give the quantitative bounds $a_p(2)-a_q(2)\\ge m$ and $a_p(3)-a_q(3)\\le -m$ with $m=n(n-1)2^{-n}t^2$. For $N>4$, scale by $1-\\delta$ and append $N-4$ rare labels of total mass $\\delta$, with $\\delta=\\min\\{m/(4n),Mt/4,1/4\\}$ and $M=N-4$. Majorization is preserved by this operation. A coupling argument shows each mass moves by at most $n\\delta$, so the sign pattern at $k=2,3$ survives."
+    },
+    "zh": {
+     "title": "对每个 N ≥ 4、n ≥ 5 的严格正有理反例",
+     "statement": "设 $a_r(k)=\\mathbb P_r(Y_n=k)$ 为 $n$ 次独立同分布抽取中恰出现 $k$ 个不同标签的概率，优超 $\\prec$ 指两向量和均为 1 且 $p$ 的降序重排前缀和被 $q$ 的相应前缀和所控制，单交叉条件指存在实数 $c$，使 $k\\le c$ 时 $a_p(k)\\le a_q(k)$，$k>c$ 时 $a_p(k)\\ge a_q(k)$。命题：对所有整数 $N\\ge4$ 与 $n\\ge5$，存在 $N$ 个标签上的有理概率向量 $p,q$，其所有坐标严格为正，$p\\prec q$，且 $n$ 次抽取后单交叉条件不成立。",
+     "motivation": "Zoroa 等人的猜想是针对一般的标签数与抽取次数提出的。本结果表明，即使限制在严格为正的有理抽取概率下，它在每个维数 $N\\ge4$ 与每个 $n\\ge5$ 上都不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Zoroa 等人的猜想（arXiv:1608.00155v1，§8）。",
+     "contribution": "当 $N=4$ 时，取上一目标中 $t=(100n2^n)^{-1}$ 的向量，得到定量界 $a_p(2)-a_q(2)\\ge m$ 与 $a_p(3)-a_q(3)\\le -m$，其中 $m=n(n-1)2^{-n}t^2$。当 $N>4$ 时，先整体乘以 $1-\\delta$，再添加 $N-4$ 个总质量为 $\\delta$ 的稀有标签，其中 $\\delta=\\min\\{m/(4n),Mt/4,1/4\\}$，$M=N-4$。该操作保持优超关系。耦合论证表明每个概率质量至多改变 $n\\delta$，因此 $k=2,3$ 处的符号模式得以保留。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline consequence and builds on the four-label estimates, adding a perturbation argument for extra labels.",
+     "zh": "它是主要结论，建立在四标签估计之上，并增加了针对额外标签的扰动论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-214fbff900bb55a9a0e26ead"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For all N ≥ 4 and n ≥ 5 the statement asserts p q : Fin N → ℚ with strictly positive coordinates such that their real casts satisfy `Majorized` (which includes sum 1, so these are probability vectors) and `¬ SingleCrossing … n`. This is exactly Corollary 4's 'strictly positive rational probability vectors p ≺ q on N labels' failing single crossing after n draws. The ℚ → ℝ coercion is applied pointwise, and positivity in ℚ is equivalent to positivity in ℝ. The existential is not trivially satisfiable, because the sum-1 condition, majorization and the failure of crossing are all required."
+   },
+   "provenance": {
+    "whole_key": "2b922de00a973dcbe443c3b4e3f825d6cbff4726cf98c8ff29bc24fa8a705358",
+    "child_key": "84b1c4c9cc4731c812d71e0e80c764d15ba9de374b0420fbcf2ff0636649b394",
+    "whole_proposal_sha256": "7c0a9b7f82da4ae9a52235248a748142d2a0e25ee896c6bcb7355e5967198fe0",
+    "whole_audit_sha256": "97274e607da6172f6ecaca67a951e90438c586a48751fe627243d216db18a453",
+    "proposal_sha256": "d93bf9bee0e1fb29a461eba962edffbc2a9900832dbad10bb0cc5b1df189cbd6",
+    "audit_sha256": "6249dfaf028564036c7479ae4a0f0b4042d7a79732bf01aff8b0b2accdf6d175"
+   }
+  },
+  {
+   "id": "direct-0848cb3b64c69e4c681d9f9c",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "e8ca7ba98966a7130cd952f583f951d004f7715fd6fed3fc7ae0bef680c272f2",
+    "bytes": 15926,
+    "locator": "quote_1: bytes 11537..11781 sha256 94185ddcbe9893902e43a92bbf4260342d6197cfac4a6fe1ab6a3b569b6d82d8; quote_2: bytes 2995..3065 sha256 c9278cc77421a2fd317873c341b1f3478920143259f907b79b2292f3301168c2"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: draw `n` labels independently from `Fin N` with probabilities `r i`;\n-- `Y_n` counts the distinct labels observed and `a_r(k) = P_r(Y_n = k)`.\n-- The probability of a draw word `w : Fin n → Fin N` is `∏ i, r (w i)`.\nnoncomputable def distinctMass {N : ℕ} (r : Fin N → ℝ) (n k : ℕ) : ℝ :=\n  ∑ w ∈ (Finset.univ : Finset (Fin n → Fin N)).filter\n      (fun w => (Finset.univ.image w).card = k), ∏ i, r (w i)\n\n-- Source §1: `p ≺ q` iff both coordinate sums are one and, for `1 ≤ j < N`, the sum of\n-- the `j` largest coordinates of `p` is at most that of `q`.  The sum of the `j` largest\n-- coordinates equals the maximum of `∑_{i ∈ s} r i` over `j`-element sets `s`; this is\n-- encoded as: every `j`-subset sum of `p` is bounded by some `j`-subset sum of `q`.\ndef Majorized {N : ℕ} (p q : Fin N → ℝ) : Prop :=\n  (∑ i, p i = 1) ∧ (∑ i, q i = 1) ∧\n  ∀ j : ℕ, 1 ≤ j → j < N →\n    ∀ s : Finset (Fin N), s.card = j →\n      ∃ s' : Finset (Fin N), s'.card = j ∧ ∑ i ∈ s, p i ≤ ∑ i ∈ s', q i\n\n-- Source eq. (crossing), for two mass functions on `ℕ`: there is a real `c` with\n-- `a(k) ≤ b(k)` for `k ≤ c` and `a(k) ≥ b(k)` for `k > c`.\ndef SingleCrossingFn (a b : ℕ → ℝ) : Prop :=\n  ∃ c : ℝ, ∀ k : ℕ, ((k : ℝ) ≤ c → a k ≤ b k) ∧ (c < (k : ℝ) → b k ≤ a k)\n\n-- Lemma (lem:three).\n-- (A) For probability mass functions `a, b` on `ℕ` supported on `{1,2,3}`, ordinary\n--     stochastic dominance `∑_{i ≤ k} a i ≤ ∑_{i ≤ k} b i` (all `k`) implies (crossing).\n-- (B) For coupon collection with `N, n ≥ 1`, `min(N,n) ≤ 3` and probability vectors\n--     `p ≺ q`, the conjectured conclusion (crossing) holds.\ndef wishpool_target_prop : Prop :=\n  (∀ a b : ℕ → ℝ,\n      (∀ k, 0 ≤ a k) → (∀ k, 0 ≤ b k) →\n      (∀ k, k ∉ ({1, 2, 3} : Finset ℕ) → a k = 0 ∧ b k = 0) →\n      (∑ k ∈ ({1, 2, 3} : Finset ℕ), a k = 1) →\n      (∑ k ∈ ({1, 2, 3} : Finset ℕ), b k = 1) →\n      (∀ k : ℕ, ∑ i ∈ Finset.range (k + 1), a i ≤ ∑ i ∈ Finset.range (k + 1), b i) →\n      SingleCrossingFn a b) ∧\n  (∀ N n : ℕ, 1 ≤ N → 1 ≤ n → min N n ≤ 3 →\n    ∀ p q : Fin N → ℝ, (∀ i, 0 ≤ p i) → (∀ i, 0 ≤ q i) → Majorized p q →\n      SingleCrossingFn (distinctMass p n) (distinctMass q n))\n",
+   "target_sha256": "8680d451054992d907965763947f7ca6a423a12cc4b713e34f2242daf060236c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8680d451054992d907965763947f7ca6a423a12cc4b713e34f2242daf060236c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:46:36.735263354Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Ordinary stochastic dominance between mass functions $a,b$ on $\\mathbb N$: $\\sum_{i\\le k}a(i)\\le\\sum_{i\\le k}b(i)$ for all $k$ (the source's $\\mathbb P_p(Y_n\\le k)\\le\\mathbb P_q(Y_n\\le k)$). Single crossing for $a,b$: there is $c\\in\\mathbb R$ with $a(k)\\le b(k)$ for $k\\le c$ and $a(k)\\ge b(k)$ for $k>c$. For part (B), $a_r$, $\\prec$ and $Y_n$ are as in c1.",
+     "domains": "(A) $a,b:\\mathbb N\\to\\mathbb R$. (B) $N,n\\in\\mathbb N$, $p,q\\in\\mathbb R^N$.",
+     "quantifiers": "(A) For all $a,b$ that are probability mass functions supported on $\\{1,2,3\\}$ and satisfy the cumulative inequalities for all $k$, there exists $c$ such that single crossing holds for all $k$. (B) For all $N,n\\ge1$ with $\\min(N,n)\\le3$ and all probability vectors $p\\prec q$ on $N$ labels, there exists $c$ with (crossing) for $n$ draws.",
+     "assumptions": "(A) $a,b\\ge0$, both vanish outside $\\{1,2,3\\}$, both have total mass 1, and the cumulative distribution of $a$ is at most that of $b$. (B) $N,n\\ge1$ (the source's standing assumption), $\\min(N,n)\\le3$, $p,q$ nonnegative with sum 1, $p\\prec q$.",
+     "conclusions": "(A) $a,b$ satisfy the single-crossing condition. (B) $a_p,a_q$ (for $n$ draws) satisfy (crossing), which is the conclusion of the Zoroa et al. conjecture.",
+     "boundaries": "Masses outside $\\{1,2,3\\}$ are zero and are covered by the crossing inequalities (equality). Equality $a=b$ is allowed. In (B), $N=1$ or $n=1$ are included.",
+     "nonvacuity": "(B) is nonvacuous, e.g. $N=3$, $n=5$, $p=(1/3,1/3,1/3)\\prec q=(1/2,1/4,1/4)$. In (A) any two such distributions with $a=b$, or the coupon distributions from (B), satisfy the hypotheses.",
+     "why_useful": "It explains why a counterexample needs at least four labels and four possible distinct counts. It reproves the cases $n=2,3$ (arbitrary $N$) asserted by Zoroa et al.",
+     "prerequisites": "(B) uses the Wong–Yue majorization theorem (Discrete Math. 6 (1973), 391–398), which gives the ordinary stochastic order $\\mathbb P_p(Y_n\\le k)\\le\\mathbb P_q(Y_n\\le k)$ for $p\\prec q$. It also uses that the support of $Y_n$ is contained in $\\{1,\\dots,\\min(N,n)\\}$ for $n\\ge1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three-point supports: stochastic dominance implies single crossing, so the conjecture holds when min(N,n) ≤ 3",
+     "statement": "(A) Let $a,b:\\mathbb N\\to\\mathbb R$ be probability mass functions supported on $\\{1,2,3\\}$ (nonnegative, vanishing elsewhere, total mass 1) with $\\sum_{i\\le k}a(i)\\le\\sum_{i\\le k}b(i)$ for all $k$ (ordinary stochastic dominance). Then there is a real $c$ with $a(k)\\le b(k)$ for $k\\le c$ and $a(k)\\ge b(k)$ for $k>c$. (B) For all $N,n\\ge1$ with $\\min(N,n)\\le3$ and all probability vectors $p\\prec q$ on $N$ labels, the distributions $a_p,a_q$ of the number of distinct labels after $n$ i.i.d. draws satisfy the single-crossing condition: some real $c$ has $a_p(k)\\le a_q(k)$ for $k\\le c$ and $a_p(k)\\ge a_q(k)$ for $k>c$.",
+     "motivation": "It explains why a counterexample needs at least four labels and at least four possible counts. It also shows that the conjecture's strong conclusion differs from the known stochastic order only once the support has size at least 4.",
+     "credit": "Part (A) and the deduction of (B) are by Haobo Ma and Wenlin Zhang. (B) relies on the stochastic-order theorem of Wong and Yue (Discrete Math. 6 (1973), 391–398), as credited in Zoroa et al. Remark 6.1 and Corollary 6.1. The cases $n=2,3$ were previously proved by Zoroa et al. (2016).",
+     "contribution": "For (A), the cumulative inequalities are compared on a support of three points, where a short case analysis on the signs of $b(k)-a(k)$, $k=1,2,3$, shows at most one sign change in the required direction. For (B), the Wong–Yue theorem gives $\\mathbb P_p(Y_n\\le k)\\le\\mathbb P_q(Y_n\\le k)$ for $p\\prec q$. Since $Y_n$ is supported in $\\{1,\\dots,\\min(N,n)\\}$, (A) applies when $\\min(N,n)\\le3$."
+    },
+    "zh": {
+     "title": "三点支撑：随机支配蕴含单交叉，故当 min(N,n) ≤ 3 时猜想成立",
+     "statement": "(A) 设 $a,b:\\mathbb N\\to\\mathbb R$ 是支撑在 $\\{1,2,3\\}$ 上的概率质量函数（非负、其余处为零、总质量为 1），且对所有 $k$ 有 $\\sum_{i\\le k}a(i)\\le\\sum_{i\\le k}b(i)$（普通随机支配）。则存在实数 $c$，使 $k\\le c$ 时 $a(k)\\le b(k)$，$k>c$ 时 $a(k)\\ge b(k)$。(B) 对所有满足 $\\min(N,n)\\le3$ 的 $N,n\\ge1$ 以及 $N$ 个标签上满足 $p\\prec q$ 的概率向量，$n$ 次独立同分布抽取后不同标签个数的分布 $a_p,a_q$ 满足单交叉条件：存在实数 $c$，使 $k\\le c$ 时 $a_p(k)\\le a_q(k)$，$k>c$ 时 $a_p(k)\\ge a_q(k)$。",
+     "motivation": "它解释了为何反例至少需要四个标签以及至少四个可能的取值。它也表明，只有当支撑大小至少为 4 时，猜想的强结论才与已知的随机序有区别。",
+     "credit": "(A) 及由此推出 (B) 的部分由 Haobo Ma 与 Wenlin Zhang 给出。(B) 依赖 Wong 与 Yue 的随机序定理（Discrete Math. 6 (1973)，391–398），如 Zoroa 等人的 Remark 6.1 与 Corollary 6.1 所述。$n=2,3$ 的情形此前已由 Zoroa 等人（2016）证明。",
+     "contribution": "对 (A)，在三点支撑上比较累积不等式，通过对 $b(k)-a(k)$（$k=1,2,3$）符号的简短分情形讨论，说明符号至多按所需方向变化一次。对 (B)，Wong–Yue 定理给出当 $p\\prec q$ 时 $\\mathbb P_p(Y_n\\le k)\\le\\mathbb P_q(Y_n\\le k)$。由于 $Y_n$ 支撑在 $\\{1,\\dots,\\min(N,n)\\}$ 内，当 $\\min(N,n)\\le3$ 时即可应用 (A)。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Part (B) needs the Wong–Yue stochastic-order theorem for coupon collection, which must itself be established, so this is the hardest formal target.",
+     "zh": "(B) 需要用到优超下的 Wong–Yue 随机序定理，该定理本身须被证明，因此这是形式化难度最大的目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (A) takes nonnegative a, b : ℕ → ℝ that vanish off {1,2,3} and have total mass 1, with cumulative sums ∑_{i<k+1} a i ≤ ∑_{i<k+1} b i for all k. This is the source's P_p(Y ≤ k) ≤ P_q(Y ≤ k) with a playing a_p. The conclusion is eq. (crossing) with a in the p-role, and the source's proof (c = 1 or c = 2) establishes it, including the zero masses. Part (B) keeps the standing assumption N, n ≥ 1, assumes min(N,n) ≤ 3, nonnegative p, q and `Majorized p q`, and concludes crossing for the coupon masses. That is the 'consequently' sentence. Wong–Yue is not assumed as a hypothesis, which is correct because it is a known theorem and not an assumption of the lemma. Labelling the lemma other_result is appropriate."
+   },
+   "provenance": {
+    "whole_key": "2b922de00a973dcbe443c3b4e3f825d6cbff4726cf98c8ff29bc24fa8a705358",
+    "child_key": "9f1627f00b3dfa3002673b80b04f40602a223cfacf97b8b7fbb278c0ef13a873",
+    "whole_proposal_sha256": "7c0a9b7f82da4ae9a52235248a748142d2a0e25ee896c6bcb7355e5967198fe0",
+    "whole_audit_sha256": "97274e607da6172f6ecaca67a951e90438c586a48751fe627243d216db18a453",
+    "proposal_sha256": "8c3931d9d128c841e0c7f458a74be7467c69e270b20821e1e2e13f81b66d8768",
+    "audit_sha256": "2a41ba16656b6165ba14fabdefb19e0f6cf5b811c98f8925c9aaa67c68323272"
+   }
+  },
+  {
+   "id": "direct-d0397c687077c1d3d23d9f07",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "e8ca7ba98966a7130cd952f583f951d004f7715fd6fed3fc7ae0bef680c272f2",
+    "bytes": 15926,
+    "locator": "quote_1: bytes 12486..12531 sha256 2fd94fb542ff0d7c7aef394c7657c1f86f363873ff606a009f56ab6571e1a0d7; quote_2: bytes 2716..2782 sha256 ea3b9c012f8cb181383034c0e159d95abf18317a6a6d128393962e5db45d0edd; quote_3: bytes 12919..13041 sha256 f38c4f011ed63fb185657a35f7986706e08710e66882f78e23516388b7f480c1"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: draw `n` labels independently from `Fin N` with probabilities `r i`;\n-- `Y_n` counts the distinct labels observed and `a_r(k) = P_r(Y_n = k)`.\n-- The probability of a draw word `w : Fin n → Fin N` is `∏ i, r (w i)`.\nnoncomputable def distinctMass {N : ℕ} (r : Fin N → ℝ) (n k : ℕ) : ℝ :=\n  ∑ w ∈ (Finset.univ : Finset (Fin n → Fin N)).filter\n      (fun w => (Finset.univ.image w).card = k), ∏ i, r (w i)\n\n-- Source §1: `p ≺ q` iff both coordinate sums are one and, for `1 ≤ j < N`, the sum of\n-- the `j` largest coordinates of `p` is at most that of `q`.  The sum of the `j` largest\n-- coordinates equals the maximum of `∑_{i ∈ s} r i` over `j`-element sets `s`; this is\n-- encoded as: every `j`-subset sum of `p` is bounded by some `j`-subset sum of `q`.\ndef Majorized {N : ℕ} (p q : Fin N → ℝ) : Prop :=\n  (∑ i, p i = 1) ∧ (∑ i, q i = 1) ∧\n  ∀ j : ℕ, 1 ≤ j → j < N →\n    ∀ s : Finset (Fin N), s.card = j →\n      ∃ s' : Finset (Fin N), s'.card = j ∧ ∑ i ∈ s, p i ≤ ∑ i ∈ s', q i\n\n-- Source eq. (crossing) (Zoroa et al., Definition 8.2): there is a real `c` with\n-- `a_p(k) ≤ a_q(k)` for `k ≤ c` and `a_p(k) ≥ a_q(k)` for `k > c` (all `k ≥ 0`).\ndef SingleCrossing {N : ℕ} (p q : Fin N → ℝ) (n : ℕ) : Prop :=\n  ∃ c : ℝ, ∀ k : ℕ,\n    ((k : ℝ) ≤ c → distinctMass p n k ≤ distinctMass q n k) ∧\n    (c < (k : ℝ) → distinctMass q n k ≤ distinctMass p n k)\n\n-- Open case (§4: \"the case n=4, N>5 is not determined here\"): does the conjecture\n-- `p ≺ q ⇒ (crossing)` hold for four draws and every number of labels `N > 5`?\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 5 < N →\n    ∀ p q : Fin N → ℝ, (∀ i, 0 ≤ p i) → (∀ i, 0 ≤ q i) → Majorized p q →\n      SingleCrossing p q 4\n",
+   "target_sha256": "9d017a6a1c33c19be96cee5cf735a604e66778e279fbc52be853301f97a5c9e6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9d017a6a1c33c19be96cee5cf735a604e66778e279fbc52be853301f97a5c9e6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:46:44.438910656Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1: $a_r(k)=\\mathbb P_r(Y_n=k)$ for i.i.d. draws; majorization $\\prec$ through decreasing-rearrangement prefix sums with sums 1; single-crossing condition (crossing) with real threshold $c$.",
+     "domains": "$N\\in\\mathbb N$, $p,q\\in\\mathbb R^N$, $n=4$, $k\\in\\mathbb N$, $c\\in\\mathbb R$.",
+     "quantifiers": "For all $N>5$ and all probability vectors $p,q$ on $N$ labels with $p\\prec q$, there exists $c\\in\\mathbb R$ such that for all $k$ (crossing) holds after 4 draws.",
+     "assumptions": "$N\\ge6$; $p,q$ nonnegative, summing to 1; $p\\prec q$.",
+     "conclusions": "Open: does the Zoroa et al. conjecture hold for $n=4$ and every $N>5$, i.e. does $p\\prec q$ imply the single-crossing condition for the distinct-count distribution after four draws? A proof of the proposition or of its negation (a counterexample for some $N>5$) settles it.",
+     "boundaries": "$N\\le5$ at $n=4$ is excluded: Zoroa et al. report it as proved, and the note covers only $N\\le3$. $n\\ge5$ is refuted by c2/c3.",
+     "nonvacuity": "Hypotheses are satisfiable, e.g. uniform $p=(1/N,\\dots,1/N)\\prec q$ for any probability vector $q$.",
+     "why_useful": "It is the only remaining case of the conjecture that the note's coverage leaves undetermined (besides $n=4$, $N=4,5$, which are reported proved in the source paper without proof in that passage). Settling it completes the picture of where strong dominance holds.",
+     "prerequisites": "Inclusion–exclusion formulas for the distinct-count masses; the Wong–Yue stochastic order; the note's c4 for small supports."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: strong dominance for four draws and more than five labels",
+     "statement": "With $a_r(k)=\\mathbb P_r(Y_n=k)$ the probability of exactly $k$ distinct labels in $n$ i.i.d. draws from $r$, and $\\prec$ majorization, decide whether for $n=4$ and every $N>5$ the following holds: for all probability vectors $p\\prec q$ on $N$ labels there is a real $c$ with $a_p(k)\\le a_q(k)$ for all $k\\le c$ and $a_p(k)\\ge a_q(k)$ for all $k>c$. Either a proof or a counterexample for some $N>5$ settles it.",
+     "motivation": "The conjecture of Zoroa et al. states that $p\\prec q$ implies this single-crossing conclusion. The note refutes it for $n\\ge5$ and proves it for $\\min(N,n)\\le3$. The case $n=4$ with larger $N$ is the remaining region the note leaves undetermined.",
+     "credit": "The conjecture is due to Zoroa, Lesigne, Fernández-Sáez, Zoroa and Casas (arXiv:1608.00155v1, §8). The note by Haobo Ma and Wenlin Zhang states that the case $n=4$, $N>5$ is not determined there. For $n=4$, $N\\le5$ the source paper reports the conjecture as proved without a proof in that passage, and the note does not cover it beyond $N\\le3$.",
+     "contribution": "Known: the conjecture fails for all $n\\ge5$, $N\\ge4$, holds when $\\min(N,n)\\le3$, and the ordinary stochastic order holds by Wong–Yue. For $n=4$ the distinct count lies in $\\{1,2,3,4\\}$, so the stochastic order alone does not force single crossing. Open: whether single crossing holds for $n=4$ and all $N>5$."
+    },
+    "zh": {
+     "title": "未解决：四次抽取、多于五个标签时的强支配",
+     "statement": "设 $a_r(k)=\\mathbb P_r(Y_n=k)$ 为从 $r$ 独立同分布抽取 $n$ 次恰得 $k$ 个不同标签的概率，$\\prec$ 为优超。问：对 $n=4$ 与每个 $N>5$，是否对 $N$ 个标签上所有满足 $p\\prec q$ 的概率向量，都存在实数 $c$，使得所有 $k\\le c$ 有 $a_p(k)\\le a_q(k)$，所有 $k>c$ 有 $a_p(k)\\ge a_q(k)$。给出证明或对某个 $N>5$ 给出反例均可解决该问题。",
+     "motivation": "Zoroa 等人的猜想断言 $p\\prec q$ 蕴含上述单交叉结论。本文对 $n\\ge5$ 反驳了该猜想，对 $\\min(N,n)\\le3$ 证明了它。$n=4$ 且 $N$ 较大的情形是本文留下的未决区域。",
+     "credit": "该猜想由 Zoroa、Lesigne、Fernández-Sáez、Zoroa 与 Casas 提出（arXiv:1608.00155v1，§8）。Haobo Ma 与 Wenlin Zhang 的本文指出 $n=4$、$N>5$ 的情形在其中未被确定。对 $n=4$、$N\\le5$，原文称已证明但该处未给出证明，本文也仅覆盖 $N\\le3$。",
+     "contribution": "已知：猜想对所有 $n\\ge5$、$N\\ge4$ 不成立，当 $\\min(N,n)\\le3$ 时成立，且由 Wong–Yue 普通随机序成立。当 $n=4$ 时不同标签数取值于 $\\{1,2,3,4\\}$，仅凭随机序不能推出单交叉。未解决：对 $n=4$ 与所有 $N>5$ 单交叉是否成立。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is a genuinely open case of a research conjecture, with no known proof or counterexample.",
+     "zh": "它是一个研究型猜想中真正未解决的情形，目前没有已知的证明或反例。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says explicitly that 'the case n=4, N>5 is not determined here'. The coverage table says the case n = 4, N ≤ 5 is reported proved in Zoroa et al. and covered by the note only for N ≤ 3, so labelling N > 5, n = 4 as open_question is correct and nothing the paper proves is mislabelled. The Lean statement ∀ N > 5, ∀ nonnegative p q, `Majorized p q → SingleCrossing p q 4` is exactly the conjecture restricted to that case. Either a proof or a single counterexample for one N > 5 settles it. The hypotheses are satisfiable, for example with uniform p, so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "2b922de00a973dcbe443c3b4e3f825d6cbff4726cf98c8ff29bc24fa8a705358",
+    "child_key": "852988e9dd458545d6359e13927de3d6dec410815a10d2d331859f94328e4fbf",
+    "whole_proposal_sha256": "7c0a9b7f82da4ae9a52235248a748142d2a0e25ee896c6bcb7355e5967198fe0",
+    "whole_audit_sha256": "97274e607da6172f6ecaca67a951e90438c586a48751fe627243d216db18a453",
+    "proposal_sha256": "ae6ae299428a2eddf94c72cd93c23880e6926df9577714a04be9190596f08110",
+    "audit_sha256": "bfc9f1eb882933ab11f7761bc7413a976d214edad96a6235a68141f10d477ea7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s1"
+   ],
+   "title": "Explicit counterexample p=(48,48,2,2)/100, q=(50,46,3,1)/100 at N=4, n=5",
+   "reason": "trivial_specialization_of:c1 (it is exactly the case t=1/100 of the family corollary, as the source notes: 'At $t=1/100$ these vectors equal those of Theorem 1')"
+  }
+ ]
+}

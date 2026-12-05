@@ -1,0 +1,516 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "graffeo-gubbiotti-remark77-generic-nambu-cremona",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24727717-graffeo-gubbiotti-remark-7-7-arxiv-2301-09129v2-pp-35-37-nambu-conjugacy",
+  "revision": "8c7dfe555cca199539151c73bd1dc2b716b0ef95",
+  "tree": "d792ab7d1cd9d6558a617b0445fc0b333e5311eb"
+ },
+ "archive_sha256": "b705dcdb9ea61f56dad2c5962df599027b4a80ca3a41428d18522ec282f90e5e",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24727717\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24727718\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 111041, \"sha256\": \"b705dcdb9ea61f56dad2c5962df599027b4a80ca3a41428d18522ec282f90e5e\", \"url\": \"/api/v1/collected-papers/graffeo-gubbiotti-remark77-generic-nambu-cremona/files/source?version=2\"}, \"work\": \"graffeo-gubbiotti-remark77-generic-nambu-cremona\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-48a9a845e7587e656317d980",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 3796..4126 sha256 86704358348fb0a3024169e6db416713e0fb1ec81c7110782b0c2c79a164019b; quote_2: bytes 3009..3200 sha256 8b5088a4108352c02fc0f64e35ea993969f79087384797875a2e7da11cea98f0; quote_3: bytes 3314..3381 sha256 d0676146c221eedb4b0e0f93b5bdd1ea34df4b894cf7f83bd724f943ecc5dbd3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source (note.tex, Sect. 1): L(x)v = Ax × Bv + Av × Bx, a 3×3 matrix in x;\n-- column j is L(x) e_j.\nnoncomputable def nambuL {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R)\n    (x : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=\n  Matrix.of fun i j =>\n    (crossProduct (A *ᵥ x) (B *ᵥ Pi.single j 1) + crossProduct (A *ᵥ Pi.single j 1) (B *ᵥ x)) i\n\n-- Source eq. (lift): for X = (x, w), M(X) = w I_3 - 2h L(x),\n-- F_h(X) = (adj(M(X)) x, det M(X)).  Coordinates 0,1,2 are x, coordinate 3 is w.\nnoncomputable def kahanLift {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) (h : R)\n    (X : Fin 4 → R) : Fin 4 → R :=\n  let x : Fin 3 → R := fun i => X (Fin.castSucc i)\n  let M : Matrix (Fin 3) (Fin 3) R := X 3 • (1 : Matrix (Fin 3) (Fin 3) R) - (2 * h) • nambuL A B x\n  Fin.snoc (α := fun _ => R) (M.adjugate *ᵥ x) M.det\n\n-- Source: C(Y) = (Y_2Y_3Y_4, Y_1Y_3Y_4, Y_1Y_2Y_4, Y_1Y_2Y_3) (standard cubic Cremona map).\ndef cremona {R : Type*} [CommRing R] (Y : Fin 4 → R) : Fin 4 → R :=\n  fun i => ∏ j ∈ Finset.univ.erase i, Y j\n\n-- Source: G = 2 I_4 - 1 1^T.\ndef Gmat {R : Type*} [CommRing R] : Matrix (Fin 4) (Fin 4) R :=\n  (2 : R) • (1 : Matrix (Fin 4) (Fin 4) R) - Matrix.of fun _ _ => 1\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℝ), A.PosDef → B.IsSymm →\n    (∀ t : ℝ, 2 ≤ (B - t • A).rank) →\n    ∀ h : ℝ, h ≠ 0 →\n      ∃ U : Matrix (Fin 4) (Fin 4) ℂ, IsUnit U.det ∧\n        ∀ X : Fin 4 → ℂ,\n          U *ᵥ kahanLift (A.map (fun r => (r : ℂ))) (B.map (fun r => (r : ℂ))) (h : ℂ) X\n            = (-1 / 8 : ℂ) • (Gmat *ᵥ cremona (U *ᵥ X))\n",
+   "target_sha256": "bcc644caecf5ceff5db9db10af24dc0b2993fe4c2d2657e90e707b0fa54b6a22",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bcc644caecf5ceff5db9db10af24dc0b2993fe4c2d2657e90e707b0fa54b6a22",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:40:30.305139762Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For real symmetric $3\\times3$ matrices $A,B$: $L(x)v=Ax\\times Bv+Av\\times Bx$ (so $Df=4L$ for the Nambu field $f(x)=4(Ax\\times Bx)$). For $X=(x,w)\\in\\mathbb C^4$ and $h\\ne0$: $M(X)=wI_3-2hL(x)$, $F_h(X)=(\\operatorname{adj}(M(X))x,\\det M(X))$, the homogeneous cubic lift of the Kahan map $x\\mapsto (I-\\frac h2Df(x))^{-1}x$. $\\mathcal C(Y)=(Y_2Y_3Y_4,Y_1Y_3Y_4,Y_1Y_2Y_4,Y_1Y_2Y_3)$ (standard cubic Cremona map), $G=2I_4-\\mathbf 1\\mathbf 1^T$.",
+     "domains": "$A,B\\in M_3(\\mathbb R)$, $t,h\\in\\mathbb R$, $U\\in GL_4(\\mathbb C)$, $X\\in\\mathbb C^4$ (A, B and h are viewed in $\\mathbb C$ when evaluating $F_h$ on complex vectors).",
+     "quantifiers": "For all $A,B$ with $A$ positive definite, $B$ symmetric and rank$(B-tA)\\ge2$ for all real $t$; for all real $h\\ne0$; there exists $U\\in GL_4(\\mathbb C)$ such that for all $X\\in\\mathbb C^4$, $UF_h(X)=-\\frac18G\\mathcal C(UX)$.",
+     "assumptions": "$A$ real symmetric positive definite; $B$ real symmetric; $\\operatorname{rank}(B-tA)\\ge2$ for every real $t$ (equivalently the three generalized eigenvalues are pairwise distinct); $h$ real, $h\\neq0$.",
+     "conclusions": "Existence of an invertible complex $4\\times4$ matrix $U$ with the polynomial identity $UF_h(X)=-\\frac18G\\mathcal C(UX)$ for every $X\\in\\mathbb C^4$; hence $[F_h]$ is projectively conjugate to $[G\\mathcal C]$ (type (A)-(i)).",
+     "boundaries": "$h=0$ excluded. Rank condition excludes coincident generalized eigenvalues (treated separately in c6). The identity holds at every $X$, including $X=0$ and points where $\\det M(X)=0$.",
+     "nonvacuity": "E.g. $A=I_3$, $B=\\operatorname{diag}(0,1,2)$, $h=1$: $B-tA=\\operatorname{diag}(-t,1-t,2-t)$ has at most one zero diagonal entry, so rank $\\ge2$. The source's verify.py also checks a rational nonorthogonal example with noncommuting positive-definite forms.",
+     "why_useful": "Resolves the projective-conjugacy conjecture of Graffeo–Gubbiotti Remark 7.7 in the positive-definite, simple-spectrum case with an explicit conjugator, and is the basis for all corollaries (square factors, indeterminacy loci, degree growth, base-point incidence).",
+     "prerequisites": "Simultaneous congruence $P^TAP=I$, $P^TBP=\\operatorname{diag}(\\mu_i)$; cross-product covariance $(P^{-T}u)\\times(P^{-T}v)=d^{-1}P(u\\times v)$; similarity invariance of det/adjugate; the explicit Euler cubic identity $TE_h(Z)=-\\frac18G\\mathcal C(TZ)$ with matrix $T$ (eq. (euler)); Graffeo–Gubbiotti Lemma 2.6/Cor. 2.9 for the Euler-top case."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit projective conjugacy of the Nambu Kahan map to the cubic Cremona map",
+     "statement": "Let $A,B$ be real symmetric $3\\times3$ matrices with $A$ positive definite and $\\operatorname{rank}(B-tA)\\ge2$ for every real $t$ (equivalently, the three generalized eigenvalues are pairwise distinct). Put $f(x)=4(Ax\\times Bx)$ and $L(x)v=Ax\\times Bv+Av\\times Bx$ (so $Df=4L$). For $X=(x,w)\\in\\mathbb C^4$ and real $h\\ne0$ let $M(X)=wI_3-2hL(x)$ and $F_h(X)=(\\operatorname{adj}(M(X))\\,x,\\ \\det M(X))$, the homogeneous cubic lift of the Kahan map $x\\mapsto(I-\\tfrac h2Df(x))^{-1}x$. Let $\\mathcal C(Y)=(Y_2Y_3Y_4,Y_1Y_3Y_4,Y_1Y_2Y_4,Y_1Y_2Y_3)$ be the standard cubic Cremona map and $G=2I_4-\\mathbf 1\\mathbf 1^T$. Then there exists $U\\in\\mathrm{GL}_4(\\mathbb C)$ such that $U F_h(X)=-\\tfrac18\\,G\\,\\mathcal C(UX)$ for all $X\\in\\mathbb C^4$. In particular $[F_h]$ is projectively conjugate to $[G\\mathcal C]$ (type (A)-(i)).",
+     "motivation": "Graffeo and Gubbiotti studied the Kahan–Hirota–Kimura discretization of quadratic Nambu systems in $\\mathbb R^3$ and conjectured (Remark 7.7) that it is projectively conjugate to the type (A)-(i) normal form. A conjugacy with an explicit conjugator makes the singularity structure and degree growth of the discretization transparent.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers the projective-conjugacy conjecture of Graffeo–Gubbiotti (Remark 7.7 of arXiv:2301.09129v2) and uses their Lemma 2.6 and Corollary 2.9 for the Euler-top case, together with the Kahan integrability framework of Celledoni et al.",
+     "contribution": "Simultaneous congruence $P^TAP=I$, $P^TBP=\\operatorname{diag}(\\mu_i)$ reduces the map, via cross-product covariance and similarity invariance of determinant and adjugate, to the Euler-top case. There an explicit Euler cubic identity $TE_h(Z)=-\\tfrac18G\\mathcal C(TZ)$ with an explicit matrix $T$ gives the normal form. Undoing the reduction yields the conjugator $U$. The identity holds as a polynomial identity everywhere, including where $\\det M=0$."
+    },
+    "zh": {
+     "title": "Nambu Kahan 映射到三次 Cremona 映射的显式射影共轭",
+     "statement": "设 $A,B$ 为实对称 $3\\times3$ 矩阵，$A$ 正定，且对每个实数 $t$ 有 $\\operatorname{rank}(B-tA)\\ge2$（等价于三个广义特征值两两不同）。令 $f(x)=4(Ax\\times Bx)$，$L(x)v=Ax\\times Bv+Av\\times Bx$（故 $Df=4L$）。对 $X=(x,w)\\in\\mathbb C^4$ 与实数 $h\\ne0$，令 $M(X)=wI_3-2hL(x)$，$F_h(X)=(\\operatorname{adj}(M(X))\\,x,\\ \\det M(X))$，即 Kahan 映射 $x\\mapsto(I-\\tfrac h2Df(x))^{-1}x$ 的齐次三次提升。设 $\\mathcal C(Y)=(Y_2Y_3Y_4,Y_1Y_3Y_4,Y_1Y_2Y_4,Y_1Y_2Y_3)$ 为标准三次 Cremona 映射，$G=2I_4-\\mathbf 1\\mathbf 1^T$。则存在 $U\\in\\mathrm{GL}_4(\\mathbb C)$，使得对所有 $X\\in\\mathbb C^4$ 有 $U F_h(X)=-\\tfrac18\\,G\\,\\mathcal C(UX)$。特别地，$[F_h]$ 射影共轭于 $[G\\mathcal C]$（(A)-(i) 型）。",
+     "motivation": "Graffeo 与 Gubbiotti 研究了 $\\mathbb R^3$ 中二次 Nambu 系统的 Kahan–Hirota–Kimura 离散化，并猜想（Remark 7.7）它射影共轭于 (A)-(i) 型标准形。给出显式共轭子后，离散化的奇点结构与度数增长变得清晰。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它回答了 Graffeo–Gubbiotti（arXiv:2301.09129v2，Remark 7.7）的射影共轭猜想，并使用了他们关于 Euler 陀螺情形的引理 2.6 与推论 2.9，以及 Celledoni 等人的 Kahan 可积性框架。",
+     "contribution": "通过同时合同 $P^TAP=I$、$P^TBP=\\operatorname{diag}(\\mu_i)$，利用叉积的协变性以及行列式与伴随矩阵的相似不变性，将问题化为 Euler 陀螺情形。在该情形下，一个带显式矩阵 $T$ 的 Euler 三次恒等式 $TE_h(Z)=-\\tfrac18G\\mathcal C(TZ)$ 给出标准形。还原该约化即得共轭子 $U$。该恒等式是处处成立的多项式恒等式，包括 $\\det M=0$ 的点。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the central, self-contained statement, and every other target builds on it or on its setup.",
+     "zh": "这是核心且自足的命题，其余目标都建立在它或其设定之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions match the source exactly: `nambuL` builds the matrix of v ↦ Ax×Bv + Av×Bx column by column (so L(x)x is recovered by *ᵥ), `kahanLift` is M = w I − 2h L(x) with output (adj(M) x, det M) and w in index 3, `cremona` omits the i-th coordinate, and `Gmat = 2I − 11ᵀ`. Hypotheses are A.PosDef (which over ℝ includes symmetry), B.IsSymm, rank(B − tA) ≥ 2 for all real t and real h ≠ 0, and the conclusion is the existence of an invertible complex U satisfying the exact homogeneous identity with constant −1/8 for all X ∈ ℂ⁴, as in eq. (normal). Nonvacuous, e.g. A = I, B = diag(0,1,2)."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "0ac4d3ba203ff2fa94cf11223686f30a9f00fc05bfad577b501de82e5265105b",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "bb721587ca55986cfd100a613322050bc2d49e6029f3e5871a8a1d66423bed3c",
+    "audit_sha256": "8f721ad40a0839e78d35c62de6dbf1773e7f804b98035fb7ce5999b9bed96529"
+   }
+  },
+  {
+   "id": "direct-61d0b3b437bdbecaa034c8d9",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 7508..7806 sha256 9496b98786349e3b1046633835c9cc82b29735ed7c3d66d8d778061644b80888; quote_2: bytes 8162..8250 sha256 fed4a614b5363dff08aaf806e51e81950dfbbd07c97d75b7339b698f1fa83d41"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source (note.tex, Sect. 1): L(x)v = Ax × Bv + Av × Bx, a 3×3 matrix in x;\n-- column j is L(x) e_j.\nnoncomputable def nambuL {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R)\n    (x : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=\n  Matrix.of fun i j =>\n    (crossProduct (A *ᵥ x) (B *ᵥ Pi.single j 1) + crossProduct (A *ᵥ Pi.single j 1) (B *ᵥ x)) i\n\n-- Source eq. (lift): for X = (x, w), M(X) = w I_3 - 2h L(x),\n-- F_h(X) = (adj(M(X)) x, det M(X)).  Coordinates 0,1,2 are x, coordinate 3 is w.\nnoncomputable def kahanLift {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) (h : R)\n    (X : Fin 4 → R) : Fin 4 → R :=\n  let x : Fin 3 → R := fun i => X (Fin.castSucc i)\n  let M : Matrix (Fin 3) (Fin 3) R := X 3 • (1 : Matrix (Fin 3) (Fin 3) R) - (2 * h) • nambuL A B x\n  Fin.snoc (α := fun _ => R) (M.adjugate *ᵥ x) M.det\n\n-- Source: G = 2 I_4 - 1 1^T.\ndef Gmat {R : Type*} [CommRing R] : Matrix (Fin 4) (Fin 4) R :=\n  (2 : R) • (1 : Matrix (Fin 4) (Fin 4) R) - Matrix.of fun _ _ => 1\n\n-- Source: π(Y) = Y_1 Y_2 Y_3 Y_4.\ndef piProd {R : Type*} [CommRing R] (Y : Fin 4 → R) : R := ∏ i, Y i\n\n-- The homogeneous cubic lift F_h as a 4-tuple of polynomials in X_0..X_3 over ℂ.\nnoncomputable def polyLift (A B : Matrix (Fin 3) (Fin 3) ℝ) (h : ℝ) :\n    Fin 4 → MvPolynomial (Fin 4) ℂ :=\n  kahanLift (A.map fun r => MvPolynomial.C (r : ℂ)) (B.map fun r => MvPolynomial.C (r : ℂ))\n    (MvPolynomial.C (h : ℂ)) (fun i => MvPolynomial.X i)\n\n-- Polynomial lift of the n-th iterate: Φ^(0) = id, Φ^(n+1) = Φ ∘ Φ^(n).\nnoncomputable def polyIter (Φ : Fin 4 → MvPolynomial (Fin 4) ℂ) :\n    ℕ → Fin 4 → MvPolynomial (Fin 4) ℂ\n  | 0 => fun i => MvPolynomial.X i\n  | n + 1 => fun i => MvPolynomial.bind₁ (polyIter Φ n) (Φ i)\n\n-- Degree of the projective rational map [Φ] of P^3: the least d such that [Φ] has a\n-- nonzero homogeneous lift of degree d (i.e. the degree after removing the common factor).\nnoncomputable def projDeg (Φ : Fin 4 → MvPolynomial (Fin 4) ℂ) : ℕ :=\n  sInf {d : ℕ | ∃ Q : Fin 4 → MvPolynomial (Fin 4) ℂ, Q ≠ 0 ∧\n    (∀ i, (Q i).IsHomogeneous d) ∧ ∀ i j, Φ i * Q j = Φ j * Q i}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℝ), A.PosDef → B.IsSymm →\n    (∀ t : ℝ, 2 ≤ (B - t • A).rank) →\n    ∀ h : ℝ, h ≠ 0 →\n      let Ac := A.map (fun r => (r : ℂ))\n      let Bc := B.map (fun r => (r : ℂ))\n      (∃ U : Matrix (Fin 4) (Fin 4) ℂ, IsUnit U.det ∧\n        -- (7.15): the degree-eight factors are squares of products of four linear forms\n        -- (the rows of U, resp. of GU, which are pairwise independent since U, GU invertible)\n        (∀ X : Fin 4 → ℂ, kahanLift Ac Bc (-(h : ℂ)) (kahanLift Ac Bc (h : ℂ) X)\n            = ((piProd (U *ᵥ X)) ^ 2 / 256) • X) ∧\n        (∀ X : Fin 4 → ℂ, kahanLift Ac Bc (h : ℂ) (kahanLift Ac Bc (-(h : ℂ)) X)\n            = ((piProd ((Gmat * U) *ᵥ X)) ^ 2 / 65536) • X) ∧\n        -- indeterminacy loci of the map and of its inverse: six lines, edges of a tetrahedron\n        (∀ X : Fin 4 → ℂ, kahanLift Ac Bc (h : ℂ) X = 0 ↔\n            ∃ i j : Fin 4, i < j ∧ (U *ᵥ X) i = 0 ∧ (U *ᵥ X) j = 0) ∧\n        (∀ X : Fin 4 → ℂ, kahanLift Ac Bc (-(h : ℂ)) X = 0 ↔\n            ∃ i j : Fin 4, i < j ∧ ((Gmat * U) *ᵥ X) i = 0 ∧ ((Gmat * U) *ᵥ X) j = 0)) ∧\n      -- degree of the n-th iterate\n      ∀ n : ℕ, projDeg (polyIter (polyLift A B h) n) = 2 * n ^ 2 + 1\n",
+   "target_sha256": "4d3eb6c9d0c2f195841e753022af0e9b1930c606276b1a95501bb3a7f9137a0e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4d3eb6c9d0c2f195841e753022af0e9b1930c606276b1a95501bb3a7f9137a0e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:40:39.255859451Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_h$, $G$, $\\mathcal C$ as in c1; $\\pi(Y)=Y_1Y_2Y_3Y_4$. The inverse of $[F_h]$ is $[F_{-h}]$ and the degree-eight factors of (7.15) are the scalars in $F_{-h}\\circ F_h=(\\cdot)X$ and $F_h\\circ F_{-h}=(\\cdot)X$. The indeterminacy locus of $[F_h]$ is the common zero set of the (reduced) cubic lift. Degree of a rational self-map of $\\mathbb P^3$ = degree of a lift with no common factor, equivalently the least $d$ admitting a nonzero homogeneous degree-$d$ lift proportional to the given one; the $n$th iterate's lift is the $n$-fold polynomial composition of $F_h$.",
+     "domains": "$A,B\\in M_3(\\mathbb R)$, $h\\in\\mathbb R$, $U\\in GL_4(\\mathbb C)$, $X\\in\\mathbb C^4$, $n\\in\\mathbb N$.",
+     "quantifiers": "For all $A,B,h$ satisfying the hypotheses of c1: there exists $U\\in GL_4(\\mathbb C)$ such that for all $X$ the two composition identities and the two zero-set descriptions hold; and for all $n\\ge0$ the $n$th iterate has degree $2n^2+1$.",
+     "assumptions": "Those of the main theorem: $A$ positive definite, $B$ symmetric (real), rank$(B-tA)\\ge2$ for all real $t$, real $h\\ne0$.",
+     "conclusions": "(i) $F_{-h}(F_h(X))=\\frac{\\pi(UX)^2}{256}X$ and $F_h(F_{-h}(X))=\\frac{\\pi(GUX)^2}{65536}X$ with $U$ (hence $GU$) invertible, so each degree-eight factor is the square of a product of four distinct (pairwise independent) linear forms. (ii) $F_h(X)=0$ iff two coordinates of $UX$ vanish; $F_{-h}(X)=0$ iff two coordinates of $GUX$ vanish (six lines, edges of the tetrahedron). (iii) $\\deg[F_h]^n=2n^2+1$ for all $n\\ge0$.",
+     "boundaries": "$n=0$ gives degree 1 (identity). $X=0$ lies in both zero sets trivially.",
+     "nonvacuity": "Same instance as c1 ($A=I$, $B=\\operatorname{diag}(0,1,2)$, $h=1$).",
+     "why_useful": "Answers the structure of (7.15) in Graffeo–Gubbiotti, identifies the singularity pattern (Remark 2.8 transported) and gives the integrable quadratic degree growth.",
+     "prerequisites": "Main theorem (c1) and the reversal identity $U_{-h}=-GU_h/2$; $\\mathcal C\\circ\\mathcal C=\\pi^2\\,\\mathrm{id}$; Graffeo–Gubbiotti Remark 2.8 and Proposition 5.3 (degree law $2n^2+1$ for type (A))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Square factors, tetrahedral indeterminacy loci and quadratic degree growth",
+     "statement": "Under the hypotheses of the main conjugacy ($A>0$, $B$ symmetric, $\\operatorname{rank}(B-tA)\\ge2$ for all real $t$, real $h\\ne0$), there is $U\\in\\mathrm{GL}_4(\\mathbb C)$ (a conjugator as above) with, for all $X\\in\\mathbb C^4$, $F_{-h}(F_h(X))=\\frac{\\pi(UX)^2}{256}X$ and $F_h(F_{-h}(X))=\\frac{\\pi(GUX)^2}{65536}X$, where $\\pi(Y)=Y_1Y_2Y_3Y_4$. Hence the degree-eight factors in (7.15) of Graffeo–Gubbiotti are squares of products of four distinct (pairwise independent) linear forms. Moreover $F_h(X)=0$ iff two coordinates of $UX$ vanish, and $F_{-h}(X)=0$ iff two coordinates of $GUX$ vanish, so the indeterminacy loci of the map and its inverse are each six lines forming the edges of a tetrahedron. Finally, the $n$th iterate of $[F_h]$ has degree $2n^2+1$ for all $n\\ge0$ (degree of the reduced polynomial lift).",
+     "motivation": "Graffeo and Gubbiotti's formula (7.15) displays degree-eight factors in the compositions of the map with its inverse, and the singularity pattern and degree growth are the key integrability indicators of a birational map.",
+     "credit": "Ma and Zhang. The degree law and the tetrahedral singularity pattern are transported from Graffeo–Gubbiotti (Proposition 5.3 and Remark 2.8) through the conjugacy of the main theorem.",
+     "contribution": "Via the conjugacy, the compositions reduce to the identity $\\mathcal C\\circ\\mathcal C=\\pi^2\\,\\mathrm{id}$ together with the reversal relation $U_{-h}=-GU_h/2$, giving the displayed identities and the square-of-product form. Zero sets of $F_{\\pm h}$ are read off from the zero set of $\\mathcal C$ (two vanishing coordinates). Degree growth is transported from the known law for the normal form."
+    },
+    "zh": {
+     "title": "平方因子、四面体型不定位置与二次度数增长",
+     "statement": "在主共轭定理的假设下（$A>0$，$B$ 对称，对所有实数 $t$ 有 $\\operatorname{rank}(B-tA)\\ge2$，实数 $h\\ne0$），存在 $U\\in\\mathrm{GL}_4(\\mathbb C)$（如上的共轭子），使得对所有 $X\\in\\mathbb C^4$ 有 $F_{-h}(F_h(X))=\\frac{\\pi(UX)^2}{256}X$ 以及 $F_h(F_{-h}(X))=\\frac{\\pi(GUX)^2}{65536}X$，其中 $\\pi(Y)=Y_1Y_2Y_3Y_4$。因此 Graffeo–Gubbiotti 公式 (7.15) 中的八次因子是四个互异（两两线性无关）线性型之积的平方。此外，$F_h(X)=0$ 当且仅当 $UX$ 有两个坐标为零，$F_{-h}(X)=0$ 当且仅当 $GUX$ 有两个坐标为零；因此该映射及其逆的不定位置各为构成四面体棱的六条直线。最后，$[F_h]$ 的第 $n$ 次迭代的度数对所有 $n\\ge0$ 均为 $2n^2+1$（指约化多项式提升的度数）。",
+     "motivation": "Graffeo 与 Gubbiotti 的公式 (7.15) 在映射与其逆的复合中出现八次因子；奇点模式与度数增长是双有理映射可积性的关键指标。",
+     "credit": "Ma 与 Zhang。度数律与四面体奇点模式经由主定理的共轭从 Graffeo–Gubbiotti（命题 5.3 与 Remark 2.8）移植而来。",
+     "contribution": "借助共轭，复合映射化为恒等式 $\\mathcal C\\circ\\mathcal C=\\pi^2\\,\\mathrm{id}$ 与反转关系 $U_{-h}=-GU_h/2$，由此得到所示恒等式及平方积形式。$F_{\\pm h}$ 的零点集由 $\\mathcal C$ 的零点集（两个坐标为零）读出。度数增长则由标准形已知的度数律移植而来。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct consequence of the conjugacy of c1 with concrete identities to verify, but it also involves the degree of iterates.",
+     "zh": "它是 c1 共轭的直接推论，有具体恒等式可验证，但还涉及迭代度数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-48a9a845e7587e656317d980"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The two composition identities coincide with eq. (compositions) of the source, and invertibility of U and GU gives the distinctness of the four linear forms, which is exactly the content of the first sentence. The zero-set clauses correctly express that the base loci are the preimages of the six coordinate lines Y_i = Y_j = 0 under U and GU (edges of a tetrahedron), and `projDeg` (least degree of a nonzero homogeneous lift proportional to the iterate) correctly defines the degree of the rational map, so `projDeg (polyIter ... n) = 2n²+1` for all n ≥ 0 matches the stated degree law including n = 0. Hypotheses are those of the main theorem, as the corollary states."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "56dbfa0698c55d73d51fc98bc626dfe9836b3d297738c2a37309c1c7a45ac064",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "20659af17c574e5bd322c3dbee2dc01a738e3b6ce194bbae6984b0768c3aff8a",
+    "audit_sha256": "0df2954b33cfe01981fdc9b102c1b08e30e11143cf73c5ce8f927944da1f6e60"
+   }
+  },
+  {
+   "id": "direct-665d244063c23d3ffc9eef4a",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 8726..8816 sha256 d3ff1823842a6faec4dc862b82541cafa4cc8f7aa9ba91819f57b487f6abe0fa; quote_2: bytes 8847..8894 sha256 7a9cb7aab065d7738d8e43d26667390bcb21dbb73e60117f03f64a35fee7d767"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Quadratic form x ↦ x^T M x, evaluated at a complex vector (bilinear, not Hermitian).\ndef quadForm (M : Matrix (Fin 3) (Fin 3) ℂ) (x : Fin 3 → ℂ) : ℂ := x ⬝ᵥ (M *ᵥ x)\n\n-- Base equations of the net (7.16) of Graffeo–Gubbiotti as used in the source proof\n-- (note.tex, proof of Cor. \"eight\"): H_1 = H_2 = w^2 + 4h^2 H_3 = 0, with\n-- H_1 = x^T A x, H_2 = x^T B x, H_3 = x^T A adj(B) A x, X = (x, w) ∈ ℂ^4.\nnoncomputable def netBase (A B : Matrix (Fin 3) (Fin 3) ℝ) (h : ℝ) (X : Fin 4 → ℂ) : Prop :=\n  let Ac := A.map (fun r => (r : ℂ))\n  let Bc := B.map (fun r => (r : ℂ))\n  let x : Fin 3 → ℂ := fun i => X (Fin.castSucc i)\n  quadForm Ac x = 0 ∧ quadForm Bc x = 0 ∧\n    X 3 ^ 2 + 4 * (h : ℂ) ^ 2 * quadForm (Ac * Bc.adjugate * Ac) x = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℝ), A.PosDef → B.IsSymm →\n    (∀ t : ℝ, 2 ≤ (B - t • A).rank) →\n    ∀ h : ℝ, h ≠ 0 →\n      -- exactly eight distinct points of P^3(ℂ): eight pairwise non-proportional nonzero\n      -- solutions, and every nonzero solution is proportional to one of them\n      ∃ p : Fin 8 → (Fin 4 → ℂ),\n        (∀ k, p k ≠ 0 ∧ netBase A B h (p k)) ∧\n        (∀ k l, k ≠ l → ∀ c : ℂ, p k ≠ c • p l) ∧\n        (∀ X : Fin 4 → ℂ, X ≠ 0 → netBase A B h X → ∃ k, ∃ c : ℂ, X = c • p k)\n",
+   "target_sha256": "d530b4c71fa9808878964e263eaa2625a743ea5f366998e7df104c1797685569",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d530b4c71fa9808878964e263eaa2625a743ea5f366998e7df104c1797685569",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:40:47.722451610Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_1=x^TAx$, $H_2=x^TBx$, $H_3=x^TA\\operatorname{adj}(B)Ax$; the net (7.16) is spanned by $H_1,H_2,w^2+4h^2H_3$ as quadrics on $\\mathbb P^3$ with coordinates $(x,w)$. Base points are the common zeros in $\\mathbb P^3(\\mathbb C)$.",
+     "domains": "$A,B\\in M_3(\\mathbb R)$, $h\\in\\mathbb R$, points $X=(x,w)\\in\\mathbb C^4\\setminus\\{0\\}$ up to scaling.",
+     "quantifiers": "For all $A,B,h$ satisfying the main theorem's hypotheses, there exist eight nonzero vectors, pairwise non-proportional, all solving the base equations, such that every nonzero solution is proportional to one of them.",
+     "assumptions": "Context of Section 3: hypotheses of the main theorem ($A>0$, $B$ symmetric, rank$(B-tA)\\ge2$ for all real $t$, real $h\\ne0$); the proof uses distinct $\\mu_i$ and $h\\neq 0$.",
+     "conclusions": "The base locus of the net consists of exactly eight distinct points of $\\mathbb P^3(\\mathbb C)$.",
+     "boundaries": "$\\lambda=0$ (all coordinates zero) is excluded since points are projective. Reducedness, also shown in the proof, is not part of the statement and not encoded.",
+     "nonvacuity": "Instance of c1; in the proof's coordinates the points are $(y_i^2)=b$, $w^2=-4h^2d^{-2}\\Delta$ with all $b_i,\\Delta\\neq0$.",
+     "why_useful": "Confirms the eight-point base locus asserted in Graffeo–Gubbiotti p. 36 under explicit hypotheses and supplies coordinates for the incidence analysis (c4).",
+     "prerequisites": "Simultaneous congruence; adjugate congruence $\\operatorname{adj}(P^TBP)=\\operatorname{adj}(P)\\operatorname{adj}(B)\\operatorname{adj}(P^T)$; identity $\\sum\\mu_j\\mu_kb_i=\\Delta$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The net (7.16) has eight distinct base points",
+     "statement": "Under the hypotheses of the main theorem ($A>0$, $B$ symmetric, $\\operatorname{rank}(B-tA)\\ge2$ for all real $t$, real $h\\ne0$), let $H_1=x^TAx$, $H_2=x^TBx$, $H_3=x^TA\\operatorname{adj}(B)Ax$. The net (7.16) of quadrics on $\\mathbb P^3$ (coordinates $(x,w)$) is spanned by $H_1$, $H_2$ and $w^2+4h^2H_3$. Its base locus, i.e. the set of common zeros $H_1=H_2=w^2+4h^2H_3=0$ in $\\mathbb P^3(\\mathbb C)$, consists of exactly eight distinct points.",
+     "motivation": "Graffeo and Gubbiotti assert on p. 36 that the net of invariant quadrics has eight base points; these base points control the geometry of the map and the incidence analysis with the twelve planes.",
+     "credit": "Proved by Ma and Zhang under explicit hypotheses. The eight-point assertion already appears in Graffeo–Gubbiotti p. 36, and the integrals of the net are due to Celledoni et al. (Proposition 5).",
+     "contribution": "After simultaneous congruence the base equations become diagonal in squared coordinates $y_i^2=b_i$ and $w^2=-4h^2d^{-2}\\Delta$, with all $b_i$ and $\\Delta$ nonzero (using distinct $\\mu_i$, $h\\ne0$ and the adjugate congruence identity). Sign choices then give exactly eight distinct points."
+    },
+    "zh": {
+     "title": "网 (7.16) 恰有八个互异基点",
+     "statement": "在主定理的假设下（$A>0$，$B$ 对称，对所有实数 $t$ 有 $\\operatorname{rank}(B-tA)\\ge2$，实数 $h\\ne0$），令 $H_1=x^TAx$，$H_2=x^TBx$，$H_3=x^TA\\operatorname{adj}(B)Ax$。$\\mathbb P^3$（坐标 $(x,w)$）上的二次曲面网 (7.16) 由 $H_1$、$H_2$ 与 $w^2+4h^2H_3$ 张成。其基点集，即 $\\mathbb P^3(\\mathbb C)$ 中 $H_1=H_2=w^2+4h^2H_3=0$ 的公共零点，恰由八个互异的点组成。",
+     "motivation": "Graffeo 与 Gubbiotti 在第 36 页断言不变二次曲面网有八个基点；这些基点控制映射的几何以及与十二个平面的关联分析。",
+     "credit": "由 Ma 与 Zhang 在明确假设下证明。八点断言已见于 Graffeo–Gubbiotti 第 36 页，该网的积分归功于 Celledoni 等人（命题 5）。",
+     "contribution": "经同时合同后，基点方程在平方坐标下对角化：$y_i^2=b_i$，$w^2=-4h^2d^{-2}\\Delta$，且所有 $b_i$ 与 $\\Delta$ 非零（用到 $\\mu_i$ 互异、$h\\ne0$ 及伴随矩阵的合同恒等式）。符号选取恰给出八个互异点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete algebraic-geometry computation with a clean statement, but it needs the simultaneous-congruence setup.",
+     "zh": "这是一个陈述清晰的具体代数几何计算，但需要同时合同的设定。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`netBase` encodes exactly the source's base equations H_1 = H_2 = w² + 4h²H_3 = 0 with H_3 = xᵀ A adj(B) A x via `Ac * Bc.adjugate * Ac`, using bilinear (not Hermitian) evaluation, which is correct for complex points of a real quadric. 'Eight distinct base points' is encoded as eight nonzero, pairwise non-proportional solutions such that every nonzero solution is a multiple of one of them, which is exactly eight points of P³(ℂ). Reducedness is in the proof only and is correctly left out."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "bdbe8419bad8c825d618373c6bfb82a52ecd85433963c983149aa0aedf7c533c",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "d2b90b22c99454184175725fa38769058965e04270efbab4dbc71afe2f23d60c",
+    "audit_sha256": "165ceb221449c9372fab88b7aab7eba07020fd53fa445c24b0483a0a490b82af"
+   }
+  },
+  {
+   "id": "direct-efa8d12a17f49839020acbcf",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 9845..10543 sha256 8ad38c452c32c5b799947fa12051e11800f2a9016c9842a2248621063485a20a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source (note.tex, Sect. 1): L(x)v = Ax × Bv + Av × Bx, a 3×3 matrix in x;\n-- column j is L(x) e_j.\nnoncomputable def nambuL {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R)\n    (x : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=\n  Matrix.of fun i j =>\n    (crossProduct (A *ᵥ x) (B *ᵥ Pi.single j 1) + crossProduct (A *ᵥ Pi.single j 1) (B *ᵥ x)) i\n\n-- Source eq. (lift): for X = (x, w), M(X) = w I_3 - 2h L(x),\n-- F_h(X) = (adj(M(X)) x, det M(X)).  Coordinates 0,1,2 are x, coordinate 3 is w.\nnoncomputable def kahanLift {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) (h : R)\n    (X : Fin 4 → R) : Fin 4 → R :=\n  let x : Fin 3 → R := fun i => X (Fin.castSucc i)\n  let M : Matrix (Fin 3) (Fin 3) R := X 3 • (1 : Matrix (Fin 3) (Fin 3) R) - (2 * h) • nambuL A B x\n  Fin.snoc (α := fun _ => R) (M.adjugate *ᵥ x) M.det\n\n-- Source: C(Y) = (Y_2Y_3Y_4, Y_1Y_3Y_4, Y_1Y_2Y_4, Y_1Y_2Y_3).\ndef cremona {R : Type*} [CommRing R] (Y : Fin 4 → R) : Fin 4 → R :=\n  fun i => ∏ j ∈ Finset.univ.erase i, Y j\n\n-- Source: G = 2 I_4 - 1 1^T.\ndef Gmat {R : Type*} [CommRing R] : Matrix (Fin 4) (Fin 4) R :=\n  (2 : R) • (1 : Matrix (Fin 4) (Fin 4) R) - Matrix.of fun _ _ => 1\n\n-- Quadratic form x ↦ x^T M x at a complex vector.\ndef quadForm (M : Matrix (Fin 3) (Fin 3) ℂ) (x : Fin 3 → ℂ) : ℂ := x ⬝ᵥ (M *ᵥ x)\n\n-- Member a H_1 + b H_2 + c (w^2 + 4h^2 H_3) of the net (7.16), with\n-- H_1 = x^T A x, H_2 = x^T B x, H_3 = x^T A adj(B) A x (source, proof of Cor. \"eight\").\nnoncomputable def netMember (A B : Matrix (Fin 3) (Fin 3) ℝ) (h : ℝ) (a b c : ℂ)\n    (X : Fin 4 → ℂ) : ℂ :=\n  let Ac := A.map (fun r => (r : ℂ))\n  let Bc := B.map (fun r => (r : ℂ))\n  let x : Fin 3 → ℂ := fun i => X (Fin.castSucc i)\n  a * quadForm Ac x + b * quadForm Bc x +\n    c * (X 3 ^ 2 + 4 * (h : ℂ) ^ 2 * quadForm (Ac * Bc.adjugate * Ac) x)\n\n-- Base points: common zeros of the three generators.\nnoncomputable def netBase (A B : Matrix (Fin 3) (Fin 3) ℝ) (h : ℝ) (X : Fin 4 → ℂ) : Prop :=\n  netMember A B h 1 0 0 X = 0 ∧ netMember A B h 0 1 0 X = 0 ∧ netMember A B h 0 0 1 X = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℝ), A.PosDef → B.IsSymm →\n    (∀ t : ℝ, 2 ≤ (B - t • A).rank) →\n    ∀ h : ℝ, h ≠ 0 →\n      ∃ S U : Matrix (Fin 4) (Fin 4) ℂ, IsUnit S.det ∧ IsUnit U.det ∧\n        -- U is a conjugator as in the main theorem\n        (∀ X : Fin 4 → ℂ,\n          U *ᵥ kahanLift (A.map (fun r => (r : ℂ))) (B.map (fun r => (r : ℂ))) (h : ℂ) X\n            = (-1 / 8 : ℂ) • (Gmat *ᵥ cremona (U *ᵥ X))) ∧\n        -- in coordinates v = S X: each (v_i - v_j)(v_i + v_j) is a member of the net ...\n        (∀ i j : Fin 4, i < j → ∃ a b c : ℂ, ∀ X : Fin 4 → ℂ,\n            netMember A B h a b c X = (S *ᵥ X) i ^ 2 - (S *ᵥ X) j ^ 2) ∧\n        -- ... and these are exactly the reducible members (up to scalar)\n        (∀ a b c : ℂ, ¬ (a = 0 ∧ b = 0 ∧ c = 0) →\n            ((∃ l₁ l₂ : Fin 4 → ℂ, ∀ X : Fin 4 → ℂ,\n                netMember A B h a b c X = (l₁ ⬝ᵥ X) * (l₂ ⬝ᵥ X)) ↔\n             ∃ i j : Fin 4, i < j ∧ ∃ κ : ℂ, κ ≠ 0 ∧ ∀ X : Fin 4 → ℂ,\n                netMember A B h a b c X = κ * ((S *ᵥ X) i ^ 2 - (S *ᵥ X) j ^ 2))) ∧\n        -- base points are the projective sign points p_ε = [ε_1:ε_2:ε_3:1] in v-coordinates\n        (∀ X : Fin 4 → ℂ, X ≠ 0 →\n            (netBase A B h X ↔ ∃ κ : ℂ, κ ≠ 0 ∧ ∃ ε : Fin 4 → ℂ,\n                (∀ i, ε i = 1 ∨ ε i = -1) ∧ ε 3 = 1 ∧ S *ᵥ X = κ • ε)) ∧\n        -- incidence rule: p_ε ∈ {v_i - σ v_j = 0} ↔ σ = ε_i ε_j  (ε_4 = 1)\n        (∀ ε : Fin 4 → ℂ, (∀ i, ε i = 1 ∨ ε i = -1) → ε 3 = 1 →\n            ∀ i j : Fin 4, i ≠ j → ∀ σ : ℂ, (σ = 1 ∨ σ = -1) →\n              (ε i - σ * ε j = 0 ↔ σ = ε i * ε j)) ∧\n        -- U sends the base-point set onto {[e_i], [G e_i] : 1 ≤ i ≤ 4}\n        (∀ X : Fin 4 → ℂ, X ≠ 0 → netBase A B h X →\n            ∃ κ : ℂ, ∃ i : Fin 4,\n              U *ᵥ X = κ • Pi.single i 1 ∨ U *ᵥ X = κ • (Gmat *ᵥ Pi.single i 1)) ∧\n        (∀ i : Fin 4,\n            (∃ X : Fin 4 → ℂ, X ≠ 0 ∧ netBase A B h X ∧\n              ∃ κ : ℂ, U *ᵥ X = κ • Pi.single i 1) ∧\n            (∃ X : Fin 4 → ℂ, X ≠ 0 ∧ netBase A B h X ∧\n              ∃ κ : ℂ, U *ᵥ X = κ • (Gmat *ᵥ Pi.single i 1)))\n",
+   "target_sha256": "be11e0832c8eb75be811d636cab7be72038e940bea83c2807471d9a9884af856",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "be11e0832c8eb75be811d636cab7be72038e940bea83c2807471d9a9884af856",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:40:55.596750589Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Net (7.16): quadrics $aH_1+bH_2+c(w^2+4h^2H_3)$, $(a,b,c)\\ne0$, with $H_1,H_2,H_3$ as in c3. A member is reducible if it factors as a product of two linear forms over $\\mathbb C$. Base points: common zeros of the net. $U$: a conjugator of the main theorem. $G$, $\\mathcal C$, $F_h$ as in c1.",
+     "domains": "$A,B\\in M_3(\\mathbb R)$, $h\\in\\mathbb R$, $S,U\\in GL_4(\\mathbb C)$, $(a,b,c)\\in\\mathbb C^3$, $X\\in\\mathbb C^4$, $\\epsilon\\in\\{\\pm1\\}^4$ with $\\epsilon_4=1$, $\\sigma\\in\\{\\pm1\\}$.",
+     "quantifiers": "For all $A,B,h$ with the main hypotheses, there exist invertible $S$ (coordinates $v=SX$) and $U$ (conjugator) such that: each $v_i^2-v_j^2$ ($i<j$) is a net member; a nonzero net member is reducible iff it is a nonzero multiple of some $v_i^2-v_j^2$; a nonzero $X$ is a base point iff $SX$ is a nonzero multiple of a sign vector with last entry 1; the incidence rule holds; $U$ maps base points into and onto $\\{[e_i],[Ge_i]\\}$.",
+     "assumptions": "Hypotheses of the main theorem: $A>0$, $B=B^T$ real, rank$(B-tA)\\ge2$ for all real $t$, real $h\\ne0$.",
+     "conclusions": "Exactly six reducible members $(v_i-v_j)(v_i+v_j)$, each a pair of distinct planes (twelve distinct planes in total); base points are $p_\\epsilon=[\\epsilon_1:\\epsilon_2:\\epsilon_3:1]$; $p_\\epsilon\\in\\{v_i-\\sigma v_j=0\\}\\iff\\sigma=\\epsilon_i\\epsilon_j$ (so six planes per point, four points per plane); $U$ sends the base-point set onto $\\{[e_i],[Ge_i]:1\\le i\\le4\\}$.",
+     "boundaries": "Zero member $(a,b,c)=0$ excluded. Planes indexed by $i<j$ and both signs; projective points (nonzero vectors up to scale).",
+     "nonvacuity": "Instance of c1; the proof gives explicit $v_i=y_i/s_i$, $v_4=w/s_4$ with $s_i^2=b_i$, $s_4^2=-c\\Delta$, all nonzero. The verify.py enumerates the 48 incidences.",
+     "why_useful": "Answers the twelve-plane incidence question following (7.23) of Graffeo–Gubbiotti (p. 37) and matches the base points with the two normal-form tetrahedra.",
+     "prerequisites": "c1 (conjugator $U=TR^{-1}$, $UX=Jq$), c3 (base points), classification of reducible diagonal quadrics (rank $\\le2$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Six reducible net members, twelve planes $v_i\\pm v_j=0$ and sign-point incidence",
+     "statement": "Under the hypotheses of the main theorem, the net (7.16) of quadrics $aH_1+bH_2+c(w^2+4h^2H_3)$, $(a,b,c)\\ne0$, has exactly six reducible members, each a pair of distinct planes. In suitable linear coordinates $v=SX$ ($S\\in\\mathrm{GL}_4(\\mathbb C)$) they are $(v_i-v_j)(v_i+v_j)=0$ for $1\\le i<j\\le4$, and the base points are $p_\\epsilon=[\\epsilon_1:\\epsilon_2:\\epsilon_3:1]$, $\\epsilon_i\\in\\{\\pm1\\}$. Each point lies on six of the twelve distinct planes and each plane contains four of the eight points; precisely, with $\\epsilon_4=1$, $p_\\epsilon\\in\\{v_i-\\sigma v_j=0\\}\\iff\\sigma=\\epsilon_i\\epsilon_j$. Moreover a conjugator $U$ as in the main theorem sends the base-point set onto $\\{[e_i],[Ge_i]:1\\le i\\le4\\}$, where $e_i$ are the coordinate vectors.",
+     "motivation": "Graffeo and Gubbiotti observed six reducible members of the net, giving twelve planes, and posed the incidence question after (7.23) on p. 37. Matching the eight base points with the two normal-form tetrahedra explains the geometry.",
+     "credit": "Ma and Zhang. The six-member assertion is already in Graffeo–Gubbiotti (7.20)–(7.23); the explicit coordinates and incidence rule are from this note.",
+     "contribution": "Using the base-point coordinates of c3, one rescales $v_i=y_i/s_i$, $v_4=w/s_4$ with $s_i^2=b_i$, $s_4^2=-c\\Delta$ so that the net becomes a net of diagonal quadrics, whose reducible members (rank at most 2) are classified. The incidence rule is then arithmetic on sign vectors. The conjugator $U=TR^{-1}$ of the main theorem maps the sign points to the vertices of the two normal-form tetrahedra."
+    },
+    "zh": {
+     "title": "六个可约网成员、十二个平面 $v_i\\pm v_j=0$ 与符号点关联",
+     "statement": "在主定理的假设下，二次曲面网 (7.16)，即 $aH_1+bH_2+c(w^2+4h^2H_3)$，$(a,b,c)\\ne0$，恰有六个可约成员，每个都是两个不同平面之并。在适当的线性坐标 $v=SX$（$S\\in\\mathrm{GL}_4(\\mathbb C)$）下，它们为 $(v_i-v_j)(v_i+v_j)=0$（$1\\le i<j\\le4$），基点为 $p_\\epsilon=[\\epsilon_1:\\epsilon_2:\\epsilon_3:1]$，$\\epsilon_i\\in\\{\\pm1\\}$。每个点位于十二个互异平面中的六个上，每个平面含八个点中的四个；确切地说，取 $\\epsilon_4=1$，则 $p_\\epsilon\\in\\{v_i-\\sigma v_j=0\\}\\iff\\sigma=\\epsilon_i\\epsilon_j$。此外，主定理中的共轭子 $U$ 将基点集映到 $\\{[e_i],[Ge_i]:1\\le i\\le4\\}$（$e_i$ 为坐标向量），且为满射。",
+     "motivation": "Graffeo 与 Gubbiotti 注意到该网有六个可约成员，从而得到十二个平面，并在第 37 页 (7.23) 之后提出了关联问题。将八个基点与两个标准形四面体对应起来，便解释了其几何。",
+     "credit": "Ma 与 Zhang。六个成员的断言已见于 Graffeo–Gubbiotti (7.20)–(7.23)；显式坐标与关联规则来自本文。",
+     "contribution": "利用 c3 中的基点坐标，作缩放 $v_i=y_i/s_i$，$v_4=w/s_4$，其中 $s_i^2=b_i$，$s_4^2=-c\\Delta$，使该网化为对角二次型网，并分类其可约成员（秩至多为 2）。关联规则随后化为符号向量上的算术。主定理的共轭子 $U=TR^{-1}$ 将符号点映到两个标准形四面体的顶点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A combinatorial-geometric statement with several parts that rests on the base-point description of c3 and the conjugator of c1.",
+     "zh": "这是由若干部分构成的组合几何命题，依赖 c3 的基点描述与 c1 的共轭子。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-48a9a845e7587e656317d980"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-665d244063c23d3ffc9eef4a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement fixes invertible coordinates v = S X in which each v_i² − v_j² (i<j) is a net member, the nonzero reducible members (products of two linear forms) are exactly nonzero multiples of these six, and the nonzero base points are exactly multiples of sign vectors with ε_4 = 1; invertibility of S gives distinctness of the twelve planes and of the six members. The incidence rule and the image of the base points under U (into and onto {[e_i],[G e_i]}) match the source verbatim. The net generators H_1, H_2, w² + 4h²H_3 agree with the source's explicit members and their net parameters [−μ_i:1:0] and [−cμ_i(μ_j+μ_k):cμ_i:1], which I checked."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "313959111a2629c65a4a5c193ee78b9c8abfa653b384eb1a3606e45559d16def",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "2b919d9d5b56c3ac53334945850a853a0dfe4e2cf943ef08bbddee0b39394c6b",
+    "audit_sha256": "6a3a9dea76b7d8d50f082e00b3cf201ff682f6bd1c92f24e50e82dcbe18ee628"
+   }
+  },
+  {
+   "id": "direct-5e406279559516153d23e1c4",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 12260..12461 sha256 15d8b766052bf2d8fb7fa8412c74e279b7369333297edcb3d323bfd62420bf25"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source (note.tex, Sect. 1): L(x)v = Ax × Bv + Av × Bx, a 3×3 matrix in x;\n-- column j is L(x) e_j.\nnoncomputable def nambuL {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R)\n    (x : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=\n  Matrix.of fun i j =>\n    (crossProduct (A *ᵥ x) (B *ᵥ Pi.single j 1) + crossProduct (A *ᵥ Pi.single j 1) (B *ᵥ x)) i\n\n-- Source eq. (lift): for X = (x, w), M(X) = w I_3 - 2h L(x),\n-- F_h(X) = (adj(M(X)) x, det M(X)) (homogeneous Nambu Kahan map).\nnoncomputable def kahanLift {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) (h : R)\n    (X : Fin 4 → R) : Fin 4 → R :=\n  let x : Fin 3 → R := fun i => X (Fin.castSucc i)\n  let M : Matrix (Fin 3) (Fin 3) R := X 3 • (1 : Matrix (Fin 3) (Fin 3) R) - (2 * h) • nambuL A B x\n  Fin.snoc (α := fun _ => R) (M.adjugate *ᵥ x) M.det\n\n-- Source: C(Y) = (Y_2Y_3Y_4, Y_1Y_3Y_4, Y_1Y_2Y_4, Y_1Y_2Y_3).\ndef cremona {R : Type*} [CommRing R] (Y : Fin 4 → R) : Fin 4 → R :=\n  fun i => ∏ j ∈ Finset.univ.erase i, Y j\n\n-- Source: G = 2 I_4 - 1 1^T.\ndef Gmat {R : Type*} [CommRing R] : Matrix (Fin 4) (Fin 4) R :=\n  (2 : R) • (1 : Matrix (Fin 4) (Fin 4) R) - Matrix.of fun _ _ => 1\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℂ), A.IsSymm → B.IsSymm →\n    -- the binary cubic det(sA + tB) is not identically zero ...\n    (∃ s t : ℂ, (s • A + t • B).det ≠ 0) →\n    -- ... and has three pairwise distinct roots in P^1(ℂ)\n    (∃ r : Fin 3 → ℂ × ℂ, (∀ k, r k ≠ 0 ∧ ((r k).1 • A + (r k).2 • B).det = 0) ∧\n        ∀ k l, k ≠ l → (r k).1 * (r l).2 - (r k).2 * (r l).1 ≠ 0) →\n    ∀ h : ℂ, h ≠ 0 →\n      ∃ U : Matrix (Fin 4) (Fin 4) ℂ, IsUnit U.det ∧ ∃ c : ℂ, c ≠ 0 ∧\n        ∀ X : Fin 4 → ℂ, U *ᵥ kahanLift A B h X = c • (Gmat *ᵥ cremona (U *ᵥ X))\n",
+   "target_sha256": "35a11a300d4b2556b8b9f622bc6a71a24e59d2e8817c79265356298cdb166f28",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "35a11a300d4b2556b8b9f622bc6a71a24e59d2e8817c79265356298cdb166f28",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:41:03.518401666Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_h$ defined by the same formulas as in c1 but with complex symmetric $A,B$ and complex $h$. Projective conjugacy to $[G\\mathcal C]$: an invertible $U$ with $UF_h(X)=c\\,G\\mathcal C(UX)$ for a nonzero constant $c$ (the proof gives $c=-\\frac18$).",
+     "domains": "$A,B\\in M_3(\\mathbb C)$ symmetric, $(s,t)\\in\\mathbb C^2$, $h\\in\\mathbb C^*$, $U\\in GL_4(\\mathbb C)$, $X\\in\\mathbb C^4$.",
+     "quantifiers": "For all complex symmetric $A,B$ whose binary cubic $\\det(sA+tB)$ is nonzero with three distinct projective roots, for all $h\\ne0$, there exist $U\\in GL_4(\\mathbb C)$ and $c\\ne0$ with $UF_h(X)=cG\\mathcal C(UX)$ for all $X$.",
+     "assumptions": "$A^T=A$, $B^T=B$ complex; $\\det(sA+tB)$ has three distinct roots in $\\mathbb P^1(\\mathbb C)$ (in particular, as used in the proof, it is not identically zero); $h\\in\\mathbb C$, $h\\ne0$.",
+     "conclusions": "The Nambu Kahan map $[F_h]$ is projectively conjugate to $[G\\mathcal C]$.",
+     "boundaries": "$h=0$ excluded; singular pencils ($\\det\\equiv0$) and repeated roots excluded.",
+     "nonvacuity": "Any real instance of c1, e.g. $A=I$, $B=\\operatorname{diag}(0,1,2)$: $\\det(sI+tB)=s(s+t)(s+2t)$ with roots $[0:1],[1:-1],[2:-1]$; also a singular first form, $A=\\operatorname{diag}(0,1,2)$, $B=I$, with $\\det(sA+tB)=t(s+t)(2s+t)$, three distinct roots.",
+     "why_useful": "Extends the conjugacy to all regular complex symmetric pencils with simple projective spectrum, including indefinite and singular first forms.",
+     "prerequisites": "c1's Section 2 identities over $\\mathbb C$; complex simultaneous diagonalization via $A$-orthogonal eigenvectors with nonzero self-pairing; reparametrization $A'=pA+qB$, $B'=rA+sB$ scaling the Nambu field by $\\delta=ps-qr$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Conjugacy for complex symmetric pencils with three distinct projective roots",
+     "statement": "Let $A,B$ be complex symmetric $3\\times3$ matrices such that the binary cubic $\\det(sA+tB)$ is not identically zero and has three distinct roots in $\\mathbb P^1(\\mathbb C)$. Define $F_h$ by the same formulas as in the main theorem (with complex $A,B$ and complex $h$). Then for every $h\\in\\mathbb C^*$ there exist $U\\in\\mathrm{GL}_4(\\mathbb C)$ and a nonzero constant $c$ with $UF_h(X)=c\\,G\\,\\mathcal C(UX)$ for all $X\\in\\mathbb C^4$; that is, the Nambu Kahan map is projectively conjugate to $[G\\mathcal C]$ (the proof gives $c=-\\tfrac18$).",
+     "motivation": "The main theorem requires a real positive-definite first form. Since only the pencil structure matters, one can ask for the widest class of pencils for which the normal form persists, including indefinite and singular first forms.",
+     "credit": "Ma and Zhang (written proof in the note), extending the conjugacy of c1 that answers Graffeo–Gubbiotti Remark 7.7.",
+     "contribution": "The Section 2 identities of the main proof are redone over $\\mathbb C$, using complex simultaneous diagonalization by $A$-orthogonal eigenvectors with nonzero self-pairing. A reparametrization $A'=pA+qB$, $B'=rA+sB$ rescales the Nambu field by $\\delta=ps-qr$, which allows moving the roots so the first form is regular."
+    },
+    "zh": {
+     "title": "具有三个互异射影根的复对称束的共轭",
+     "statement": "设 $A,B$ 为复对称 $3\\times3$ 矩阵，使得二元三次式 $\\det(sA+tB)$ 不恒为零且在 $\\mathbb P^1(\\mathbb C)$ 中有三个互异根。按主定理中的相同公式（取复 $A,B$ 与复 $h$）定义 $F_h$。则对每个 $h\\in\\mathbb C^*$，存在 $U\\in\\mathrm{GL}_4(\\mathbb C)$ 与非零常数 $c$，使得对所有 $X\\in\\mathbb C^4$ 有 $UF_h(X)=c\\,G\\,\\mathcal C(UX)$；即 Nambu Kahan 映射射影共轭于 $[G\\mathcal C]$（证明给出 $c=-\\tfrac18$）。",
+     "motivation": "主定理要求实的正定第一型。由于只有矩阵束的结构起作用，自然要问标准形在多大的矩阵束类中仍然成立，包括不定与奇异的第一型。",
+     "credit": "Ma 与 Zhang（本文给出书面证明），推广了回答 Graffeo–Gubbiotti Remark 7.7 的 c1 中的共轭。",
+     "contribution": "主证明第 2 节的恒等式在 $\\mathbb C$ 上重做，使用由自配对非零的 $A$-正交特征向量实现的复同时对角化。重新参数化 $A'=pA+qB$，$B'=rA+sB$ 使 Nambu 向量场按 $\\delta=ps-qr$ 缩放，从而可移动根的位置使第一型正则。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It generalizes the main theorem to complex, possibly indefinite or singular pencils, which requires redoing the diagonalization argument and the reparametrization.",
+     "zh": "它将主定理推广到复的、可能不定或奇异的矩阵束，需要重做对角化论证与重新参数化。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-48a9a845e7587e656317d980"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Complex symmetric A, B, complex h ≠ 0 and the same lift formula as in the source are used, so the domain extension in the corollary is captured exactly. The hypothesis encoding is equivalent to three distinct projective roots of a nonzero binary cubic, and the conclusion is projective conjugacy to [G C] by a linear U ∈ GL_4(ℂ). Nonvacuous, also for singular A (A = diag(0,1,2), B = I)."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "69944e79b85188c038039db8764ea68004da7cfa83fe80c9e21cc502fb69adb8",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "b5b5d956a0e5a0e013ab91fd2883ab20defa77ae8735f1a0345c4da5f4c5f68f",
+    "audit_sha256": "18f3d100ad76f4542413003e93cd7da518039d7c6bf0d2916b1003672af1cd7c"
+   }
+  },
+  {
+   "id": "direct-8e4ba95765f252f1878ad3e9",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/nambu-remark77/note.tex",
+    "sha256": "39fc6b026f9e01ebf8b0812587faeee992357d15868cbf8d6abc946aee47959f",
+    "bytes": 18884,
+    "locator": "quote_1: bytes 13501..13805 sha256 94f1002314ce4ec80ff0158b97d2ee2623f294e917db305d9aed7dadf700acb7"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source (note.tex, Sect. 1): L(x)v = Ax × Bv + Av × Bx, a 3×3 matrix in x;\n-- column j is L(x) e_j.\nnoncomputable def nambuL {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R)\n    (x : Fin 3 → R) : Matrix (Fin 3) (Fin 3) R :=\n  Matrix.of fun i j =>\n    (crossProduct (A *ᵥ x) (B *ᵥ Pi.single j 1) + crossProduct (A *ᵥ Pi.single j 1) (B *ᵥ x)) i\n\n-- Source eq. (lift): for X = (x, w), M(X) = w I_3 - 2h L(x),\n-- F_h(X) = (adj(M(X)) x, det M(X)).  Coordinates 0,1,2 are x, coordinate 3 is w.\nnoncomputable def kahanLift {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) (h : R)\n    (X : Fin 4 → R) : Fin 4 → R :=\n  let x : Fin 3 → R := fun i => X (Fin.castSucc i)\n  let M : Matrix (Fin 3) (Fin 3) R := X 3 • (1 : Matrix (Fin 3) (Fin 3) R) - (2 * h) • nambuL A B x\n  Fin.snoc (α := fun _ => R) (M.adjugate *ᵥ x) M.det\n\n-- The homogeneous cubic lift F_h as a 4-tuple of polynomials in X_0..X_3 over ℂ.\nnoncomputable def polyLift (A B : Matrix (Fin 3) (Fin 3) ℝ) (h : ℝ) :\n    Fin 4 → MvPolynomial (Fin 4) ℂ :=\n  kahanLift (A.map fun r => MvPolynomial.C (r : ℂ)) (B.map fun r => MvPolynomial.C (r : ℂ))\n    (MvPolynomial.C (h : ℂ)) (fun i => MvPolynomial.X i)\n\n-- Polynomial lift of the n-th iterate: Φ^(0) = id, Φ^(n+1) = Φ ∘ Φ^(n).\nnoncomputable def polyIter (Φ : Fin 4 → MvPolynomial (Fin 4) ℂ) :\n    ℕ → Fin 4 → MvPolynomial (Fin 4) ℂ\n  | 0 => fun i => MvPolynomial.X i\n  | n + 1 => fun i => MvPolynomial.bind₁ (polyIter Φ n) (Φ i)\n\n-- Degree of the projective rational map [Φ] of P^3: the least d such that [Φ] has a\n-- nonzero homogeneous lift of degree d (i.e. the degree after removing the common factor).\nnoncomputable def projDeg (Φ : Fin 4 → MvPolynomial (Fin 4) ℂ) : ℕ :=\n  sInf {d : ℕ | ∃ Q : Fin 4 → MvPolynomial (Fin 4) ℂ, Q ≠ 0 ∧\n    (∀ i, (Q i).IsHomogeneous d) ∧ ∀ i j, Φ i * Q j = Φ j * Q i}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A B : Matrix (Fin 3) (Fin 3) ℝ), A.PosDef → B.IsSymm →\n    ∀ h : ℝ, h ≠ 0 →\n      -- number of distinct generalized eigenvalues = number of distinct real roots of\n      -- det(B - tA) (all generalized eigenvalues are real since A > 0)\n      let N := {t : ℝ | (B - t • A).det = 0}.ncard\n      (N = 3 → ∀ n : ℕ, projDeg (polyIter (polyLift A B h) n) = 2 * n ^ 2 + 1) ∧\n      (N = 2 → ∀ n : ℕ, projDeg (polyIter (polyLift A B h) n) = 2 * n + 1) ∧\n      (N = 1 → ∀ n : ℕ, projDeg (polyIter (polyLift A B h) n) = 1) ∧\n      -- dynamical degree one (algebraic entropy log 1 = 0)\n      Filter.Tendsto (fun n : ℕ => ((projDeg (polyIter (polyLift A B h) n) : ℝ)) ^ (1 / (n : ℝ)))\n        Filter.atTop (nhds 1)\n",
+   "target_sha256": "759fe366e885de90425baac272f3d48e2c0a4dbc83faddc14e8cb4e6082aa1ea",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "759fe366e885de90425baac272f3d48e2c0a4dbc83faddc14e8cb4e6082aa1ea",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:41:11.720549054Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_h$ as in c1. Generalized eigenvalues: roots $t$ of $\\det(B-tA)=0$ (all real since $A>0$). Degree of the $n$th iterate: degree of the reduced polynomial lift of $[F_h]^{\\circ n}$ (least $d$ admitting a nonzero homogeneous degree-$d$ lift). Dynamical degree $\\lim_n(\\deg F^n)^{1/n}$; algebraic entropy is its logarithm.",
+     "domains": "$A,B\\in M_3(\\mathbb R)$, $h\\in\\mathbb R$, $n\\in\\mathbb N$.",
+     "quantifiers": "For all real $A>0$, $B=B^T$, real $h\\ne0$: with $N$ the number of distinct generalized eigenvalues, for all $n\\ge0$ the degree formulas hold in the respective case, and the dynamical degree equals 1.",
+     "assumptions": "$A$ real positive definite, $B$ real symmetric, $h$ real nonzero. No rank condition.",
+     "conclusions": "$\\deg F_h^n=2n^2+1$ if $N=3$; $=2n+1$ if $N=2$; $=1$ if $N=1$; and $\\lim_{n\\to\\infty}(\\deg F_h^n)^{1/n}=1$ (dynamical degree one, entropy zero).",
+     "boundaries": "$n=0$: degree 1 in all cases. Scalar case $B=\\mu A$: vector field zero, map identity.",
+     "nonvacuity": "$A=I$ with $B=\\operatorname{diag}(0,1,2)$ ($N=3$), $B=\\operatorname{diag}(0,1,1)$ ($N=2$), $B=I$ ($N=1$); verify.py checks collision iterates of degrees 3,5,7,9.",
+     "why_useful": "Completes the degree-growth picture for all semisimple collisions in the positive-definite family mentioned in Graffeo–Gubbiotti Section 8.",
+     "prerequisites": "c2 (case $N=3$, via Graffeo–Gubbiotti Prop. 5.3); explicit linearization $z_\\pm'=(L_\\mp/L_\\pm)z_\\pm$ in the double case."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Iterate degrees $2n^2+1$, $2n+1$, $1$ according to generalized-eigenvalue collisions",
+     "statement": "Let $A$ be real positive definite, $B$ real symmetric, $h\\ne0$ real (no rank condition). Let $N$ be the number of distinct generalized eigenvalues, i.e. distinct real roots $t$ of $\\det(B-tA)=0$. For every $n\\ge0$ the degree of the $n$th iterate of $[F_h]$ (degree of its reduced polynomial lift) is $2n^2+1$ if $N=3$, $2n+1$ if $N=2$, and $1$ if $N=1$. In all cases the dynamical degree $\\lim_{n\\to\\infty}(\\deg F_h^n)^{1/n}$ equals $1$, i.e. the algebraic entropy is zero.",
+     "motivation": "The main theorem treats simple generalized spectrum. The positive-definite family also contains collisions of generalized eigenvalues, and Graffeo–Gubbiotti (Section 8) discuss degree growth there; one wants the full degree-growth picture.",
+     "credit": "Ma and Zhang. The $2n^2+1$ law for $N=3$ is transported from Graffeo–Gubbiotti Proposition 5.3.",
+     "contribution": "The case $N=3$ follows from c2. In the double case, the map is linearized explicitly by $z_\\pm'=(L_\\mp/L_\\pm)z_\\pm$, which yields degree $2n+1$. In the scalar case $B=\\mu A$ the vector field vanishes and the map is the identity. Linear or constant degree growth gives dynamical degree one."
+    },
+    "zh": {
+     "title": "按广义特征值重合情形的迭代度数 $2n^2+1$、$2n+1$、$1$",
+     "statement": "设 $A$ 为实正定矩阵，$B$ 为实对称矩阵，$h\\ne0$ 为实数（无秩条件）。令 $N$ 为互异广义特征值的个数，即 $\\det(B-tA)=0$ 的互异实根个数。则对每个 $n\\ge0$，$[F_h]$ 的第 $n$ 次迭代的度数（其约化多项式提升的度数）在 $N=3$ 时为 $2n^2+1$，在 $N=2$ 时为 $2n+1$，在 $N=1$ 时为 $1$。在所有情形下，动力学度数 $\\lim_{n\\to\\infty}(\\deg F_h^n)^{1/n}$ 等于 $1$，即代数熵为零。",
+     "motivation": "主定理处理广义谱单的情形。正定族中还包含广义特征值重合的情形，Graffeo–Gubbiotti（第 8 节）讨论过那里的度数增长；我们希望得到完整的度数增长图景。",
+     "credit": "Ma 与 Zhang。$N=3$ 时的 $2n^2+1$ 律由 Graffeo–Gubbiotti 命题 5.3 移植而来。",
+     "contribution": "$N=3$ 的情形由 c2 得到。在二重情形中，映射被 $z_\\pm'=(L_\\mp/L_\\pm)z_\\pm$ 显式线性化，由此得到度数 $2n+1$。在纯量情形 $B=\\mu A$ 中，向量场为零，映射是恒等映射。线性或常数的度数增长给出动力学度数为一。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the degree-of-iterates machinery of c2 plus separate explicit linearizations for the degenerate cases and a limit statement.",
+     "zh": "它需要 c2 的迭代度数工具，另需对退化情形做显式线性化，并处理极限陈述。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-61d0b3b437bdbecaa034c8d9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The three degree laws are stated for all n ≥ 0 as implications from N = 3, 2, 1, using the same correct `projDeg`/`polyIter` notion of iterate degree, with only A > 0, B symmetric and h ≠ 0 as hypotheses (no rank condition), as in the source. The dynamical-degree clause `(deg_n)^(1/n) → 1` is exactly the source's lim (deg Fⁿ)^{1/n} = 1, and the n = 0 term does not affect the limit. Boundary cases match: degree 1 at n = 0, and in the scalar case L ≡ 0 gives F = w²(x,w), so degree 1."
+   },
+   "provenance": {
+    "whole_key": "b2ec3c8cd4cd25fbc9fab9d6c7d7bf47704e15c53581500ed77d290af8a2a344",
+    "child_key": "08295fb989d5d56780c03f3053bc64c63608c7cd1fb1e9c3c78f65cf0bb57b10",
+    "whole_proposal_sha256": "9398526fc6cacf1c5aa71592ceffb806c936fe99632244522f2cde537638f025",
+    "whole_audit_sha256": "e20641efea08abcdf3e0cc0864cabc5473b1127fae60000be772a0715ed77aca",
+    "proposal_sha256": "41ab761b4119ae8710b9b67ad53c9db4c2fae896417b3b4462960f5055be4de0",
+    "audit_sha256": "9b6f64f95aef37ed39afe7cdaa90b11f8ed879246c0567d6a47ad67c793228c8"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}
