@@ -835,8 +835,18 @@ capacity.
   retries them.
 - A row without a record is published as `pending`.
 
-The opt-in `prepared-lean-check` job (`MATHESIS_PREPARED_LEAN_CHECK=enabled`)
-runs after each publication in the same serialized workflow. A passed statement
+`paper-pipeline check-target --workspace DIR --target FILE` runs the same
+check on one local `Target.lean` and prints `passed` or the Lean refusal. It
+reads no ledger and records nothing; preparation tools use it to iterate on a
+statement before it is saved.
+
+Load the workspace's Mathlib `.olean` files into the page cache before a batch
+(for example by reading them once). On a slow disk the first `import Mathlib`
+can exceed the per-statement deadline and be refused; once cached, a statement
+check takes seconds.
+
+The `prepared-lean-check` job runs after each publication in the same
+serialized workflow unless `MATHESIS_PREPARED_LEAN_CHECK=disabled`. A passed statement
 check is not a proof, owner admission, receipt or credit.
 
 The prepared index lists active preparation opportunities. During the same

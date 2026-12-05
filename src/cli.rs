@@ -114,7 +114,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR. paper-pipeline check-prepared --workspace LEAN_WORKSPACE [--limit N] [--parallel N] [--apply] elaborates saved prepared statements once with the pinned harness (statement check only; no proof or credit).");
+        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR. paper-pipeline check-prepared --workspace LEAN_WORKSPACE [--limit N] [--parallel N] [--apply] elaborates saved prepared statements once with the pinned harness (statement check only; no proof or credit); paper-pipeline check-target --workspace LEAN_WORKSPACE --target FILE checks one local Target.lean the same way.");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -525,6 +525,28 @@ fn paper_pipeline_cli_with_readback(
             fs::write(output.join(name), text)?;
         }
         return print(&json!({"workspace":output,"environment":profile["environment"]}));
+    }
+    if action == "check-target" {
+        // Statement-only pinned elaboration of one local Target.lean file; no
+        // ledger, network, proof, admission or credit.
+        use whole::publication::lean_check;
+        let harness = crate::paper_targets::harness()?;
+        let workspace = lean_check::workspace(&a.path("workspace")?)?;
+        let lean = fs::read_to_string(a.path("target")?)?;
+        let target_sha256 = crate::common::sha(lean.as_bytes());
+        let statement = lean_check::Statement {
+            key: lean_check::key(&target_sha256, &workspace.environment),
+            target_sha256: target_sha256.clone(),
+            lean,
+            environment: workspace.environment.clone(),
+        };
+        return print(&match lean_check::elaborate(&statement, &workspace, &harness)? {
+            lean_check::Checked::Passed(receipt) => json!({"state":"passed",
+                "target_sha256":target_sha256,"environment":statement.environment,
+                "closed_prop_guard":true,"checked_at":receipt["checked_at"]}),
+            lean_check::Checked::Failed(log) => json!({"state":"failed",
+                "target_sha256":target_sha256,"environment":statement.environment,"log":log}),
+        });
     }
     if action == "check-prepared" {
         // Statement-only pinned elaboration of saved prepared targets. Reads

@@ -265,6 +265,26 @@ fn record(statement: &Statement, workspace: &Workspace, checked: &Checked) -> Va
 /// Elaborate prepared statements that have no saved record yet. Each record is
 /// saved as soon as its batch completes; an interrupted run loses only work in
 /// flight and the next run repeats it. `apply=false` saves nothing.
+/// A known-good statement elaborated before any saved one. It loads Mathlib
+/// into the page cache, so a cold workspace cannot exceed a real statement's
+/// deadline and record it as refused; a canary refusal is infrastructure.
+pub fn canary(workspace: &Workspace, harness: &Path) -> Result<()> {
+    let lean = "import Mathlib\ndef wishpool_target_prop : Prop := \u{2200} n : \u{2115}, n + 0 = n\n";
+    let target_sha256 = sha(lean.as_bytes());
+    let statement = Statement {
+        key: key(&target_sha256, &workspace.environment),
+        target_sha256,
+        lean: lean.into(),
+        environment: workspace.environment.clone(),
+    };
+    match elaborate(&statement, workspace, harness)? {
+        Checked::Passed(_) => Ok(()),
+        Checked::Failed(log) => Err(Error::Dependency(format!(
+            "prepared Lean workspace canary was refused: {log}"
+        ))),
+    }
+}
+
 pub fn run(store: &mut dyn Checkpoints, lane: &Lane<'_>) -> Result<Value> {
     ensure(
         (1..=16).contains(&lane.parallel) && lane.limit <= 500,
@@ -286,6 +306,9 @@ pub fn run(store: &mut dyn Checkpoints, lane: &Lane<'_>) -> Result<Value> {
         } else {
             todo.push(statement.clone());
         }
+    }
+    if !todo.is_empty() {
+        canary(&workspace, lane.harness)?;
     }
     let mut checked = Vec::new();
     let mut infrastructure = Vec::new();
@@ -430,6 +453,16 @@ mod tests {
             "environment":ws.environment,"environment_files":ws.files});
         let mismatched = script(bin.path(), &format!("printf '%s' '{}' > \"$4\"", wrong));
         assert!(elaborate(&statement, &ws, &mismatched).is_err());
+        // A refused canary (cold cache past the deadline) is infrastructure,
+        // so no saved statement is checked or recorded in that run.
+        let cold = script(
+            bin.path(),
+            "echo 'mathesis-proof-harness: target elaboration deadline exceeded' >&2; exit 1",
+        );
+        let Err(Error::Dependency(message)) = canary(&ws, &cold) else {
+            panic!("a refused canary must be an infrastructure error");
+        };
+        assert!(message.contains("canary"));
     }
 
     /// Real pinned elaboration. Run with `--ignored` and
