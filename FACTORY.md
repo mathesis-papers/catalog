@@ -2,7 +2,7 @@
 
 Checked current public archive projections; Pages deployment is checked separately. No new review or proof credit.
 
-Snapshot: `2026-12-05T13:48:45.619285579Z`.
+Snapshot: `2026-12-05T15:05:28.639940618Z`.
 
 | Paper | Version | DOI | Reading | Slides / videos / visuals | Formalization |
 |---|---:|---|---|---|---|
@@ -50,7 +50,7 @@ Snapshot: `2026-12-05T13:48:45.619285579Z`.
 | [Generator counts for Bunth, Pitrik, Titkos and Virosztek's cost-cone conjecture: beyond the anonymous proof](https://github.com/mathesis-papers/10.5281-zenodo.24768015-generator-counts-for-bunth-pitrik-titkos-and-virosztek-s-cost-cone) | 3 | [DOI](https://doi.org/10.5281/zenodo.24768016) |  | 0 / 0 / 0 | 5 no target yet |
 | [A negative answer to Burgess et al. on burning under doubling and tripling](https://github.com/mathesis-papers/10.5281-zenodo.24660012-a-negative-answer-to-burgess-et-al-on-burning-under-doubling-and-tripling) | 3 | [DOI](https://doi.org/10.5281/zenodo.24660013) |  | 0 / 0 / 0 | 2 no target yet |
 | [Comparing mean subtree and connected-set orders: a sharp boundary for Cambie, Jooken and Wagner's question](https://github.com/mathesis-papers/10.5281-zenodo.24648589-comparing-mean-subtree-and-connected-set-orders-a-sharp-boundary-for-cambie) | 2 | [DOI](https://doi.org/10.5281/zenodo.24648590) |  | 0 / 0 / 0 | 4 no target yet |
-| [An alternative proof of Cazenave's Laplacian–rank conjecture](https://github.com/mathesis-papers/10.5281-zenodo.24764901-an-alternative-proof-of-cazenave-s-laplacian-rank-conjecture) | 3 | Awaiting DOI |  | 0 / 0 / 0 | 4 no target yet |
+| [An alternative proof of Cazenave's Laplacian–rank conjecture](https://github.com/mathesis-papers/10.5281-zenodo.24764901-an-alternative-proof-of-cazenave-s-laplacian-rank-conjecture) | 3 | [DOI](https://doi.org/10.5281/zenodo.24764902) |  | 0 / 0 / 0 | 4 no target yet |
 | [Refuting Dovgoshey–Rovenska Conjecture 4.2, arXiv:2610.11596v1, Section 4, p. 13: sharp bounds and corollaries of Petrov (2022) and Dovgoshey et al. (2026)](https://github.com/mathesis-papers/10.5281-zenodo.24369117-refuting-dovgoshey-rovenska-conjecture-4-2-arxiv-2610-11596v1-section-4-p) | 3 | [DOI](https://doi.org/10.5281/zenodo.24369118) | en, zh | 0 / 0 / 0 | 11 no target yet |
 | [Proof of Chen and Chen's parity-positivity conjectures: OEIS A392664–A392666, COMMENTS, and Conjecture 2 (p. 1)](https://github.com/mathesis-papers/10.5281-zenodo.23957559-proof-of-chen-and-chen-s-parity-positivity-conjectures-oeis-a392664-a392666) | [2](https://github.com/mathesis-papers/10.5281-zenodo.23957559-proof-of-chen-and-chen-s-parity-positivity-conjectures-oeis-a392664-a392666/tree/main/versions/v2/publication/) | [DOI](https://doi.org/10.5281/zenodo.23957560) | en, zh | 1 / 0 / 1 | 8 no target yet |
 | [Convergence of Chen and Lin's direction-flip threshold](https://github.com/mathesis-papers/10.5281-zenodo.24485686-convergence-of-chen-and-lin-s-direction-flip-threshold) | 2 | [DOI](https://doi.org/10.5281/zenodo.24485687) |  | 0 / 0 / 0 | 4 no target yet |
