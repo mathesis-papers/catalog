@@ -193,7 +193,12 @@ whole_policy = production.fetch('whole_paper')
 new_admissions = whole_policy.fetch('new_admissions')
 raise 'whole-paper policy requires a boolean admission flag, enabled recovery and prepared publication, and the CMA backend' unless
   [true, false].include?(new_admissions) &&
-  whole_policy == {'enabled' => true, 'new_admissions' => new_admissions, 'prepared_publication' => true, 'backend' => 'cma'}
+  whole_policy.slice('enabled', 'new_admissions', 'prepared_publication', 'backend') ==
+    {'enabled' => true, 'new_admissions' => new_admissions, 'prepared_publication' => true, 'backend' => 'cma'} &&
+  (whole_policy.keys - %w[enabled new_admissions prepared_publication backend lane source_concurrency template_projection]).empty? &&
+  [nil, 'collection', 'external'].include?(whole_policy['lane']) &&
+  (whole_policy['source_concurrency'].nil? || (1..32).cover?(whole_policy['source_concurrency'])) &&
+  [nil, true, false].include?(whole_policy['template_projection'])
 delivery_mint_index = publisher_steps.index { |step| step['id'] == 'lean4human_app' }
 delivery = publisher_steps.fetch(delivery_mint_index + 1)
 delivery_mint = publisher_steps.fetch(delivery_mint_index)
@@ -354,7 +359,7 @@ check_mints = check_steps.select { |step| step.fetch('uses', '').include?('creat
 check_caller = check_steps.last
 raise 'prepared Lean check must follow publication, stay opt-in and use one state-only token' unless
   check_job['needs'] == 'publish' &&
-  check_job['if'] == "${{ !cancelled() && !inputs.probe_only && !inputs.dry_run && !inputs.material_key && vars.MATHESIS_PREPARED_LEAN_CHECK == 'enabled' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}" &&
+  check_job['if'] == "${{ !cancelled() && !inputs.probe_only && !inputs.dry_run && !inputs.material_key && vars.MATHESIS_PREPARED_LEAN_CHECK != 'disabled' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}" &&
   check_mints.map { |step| step['id'] } == ['check_core_app'] && check_mints.first['with'] == core_state_mint &&
   check_steps.select { |step| step['uses'].to_s.start_with?('actions/checkout') }.all? { |step| step.dig('with', 'persist-credentials') == false } &&
   check_caller.fetch('env') == core_env('check_core_app', 'state') &&

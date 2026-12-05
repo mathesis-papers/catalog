@@ -436,6 +436,19 @@ fn advance_original(
     Ok(())
 }
 
+/// CMA lane whose workspace receives NEW whole-paper sources
+/// (`whole_paper.lane`, default `collection`). Saved runs keep their pins.
+pub fn preparation_lane(config: &Value) -> Result<&'static str> {
+    match &config["whole_paper"]["lane"] {
+        Value::Null => Ok("collection"),
+        Value::String(lane) if lane == "collection" => Ok("collection"),
+        Value::String(lane) if lane == "external" => Ok("external"),
+        _ => Err(Error::Invalid(
+            "whole_paper.lane must be collection or external".into(),
+        )),
+    }
+}
+
 /// Configured number of source-first whole papers prepared at once.
 fn source_concurrency(config: &Value) -> usize {
     config["whole_paper"]["source_concurrency"]

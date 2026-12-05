@@ -779,3 +779,14 @@ fn source_concurrency_fills_only_the_free_slots_of_partially_occupied_limit() {
         .count();
     assert_eq!(runs, 3);
 }
+
+#[test]
+fn preparation_lane_defaults_to_collection_and_accepts_only_known_lanes() {
+    assert_eq!(super::preparation_lane(&json!({})).unwrap(), "collection");
+    assert_eq!(
+        super::preparation_lane(&json!({"whole_paper":{"lane":"external"}})).unwrap(),
+        "external"
+    );
+    assert!(super::preparation_lane(&json!({"whole_paper":{"lane":"video"}})).is_err());
+    assert!(super::preparation_lane(&json!({"whole_paper":{"lane":3}})).is_err());
+}

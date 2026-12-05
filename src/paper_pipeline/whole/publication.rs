@@ -468,6 +468,15 @@ fn project_run(
             "repository":{"id":context.repository_id,"origin":plan.input.repository,"current":context.current_repository,"revision":plan.input.base_revision,"tree":context.tree},
             "source":source,"target":{"id":input["target_id"],"kind":input["kind"],"sha256":proposal["target"]["target_digest"],"lean":proposal["target"]["lean"],"environment":environment(&child),"reading":reading},
             "selection":{"priority":priority,"reason":{"en":reading["en"]["motivation"],"zh":reading["zh"]["motivation"]},"dependencies":dependencies},"provenance":provenance});
+        // A statement that failed pinned elaboration is never offered, with
+        // or without the template projection.
+        let digest = s(&row["target"]["sha256"]);
+        let saved =
+            store.prepared_check(&lean_check::key(digest, &row["target"]["environment"]))?;
+        if lean_check::projection(saved.as_ref(), digest).is_none() {
+            eprintln!("prepared target {identity} withheld: its exact statement failed pinned Lean elaboration");
+            continue;
+        }
         if with_template {
             let Some(block) = template(&handoff, candidate, input, &row["target"], store)? else {
                 eprintln!("prepared target {identity} withheld: its exact statement failed pinned Lean elaboration");

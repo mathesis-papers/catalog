@@ -1170,9 +1170,13 @@ fn whole_reconcile_cli(a: &Args) -> Result<()> {
     // Missing/unsupported saved execution is reported by the caller as an
     // actionable wait. Never substitute local Codex or change its workspace.
     let mut cma = Cma::environment().ok();
+    // New sources use the configured lane; saved runs keep their own pins.
+    // Paper preparation can then run beside media jobs instead of waiting for
+    // the material lane's capacity.
+    let lane = paper_pipeline::reconcile::preparation_lane(&config)?;
     let workspace = hosted::workspaces()
         .ok()
-        .and_then(|m| m.get("collection").cloned())
+        .and_then(|m| m.get(lane).cloned())
         .unwrap_or_default();
     let feed = crate::paper_targets::feed::read(
         &stage.join("output/site").join(crate::paper_targets::FEED),
