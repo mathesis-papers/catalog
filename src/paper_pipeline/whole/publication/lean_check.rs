@@ -269,7 +269,8 @@ fn record(statement: &Statement, workspace: &Workspace, checked: &Checked) -> Va
 /// into the page cache, so a cold workspace cannot exceed a real statement's
 /// deadline and record it as refused; a canary refusal is infrastructure.
 pub fn canary(workspace: &Workspace, harness: &Path) -> Result<()> {
-    let lean = "import Mathlib\ndef wishpool_target_prop : Prop := \u{2200} n : \u{2115}, n + 0 = n\n";
+    let lean =
+        "import Mathlib\ndef wishpool_target_prop : Prop := \u{2200} n : \u{2115}, n + 0 = n\n";
     let target_sha256 = sha(lean.as_bytes());
     let statement = Statement {
         key: key(&target_sha256, &workspace.environment),

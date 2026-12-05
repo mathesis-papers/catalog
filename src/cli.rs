@@ -540,13 +540,15 @@ fn paper_pipeline_cli_with_readback(
             lean,
             environment: workspace.environment.clone(),
         };
-        return print(&match lean_check::elaborate(&statement, &workspace, &harness)? {
-            lean_check::Checked::Passed(receipt) => json!({"state":"passed",
+        return print(
+            &match lean_check::elaborate(&statement, &workspace, &harness)? {
+                lean_check::Checked::Passed(receipt) => json!({"state":"passed",
                 "target_sha256":target_sha256,"environment":statement.environment,
                 "closed_prop_guard":true,"checked_at":receipt["checked_at"]}),
-            lean_check::Checked::Failed(log) => json!({"state":"failed",
+                lean_check::Checked::Failed(log) => json!({"state":"failed",
                 "target_sha256":target_sha256,"environment":statement.environment,"log":log}),
-        });
+            },
+        );
     }
     if action == "check-prepared" {
         // Statement-only pinned elaboration of saved prepared targets. Reads
